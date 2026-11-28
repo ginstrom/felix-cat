@@ -71,11 +71,17 @@ therefore not be enough to get past Smart App Control.
 
 ## Privacy
 
-Felix doesn't collect usage data and has no telemetry. At startup (after the
-first launch) Felix calls `Felix.Utilities.CheckUpdates`, if that old update
-tool is registered on the PC (for example, left by a Felix 2.x install). The
-release does not include or install `Felix.Utilities`, so a clean install of
-this release makes no such call.
+Felix doesn't collect usage data and has no telemetry.
+
+Felix can check for new versions. The first time it starts, it asks whether to
+check automatically; if you agree, about every two weeks (and whenever you
+choose Help > Check Updates) it requests
+`https://api.github.com/repos/ginstrom/felix-cat/releases/latest`. GitHub
+receives your IP address and Felix's version number (in the User-Agent,
+`Felix-update-check/<VERSION>`); nothing else is sent. Your answer and the date
+of the last check are stored in
+`HKCU\Software\AssistantSuite\Felix\UPDATE_CHECK`. This is the only network
+request Felix makes on its own.
 
 It opens web pages only when you ask. Help and FAQ in Felix, and the help
 buttons in the add-ins, open the online manual (`ginstrom.github.io/felix-cat`)
@@ -93,11 +99,3 @@ may load it.
 The Office add-ins talk only to Felix on the same computer.
 
 Your memories, glossaries and settings stay on your computer.
-
-[To be used only if the update checker (branch `feature/cpp-update-checker`)
-merges: "Felix can check for new versions. It asks first; if you agree, about
-every two weeks (and when you choose Help > Check Updates) it requests
-`https://api.github.com/repos/ginstrom/felix-cat/releases/latest`. GitHub
-receives your IP address and Felix's version number (in the User-Agent,
-`Felix-update-check/<VERSION>`); nothing else is sent. The answer is stored in
-`HKCU\Software\AssistantSuite\Felix\UPDATE_CHECK`."]
