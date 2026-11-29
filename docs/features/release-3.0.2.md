@@ -16,7 +16,7 @@
 | C #51 | `fix/3.0.2-addin-paragraph` / `3.0.2-addin-para` | `docs/implementation-plans/3.0.2-addin-paragraph/` | opus | opus / opus | planning |
 | D #27 #19 #36 #31 #32 | `fix/3.0.2-import-save` / `3.0.2-import-save` | `docs/implementation-plans/3.0.2-import-save/` | opus | opus (#19), sonnet others / opus | planning |
 | E #30 #37 #41 | `fix/3.0.2-managers-ui` / `3.0.2-managers-ui` | `docs/implementation-plans/3.0.2-managers-ui/` | sonnet | sonnet / sonnet | planning |
-| F #42 #20 (#18 stretch) | `docs/3.0.2-manual` / `3.0.2-docs` | `docs/implementation-plans/3.0.2-manual/` | sonnet | sonnet / sonnet | planning |
+| F #42 #20 #18 | `docs/3.0.2-manual` / `3.0.2-docs` | `docs/implementation-plans/3.0.2-manual/` | sonnet | sonnet 01-02, opus 03 / sonnet, opus overall | PR #59 open (becd59f), overall review clean; merge when CI green |
 | G #28 | `investigate/3.0.2-perf` / `3.0.2-perf` | — (investigation) | — | opus investigator | not started |
 | Release | `release/3.0.2` / `3.0.2-release` | release steps in the plan | — | — | not started |
 
