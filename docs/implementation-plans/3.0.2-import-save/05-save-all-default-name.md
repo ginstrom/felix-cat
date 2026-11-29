@@ -60,9 +60,38 @@ After the step's own checks:
 - Manual (QA, deferred): MEM-003 / F-MEM-004. Save All with three new memories, one saved as `renamed.ftm`: every dialog has an empty name, and there is no Debug assertion. Also Tools > Save Preferences to a new file: no assertion.
 
 ## Completion criteria
-- [ ] Tests written first, failing, then passing.
-- [ ] C6 and C7 implemented; all three `get_save_destination` callers pass their memory.
-- [ ] Final regression recorded in log.md (full suite, Unicode_Debug build, .rc check, QA case list).
-- [ ] Committed (`#32`, `#43 Path.h:463`). Index row 05 updated.
+- [x] Tests written first, failing, then passing.
+- [x] C6 and C7 implemented; all three `get_save_destination` callers pass their memory.
+- [x] Final regression recorded in log.md (full suite, Unicode_Debug build, .rc check, QA case list).
+- [x] Committed (`#32`, `#43 Path.h:463`). Index row 05 updated.
 
 ## Execution record
+Engineer: sonnet-tier role, 2026-11-29. Code commit cd3542c (also carries the step 04 housekeeping: log.md outcome line, index row 04 = fb62350).
+
+**Added scope (orchestrator decision from the step 04 review):** `CCommonWindowFunctionality::LetUserSaveMemory` set the location from the Save dialog, called `do_save` (which ignores `save_memory`'s bool) and returned `IDYES` even when the write failed, so a close-time "Save changes? Yes" closed as if saved (data loss). Both callers (`MemoryWindowFrame::check_save_memory`, `GlossaryWindowFrame::check_save_memory`) cancel the close on `IDCANCEL` and need no change.
+
+What changed:
+- **C6:** `get_save_destination(memory_pointer mem)` replaces the no-argument version; the three callers (`save_memory`, `LetUserSaveMemory`, `check_location`) pass their memory (`check_location` passes the first memory, as before). Seam chosen for test 3: `get_save_dialog_defaults(mem)` returns `save_dialog_defaults { wstring m_folder; CString m_file_name; }`, and `get_save_destination` only passes those to `save_memory_file` / `save_glossary_file`. `m_folder` is the window's own history location (memory: `m_memory_location`, glossary: `m_glossary_location`; the swap is fixed). `m_file_name` is `static default_save_file_name(mem)`: empty if `mem->is_new()`, otherwise `mem->get_fullpath()` (per C6; the old `FileExists` check is dropped).
+- **C7:** `file_save_dialog::set_last_save` returns empty for `""` and for a path with no `\`, `/` or `:`; the path itself for an existing folder; otherwise `PathRemoveFileSpecW` on a copy, and empty if that removes nothing. It never calls `CPath::RemoveFileSpec`. New `get_last_save() const`. `save_file()` no longer calls `set_last_save(filename)`. `common/Path.h` is unchanged.
+- **Added scope:** `LetUserSaveMemory` now asks for the location (new memory only) and calls the new public `save_memory_at(mem, location)`, returning `IDCANCEL` when it returns false. `save_memory_at` sets the location (if given), checks clashes, calls `do_save`, and on a clash cancel or a failed write puts the previous location back (empty for a never-saved memory, so `is_new()` is true again) and returns false. Because `do_save` is a `void` virtual (owned in part by workstream E), `save_memory` records a failed write or a cancelled dialog in a private `m_save_failed` flag, which `save_memory_at` resets before `do_save` and reads after. `LetUserSaveMemory` moved from protected to public so tests can call it. I did not use `save_memory_as_file`, because it bypasses `do_save`'s foreign-format handling and changes the creator.
+
+Tests (all red first, then green):
+| Suite | Cases | Red result (before the fix) |
+|---|---|---|
+| `TestFileSaveDialogLastSave` (`CommonWindowFunctionality_test.cpp`) | empty, bare `New`, `<temp>\sub\file.ftm`, existing `<temp>` | `empty_gives_empty` aborted on `common\Path.h(463) : Assertion failed: res`; `existing_folder_gives_that_folder` gave the parent `%TEMP%`. Bare `New` already passed. Run alone with `-TimeoutSec 30` (the assertion was reported, not blocked) |
+| `TestMemoryFrameSaveDialogDefaults` (`MemoryWindowFrame_test.cpp`) | default name new / saved; [new1, new2, renamed.ftm] scenario; memory window folder | scenario: both new memories got `...\renamed.ftm`; folder: got the glossary folder. The two `default_save_file_name` cases passed against the stub (characterization) |
+| `TestGlossaryFrameSaveDialogDefaults` (`GlossaryWindowFrame_test.cpp`) | glossary window folder and empty name | got the memory folder |
+| `TestMemoryFrameSaveFailure` (+4 cases) | `LetUserSaveMemory` on a held file → `IDCANCEL`, location unchanged, still dirty; on a free path → `IDYES`, saved; `save_memory_at` new memory + held file → false, `is_new()` again; new memory + free path → saved there | held file: `IDYES` (6) instead of `IDCANCEL` (2); new memory + held file: returned true, not new again |
+
+There is no glossary `LetUserSaveMemory` test: `GlossaryWindowFrame::check_for_clashes` dereferences `m_listener`, which the test frame doesn't have. The code path is shared (`CCommonWindowFunctionality`).
+
+Commands and results (runlog not used: Python missing):
+- Red: `MSBuild Felix\Felix.vcxproj /p:Configuration=Testing /p:Platform=Win32 /t:Rebuild` exit 0; `run-test-suites.ps1 -Only TestMemoryFrameSaveFailure,TestMemoryFrameSaveDialogDefaults,TestGlossaryFrameSaveDialogDefaults -TimeoutSec 60` exit 1 (failures as in the table); `-Only TestFileSaveDialogLastSave -TimeoutSec 30` exit 1 (Path.h:463 assertion).
+- Green: incremental Testing build exit 0; `-Only TestFileSaveDialogLastSave,TestMemoryFrameSaveFailure,TestMemoryFrameSaveDialogDefaults,TestGlossaryFrameSaveDialogDefaults,TestGlossaryFrameSaveFailure,CCommonWindowFunctionalityTest,TestMemoryFrameOpenWithMerge` exit 0, 7 suites, 32 cases, 0 failures.
+- Final regression: both language DLLs `Unicode_Debug|Win32` exit 0 (up to date; `EngResource.dll` contains string 505), copied to `Felix\Testing\lang\`; Testing `/t:Rebuild` exit 0; full `run-test-suites.ps1` exit 0: **309 suites, 2417 ran (with assertions), 0 bare passes, 0 failures/crashes/timeouts** (last run at fb62350 after step 04: 306 suites, 2404). `Felix\Felix.vcxproj` `Unicode_Debug|Win32` exit 0, `Felix\Unicode_Debug\Felix.exe` rebuilt; the only warnings in the changed files are existing C4840s on untouched lines (the first attempt hung because a `Select -First` in the pipeline stopped reading MSBuild's output; rerun with output to a file). `git diff 8b33385 --stat -- Felix/FelixJPN.rc`: 2 insertions (504, 505), both decode with `iconv -f cp932`, and the whole file decodes.
+- Unicode_Release was not built (the baseline didn't record it).
+
+Notes for later / out of scope:
+- `file_open_dialog::set_last_save` (same file) still calls `CPath::RemoveFileSpec` unconditionally, so an Open dialog with an empty or bare-name history location can raise the same Path.h:463 assertion. Not in C7; left alone.
+- `do_save`'s foreign-format prompt: if the user picks Cancel there during a close-time save, `save_memory` isn't called, `m_save_failed` stays false and the close proceeds without saving (as before this step). A failed foreign export (`export_tmx` etc.) also isn't detected. Fixing that means changing `do_save`, which workstream E owns.
+- Manual QA deferred to QA: MEM-003 / F-MEM-004 (Save All with three new memories, one saved as `renamed.ftm`: every dialog has an empty name, no assertion), Save Preferences to a new file (no assertion), and close with "Save changes? Yes" onto a locked file (close is cancelled, memory unchanged).

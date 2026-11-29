@@ -8,6 +8,8 @@ Recorded by step 01 before any change: the commit, the `run-test-suites.ps1` tot
 - Commit f87bf3d (branch fix/3.0.2-import-save, no source changes), `Testing|Win32` Felix.exe built with the Unicode_Debug language DLLs copied to `Felix\Testing\lang\`.
 - `tools\run-test-suites.ps1`: 302 suites, 2364 assertions ran, 0 bare passes, 0 suites with failures, crashes or timeouts. Exit 0. No suite failed at baseline.
 - After step 01: 302 suites, 2372 assertions (+8 new `TestCImportMultitermFile` cases), 0 failures.
+- After step 04 (fb62350, from `summary.csv`): 306 suites, 2404 ran, 0 failures.
+- **Final regression, step 05 (cd3542c):** language DLLs `Unicode_Debug|Win32` built, copied to `Felix\Testing\lang\`; `Testing|Win32` `/t:Rebuild`; full `run-test-suites.ps1`: 309 suites, 2417 ran (with assertions), 0 bare passes, 0 failures, crashes or timeouts (+7 suites and +53 vs the baseline). `Felix.vcxproj` `Unicode_Debug|Win32`: exit 0 (only existing C4840/C4458/C4838 warnings). `git diff 8b33385 -- Felix/FelixJPN.rc`: only the 504 and 505 lines, cp932 decodes.
 
 ## Environment notes
 - `third_party/wtl/` is git-ignored too: copy it from the main checkout (`cp -r third_party/wtl <worktree>/third_party/`) along with `Dependencies.local.props`, or the build stops at `atlapp.h` / `atlres.h`.
@@ -32,6 +34,12 @@ Step 03, `Testing|Win32` (Debug CRT, `_DEBUG`), generated `.ftm` with N short re
 - Not optimized in step 03 (kept the data-loss fix small). Candidate fix for #28: mark the target dirty once per batch (or cache the user name) instead of a registry read per record. That also speeds up any other bulk `add_record` outside `load`.
 
 ## Manual QA cases to re-run at release
-Filled in by step 05.
+- GLS-007: Multiterm 5.5 import, Notes stay on their record (#27, step 01).
+- GLS-010: tab-delimited import reports lines skipped for having no tab (#36, step 02).
+- MEM-004 and GLS-002: Open with Merge merges into the open memory/glossary, which keeps its name, path and header; B's file unchanged (#19, step 03).
+- MEM-019: a failed Save As (locked target file) keeps the name, path and creator (#31, step 04).
+- MEM-003 / F-MEM-004: Save All with three new memories, one saved as `renamed.ftm`: every Save dialog has an empty name and opens in the last memory folder (glossary: last glossary folder); no `common/Path.h:463` assertion (#32, #43, step 05).
+- Tools > Save Preferences to a new file: no `common/Path.h:463` assertion (#43, step 05).
+- Close with unsaved changes, answer Yes, save onto a locked file: the close is cancelled and the memory keeps its name (step 05 added scope).
 03: engineer opus, reviewer opus, clean, 1 round (8637350); per-record registry read in add_record deferred to G (#28)
 04: engineer sonnet, reviewer sonnet, clean, 1 round (fb62350)
