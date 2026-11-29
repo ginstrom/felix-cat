@@ -47,3 +47,8 @@
 | Computer use allowed for live Word/PowerPoint (#51) and VirtualBox VM QA | user, 2026-11-29 | skip / user does it | User's choice |
 | Live checks for C/D/E run in one host pass on merged `main` before the release build, not per PR | orchestrator | per-PR live QA | One desktop, computer use can't run in parallel; defects get follow-up PRs before the tag |
 | Attribution trailers dropped from commits/PRs from 2026-11-29 mid-run | system instruction | — | Harness instruction change |
+| Replace all ~40 MessageBeep calls with log output (branch `fix/3.0.2-no-beeps`); they made unit-test runs ding the user's PC | user, 2026-11-29 | test-only no-op macro | User's choice; beeps carried little information |
+| Leave WTL's own MessageBeep calls | user, 2026-11-29 | stdafx shim | Third-party; rare paths |
+| Add status-bar text where a removed beep was the only feedback (Edit Mode Find/Replace, Memory Manager dialog, empty glossary Save As, insert symbol); add-in toggles stay log-only | user, 2026-11-29 | log only, follow-up issue | User's choice |
+| #66 (second Felix instance) filed, not in 3.0.2 | user, 2026-11-29 | — | — |
+| D adds: Open dialog #43 assertion, Manager Remove #31 path, close-time save stops on failed write or foreign-format cancel | orchestrator | 3.0.3 | Same data-loss class as D's issues, found in review |
