@@ -950,6 +950,57 @@ CCommonWindowFunctionality::MERGE_CHOICE CCommonWindowFunctionality::get_merge_c
 }
 
 /*!
+* Merges the records in file_name into target (File > Open, Merge; #19).
+* The file is loaded into a temporary memory, so target's location and
+* header (creator, languages, created date, lock) never change. Nothing is
+* added to target until the whole file has loaded, so a failed load
+* (false or an exception) leaves target as it was.
+*/
+bool CCommonWindowFunctionality::merge_file_into( memory_pointer target, const CString &file_name )
+{
+	if ( target->is_locked() )
+	{
+		logging::log_debug("Merge target is locked; cannot merge") ;
+		return false ;
+	}
+
+	memory_pointer source = get_memory_model()->create_memory() ;
+	source->set_listener( static_cast< CProgressListener* >( this ) ) ;
+
+	bool loaded = false ;
+	try
+	{
+		loaded = source->load( file_name ) ;
+	}
+	catch ( ... )
+	{
+		source->set_listener( nullptr ) ;
+		throw ;
+	}
+	source->set_listener( nullptr ) ;
+
+	if ( ! loaded )
+	{
+		return false ;
+	}
+
+	FOREACH( record_pointer record, source->get_records() | ad::map_values )
+	{
+		target->add_record( record ) ;
+	}
+	target->set_saved_flag( false ) ;
+
+	CString msg ;
+	msg.FormatMessage( IDS_MERGED_RECORDS,
+		int_arg( static_cast<int>( source->size() ) ),
+		(LPCTSTR)file::CPath( file_name ).FindFileName(),
+		(LPCTSTR)file::CPath( target->get_location() ).FindFileName() ) ;
+	user_feedback( msg ) ;
+
+	return true ;
+}
+
+/*!
 * Sets the background color of the HTML view.
 */
 void CCommonWindowFunctionality::set_bg_color( COLORREF c )

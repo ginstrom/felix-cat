@@ -9,6 +9,8 @@
 #include "record_local.h"
 #include "memory_local.h"
 #include "felix_factory.h"
+#include "test_temp_dir.h"
+#include <fstream>
 
 #ifdef UNIT_TEST
 #include <boost/test/unit_test.hpp>
@@ -1231,6 +1233,297 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameShouldAddRecordToGlossary )
 
 BOOST_AUTO_TEST_SUITE_END()
 
-#endif 
+//////////////////////////////////////////////////////////////////////////
+// #19: File > Open with Merge merges into the memory that was open (A).
+// A keeps its name, path and header; B's file is never written.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestMemoryFrameOpenWithMerge )
+
+	// make_frame() uses the global properties: choose Merge, put it back after.
+	struct merge_choice_setting
+	{
+		app_props::props_ptr m_props ;
+		BOOL m_query_merge ;
+		int m_merge_choice ;
+		merge_choice_setting() : m_props(app_props::get_props())
+		{
+			m_query_merge = m_props->m_gen_props.m_data.m_query_merge ;
+			m_merge_choice = m_props->m_gen_props.m_data.m_merge_choice ;
+			m_props->m_gen_props.m_data.m_query_merge = TRUE ;
+			m_props->m_gen_props.m_data.m_merge_choice = IDC_MERGE ;
+		}
+		~merge_choice_setting()
+		{
+			m_props->m_gen_props.m_data.m_query_merge = m_query_merge ;
+			m_props->m_gen_props.m_data.m_merge_choice = m_merge_choice ;
+		}
+	} ;
+
+	record_pointer merge_record(const wstring &source, const wstring &trans)
+	{
+		record_pointer rec(new record_local()) ;
+		rec->set_source(source) ;
+		rec->set_trans(trans) ;
+		return rec ;
+	}
+
+	// Saves a memory with two records ("<prefix> one", "<prefix> two").
+	CString write_test_memory(const TestTempDir &temp, LPCTSTR name,
+		const wstring &creator, const wstring &source_lang, const wstring &prefix)
+	{
+		memory_pointer mem = FelixFactory().make_memory() ;
+		mem->set_is_memory(true) ;
+		mem->get_memory_info()->set_creator(creator) ;
+		mem->get_memory_info()->set_source_language(source_lang) ;
+		mem->get_memory_info()->set_target_language(L"English") ;
+		mem->add_record(merge_record(prefix + L" one", L"one")) ;
+		mem->add_record(merge_record(prefix + L" two", L"two")) ;
+		const CString path = temp.path(name) ;
+		mem->set_location(path) ;
+		mem->save_memory() ;
+		return path ;
+	}
+
+	std::string read_file_bytes(const CString &path)
+	{
+		std::ifstream in(static_cast<LPCWSTR>(path), std::ios::binary) ;
+		return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>()) ;
+	}
+
+	size_t records_on_disk(const CString &path)
+	{
+		memory_pointer mem = FelixFactory().make_memory() ;
+		mem->load(path) ;
+		return mem->size() ;
+	}
+
+	bool was_sensed(frame_ptr frame, const std::string &text)
+	{
+		return std::find(frame->m_sensing_variable.begin(), frame->m_sensing_variable.end(), text)
+			!= frame->m_sensing_variable.end() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merged_memory_keeps_A_location_and_header )
+	{
+		merge_choice_setting setting ;
+		TestTempDir temp ;
+		const CString a = write_test_memory(temp, _T("one.ftm"), L"alice", L"Japanese", L"a") ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+
+		MAKE_TEST_FRAME(frame) ;
+		BOOST_CHECK(frame->load(a, false)) ;
+		memory_pointer mem_a = frame->get_model()->get_first_memory() ;
+		const wstring created_on = mem_a->get_memory_info()->get_created_on() ;
+
+		BOOST_CHECK(frame->load(b, true)) ;
+
+		BOOST_CHECK_EQUAL(1u, frame->get_model()->size()) ;
+		memory_pointer mem = frame->get_model()->get_first_memory() ;
+		BOOST_CHECK(mem == mem_a) ;
+		BOOST_CHECK_EQUAL(string2string(wstring(static_cast<LPCWSTR>(a))),
+			string2string(wstring(static_cast<LPCWSTR>(mem->get_location())))) ;
+		BOOST_CHECK_EQUAL(4u, mem->size()) ;
+		BOOST_CHECK_EQUAL("alice", string2string(mem->get_memory_info()->get_creator())) ;
+		BOOST_CHECK_EQUAL("Japanese", string2string(mem->get_memory_info()->get_source_language())) ;
+		BOOST_CHECK_EQUAL(string2string(created_on), string2string(mem->get_memory_info()->get_created_on())) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_after_merge_writes_A_and_leaves_B_unchanged )
+	{
+		merge_choice_setting setting ;
+		TestTempDir temp ;
+		const CString a = write_test_memory(temp, _T("one.ftm"), L"alice", L"Japanese", L"a") ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+		const std::string b_before = read_file_bytes(b) ;
+
+		MAKE_TEST_FRAME(frame) ;
+		frame->load(a, false) ;
+		frame->load(b, true) ;
+		frame->save_memory(frame->get_model()->get_first_memory()) ;
+
+		BOOST_CHECK_EQUAL(4u, records_on_disk(a)) ;
+		BOOST_CHECK(b_before == read_file_bytes(b)) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_reports_merged_records_in_status_bar )
+	{
+		merge_choice_setting setting ;
+		TestTempDir temp ;
+		const CString a = write_test_memory(temp, _T("one.ftm"), L"alice", L"Japanese", L"a") ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+
+		MAKE_TEST_FRAME(frame) ;
+		frame->load(a, false) ;
+		frame->load(b, true) ;
+
+		BOOST_CHECK(was_sensed(frame, "Merged 2 records from [other-c.ftm] into [one.ftm].")) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( failed_merge_keeps_A )
+	{
+		merge_choice_setting setting ;
+		TestTempDir temp ;
+		const CString a = write_test_memory(temp, _T("one.ftm"), L"alice", L"Japanese", L"a") ;
+		const CString empty = temp.write_file(_T("empty.ftm"), "", 0) ;
+
+		MAKE_TEST_FRAME(frame) ;
+		frame->load(a, false) ;
+		memory_pointer mem_a = frame->get_model()->get_first_memory() ;
+		const wstring created_on = mem_a->get_memory_info()->get_created_on() ;
+
+		BOOST_CHECK_THROW(frame->load(empty, true), except::CException) ;
+
+		BOOST_CHECK_EQUAL(1u, frame->get_model()->size()) ;
+		memory_pointer mem = frame->get_model()->get_first_memory() ;
+		BOOST_CHECK(mem == mem_a) ;
+		BOOST_CHECK_EQUAL(2u, mem->size()) ;
+		BOOST_CHECK_EQUAL(string2string(wstring(static_cast<LPCWSTR>(a))),
+			string2string(wstring(static_cast<LPCWSTR>(mem->get_location())))) ;
+		BOOST_CHECK_EQUAL(string2string(created_on), string2string(mem->get_memory_info()->get_created_on())) ;
+		BOOST_CHECK(mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_into_locked_A_fails_and_leaves_A_alone )
+	{
+		merge_choice_setting setting ;
+		TestTempDir temp ;
+		const CString a = write_test_memory(temp, _T("one.ftm"), L"alice", L"Japanese", L"a") ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+
+		MAKE_TEST_FRAME(frame) ;
+		frame->load(a, false) ;
+		memory_pointer mem_a = frame->get_model()->get_first_memory() ;
+		mem_a->set_locked_on() ;
+		mem_a->set_saved_flag(true) ;
+
+		BOOST_CHECK(! frame->load(b, true)) ;
+
+		BOOST_CHECK_EQUAL(1u, frame->get_model()->size()) ;
+		BOOST_CHECK(frame->get_model()->get_first_memory() == mem_a) ;
+		BOOST_CHECK_EQUAL(2u, mem_a->size()) ;
+		BOOST_CHECK(mem_a->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_into_never_saved_A_stays_new )
+	{
+		merge_choice_setting setting ;
+		TestTempDir temp ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem_a = frame->get_model()->add_memory() ;
+		mem_a->add_record(merge_record(L"a one", L"one")) ;
+		mem_a->add_record(merge_record(L"a two", L"two")) ;
+		BOOST_CHECK_EQUAL(1u, frame->get_model()->size()) ;
+
+		BOOST_CHECK(frame->load(b, true)) ;
+
+		BOOST_CHECK_EQUAL(1u, frame->get_model()->size()) ;
+		memory_pointer mem = frame->get_model()->get_first_memory() ;
+		BOOST_CHECK(mem == mem_a) ;
+		BOOST_CHECK(mem->is_new()) ;
+		BOOST_CHECK_EQUAL(4u, mem->size()) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+
+	// merge_file_into directly (contract C3)
+	memory_pointer make_merge_target(const TestTempDir &temp)
+	{
+		memory_pointer target = FelixFactory().make_memory() ;
+		target->set_is_memory(true) ;
+		MemoryInfo *info = target->get_memory_info() ;
+		info->set_creator(L"alice") ;
+		info->set_client(L"client-a") ;
+		info->set_field(L"field-a") ;
+		info->set_source_language(L"Japanese") ;
+		info->set_target_language(L"English") ;
+		info->set_created_on(L"2001/02/03 04:05:06") ;
+		target->set_location(temp.path(_T("one.ftm"))) ;
+		target->add_record(merge_record(L"a one", L"one")) ;
+		target->set_saved_flag(true) ;
+		return target ;
+	}
+
+	void check_target_header_unchanged(memory_pointer target, const TestTempDir &temp)
+	{
+		const MemoryInfo *info = target->get_memory_info() ;
+		BOOST_CHECK_EQUAL("alice", string2string(info->get_creator())) ;
+		BOOST_CHECK_EQUAL("client-a", string2string(info->get_client())) ;
+		BOOST_CHECK_EQUAL("field-a", string2string(info->get_field())) ;
+		BOOST_CHECK_EQUAL("Japanese", string2string(info->get_source_language())) ;
+		BOOST_CHECK_EQUAL("English", string2string(info->get_target_language())) ;
+		BOOST_CHECK_EQUAL("2001/02/03 04:05:06", string2string(info->get_created_on())) ;
+		BOOST_CHECK_EQUAL(string2string(wstring(static_cast<LPCWSTR>(temp.path(_T("one.ftm"))))),
+			string2string(wstring(static_cast<LPCWSTR>(target->get_location())))) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_file_into_adds_records_and_keeps_header )
+	{
+		TestTempDir temp ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+		memory_pointer target = make_merge_target(temp) ;
+
+		MAKE_TEST_FRAME(frame) ;
+		BOOST_CHECK(frame->merge_file_into(target, b)) ;
+
+		BOOST_CHECK_EQUAL(3u, target->size()) ;
+		check_target_header_unchanged(target, temp) ;
+		BOOST_CHECK(! target->is_locked()) ;
+		BOOST_CHECK(! target->is_saved()) ;
+		BOOST_CHECK_EQUAL(0u, frame->get_model()->size()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_file_into_locked_target_returns_false_and_adds_nothing )
+	{
+		TestTempDir temp ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+		memory_pointer target = make_merge_target(temp) ;
+		target->set_locked_on() ;
+		target->set_saved_flag(true) ;
+
+		MAKE_TEST_FRAME(frame) ;
+		BOOST_CHECK(! frame->merge_file_into(target, b)) ;
+
+		BOOST_CHECK_EQUAL(1u, target->size()) ;
+		check_target_header_unchanged(target, temp) ;
+		BOOST_CHECK(target->is_locked()) ;
+		BOOST_CHECK(target->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_file_into_bad_file_throws_and_leaves_target_alone )
+	{
+		TestTempDir temp ;
+		const CString empty = temp.write_file(_T("empty.ftm"), "", 0) ;
+		memory_pointer target = make_merge_target(temp) ;
+
+		MAKE_TEST_FRAME(frame) ;
+		BOOST_CHECK_THROW(frame->merge_file_into(target, empty), except::CException) ;
+
+		BOOST_CHECK_EQUAL(1u, target->size()) ;
+		check_target_header_unchanged(target, temp) ;
+		BOOST_CHECK(target->is_saved()) ;
+	}
+
+	// Not a merge: loading into an empty window still takes the file's
+	// location and header.
+	BOOST_AUTO_TEST_CASE( plain_load_takes_file_location_and_header )
+	{
+		TestTempDir temp ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+
+		MAKE_TEST_FRAME(frame) ;
+		BOOST_CHECK(frame->load(b, false)) ;
+
+		memory_pointer mem = frame->get_model()->get_first_memory() ;
+		BOOST_CHECK_EQUAL(string2string(wstring(static_cast<LPCWSTR>(b))),
+			string2string(wstring(static_cast<LPCWSTR>(mem->get_location())))) ;
+		BOOST_CHECK_EQUAL("bob", string2string(mem->get_memory_info()->get_creator())) ;
+		BOOST_CHECK_EQUAL(2u, mem->size()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+#endif
 
 

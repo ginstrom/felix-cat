@@ -586,56 +586,66 @@ bool GlossaryWindowFrame::load(const CString file_name, const bool check_empty /
 
 	user_feedback( system_message( IDS_MSG_LOADING, file::name( file_name ).file_name() ) ) ;
 
-	// merge or add?
-	memory_pointer mem ;
-	if (should_merge == MERGE_CHOICE_SEPARATE)
+	bool success = false ;
+	if (should_merge == MERGE_CHOICE_MERGE)
 	{
-		mem = m_model->add_memory() ;
+		// Merge into the glossary that is already open (#19). It keeps its
+		// name, path and header; a failed merge leaves it in the model unchanged.
+		try
+		{
+			success = merge_file_into( m_model->get_first_memory(), file_name ) ;
+		}
+		catch ( ... )
+		{
+			logging::log_error("Failed to merge glossary");
+			throw ;
+		}
 	}
 	else
 	{
-		ATLASSERT(should_merge == MERGE_CHOICE_MERGE) ;
-		mem = m_model->get_first_memory() ;
-	}
+		ATLASSERT(should_merge == MERGE_CHOICE_SEPARATE) ;
+		memory_pointer mem = m_model->add_memory() ;
+		mem->set_is_memory(false);
+		mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
 
-	mem->set_is_memory(false);
-	mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
-
-	bool success = false ;
-	try
-	{
-		success = mem->load( file_name )  ;
-	}
-	catch ( ... ) 
-	{
-		logging::log_error("Failed to load glossary");
-		if (should_merge == MERGE_CHOICE_SEPARATE)
+		try
 		{
+			success = mem->load( file_name )  ;
+		}
+		catch ( ... )
+		{
+			logging::log_error("Failed to load glossary");
 			mem->set_listener(nullptr);
 			m_model->remove_memory_by_id( mem->get_id() ) ;
+			throw ;
 		}
-		throw ;
+
+		mem->set_listener(nullptr);
+
+		if ( success )
+		{
+			mem->set_is_memory(false) ;
+		}
+		else
+		{
+			m_model->remove_memory_by_id( mem->get_id() ) ;
+		}
 	}
 
-	mem->set_listener(nullptr);
-
 	if ( success )
-	{ 
+	{
 		set_window_title() ;
-		mem->set_is_memory(false) ;
 		m_mru.AddToList(  file_name ) ;
-		m_props->m_history_props.m_glossary_location = 
+		m_props->m_history_props.m_glossary_location =
 			static_cast<LPCWSTR>(file_name) ;
 	}
 	else
 	{
-		// set the file name and body element in our memory for loading
-		file::CPath path( file_name ) ;
 		// we failed to load the memory
-		user_feedback( get_load_failure_msg(path.FindFileName()) ) ; //
-		m_model->remove_memory_by_id( mem->get_id() ) ;
+		file::CPath path( file_name ) ;
+		user_feedback( get_load_failure_msg(path.FindFileName()) ) ;
 	}
-	
+
 	return success ;
 
 }

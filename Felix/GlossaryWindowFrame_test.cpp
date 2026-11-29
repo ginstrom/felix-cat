@@ -5,6 +5,7 @@
 #include "felix_factory.h"
 #include "input_device_fake.h"
 #include "test_temp_dir.h"
+#include <fstream>
 
 #ifdef UNIT_TEST
 #include <boost/test/unit_test.hpp>
@@ -392,6 +393,190 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryWindow )
 		BOOST_CHECK(! result) ;
 		BOOST_CHECK_EQUAL(1, lResult) ;
 	}
+BOOST_AUTO_TEST_SUITE_END()
+
+//////////////////////////////////////////////////////////////////////////
+// #19: File > Open with Merge merges into the glossary that was open (A).
+// A keeps its name, path and header; B's file is never written.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestGlossaryFrameOpenWithMerge )
+
+	app_props::props_ptr merge_props()
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		props->m_gen_props.m_data.m_query_merge = TRUE ;
+		props->m_gen_props.m_data.m_merge_choice = IDC_MERGE ;
+		return props ;
+	}
+
+	record_pointer gloss_record(const wstring &source, const wstring &trans)
+	{
+		record_pointer rec(new record_local()) ;
+		rec->set_source(source) ;
+		rec->set_trans(trans) ;
+		return rec ;
+	}
+
+	// Saves a glossary with two records ("<prefix> one", "<prefix> two").
+	CString write_test_glossary(const TestTempDir &temp, LPCTSTR name,
+		const wstring &creator, const wstring &source_lang, const wstring &prefix)
+	{
+		memory_pointer mem = FelixFactory().make_memory() ;
+		mem->set_is_memory(false) ;
+		mem->get_memory_info()->set_creator(creator) ;
+		mem->get_memory_info()->set_source_language(source_lang) ;
+		mem->get_memory_info()->set_target_language(L"English") ;
+		mem->add_record(gloss_record(prefix + L" one", L"one")) ;
+		mem->add_record(gloss_record(prefix + L" two", L"two")) ;
+		const CString path = temp.path(name) ;
+		mem->set_location(path) ;
+		mem->save_memory() ;
+		return path ;
+	}
+
+	std::string gloss_file_bytes(const CString &path)
+	{
+		std::ifstream in(static_cast<LPCWSTR>(path), std::ios::binary) ;
+		return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>()) ;
+	}
+
+	size_t gloss_records_on_disk(const CString &path)
+	{
+		memory_pointer mem = FelixFactory().make_memory() ;
+		mem->set_is_memory(false) ;
+		mem->load(path) ;
+		return mem->size() ;
+	}
+
+	string location_of(memory_pointer mem)
+	{
+		return string2string(wstring(static_cast<LPCWSTR>(mem->get_location()))) ;
+	}
+
+	string as_string(const CString &path)
+	{
+		return string2string(wstring(static_cast<LPCWSTR>(path))) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merged_glossary_keeps_A_location_and_header )
+	{
+		TestTempDir temp ;
+		const CString a = write_test_glossary(temp, _T("gloss-a.fgloss"), L"alice", L"Japanese", L"a") ;
+		const CString b = write_test_glossary(temp, _T("gloss-b.fgloss"), L"bob", L"German", L"b") ;
+
+		GlossaryWindowFrame gloss_dlg(merge_props()) ;
+		BOOST_CHECK(gloss_dlg.load(a, false)) ;
+		memory_pointer mem_a = gloss_dlg.m_model->get_first_memory() ;
+		const wstring created_on = mem_a->get_memory_info()->get_created_on() ;
+		BOOST_CHECK(mem_a->is_saved()) ;
+
+		BOOST_CHECK(gloss_dlg.load(b, true)) ;
+
+		BOOST_CHECK_EQUAL(1u, gloss_dlg.m_model->size()) ;
+		memory_pointer mem = gloss_dlg.m_model->get_first_memory() ;
+		BOOST_CHECK(mem == mem_a) ;
+		BOOST_CHECK_EQUAL(as_string(a), location_of(mem)) ;
+		BOOST_CHECK_EQUAL(4u, mem->size()) ;
+		BOOST_CHECK_EQUAL("alice", string2string(mem->get_memory_info()->get_creator())) ;
+		BOOST_CHECK_EQUAL("Japanese", string2string(mem->get_memory_info()->get_source_language())) ;
+		BOOST_CHECK_EQUAL(string2string(created_on), string2string(mem->get_memory_info()->get_created_on())) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_after_merge_writes_A_and_leaves_B_unchanged )
+	{
+		TestTempDir temp ;
+		const CString a = write_test_glossary(temp, _T("gloss-a.fgloss"), L"alice", L"Japanese", L"a") ;
+		const CString b = write_test_glossary(temp, _T("gloss-b.fgloss"), L"bob", L"German", L"b") ;
+		const std::string b_before = gloss_file_bytes(b) ;
+
+		GlossaryWindowFrame gloss_dlg(merge_props()) ;
+		gloss_dlg.load(a, false) ;
+		gloss_dlg.load(b, true) ;
+		gloss_dlg.save_memory(gloss_dlg.m_model->get_first_memory()) ;
+
+		BOOST_CHECK_EQUAL(4u, gloss_records_on_disk(a)) ;
+		BOOST_CHECK(b_before == gloss_file_bytes(b)) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( failed_merge_keeps_A )
+	{
+		TestTempDir temp ;
+		const CString a = write_test_glossary(temp, _T("gloss-a.fgloss"), L"alice", L"Japanese", L"a") ;
+		const CString empty = temp.write_file(_T("empty.fgloss"), "", 0) ;
+
+		GlossaryWindowFrame gloss_dlg(merge_props()) ;
+		gloss_dlg.load(a, false) ;
+		memory_pointer mem_a = gloss_dlg.m_model->get_first_memory() ;
+		const wstring created_on = mem_a->get_memory_info()->get_created_on() ;
+
+		BOOST_CHECK_THROW(gloss_dlg.load(empty, true), except::CException) ;
+
+		BOOST_CHECK_EQUAL(1u, gloss_dlg.m_model->size()) ;
+		memory_pointer mem = gloss_dlg.m_model->get_first_memory() ;
+		BOOST_CHECK(mem == mem_a) ;
+		BOOST_CHECK_EQUAL(2u, mem->size()) ;
+		BOOST_CHECK_EQUAL(as_string(a), location_of(mem)) ;
+		BOOST_CHECK_EQUAL(string2string(created_on), string2string(mem->get_memory_info()->get_created_on())) ;
+		BOOST_CHECK(mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_into_locked_A_fails_and_keeps_A_in_the_model )
+	{
+		TestTempDir temp ;
+		const CString a = write_test_glossary(temp, _T("gloss-a.fgloss"), L"alice", L"Japanese", L"a") ;
+		const CString b = write_test_glossary(temp, _T("gloss-b.fgloss"), L"bob", L"German", L"b") ;
+
+		GlossaryWindowFrame gloss_dlg(merge_props()) ;
+		gloss_dlg.load(a, false) ;
+		memory_pointer mem_a = gloss_dlg.m_model->get_first_memory() ;
+		mem_a->set_locked_on() ;
+		mem_a->set_saved_flag(true) ;
+
+		BOOST_CHECK(! gloss_dlg.load(b, true)) ;
+
+		BOOST_CHECK_EQUAL(1u, gloss_dlg.m_model->size()) ;
+		BOOST_CHECK(! gloss_dlg.m_model->empty() && gloss_dlg.m_model->get_first_memory() == mem_a) ;
+		BOOST_CHECK_EQUAL(2u, mem_a->size()) ;
+		BOOST_CHECK_EQUAL(as_string(a), location_of(mem_a)) ;
+		BOOST_CHECK(mem_a->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_into_never_saved_A_stays_new )
+	{
+		TestTempDir temp ;
+		const CString b = write_test_glossary(temp, _T("gloss-b.fgloss"), L"bob", L"German", L"b") ;
+
+		GlossaryWindowFrame gloss_dlg(merge_props()) ;
+		memory_pointer mem_a = gloss_dlg.m_model->add_memory() ;
+		mem_a->add_record(gloss_record(L"a one", L"one")) ;
+		mem_a->add_record(gloss_record(L"a two", L"two")) ;
+
+		BOOST_CHECK(gloss_dlg.load(b, true)) ;
+
+		BOOST_CHECK_EQUAL(1u, gloss_dlg.m_model->size()) ;
+		memory_pointer mem = gloss_dlg.m_model->get_first_memory() ;
+		BOOST_CHECK(mem == mem_a) ;
+		BOOST_CHECK(mem->is_new()) ;
+		BOOST_CHECK_EQUAL(4u, mem->size()) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_reports_merged_records_in_status_bar )
+	{
+		TestTempDir temp ;
+		const CString a = write_test_glossary(temp, _T("gloss-a.fgloss"), L"alice", L"Japanese", L"a") ;
+		const CString b = write_test_glossary(temp, _T("gloss-b.fgloss"), L"bob", L"German", L"b") ;
+
+		GlossaryWindowFrame gloss_dlg(merge_props()) ;
+		gloss_dlg.load(a, false) ;
+		gloss_dlg.load(b, true) ;
+
+		const string expected = "Merged 2 records from [gloss-b.fgloss] into [gloss-a.fgloss]." ;
+		BOOST_CHECK(std::find(gloss_dlg.m_sensing_variable.begin(), gloss_dlg.m_sensing_variable.end(), expected)
+			!= gloss_dlg.m_sensing_variable.end()) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE( TestGlossaryWindowGetLocalIndex )

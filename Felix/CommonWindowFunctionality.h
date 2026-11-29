@@ -256,6 +256,9 @@ public:
 
 	void save_window_settings( LPCTSTR key_name );
 	MERGE_CHOICE get_merge_choice( CQueryMergeDlg &dlg, app_props::properties_general *props ) ;
+	// Adds the records in file_name to target (File > Open, Merge). target keeps
+	// its location and header. False if target is locked or the load fails.
+	bool merge_file_into( mem_engine::memory_pointer target, const CString &file_name ) ;
 
 	// Todo: make this a custom dialog
 	INT_PTR prompt_user_for_overwrite( CString location );

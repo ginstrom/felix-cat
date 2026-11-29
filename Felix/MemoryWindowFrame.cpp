@@ -3894,54 +3894,43 @@ void MemoryWindowFrame::loading_file_feedback( const CString & file_name )
 */
 bool MemoryWindowFrame::load_felix_memory( bool check_empty, const CString & file_name )
 {
-	memory_pointer mem ;
-	bool make_dirty = false ;
-
 	// merge or add?
-	MERGE_CHOICE should_merge = MERGE_CHOICE_SEPARATE ;
 	if ( check_empty )
 	{
-		should_merge = check_empty_on_load() ;
+		const MERGE_CHOICE should_merge = check_empty_on_load() ;
 		if (should_merge == MERGE_CHOICE_CANCEL)
 		{
 			return true ;
 		}
-		if (should_merge == MERGE_CHOICE_SEPARATE)
+		if (should_merge == MERGE_CHOICE_MERGE)
 		{
-			mem = m_model->add_memory() ;
+			// Merge into the memory that is already open (#19). It keeps its
+			// name, path and header; a failed merge leaves it unchanged.
+			try
+			{
+				return merge_file_into( m_model->get_first_memory(), file_name ) ;
+			}
+			catch ( ... )
+			{
+				logging::log_error("Failed to merge memory") ;
+				throw ;
+			}
 		}
-		else
-		{
-			ATLASSERT(should_merge == MERGE_CHOICE_MERGE) ;
-			mem = m_model->get_first_memory() ;
-			make_dirty = true ;
-		}
-	}
-	else
-	{
-		mem = m_model->add_memory() ;
 	}
 
+	memory_pointer mem = m_model->add_memory() ;
 	mem->set_is_memory(true) ;
 	mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
 
 	try
 	{
-		const bool success = mem->load( file_name )  ;
-		if (make_dirty)
-		{
-			mem->set_saved_flag(false) ;
-		}
-		return success ;
+		return mem->load( file_name )  ;
 	}
-	catch ( ... ) 
+	catch ( ... )
 	{
 		logging::log_error("Failed to load memory") ;
-		if (should_merge == MERGE_CHOICE_SEPARATE)
-		{
-			mem->set_listener(nullptr);
-			m_model->remove_memory_by_id( mem->get_id() ) ;
-		}
+		mem->set_listener(nullptr);
+		m_model->remove_memory_by_id( mem->get_id() ) ;
 		throw ;
 	}
 }

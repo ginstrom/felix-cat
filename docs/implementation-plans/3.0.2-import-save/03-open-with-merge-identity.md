@@ -66,11 +66,43 @@ Exclusions: don't change `CQueryMergeDlg`, the merge prompt or the choice of tar
 - Manual (QA, deferred): MEM-004 (F-MEM-005) and GLS-002 (F-MEM-005, glossary), the issue's repro. After Merge the title shows A, Ctrl+S / Save All reports writing to A's file, B's file is unchanged on disk, and the status bar shows `Merged 2 records from [other-c.ftm] into [one.ftm].`.
 
 ## Completion criteria
-- [ ] Tests written first, failing for the reasons above, then passing.
-- [ ] C3 implemented; both frames' MERGE branches use it; a failed merge never removes A.
-- [ ] String 505 in resource.h, FelixENG.rc and FelixJPN.rc (cp932 intact); DLLs rebuilt.
-- [ ] Judgment points recorded (approach, timing, anything deferred).
-- [ ] Full suite run green; Unicode_Debug build OK. Commands and exit codes recorded.
-- [ ] Committed on its own (`#19`). Index row 03 updated.
+- [x] Tests written first, failing for the reasons above, then passing.
+- [x] C3 implemented; both frames' MERGE branches use it; a failed merge never removes A.
+- [x] String 505 in resource.h, FelixENG.rc and FelixJPN.rc (cp932 intact); DLLs rebuilt.
+- [x] Judgment points recorded (approach, timing, anything deferred).
+- [x] Full suite run green; Unicode_Debug build OK. Commands and exit codes recorded.
+- [x] Committed on its own (`#19`). Index row 03 updated.
 
 ## Execution record
+
+Engineer: opus. Go-ahead: release plan Decision 1 plus orchestrator decision D1 (A keeps name, path and header; Save writes A; B unchanged; A marked unsaved; a failed merge never removes A; same for glossaries). The brief asked for commits without attribution trailers, so none were added.
+
+### What was built
+- `CCommonWindowFunctionality::merge_file_into(target, file_name)` (C3), in `Felix/CommonWindowFunctionality.h/.cpp`. If the target is locked it returns false and does nothing. Otherwise it loads the file into `get_memory_model()->create_memory()` with the frame as listener, then calls `target->add_record` for each loaded record, then `set_saved_flag(false)`, then shows string 505 in the status bar. A false load returns false; an exception propagates. In both cases nothing has been added to the target.
+- `MemoryWindowFrame::load_felix_memory`: the MERGE branch returns `merge_file_into(get_first_memory(), file_name)`. The `make_dirty` flag is gone. SEPARATE and `check_empty == false` behave exactly as before (add a memory, `load`, remove it on an exception).
+- `GlossaryWindowFrame::load`: the MERGE branch uses `merge_file_into`. The `remove_memory_by_id` call on `success == false` now runs only for the memory that the SEPARATE branch added, so a failed merge (locked target) no longer removes A. On success both branches still set the title, add `file_name` to the MRU and set the history folder.
+- String 505 `IDS_MERGED_RECORDS` in `resource.h`, `FelixENG.rc` and `FelixJPN.rc` (cp932, CRLF; checked with `iconv -f cp932 -t utf-8 Felix/FelixJPN.rc | grep IDS_MERGED_RECORDS` and the raw line endings `0d0a`). Edited with the scratchpad `splice.pl` (raw bytes).
+
+### Tests (written first)
+- `MemoryWindowFrame_test.cpp`, new suite `TestMemoryFrameOpenWithMerge` (10 cases): merged memory keeps A's location, identity, creator, source language and created date, holds 4 records and is unsaved; Save writes 4 records to A's file and B's bytes are identical; status bar shows `Merged 2 records from [other-c.ftm] into [one.ftm].`; a zero-byte B throws `CException` and A keeps its records, location, created date and saved flag; a locked A returns false and stays saved; a never-saved A stays `is_new()` with 4 records, dirty; three direct `merge_file_into` cases (records added and header kept, including client and field; locked target returns false with nothing added; a bad file throws and the target is unchanged); a plain `load(B, false)` still takes B's location and header.
+- `GlossaryWindowFrame_test.cpp`, new suite `TestGlossaryFrameOpenWithMerge` (6 cases): the same for `.fgloss` files, including the dirty flag, Save, a failed merge, a locked A kept in the model, a never-saved A and the status bar text.
+- Red run on the unchanged code (`run-test-suites.ps1 -Only TestMemoryFrameOpenWithMerge,TestGlossaryFrameOpenWithMerge -TimeoutSec 30`, exit 1): the location was B's, the creator and languages were B's, A's file had 2 records after Save and B's file had changed, there was no merged message, the glossary was not dirty after the merge, a locked glossary A was removed from the model (model size 0), a never-saved A took B's location, a locked memory A was marked dirty, and a failed memory merge changed A's created date (`detect_date_created` ran on A before the empty-file check). The glossary failure case passed on the old code apart from the created-date check, which was added afterwards. With a stub `merge_file_into` returning false, the direct cases failed as expected; the locked-target case passes against that stub by construction.
+- Green: the same `-Only` run, 16 cases, exit 0.
+
+### Verification
+- Language DLLs `Unicode_Debug|Win32` (English, Japanese): exit 0; copied to `Felix\Testing\lang\`.
+- `Felix\Felix.vcxproj` `Testing|Win32`: exit 0 (incremental; about 470 s after the header change).
+- Full `tools\run-test-suites.ps1`: 304 suites (302 + 2 new), 2,397 test cases ran, 0 bare passes, 0 suites with failures, crashes or timeouts, exit 0, 186 s.
+- `Felix\Felix.vcxproj` `Unicode_Debug|Win32`: see below.
+- Manual (MEM-004, GLS-002): deferred to QA.
+
+### Judgment points
+- **Approach:** the temporary memory, as specified. Timings are in [log.md](log.md#timings-19-merge-for-workstream-g): the merge takes about 1.6–1.8x today's in-place load in a Debug build (10k records: about 5 s → 8–11 s). The extra time is `add_record`'s `make_dirty`, which reads `properties_general` from the registry once per record. I did not add a merge mode to `memory_local`. Reasons: the slowdown comes from a per-record registry read that is not specific to merging, the fix belongs with workstream G's load-performance work (#28), and keeping `memory_local::load` untouched keeps this data-loss fix small. Recommended for #28: dirty the target once per batch, or cache the user name.
+- **Header:** creator, client, field, languages, created date and lock are A's (D1). A's *modified on* and *modified by* do change (to now and to the current user), because the merge modifies A. This matches any other edit to A.
+- **Duplicate keys:** unchanged. `target->add_record` applies A's `should_add` rule (newer modified date wins), the same rule today's load applied.
+- **Lock:** a locked A makes the merge return false, as `load` did. The memory window shows the load-failure message; the glossary window shows its failure message and keeps A.
+- **MRU and history:** on a successful merge, B's path still goes into the MRU and into the dialogs' start folder (`m_history_props`), as before. The open is recorded; the identity is not affected.
+- **%1:** the number of records loaded from B (the size of the temporary memory). This can be more than the number actually added to A when keys clash.
+
+### For later steps
+- Step 04 edits `CommonWindowFunctionality.*` too. `merge_file_into` sits right after `get_merge_choice` in both files.
