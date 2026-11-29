@@ -17,6 +17,16 @@ it is submitted to winget-pkgs**, so be sure before you submit.
 Nothing here is submitted automatically, and no workflow touches winget.
 Submitting is a manual step for the maintainer.
 
+**On hold until releases are code-signed.** In a local test of the 3.0.1
+manifest (clean Windows 11 VM, standard user, winget v1.29.380), validation,
+download and hash check passed. Then Microsoft Defender SmartScreen stopped the
+unsigned installer with "Windows protected your PC". winget marks its downloads
+as coming from the internet, so even `winget install --silent` waits for
+someone to choose **More info** and **Run anyway**. The winget-pkgs validation
+pipeline installs unattended and would probably fail the same way, and users
+would get the same prompt. Submit once releases are signed (see
+`docs/CODE_SIGNING_POLICY.md`), and repeat the local test first.
+
 The 3.0.1 manifest has its real `InstallerSha256` (from the published release).
 For a new version, the hash is only known once that release exists; set it
 (step 2 below) before you validate for submission.
