@@ -92,6 +92,8 @@ Commands and results (runlog not used: Python missing):
 - Unicode_Release was not built (the baseline didn't record it).
 
 Notes for later / out of scope:
-- `file_open_dialog::set_last_save` (same file) still calls `CPath::RemoveFileSpec` unconditionally, so an Open dialog with an empty or bare-name history location can raise the same Path.h:463 assertion. Not in C7; left alone.
+- `file_open_dialog::set_last_save`: fixed in a follow-up commit (orchestrator decision), see "Follow-up 1" below.
 - `do_save`'s foreign-format prompt: if the user picks Cancel there during a close-time save, `save_memory` isn't called, `m_save_failed` stays false and the close proceeds without saving (as before this step). A failed foreign export (`export_tmx` etc.) also isn't detected. Fixing that means changing `do_save`, which workstream E owns.
 - Manual QA deferred to QA: MEM-003 / F-MEM-004 (Save All with three new memories, one saved as `renamed.ftm`: every dialog has an empty name, no assertion), Save Preferences to a new file (no assertion), and close with "Save changes? Yes" onto a locked file (close is cancelled, memory unchanged).
+
+**Follow-up 1 (orchestrator decision): `file_open_dialog::set_last_save`.** It called `CPath::RemoveFileSpec` unconditionally too (the same Path.h:463 assertion on the Open dialog). Both dialogs now share the free helper `dialog_start_folder(const wstring&)` in `file_dialog.h` (the C7 rules), and `file_open_dialog` gets `get_last_save() const`. New suite `TestFileOpenDialogLastSave` (empty, bare `New`, file path, existing folder), red first, run alone with `-TimeoutSec 30`: `empty_gives_empty` aborted on `common\Path.h(463) : Assertion failed: res` and `existing_folder_gives_that_folder` gave the parent. Green: incremental Testing build exit 0; `-Only TestFileOpenDialogLastSave,TestFileSaveDialogLastSave` 8 ran, 0 failures; full `run-test-suites.ps1` exit 0, 310 suites, 2421 ran, 0 failures/crashes/timeouts.
