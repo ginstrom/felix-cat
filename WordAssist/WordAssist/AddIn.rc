@@ -446,7 +446,7 @@ BEGIN
     IDS_MENU_CORRECT_TRANS_TT "Correct Translation"
     IDS_MENU_SAVE           "Save &Memory (Alt + M, S)"
     IDS_MENU_SAVE_TT        "Save"
-    IDS_MENU_GUI            "S&with Menu to Japanese"
+    IDS_MENU_GUI            "S&witch Menu to Japanese"
     IDS_MENU_GUI_TT         "Menu to Japanese"
     IDS_MENU_HELP           "&Help"
 END
@@ -670,7 +670,7 @@ BEGIN
     IDS_CLASSIC_MENU_CORRECT_TRANS_TT "Correct Translation"
     IDS_CLASSIC_MENU_SAVE   "Save &Memory (Alt + M, S)"
     IDS_CLASSIC_MENU_SAVE_TT "Save"
-    IDS_CLASSIC_MENU_GUI    "S&with Menu to Japanese"
+    IDS_CLASSIC_MENU_GUI    "S&witch Menu to Japanese"
     IDS_CLASSIC_MENU_GUI_TT "Menu to Japanese"
     IDS_CLASSIC_MENU_HELP   "&Help"
     IDS_CLASSIC_MENU_HELP_TT "View help for Felix Interface"

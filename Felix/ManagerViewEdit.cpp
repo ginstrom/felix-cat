@@ -44,7 +44,7 @@ namespace mgrview
 			m_model = m_gloss_model ;
 		}
 		mem_engine::memory_pointer mem = m_model->memory_at(m_item) ;
-		set_mem_tmpl_info(mem, data, m_is_memory, m_item);
+		set_mem_tmpl_info(mem, data, m_is_memory, m_item, m_model);
 		data[L"message"] = cpptempl::make_data(m_window_listener->get_message()) ;
 	}
 }

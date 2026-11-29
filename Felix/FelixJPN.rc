@@ -749,7 +749,7 @@ BEGIN
     BEGIN
         POPUP "検索(&F)"
         BEGIN
-            MENUITEM "メモリの検索(&M)\tCtrl+F",          ID_EDIT_FIND
+            MENUITEM "用語集の検索(&G)\tCtrl+F",          ID_EDIT_FIND
             MENUITEM "簡易検索(&Q)",                    ID_FIND_QUICKSEARCH
             MENUITEM "コンコーダンス(一致)検索(&C)",           IDD_CONCORDANCE
         END
@@ -761,7 +761,7 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "エントリの編集(&E)",                 IDD_EDIT_ENTRY
         MENUITEM "エントリの削除(&D)\tCtrl+D",         ID_EDIT_DELETE
-        MENUITEM "エントリの追加(&A)\tF2",             ID_EDIT_ADD
+        MENUITEM "用語の追加(&A)\tF2",             ID_EDIT_ADD
     END
     POPUP "表示(&V)"
     BEGIN
@@ -1495,8 +1495,10 @@ BEGIN
     IDS_EDIT                "編集"
     IDS_DELETE              "削除"
     IDS_NEW                 "新規"
+    IDS_NEW_NUMBERED        "新規 %1"
     IDS_OPENING_PAGE        "OPENINGPAGEJ.HTML"
     IDS_ADDED_TRANSLATION   "訳文をメモリに登録しました。"
+    IDS_UPDATED_ENTRY       "エントリを更新しました。"
     IDS_VALIDATED_TITLE     "確認済み"
     IDS_RELIABILITY_TITLE   "信頼度"
     IDS_CREATED_TITLE       "作成日時"

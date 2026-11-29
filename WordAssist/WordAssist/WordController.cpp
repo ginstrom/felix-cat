@@ -601,7 +601,12 @@ bool WordController::OnSetAction( bool as_plaintext )
 		}
 
 		Felix::IAppPtr app = getAssistant( ) ;
-		app->Trans = get_selection_text( as_plaintext ) ;
+		// #51: skip a selection of only paragraph or cell marks, so it never clears a translation.
+		_bstr_t trans = get_concordance_query( as_plaintext ) ;
+		if ( trans.length() > 0 )
+		{
+			app->Trans = trans ;
+		}
 
 		if (m_properties.get_use_trans_hist())
 		{
@@ -724,20 +729,20 @@ bool WordController::OnLookupAction( bool as_plaintext )
 		{
 			if (m_is_auto)
 			{
-				app->Query = get_selection_text(as_plaintext) ;
+				app->Query = get_concordance_query(as_plaintext) ;
 			}
 			else
 			{
 				try
 				{
-					app->LookupDeferred(get_selection_text(as_plaintext)) ;
+					app->LookupDeferred(get_concordance_query(as_plaintext)) ;
 				}
 				catch (CSWException& e)
 				{
 					logging::log_error("Failed to do deferred lookup") ;
 					logging::log_exception(e) ;
 					Felix::IAppPtr fresh_app = getAssistant( ) ;
-					fresh_app->Query = get_selection_text(as_plaintext) ;
+					fresh_app->Query = get_concordance_query(as_plaintext) ;
 				}
 			}
 		}
@@ -1364,11 +1369,11 @@ bool WordController::OnLookupTransAction ( bool as_plaintext )
 			Felix::IAppPtr app = getAssistant() ;
 			if (m_is_auto)
 			{
-				app->LookupTrans(get_selection_text(as_plaintext)) ;
+				app->LookupTrans(get_concordance_query(as_plaintext)) ;
 			}
 			else
 			{
-				app->LookupTransDeferred(get_selection_text(as_plaintext)) ;
+				app->LookupTransDeferred(get_concordance_query(as_plaintext)) ;
 			}
 		}
 	}
@@ -1512,7 +1517,12 @@ bool WordController::OnCorrectAction ( bool as_plaintext )
 		else
 		{
 			Felix::IAppPtr app = getAssistant( ) ;
-			app->CorrectTrans(get_selection_text( as_plaintext )) ;
+			// #51: a selection of only paragraph or cell marks sends nothing.
+			_bstr_t correction = get_concordance_query( as_plaintext ) ;
+			if ( correction.length() > 0 )
+			{
+				app->CorrectTrans( correction ) ;
+			}
 		}
 
 	}
@@ -1661,6 +1671,7 @@ bool WordController::select_next_sentence()
 }
 
 // Selection text with Word boundary marks trimmed; empty when no text is left outside tags.
+// Used as the query for concordance, lookups, Set and Correct (#51).
 _bstr_t WordController::get_concordance_query( bool as_plaintext )
 {
 	return string2BSTR( trim_concordance_query( BSTR2wstring( get_selection_text( as_plaintext ) ) ) ) ;
@@ -2170,9 +2181,39 @@ void WordController::OnDocumentOpenAction(LPDISPATCH doc)
 
 
 
+// #51: shrink the selection so a trailing or leading paragraph or end-of-cell
+// mark is not overwritten. Uses each character's text, not offsets into
+// Selection.Text: the end-of-cell mark is one position but two characters ("\r\x07").
+// A mark-only selection becomes an insertion point at its start.
+// Stops if Word does not move the end (it may snap a selection in a table).
+static void exclude_boundary_marks( MSWord::SelectionPtr sel )
+{
+	while ( sel->End > sel->Start
+		&& is_only_word_boundary_marks( BSTR2wstring( sel->Characters->Last->Text ) ) )
+	{
+		const long end = sel->End ;
+		sel->End = end - 1 ;
+		if ( sel->End >= end )
+		{
+			break ;
+		}
+	}
+	while ( sel->End > sel->Start
+		&& is_only_word_boundary_marks( BSTR2wstring( sel->Characters->First->Text ) ) )
+	{
+		const long start = sel->Start ;
+		sel->Start = start + 1 ;
+		if ( sel->Start <= start )
+		{
+			break ;
+		}
+	}
+}
+
 void WordController::write_translation(const wstring& text, bool as_plaintext )
 {
 	// set_status_bar_text( IDS_MENU_GET_TT ) ;
+	exclude_boundary_marks( m_word_object.get_selection() ) ;
 	WordSelection selection = m_word_object.get_selection() ;
 
 	word_writer writer( selection ) ;

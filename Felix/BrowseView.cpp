@@ -21,9 +21,9 @@ namespace mgrview
 	}
 
 	// Get generic data for browse view
-	void BrowseView::config_gen_data( cpptempl::data_map &data, mem_engine::memory_pointer mem )
+	void BrowseView::config_gen_data( cpptempl::data_map &data, mem_engine::memory_pointer mem, model_iface_ptr model )
 	{
 		data[L"message"] = cpptempl::make_data(m_window_listener->get_message()) ;
-		data[L"name"] = cpptempl::make_data(get_memname(mem)) ;
+		data[L"name"] = cpptempl::make_data(get_memname(mem, model)) ;
 	}
 }

@@ -387,6 +387,132 @@ BOOST_AUTO_TEST_SUITE( TestCManagerWindowNavTests )
 		BOOST_CHECK_EQUAL(window.m_sensing_variable[1], "nav_remove") ;
 		BOOST_CHECK_EQUAL(0u, setup.mem_model->size()) ;
 	}
+	// A manager window whose prompts are answered by the test
+	struct PromptingManagerWindow : public CManagerWindow
+	{
+		INT_PTR m_prompt_answer{IDCANCEL} ;
+		bool m_save_dialog_ok{false} ;
+		int m_num_prompts{0} ;
+		CString m_last_prompt ;
+
+		PromptingManagerWindow(app_props::props_ptr props) : CManagerWindow(props) {}
+		INT_PTR prompt_save_modified(const CString &prompt)
+		{
+			++m_num_prompts ;
+			m_last_prompt = prompt ;
+			return m_prompt_answer ;
+		}
+		bool getMemName(mem_engine::memory_pointer) const
+		{
+			return m_save_dialog_ok ;
+		}
+	};
+	BOOST_AUTO_TEST_CASE(test_nav_remove_cancel_prompt_mem)
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		PromptingManagerWindow window(props) ;
+		ManagerWindowTestSetup setup(&window) ;
+		setup.add_mems(1) ;
+		setup.mem_model->memory_at(0)->set_saved_flag(false) ;
+
+		_bstr_t url = L"c:\\foo/0/mem/remove" ;
+		BOOST_CHECK(window.OnBeforeNavigate2(url)) ; // true == cancel navigation
+		BOOST_CHECK_EQUAL(1, window.m_num_prompts) ;
+		BOOST_CHECK_EQUAL(1u, setup.mem_model->size()) ;
+		BOOST_CHECK(! setup.mem_model->memory_at(0)->is_saved()) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_nav_remove_cancel_prompt_gloss)
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		PromptingManagerWindow window(props) ;
+		ManagerWindowTestSetup setup(&window) ;
+		setup.add_glosses(1) ;
+		setup.gloss_model->memory_at(0)->set_saved_flag(false) ;
+
+		_bstr_t url = L"c:\\foo/0/gloss/remove" ;
+		BOOST_CHECK(window.OnBeforeNavigate2(url)) ;
+		BOOST_CHECK_EQUAL(1u, setup.gloss_model->size()) ;
+		BOOST_CHECK(! setup.gloss_model->memory_at(0)->is_saved()) ;
+		BOOST_CHECK(window.m_last_prompt.Find(L"Glossary") >= 0) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_nav_remove_cancel_save_dialog)
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		PromptingManagerWindow window(props) ;
+		window.m_prompt_answer = IDYES ;
+		window.m_save_dialog_ok = false ; // user cancels the Save dialog
+		ManagerWindowTestSetup setup(&window) ;
+		setup.add_mems(1) ;
+		setup.mem_model->memory_at(0)->set_saved_flag(false) ;
+
+		_bstr_t url = L"c:\\foo/0/mem/remove" ;
+		BOOST_CHECK(window.OnBeforeNavigate2(url)) ;
+		BOOST_CHECK_EQUAL(1u, setup.mem_model->size()) ;
+		BOOST_CHECK(! setup.mem_model->memory_at(0)->is_saved()) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_nav_remove_no_removes_without_saving)
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		PromptingManagerWindow window(props) ;
+		window.m_prompt_answer = IDNO ;
+		ManagerWindowTestSetup setup(&window) ;
+		setup.add_mems(1) ;
+		setup.mem_model->memory_at(0)->set_saved_flag(false) ;
+
+		_bstr_t url = L"c:\\foo/0/mem/remove" ;
+		BOOST_CHECK(window.OnBeforeNavigate2(url)) ;
+		BOOST_CHECK_EQUAL(0u, setup.mem_model->size()) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_removeall_cancel)
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		CManagerWindow window(props) ;
+		ManagerWindowTestSetup setup(&window) ;
+		setup.listener.m_check_save_result = IDCANCEL ;
+		setup.add_glosses(2) ;
+		setup.gloss_model->memory_at(0)->set_saved_flag(false) ;
+
+		_bstr_t url = L"c:\\foo/gloss/removeall" ;
+		BOOST_CHECK(window.OnBeforeNavigate2(url)) ;
+		BOOST_CHECK_EQUAL(2u, setup.gloss_model->size()) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_removeall_ok)
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		CManagerWindow window(props) ;
+		ManagerWindowTestSetup setup(&window) ;
+		setup.add_mems(2) ;
+		setup.mem_model->memory_at(0)->set_saved_flag(false) ;
+
+		_bstr_t url = L"c:\\foo/mem/removeall" ;
+		BOOST_CHECK(window.OnBeforeNavigate2(url)) ;
+		BOOST_CHECK_EQUAL(0u, setup.mem_model->size()) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_get_save_prompt_glossary)
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		CManagerWindow window(props) ;
+		ManagerWindowTestSetup setup(&window) ;
+		setup.add_glosses(1) ;
+		memory_pointer mem = setup.gloss_model->memory_at(0) ;
+		mem->set_location(L"c:\\dir\\spam.xml") ;
+
+		CString prompt = window.get_save_prompt(mem, false) ;
+		BOOST_CHECK(prompt.Find(L"Glossary file [spam.xml]") >= 0) ;
+		BOOST_CHECK(prompt.Find(L"Memory") < 0) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_get_save_prompt_memory)
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		CManagerWindow window(props) ;
+		ManagerWindowTestSetup setup(&window) ;
+		setup.add_mems(1) ;
+		memory_pointer mem = setup.mem_model->memory_at(0) ;
+		mem->set_location(L"c:\\dir\\spam.xml") ;
+
+		CString prompt = window.get_save_prompt(mem, true) ;
+		BOOST_CHECK(prompt.Find(L"Memory file [spam.xml]") >= 0) ;
+	}
 	BOOST_AUTO_TEST_CASE(test_nav_addnew_mem)
 	{
 		app_props::props_ptr props(new app_props::properties) ;
@@ -416,7 +542,7 @@ BOOST_AUTO_TEST_SUITE( TestCManagerWindowNavTests )
 		ManagerWindowTestSetup setup(&window) ;
 
 		_bstr_t url = L"c:\\foo/bar/mem/load" ;
-		window.OnBeforeNavigate2(url) ;
+		BOOST_CHECK(window.OnBeforeNavigate2(url)) ; // handled: cancel navigation
 		BOOST_CHECK_EQUAL(window.m_sensing_variable[1], "nav_load") ;
 	}
 	BOOST_AUTO_TEST_CASE(test_submit_qc_no_glosses)

@@ -50,10 +50,13 @@ namespace mgrview
 	void set_mem_tmpl_info( mem_engine::memory_pointer mem, 
 							cpptempl::data_map &data, 
 							bool is_memory,
-							size_t index ) ;
+							size_t index,
+							model_iface_ptr model ) ;
 	void set_record_info( cpptempl::data_map &item, mem_engine::record_pointer record ) ;
-	void set_memory_info( mem_engine::memory_pointer mem, cpptempl::data_map &item ) ;
+	void set_memory_info( mem_engine::memory_pointer mem, cpptempl::data_map &item, model_iface_ptr model ) ;
 	wstring get_memname(mem_engine::memory_pointer mem) ;
+	//! Display name: the file name, or "New n" (n counts the unsaved memories of `model`, from 1)
+	wstring get_memname(mem_engine::memory_pointer mem, model_iface_ptr model) ;
 	void set_index_info( cpptempl::data_map &item, size_t i ) ;
 
 	typedef std::shared_ptr<ManagerView> mgr_ptr ;
