@@ -14,6 +14,8 @@ Plan: [index.md](index.md). Accumulates across steps: baseline test totals, the 
 ## Step outcomes
 - 01: engineer sonnet, reviewer sonnet, clean, 1 round (906e946)
 - 02: engineer sonnet, reviewer sonnet, clean, 1 round (680ecb4)
+- 03: engineer sonnet, reviewer opus, clean, 1 round (02b9143)
+- Overall review: opus, clean (78c59c7)
 
 ## Step 01 notes
 - Baseline (3.0.2-managers-ui, before changes): 302 suites, 2364 assertions, 0 failures. After step 01: 2377 assertions, 0 failures.
