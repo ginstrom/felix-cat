@@ -7,7 +7,7 @@ Plan: [index.md](index.md). Accumulates across steps: environment notes, step ou
 - Working-tree files are CRLF (git autocrlf); the repository blobs are LF. Edit byte-safely and check `git diff --stat`.
 
 ## Step outcomes
-- 01: English text edits committed (engineer: Sonnet 5.5; review pending).
+- 01: done, commit 1be0c26. Engineer: sonnet. Reviewer verdict: clean. Review rounds: 1.
 
 ## #18 time-box record
 Started: (not started). Deadline: one working day after start. Outcome: (pending).

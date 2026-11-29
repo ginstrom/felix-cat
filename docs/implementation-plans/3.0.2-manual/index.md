@@ -22,7 +22,7 @@ Purpose: correct the nine manual statements in issue #42 (English and Japanese),
 
 | ID | Task file | Outcome | Depends on | Size | Status |
 |---|---|---|---|---|---|
-| 01 | [01-english-text-edits.md](01-english-text-edits.md) | #42 items 1-3, 5-9 and the #20 wording on the English manual and English in-app help; English search index regenerated | none | S-M, easy | done (commit: see git log, subject "3.0.2 manual: English text edits") |
+| 01 | [01-english-text-edits.md](01-english-text-edits.md) | #42 items 1-3, 5-9 and the #20 wording on the English manual and English in-app help; English search index regenerated | none | S-M, easy | done (1be0c26) |
 | 02 | [02-japanese-text-edits.md](02-japanese-text-edits.md) | The same corrections on the Japanese counterparts, plus item 4 (Japanese manual title) | 01 (shared wording); Q1 for item 4 | M, moderate (Japanese, encoding care) | pending (item 4 depends on Q1) |
 | 03 | [03-japanese-search.md](03-japanese-search.md) | #18 stretch: `jp/searchindex.js` and a Japanese-aware `jp/_static/searchtools.js`, browser-checked. Time box: one day | 02 (the index must reflect the final Japanese HTML) | L, hard (time-boxed) | pending (stretch) |
 
