@@ -8,6 +8,7 @@ Plan: [index.md](index.md). Accumulates across steps: environment notes, step ou
 
 ## Step outcomes
 - 01: done, commit 1be0c26. Engineer: sonnet. Reviewer verdict: clean. Review rounds: 1.
+- 02: done, commit pending-hash. Engineer: sonnet. Item 4 per Q1 option (a).
 
 ## #18 time-box record
 Started: (not started). Deadline: one working day after start. Outcome: (pending).

@@ -43,4 +43,19 @@ Step 01's execution record (verified facts for items 3, 5, 6, 7, 8, 9). Menu and
 - [ ] One commit; index.md status and hash updated.
 
 ## Execution record
-(to be filled in by the implementer)
+Python and runlog unavailable; commands run directly. Edits by exact-string node/perl replacement on UTF-8 bytes; CRLF kept, BOM kept on Felix/html/jp (checked with `file` and `git diff --stat`: small line counts only). Item 4 followed Q1 option (a). Japanese menu labels were read from Felix/FelixJPN.rc decoded as cp932 (not modified).
+
+- 1: excel/review-mode.html and legacy 6_3.html now say the menu shows 「Felix [*]」 (翻訳モードでは「Felix」). 5_3, ppt/word review-mode already said 角括弧 [*] (no change).
+- 2: .rc Help menu: ヘルプの表示(&H) F1 / FAQ（良くある質問）の表示... / バージョンアップの確認(&U)... / Felixのバージョン情報...(&A); no registration. menus.html 4.1.6 and legacy 4.html 4.1.6 rewritten in menu order; registration row dropped; F1 row now "Felixのマニュアルを別のブラウザ ウィンドウに表示します。" (same meaning as step 01).
+- 3: Japanese save filter (common/ui.h): Felix TMファイル(.ftm), XML, TMX, Trados, エクセル, タブ区切りテキスト. 3_2_7.html list updated (also fixed typo 選択しください). 3_2_6.html (Open) not touched.
+- 5: 3_2_11.html both places (translation and glossary matches): ひらがなとカタカナを同じ文字として扱います. There is no jp memwindow/preferences.html.
+- 6: 3_3_6.html: Multiterm 5.5またはMultiterm 6.0. (English glosswindow/save.html also gained XML and tab-separated rows; the Japanese 3_3_6 has no counterpart page for it, left as is.)
+- 7: memwindow/quick-search.html path 編集(E)→検索(F)→簡易検索(Q) matches the .rc: no change. Found the same Ctrl+F error as English in jp/3_4.html (legacy 編集モード 3.4.3 "Ctrl+F" and a stale note): changed to the 簡易検索 menu path and Ctrl+Q, note says Ctrl+F opens the search window.
+- 8: Felix/html/jp/start_search.html and getting-around.html (3.5 sentence): 原文、訳文、または文脈.
+- 9: start_search.html created-before/created-after: date without time = 00:00:00 of that day; before excludes the day, after includes later records of that day. Matches step 01 semantics.
+- #20: Felix/html/jp/start_replace.html example 原文、訳文、文脈; getting-around.html default replace fields 原文、訳文、文脈. start_replace.html intro has no scope statement (no change); placement.html and 3_4.html make no untagged-replace scope statement; getting-around.html 3.5.4 already says 原文、訳文、コンテキスト.
+- 4: "Felix v. 1.7.1 マニュアル" -> "Felix マニュアル" in 35 files x 3 places (105 replacements; the plan's "about 45 files" was high, legacy flat pages have no version in titles). index.html title additionally collapsed to "Felix マニュアル". "Felix v. 1.4" history lines and `VERSION: '1.7.1'` JS option left alone.
+
+Checks: `git grep "v. 1.7.1" docs/manual/jp` empty; "ソフトの登録" only in getting-started.html (registration instructions, outside the table); "version 5.0" none. git diff --stat: 43 files, no whole-file diffs.
+
+Noticed, out of scope: jp/getting-started.html:94 tells users to register via ヘルプ→ソフトの登録, which no longer exists; jp/3_2_6.html says Open formats "Felixメモリ（xml形式）".
