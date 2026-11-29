@@ -3,6 +3,9 @@
 #include "MockListener.h"
 #include "memory_local.h"
 #include "felix_factory.h"
+#include "GlossaryWindowFrame.h"
+#include "record_local.h"
+#include "test_temp_dir.h"
 
 #ifdef UNIT_TEST
 
@@ -52,6 +55,148 @@ BOOST_AUTO_TEST_SUITE( TestCImportMultitermFile )
 		importer.import_multiterm_55_text(reader, source_lang, trans_lang, mem) ;
 		BOOST_CHECK_EQUAL(2u, mem->size()) ;
 		//BOOST_CHECK_EQUAL(L"English", mem->get_memory_info()->get_source_language()) ;
+	}
+	namespace
+	{
+		// Records of a memory keyed by plain source text -> plain context
+		std::map<wstring, wstring> contexts_by_source(mem_engine::memory_pointer mem)
+		{
+			std::map<wstring, wstring> out ;
+			for (const auto &kv : mem->get_records())
+			{
+				record_pointer rec = kv.second ;
+				out[rec->get_source_plain()] = rec->get_context_plain() ;
+			}
+			return out ;
+		}
+		wstring context_of(mem_engine::memory_pointer mem, const wstring &source)
+		{
+			std::map<wstring, wstring> m = contexts_by_source(mem) ;
+			BOOST_REQUIRE(m.find(source) != m.end()) ;
+			return m[source] ;
+		}
+		size_t import55(const string &text, mem_engine::memory_pointer mem)
+		{
+			CMockListener listener ;
+			CImportMultitermFile importer(&listener, app_props::get_props()) ;
+			c_reader reader ;
+			reader.set_buffer(text.c_str()) ;
+			importer.import_multiterm_55_text(reader, "English", "Japanese", mem) ;
+			return mem->size() ;
+		}
+		const char *rec55(const char *src, const char *trn, const char *notes)
+		{
+			static string s ;
+			s = string("<English>") + src + "\r\n<Japanese>" + trn + "\r\n<Notes>" + notes + "\r\n***\r\n" ;
+			return s.c_str() ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_notes_stay_on_their_record )
+	{
+		string text ;
+		text += rec55("Hinge", "a", "ctx A") ;
+		text += rec55("Latch", "b", "ctx B") ;
+		text += rec55("Shutter", "c", "ctx C") ;
+		mem_engine::memory_pointer mem = FelixFactory().make_memory() ;
+		BOOST_CHECK_EQUAL(3u, import55(text, mem)) ;
+		BOOST_CHECK(L"ctx A" == context_of(mem, L"Hinge")) ;
+		BOOST_CHECK(L"ctx B" == context_of(mem, L"Latch")) ;
+		BOOST_CHECK(L"ctx C" == context_of(mem, L"Shutter")) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_last_record_notes_kept_with_trailing_separator )
+	{
+		string text = rec55("Hinge", "a", "ctx A") ;
+		mem_engine::memory_pointer mem = FelixFactory().make_memory() ;
+		BOOST_CHECK_EQUAL(1u, import55(text, mem)) ;
+		BOOST_CHECK(L"ctx A" == context_of(mem, L"Hinge")) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_last_record_notes_kept_without_trailing_separator )
+	{
+		string text = rec55("Hinge", "a", "ctx A") ;
+		text += "<English>Latch\r\n<Japanese>b\r\n<Notes>ctx B\r\n" ;
+		mem_engine::memory_pointer mem = FelixFactory().make_memory() ;
+		BOOST_CHECK_EQUAL(2u, import55(text, mem)) ;
+		BOOST_CHECK(L"ctx A" == context_of(mem, L"Hinge")) ;
+		BOOST_CHECK(L"ctx B" == context_of(mem, L"Latch")) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_notes_without_separators )
+	{
+		string text = "<English>Hinge\r\n<Japanese>a\r\n<Notes>ctx A\r\n" ;
+		text += "<English>Latch\r\n<Japanese>b\r\n<Notes>ctx B\r\n" ;
+		text += "<English>Shutter\r\n<Japanese>c\r\n<Notes>ctx C\r\n" ;
+		mem_engine::memory_pointer mem = FelixFactory().make_memory() ;
+		BOOST_CHECK_EQUAL(3u, import55(text, mem)) ;
+		BOOST_CHECK(L"ctx A" == context_of(mem, L"Hinge")) ;
+		BOOST_CHECK(L"ctx B" == context_of(mem, L"Latch")) ;
+		BOOST_CHECK(L"ctx C" == context_of(mem, L"Shutter")) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_record_without_notes_then_record_with_notes )
+	{
+		string text = "<English>Hinge\r\n<Japanese>a\r\n***\r\n" ;
+		text += rec55("Latch", "b", "ctx B") ;
+		mem_engine::memory_pointer mem = FelixFactory().make_memory() ;
+		BOOST_CHECK_EQUAL(2u, import55(text, mem)) ;
+		BOOST_CHECK(L"" == context_of(mem, L"Hinge")) ;
+		BOOST_CHECK(L"ctx B" == context_of(mem, L"Latch")) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_record_without_notes_or_separator_then_record_with_notes )
+	{
+		string text = "<English>Hinge\r\n<Japanese>a\r\n" ;
+		text += "<English>Latch\r\n<Japanese>b\r\n<Notes>ctx B\r\n" ;
+		mem_engine::memory_pointer mem = FelixFactory().make_memory() ;
+		BOOST_CHECK_EQUAL(2u, import55(text, mem)) ;
+		BOOST_CHECK(L"" == context_of(mem, L"Hinge")) ;
+		BOOST_CHECK(L"ctx B" == context_of(mem, L"Latch")) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_dash_notes_is_empty_context )
+	{
+		string text = rec55("Hinge", "a", "-") ;
+		text += rec55("Latch", "b", "ctx B") ;
+		mem_engine::memory_pointer mem = FelixFactory().make_memory() ;
+		BOOST_CHECK_EQUAL(2u, import55(text, mem)) ;
+		BOOST_CHECK(L"" == context_of(mem, L"Hinge")) ;
+		BOOST_CHECK(L"ctx B" == context_of(mem, L"Latch")) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_export_import_round_trip )
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		TestTempDir temp ;
+		CString filename = temp.path(_T("mt55.roundtrip.txt")) ;
+
+		mem_engine::memory_pointer src_mem = FelixFactory().make_memory() ;
+		const wchar_t *entries[][3] = {
+			{ L"Hinge", L"hinge-j", L"door part" },
+			{ L"Latch", L"latch-j", L"door part" },
+			{ L"Shutter", L"shutter-j", L"window part" },
+			{ L"Plain", L"plain-j", L"" },
+		} ;
+		for (size_t i = 0 ; i < 4 ; ++i)
+		{
+			record_pointer rec(new record_local) ;
+			rec->set_source(entries[i][0]) ;
+			rec->set_trans(entries[i][1]) ;
+			rec->set_context(entries[i][2]) ;
+			src_mem->add_record(rec) ;
+		}
+		gloss_dlg.export_multiterm_55_sub("English", "Japanese", filename, src_mem) ;
+
+		file::view fview ;
+		string text = (LPSTR)fview.create_view(filename) ;
+		mem_engine::memory_pointer mem = FelixFactory().make_memory() ;
+		BOOST_CHECK_EQUAL(4u, import55(text, mem)) ;
+		for (size_t i = 0 ; i < 4 ; ++i)
+		{
+			BOOST_CHECK(wstring(entries[i][2]) == context_of(mem, entries[i][0])) ;
+		}
+		for (const auto &kv : mem->get_records())
+		{
+			record_pointer rec = kv.second ;
+			if (rec->get_source_plain() == L"Shutter")
+			{
+				BOOST_CHECK(L"shutter-j" == rec->get_trans_plain()) ;
+			}
+		}
 	}
 	BOOST_AUTO_TEST_CASE( import_multiterm_6_text)
 	{

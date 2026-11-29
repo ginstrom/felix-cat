@@ -422,6 +422,8 @@
 #define IDS_SEARCH_BAD_BOOL             501
 #define IDS_SEARCH_UNKNOWN_TAG          502
 #define IDS_REPLACE_REJECTED_MSG        503
+#define IDS_IMPORT_SKIPPED_LINES        504
+#define IDS_MERGED_RECORDS              505
 #define IDS_NO_MORE_MATCHES             540
 #define IDS_NOTHING_TO_REPLACE          541
 #define IDS_SELECT_MEMORY_FIRST         542

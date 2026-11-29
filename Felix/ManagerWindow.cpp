@@ -729,27 +729,33 @@ bool CManagerWindow::nav_remove(const std::vector<string> &tokens)
 			mem->set_saved_flag( true ) ;
 			break;
 		case IDYES:
-			if ( mem->is_new() )
 			{
-				if ( ! getMemName(mem) )
+				// empty for a never-saved memory: get_location() would give the "new" text
+				const CString previous_location = mem->is_new() ? CString() : mem->get_location() ;
+				if ( mem->is_new() )
 				{
-					return true ; // cancelled: stay on the list
+					if ( ! getMemName(mem) )
+					{
+						return true ; // cancelled: stay on the list
+					}
 				}
-			}
 
-			mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
+				mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
 
-			try
-			{
-				mem->save_memory() ;
-			}
-			catch ( ... ) 
-			{
+				try
+				{
+					mem->save_memory() ;
+				}
+				catch ( ... )
+				{
+					// the write failed: keep the memory's previous name and path
+					mem->set_location( previous_location ) ;
+					mem->set_listener( NULL ) ;
+					throw ;
+				}
+
 				mem->set_listener( NULL ) ;
-				throw ;
 			}
-
-			mem->set_listener( NULL ) ;
 			break ;
 		case IDCANCEL:
 			SetMsgHandled( TRUE ) ;
@@ -1188,6 +1194,15 @@ void CManagerWindow::import_tabbed_text( const CString &file_name )
 	importer.load_file(file_name, input) ;
 	m_gloss_model->insert_memory(importer.m_memory) ;
 	m_listener->set_window_title() ;
+	if (importer.skipped_lines() > 0)
+	{
+		CString msg ;
+		msg.FormatMessage( IDS_IMPORT_SKIPPED_LINES,
+			int_arg( static_cast<int>(importer.m_memory->size()) ),
+			(LPCTSTR)file::CPath(file_name).FindFileName(),
+			int_arg( static_cast<int>(importer.skipped_lines()) ) ) ;
+		m_statusbar.user_feedback( msg ) ;
+	}
 }
 
 bool CManagerWindow::actions( const std::vector<string> &tokens )

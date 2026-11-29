@@ -106,31 +106,74 @@ void CImportMultitermFile::import_multiterm_55_text( textstream_reader< char >& 
 	mem_info->set_target_language(string2wstring(trans_lang)) ;
 
 	mem_engine::record_pointer record(new mem_engine::record_local()) ;
-	string col1, col2 ;
-	while ( reader.empty() == false )
-	{
-		boost::tie(col1, col2) = get_multiterm55_line(reader) ;
-		if ( col1 == source_lang )
-		{
-			record->set_source( massage_line(col2) ) ;
-		}
-		else if ( col1 == trans_lang )
-		{
-			record->set_trans( massage_line(col2) ) ;
-		}
-		else if ( col1 == "Notes" )
-		{
-			record->set_context( massage_line(col2) ) ;
-		}
+	bool has_source = false, has_trans = false, has_notes = false ;
 
+	// A record is committed at a "***" separator, when a field arrives that
+	// the current record already has, or at the end of the input.
+	// Notes follow the terms, so a record can't be added as soon as it has
+	// a source and a translation.
+	auto commit = [&]()
+	{
 		if ( record->is_valid_record() )
 		{
 			mem->add_record( record ) ;
-			record = mem_engine::record_pointer(new mem_engine::record_local()) ;
+		}
+		record = mem_engine::record_pointer(new mem_engine::record_local()) ;
+		has_source = has_trans = has_notes = false ;
+	} ;
+
+	string col1, col2 ;
+	while ( reader.empty() == false )
+	{
+		if ( next_is_record_separator(reader) )
+		{
+			commit() ;
+			reader.find( "***", true ) ;
+			reader.eat_whitespace() ;
+			continue ;
+		}
+
+		boost::tie(col1, col2) = get_multiterm55_line(reader) ;
+		if ( col1 == source_lang )
+		{
+			if ( has_source ) commit() ;
+			record->set_source( massage_line(col2) ) ;
+			has_source = true ;
+		}
+		else if ( col1 == trans_lang )
+		{
+			if ( has_trans ) commit() ;
+			record->set_trans( massage_line(col2) ) ;
+			has_trans = true ;
+		}
+		else if ( col1 == "Notes" )
+		{
+			if ( has_notes ) commit() ;
+			// Felix writes "-" for an empty context
+			const wstring notes = massage_line(col2) ;
+			record->set_context( notes == L"-" ? wstring() : notes ) ;
+			has_notes = true ;
 		}
 
 		m_listener->OnProgressLoadUpdate( mem->size() ) ;
 	}
+	commit() ;
+}
+
+/** Whether a "***" record separator comes before the next field tag.
+*/
+bool CImportMultitermFile::next_is_record_separator(textstream_reader< char > &reader) const
+{
+	const char *pos = reader.get_current_pos() ;
+	while ( pos && *pos && *pos != '<' )
+	{
+		if ( pos[0] == '*' && pos[1] == '*' && pos[2] == '*' )
+		{
+			return true ;
+		}
+		++pos ;
+	}
+	return false ;
 }
 
 //! Load a multiterm version 5.5 line.

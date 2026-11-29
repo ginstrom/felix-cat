@@ -156,25 +156,55 @@ INT_PTR CCommonWindowFunctionality::check_save()
 //! Let the user save `mem`.
 INT_PTR CCommonWindowFunctionality::LetUserSaveMemory(mem_engine::memory_pointer& mem)
 {
+	CString location ;
 	if ( mem->is_new() )
 	{
-		CString location = get_save_destination();
+		location = get_save_destination(mem);
 
 		if ( location.IsEmpty() )
 		{
 			return IDCANCEL ;
 		}
+	}
 
+	return save_memory_at( mem, location ) ? IDYES : IDCANCEL ;
+}
+
+bool CCommonWindowFunctionality::save_memory_at(mem_engine::memory_pointer mem, const CString &location)
+{
+	// empty for a never-saved memory: get_location() would give the "new" text
+	const CString previous_location = mem->is_new() ? CString() : mem->get_location() ;
+
+	if ( ! location.IsEmpty() )
+	{
 		mem->set_location(location);
 	}
 
-	if ( ! check_for_clashes( mem ) ) 
+	if ( ! check_for_clashes( mem ) )
 	{
-		return IDCANCEL ;
+		mem->set_location( previous_location ) ;
+		return false ;
 	}
 
-	do_save(mem) ;
-	return IDYES ;
+	// do_save ignores save_memory's result (and may export to a foreign
+	// format instead), so save_memory records a failed write in m_save_failed,
+	// and do_save calls mark_save_failed when the user cancels a prompt.
+	m_save_failed = false ;
+	try
+	{
+		do_save(mem) ;
+	}
+	catch ( ... )
+	{
+		mem->set_location( previous_location ) ;
+		throw ;
+	}
+	if ( m_save_failed )
+	{
+		mem->set_location( previous_location ) ;
+		return false ;
+	}
+	return true ;
 }
 
 //! If the first memory is new, sets the location to the
@@ -187,7 +217,7 @@ bool CCommonWindowFunctionality::check_location()
 	
 	if ( mem->is_new() ) 
 	{
-		CString file_name = this->get_save_destination();
+		CString file_name = this->get_save_destination(mem);
 		if ( file_name.IsEmpty() ) 
 		{
 			return false ;
@@ -481,18 +511,24 @@ int CCommonWindowFunctionality::next_display_state()
 //! Saves `mem` to disk.
 //! The save method depends on the native type of the memory
 //! (local Felix, local TMX, remote, etc.)
-void CCommonWindowFunctionality::save_memory(memory_pointer mem)
+bool CCommonWindowFunctionality::save_memory(memory_pointer mem)
 {
+	// the location as it was, so that a failed save can put it back
+	// (empty for a never-saved memory: get_location() would give the "new" text)
+	const CString previous_location = mem->is_new() ? CString() : mem->get_location() ;
+	m_save_failed = false ;
+
 	if ( mem->is_new() ) // no location
 	{
 		ATLASSERT( IsWindow() ) ;
 
 		ATLVERIFY( SetForegroundWindow(m_hWnd) ) ;
 		
-		CString save_destination = get_save_destination();		
+		CString save_destination = get_save_destination(mem);
 		if ( save_destination.IsEmpty() )
 		{
-			return ;
+			m_save_failed = true ;
+			return false ;
 		}
 
 		mem->set_location( save_destination ) ;
@@ -529,40 +565,73 @@ void CCommonWindowFunctionality::save_memory(memory_pointer mem)
 	catch ( CException &e )
 	{
 		e.notify_user( system_message( IDS_SAVE_FAILED, get_window_type_string() ) );
-		return ;
+		mem->set_location( previous_location ) ;
+		m_save_failed = true ;
+		return false ;
 	}
-	
+
 	m_mru.AddToList( mem->get_location() ) ;
+	return true ;
 	
+}
+
+bool CCommonWindowFunctionality::save_memory_as_file(memory_pointer mem, const CString &file_name)
+{
+	const CString previous_location = mem->is_new() ? CString() : mem->get_location() ;
+	const wstring previous_creator = mem->get_memory_info()->get_creator() ;
+
+	// If the name changes, then we make the current user into the creator
+	const bool name_changed = (0 != mem->get_location().CompareNoCase(file_name)) ;
+
+	mem->set_location( file_name ) ;
+	if ( name_changed )
+	{
+		mem->set_creator_to_current_user() ;
+	}
+
+	if ( save_memory( mem ) )
+	{
+		return true ;
+	}
+
+	// the write failed: keep the memory's previous name, path and creator
+	mem->set_location( previous_location ) ;
+	mem->get_memory_info()->set_creator( previous_creator ) ;
+	return false ;
 }
 
 //! Get the name of the file that a local memory should be
 //! saved to.
-CString CCommonWindowFunctionality::get_save_destination()
+CString CCommonWindowFunctionality::get_save_destination(memory_pointer mem)
 {
-	CString filename;
-	memory_pointer mem = this->get_memory_model()->get_first_memory();
-	if (file::CPath(mem->get_fullpath()).FileExists())
-	{
-		filename = mem->get_fullpath();
-	}
-
-	auto history = &app_props::get_props()->m_history_props;
+	const save_dialog_defaults defaults = get_save_dialog_defaults(mem) ;
 
 	if (this->is_glossary_window())
 	{
-		return save_glossary_file(
-			history->m_memory_location, // last_save
-			filename // filename
-			);
+		return save_glossary_file(defaults.m_folder, defaults.m_file_name);
 	}
-	else
+	return save_memory_file(defaults.m_folder, defaults.m_file_name);
+}
+
+CCommonWindowFunctionality::save_dialog_defaults CCommonWindowFunctionality::get_save_dialog_defaults(memory_pointer mem)
+{
+	save_dialog_defaults defaults ;
+	defaults.m_file_name = default_save_file_name(mem) ;
+
+	auto history = &app_props::get_props()->m_history_props;
+	defaults.m_folder = this->is_glossary_window() ? history->m_glossary_location : history->m_memory_location ;
+	return defaults ;
+}
+
+//! The name the Save dialog pre-fills for `mem`: its own path, or empty if
+//! it has never been saved (never another memory's name).
+CString CCommonWindowFunctionality::default_save_file_name(memory_pointer mem)
+{
+	if (mem->is_new())
 	{
-		return save_memory_file(
-			history->m_glossary_location, // last_save
-			filename // filename
-			);
+		return CString() ;
 	}
+	return mem->get_fullpath() ;
 }
 
 //! Leftover DRM stuff.
@@ -955,6 +1024,57 @@ CCommonWindowFunctionality::MERGE_CHOICE CCommonWindowFunctionality::get_merge_c
 		return MERGE_CHOICE_MERGE ;
 	}
 	return MERGE_CHOICE_SEPARATE ;
+}
+
+/*!
+* Merges the records in file_name into target (File > Open, Merge; #19).
+* The file is loaded into a temporary memory, so target's location and
+* header (creator, languages, created date, lock) never change. Nothing is
+* added to target until the whole file has loaded, so a failed load
+* (false or an exception) leaves target as it was.
+*/
+bool CCommonWindowFunctionality::merge_file_into( memory_pointer target, const CString &file_name )
+{
+	if ( target->is_locked() )
+	{
+		logging::log_debug("Merge target is locked; cannot merge") ;
+		return false ;
+	}
+
+	memory_pointer source = get_memory_model()->create_memory() ;
+	source->set_listener( static_cast< CProgressListener* >( this ) ) ;
+
+	bool loaded = false ;
+	try
+	{
+		loaded = source->load( file_name ) ;
+	}
+	catch ( ... )
+	{
+		source->set_listener( nullptr ) ;
+		throw ;
+	}
+	source->set_listener( nullptr ) ;
+
+	if ( ! loaded )
+	{
+		return false ;
+	}
+
+	FOREACH( record_pointer record, source->get_records() | ad::map_values )
+	{
+		target->add_record( record ) ;
+	}
+	target->set_saved_flag( false ) ;
+
+	CString msg ;
+	msg.FormatMessage( IDS_MERGED_RECORDS,
+		int_arg( static_cast<int>( source->size() ) ),
+		(LPCTSTR)file::CPath( file_name ).FindFileName(),
+		(LPCTSTR)file::CPath( target->get_location() ).FindFileName() ) ;
+	user_feedback( msg ) ;
+
+	return true ;
 }
 
 /*!

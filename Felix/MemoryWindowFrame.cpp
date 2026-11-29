@@ -343,12 +343,17 @@ void MemoryWindowFrame::set_exporter_src_and_target_langs(CExportDialog &dialog,
 	exporter.set_target_lang( string2wstring( dialog.get_trans_plain() ) ) ;
 }
 
+INT_PTR MemoryWindowFrame::show_export_dialog( CExportDialog &dialog )
+{
+	return dialog.DoModal() ;
+}
+
 //! Export the top memory as a TMX memory.
 bool MemoryWindowFrame::export_tmx( const CString &file_name, mem_engine::memory_pointer mem )
 {
 	CExportDialog dialog ;
 
-	if ( IDCANCEL == dialog.DoModal() )
+	if ( IDCANCEL == show_export_dialog( dialog ) )
 	{
 		return false ;
 	}
@@ -377,7 +382,7 @@ bool MemoryWindowFrame::export_trados( const CString &file_name, mem_engine::mem
 
 	CExportDialog dialog ;
 
-	if ( IDCANCEL == dialog.DoModal() )
+	if ( IDCANCEL == show_export_dialog( dialog ) )
 	{
 		return false ;
 	}
@@ -973,26 +978,34 @@ void MemoryWindowFrame::do_save( memory_pointer mem )
 */
 void MemoryWindowFrame::handle_foreign_file_save(memory_pointer& mem, const file::CFileExtension& ext)
 {
-	switch ( wants_to_save_in_native_format() ) 
+	switch ( wants_to_save_in_native_format() )
 	{
 	case IDYES:
-		if ( ext.equals( _T(".txt") ) )
 		{
-			export_trados( mem->get_location(), mem ) ;
-		}
-		else if ( ext.equals( _T(".xls") ) )
-		{
-			export_excel(mem->get_location(), mem) ;
-		}
-		else
-		{
-			export_tmx( mem->get_location(), mem ) ;
+			bool exported = true ;
+			if ( ext.equals( _T(".txt") ) )
+			{
+				exported = export_trados( mem->get_location(), mem ) ;
+			}
+			else if ( ext.equals( _T(".xls") ) )
+			{
+				export_excel(mem->get_location(), mem) ;
+			}
+			else
+			{
+				exported = export_tmx( mem->get_location(), mem ) ;
+			}
+			if ( ! exported ) // export dialog cancelled
+			{
+				mark_save_failed() ;
+			}
 		}
 		break ;
 	case IDNO:
 		save_memory( mem ) ;
 		break ;
 	case IDCANCEL:
+		mark_save_failed() ;
 		return ;
 	}
 
@@ -3901,54 +3914,43 @@ void MemoryWindowFrame::loading_file_feedback( const CString & file_name )
 */
 bool MemoryWindowFrame::load_felix_memory( bool check_empty, const CString & file_name )
 {
-	memory_pointer mem ;
-	bool make_dirty = false ;
-
 	// merge or add?
-	MERGE_CHOICE should_merge = MERGE_CHOICE_SEPARATE ;
 	if ( check_empty )
 	{
-		should_merge = check_empty_on_load() ;
+		const MERGE_CHOICE should_merge = check_empty_on_load() ;
 		if (should_merge == MERGE_CHOICE_CANCEL)
 		{
 			return true ;
 		}
-		if (should_merge == MERGE_CHOICE_SEPARATE)
+		if (should_merge == MERGE_CHOICE_MERGE)
 		{
-			mem = m_model->add_memory() ;
+			// Merge into the memory that is already open (#19). It keeps its
+			// name, path and header; a failed merge leaves it unchanged.
+			try
+			{
+				return merge_file_into( m_model->get_first_memory(), file_name ) ;
+			}
+			catch ( ... )
+			{
+				logging::log_error("Failed to merge memory") ;
+				throw ;
+			}
 		}
-		else
-		{
-			ATLASSERT(should_merge == MERGE_CHOICE_MERGE) ;
-			mem = m_model->get_first_memory() ;
-			make_dirty = true ;
-		}
-	}
-	else
-	{
-		mem = m_model->add_memory() ;
 	}
 
+	memory_pointer mem = m_model->add_memory() ;
 	mem->set_is_memory(true) ;
 	mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
 
 	try
 	{
-		const bool success = mem->load( file_name )  ;
-		if (make_dirty)
-		{
-			mem->set_saved_flag(false) ;
-		}
-		return success ;
+		return mem->load( file_name )  ;
 	}
-	catch ( ... ) 
+	catch ( ... )
 	{
 		logging::log_error("Failed to load memory") ;
-		if (should_merge == MERGE_CHOICE_SEPARATE)
-		{
-			mem->set_listener(nullptr);
-			m_model->remove_memory_by_id( mem->get_id() ) ;
-		}
+		mem->set_listener(nullptr);
+		m_model->remove_memory_by_id( mem->get_id() ) ;
 		throw ;
 	}
 }
@@ -5030,19 +5032,11 @@ void MemoryWindowFrame::save_memory_as( memory_pointer mem )
 		break;
 	}
 
-	// If the name changes, then we make the current user into the creator
-	const CString old_location = mem->get_location() ;
-
-	mem->set_location(save_as_file_name);
-
-	save_memory( mem ) ;
-
-	m_props->m_history_props.m_memory_location = 
-		static_cast<LPCWSTR>(save_as_file_name);
-
-	if (0 != old_location.CompareNoCase(save_as_file_name))
+	// The memory is renamed (and its creator changed) only if the save succeeds
+	if ( save_memory_as_file(mem, save_as_file_name) )
 	{
-		mem->set_creator_to_current_user( ) ;
+		m_props->m_history_props.m_memory_location = 
+			static_cast<LPCWSTR>(save_as_file_name);
 	}
 
 	set_window_title() ;
