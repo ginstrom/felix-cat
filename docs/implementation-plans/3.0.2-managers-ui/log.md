@@ -3,15 +3,16 @@
 Plan: [index.md](index.md). Accumulates across steps: baseline test totals, the language-DLL build and copy commands, environment notes, step outcomes, review and QA records.
 
 ## Baseline test results
-To be measured by step 01 before any change: the `Testing|Win32` build, then `tools\run-test-suites.ps1` (per-suite pass/fail from `Felix\Testing\test-results\summary.csv`). Record the failing suites, if any, so later steps compare against them.
+302 suites, 2364 assertions, 0 failures (3.0.2-managers-ui, before changes). After step 01: 2377 assertions, 0 failures.
 
 ## Language DLL build and copy
-To be recorded by step 01: the exact MSBuild commands for `Felix/EngResource/Felix English.vcxproj` and `Felix/JpnResource/Felix Japanese.vcxproj` (`Unicode_Debug|Win32`), the output DLL names and paths, and the copy commands into `Felix\Testing\lang\`.
+`MSBuild "FelixngResourceelix english.vcxproj" /p:configuration=unicode_debug /p:platform=win32`, same for `felixjpnresourceelix japanese.vcxproj`; outputs `felixNICODE_DEBUGANGngResource.dll` and `JpnResource.dll`; copy: `Copy-Item FelixNICODE_DEBUGANG*.DLL FELIXTESTINGANG -FORCE`.
 
 ## Environment notes
 - Python is not installed, so `runlog` is unavailable; commands are run directly and their exit codes recorded.
 
 ## Step outcomes
+- 01: engineer sonnet, reviewer sonnet, clean, 1 round (906e946)
 
 ## Step 01 notes
 - Baseline (3.0.2-managers-ui, before changes): 302 suites, 2364 assertions, 0 failures. After step 01: 2377 assertions, 0 failures.
