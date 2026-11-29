@@ -450,7 +450,8 @@ LRESULT GlossaryWindowFrame::on_file_save_as( )
 {
 	if ( m_model->empty() )
 	{
-		MessageBeep( MB_ICONSTOP ) ;
+		logging::log_error("Glossary Save As: glossary is empty") ;
+		user_feedback( IDS_GLOSSARY_EMPTY_NO_SAVE ) ;
 		return 0L ;
 	}
 	// clearing location won't work, because we want to offer the current location

@@ -205,7 +205,7 @@ int MainSub(HINSTANCE hInstance, LPTSTR lpstrCmdLine, int nCmdShow)
 		{
 			logging::log_debug("Registering Felix COM server") ;
 			COM_ENFORCE( _Module.RegisterServer(TRUE), _T("Failed to register server") ) ;
-			::MessageBeep( MB_ICONINFORMATION ) ;
+			logging::log_debug("Felix COM server registered") ;
 		}
 		catch (CComException &e)
 		{
@@ -291,13 +291,11 @@ int do_unit_testing(HINSTANCE hInstance)
 
 		if (ut_result)
 		{
-			::MessageBeep(MB_ICONSTOP) ;
 			ATLTRACE("ERRORS IN UNIT TESTS!\n") ;
 			logging::log_warn("ERRORS IN UNIT TESTS!") ;
 		}
 		else
 		{
-			::MessageBeep(MB_ICONINFORMATION) ;
 			ATLTRACE("Boost unit tests: 0 errors\n\nok.\n") ;
 			logging::log_debug("Boost unit tests: 0 errors\n\t\tok.") ;
 		}

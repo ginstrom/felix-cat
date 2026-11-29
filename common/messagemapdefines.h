@@ -12,6 +12,18 @@
 
 static const unsigned int UWM_USER_MESSAGE = ::RegisterWindowMessage( _T("UUWM_USER_MESSAGE_91B5ED77-0AAA-42ef-8471-580D61069061") ) ;
 
+// UWM_USER_MESSAGE code that asks a frame to show a resource string (lParam = string id)
+// in its status bar. For dialogs that have no status text of their own.
+static const WPARAM USER_STATUS_FEEDBACK = 0xFE10 ;
+
+inline void send_status_feedback( HWND parent, const UINT string_id )
+{
+	if ( parent != NULL && ::IsWindow( parent ) )
+	{
+		::SendMessage( parent, UWM_USER_MESSAGE, USER_STATUS_FEEDBACK, static_cast< LPARAM >( string_id ) ) ;
+	}
+}
+
 #define BEGIN_MAP_EX( x ) \
 	BEGIN_MSG_MAP_EX( x) \
 	MSG_TRY
