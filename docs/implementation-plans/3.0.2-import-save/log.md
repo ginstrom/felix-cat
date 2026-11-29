@@ -43,3 +43,4 @@ Step 03, `Testing|Win32` (Debug CRT, `_DEBUG`), generated `.ftm` with N short re
 - Close with unsaved changes, answer Yes, save onto a locked file: the close is cancelled and the memory keeps its name (step 05 added scope).
 03: engineer opus, reviewer opus, clean, 1 round (8637350); per-record registry read in add_record deferred to G (#28)
 04: engineer sonnet, reviewer sonnet, clean, 1 round (fb62350)
+- After the origin/main merge (6ea3268) and the follow-ups (open-dialog start folder, ManagerWindow remove-save): full `run-test-suites.ps1` with Testing `/t:Rebuild` after the merge and refreshed language DLLs: 310 suites, 2445 ran, 0 failures, crashes or timeouts.

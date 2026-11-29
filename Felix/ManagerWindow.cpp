@@ -729,6 +729,9 @@ bool CManagerWindow::nav_remove(const std::vector<string> &tokens)
 			mem->set_saved_flag( true ) ;
 			break;
 		case IDYES:
+		{
+			// empty for a never-saved memory: get_location() would give the "new" text
+			const CString previous_location = mem->is_new() ? CString() : mem->get_location() ;
 			if ( mem->is_new() )
 			{
 				if ( ! getMemName(mem) )
@@ -743,11 +746,14 @@ bool CManagerWindow::nav_remove(const std::vector<string> &tokens)
 			{
 				mem->save_memory() ;
 			}
-			catch ( ... ) 
+			catch ( ... )
 			{
+				// the write failed: keep the memory's previous name and path
+				mem->set_location( previous_location ) ;
 				mem->set_listener( NULL ) ;
 				throw ;
 			}
+		}
 
 			mem->set_listener( NULL ) ;
 			break ;

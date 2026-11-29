@@ -15,6 +15,7 @@
 #include "ManagerViewFake.h"
 #include "fake_undoable_action.h"
 #include "frame_listener_fake.h"
+#include "test_temp_dir.h"
 
 struct ManagerWindowTestSetup
 {
@@ -449,6 +450,66 @@ BOOST_AUTO_TEST_SUITE( TestCManagerWindowNavTests )
 		BOOST_CHECK(window.OnBeforeNavigate2(url)) ;
 		BOOST_CHECK_EQUAL(1u, setup.mem_model->size()) ;
 		BOOST_CHECK(! setup.mem_model->memory_at(0)->is_saved()) ;
+	}
+	// A manager window whose Save dialog returns `m_save_name` for a new memory
+	struct NamingManagerWindow : public PromptingManagerWindow
+	{
+		CString m_save_name ;
+		NamingManagerWindow(app_props::props_ptr props) : PromptingManagerWindow(props) {}
+		bool getMemName(mem_engine::memory_pointer mem) const
+		{
+			mem->set_location(m_save_name) ;
+			return true ;
+		}
+	};
+	// #31-shaped: Remove > Save changes? Yes, for a new memory, and the write fails.
+	BOOST_AUTO_TEST_CASE(test_nav_remove_failed_save_keeps_new_memory)
+	{
+		TestTempDir temp ;
+		const CString held_path = temp.path(_T("held.ftm")) ;
+		HANDLE held = ::CreateFile(held_path, GENERIC_READ | GENERIC_WRITE, 0, NULL,
+			CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL) ;
+		BOOST_REQUIRE(held != INVALID_HANDLE_VALUE) ;
+
+		app_props::props_ptr props(new app_props::properties) ;
+		NamingManagerWindow window(props) ;
+		window.m_prompt_answer = IDYES ;
+		window.m_save_name = held_path ;
+		ManagerWindowTestSetup setup(&window) ;
+		setup.add_mems(1) ;
+		mem_engine::memory_pointer mem = setup.mem_model->memory_at(0) ;
+		record_pointer rec(new record_local()) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		mem->add_record(rec) ;
+		BOOST_REQUIRE(mem->is_new()) ;
+		BOOST_REQUIRE(! mem->is_saved()) ;
+
+		_bstr_t url = L"c:\\foo/0/mem/remove" ;
+		window.OnBeforeNavigate2(url) ;
+		::CloseHandle(held) ;
+
+		BOOST_CHECK_EQUAL(1u, setup.mem_model->size()) ;
+		BOOST_CHECK(mem->is_new()) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_nav_remove_save_to_free_path_removes)
+	{
+		TestTempDir temp ;
+		const CString path = temp.path(_T("free.ftm")) ;
+
+		app_props::props_ptr props(new app_props::properties) ;
+		NamingManagerWindow window(props) ;
+		window.m_prompt_answer = IDYES ;
+		window.m_save_name = path ;
+		ManagerWindowTestSetup setup(&window) ;
+		setup.add_mems(1) ;
+		setup.mem_model->memory_at(0)->set_saved_flag(false) ;
+
+		_bstr_t url = L"c:\\foo/0/mem/remove" ;
+		BOOST_CHECK(window.OnBeforeNavigate2(url)) ;
+		BOOST_CHECK_EQUAL(0u, setup.mem_model->size()) ;
+		BOOST_CHECK(file::CPath(path).FileExists()) ;
 	}
 	BOOST_AUTO_TEST_CASE(test_nav_remove_no_removes_without_saving)
 	{
