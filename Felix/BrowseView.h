@@ -21,7 +21,7 @@ namespace mgrview
 		{}
 
 		void config_page_data( cpptempl::data_map &data, size_t num_pages, CString page_name );
-		void config_gen_data( cpptempl::data_map &data, mem_engine::memory_pointer mem );
+		void config_gen_data( cpptempl::data_map &data, mem_engine::memory_pointer mem, model_iface_ptr model );
 
 	};
 }

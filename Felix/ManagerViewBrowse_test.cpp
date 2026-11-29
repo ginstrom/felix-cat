@@ -76,6 +76,43 @@ BOOST_AUTO_TEST_SUITE( TestManagerViewBrowse )
 		BOOST_CHECK_EQUAL(item[L"mem"]->getvalue(), L"New") ;
 	}
 
+	BOOST_AUTO_TEST_CASE(get_memname_numbers_unsaved_memories)
+	{
+		browse_view_setup setup(2u) ; // three new memories
+		BOOST_CHECK_EQUAL(get_memname(setup.model->memory_at(0), setup.model), L"New 1") ;
+		BOOST_CHECK_EQUAL(get_memname(setup.model->memory_at(1), setup.model), L"New 2") ;
+		BOOST_CHECK_EQUAL(get_memname(setup.model->memory_at(2), setup.model), L"New 3") ;
+	}
+	BOOST_AUTO_TEST_CASE(get_memname_single_unsaved_is_still_numbered)
+	{
+		browse_view_setup setup(0u) ;
+		BOOST_CHECK_EQUAL(get_memname(setup.model->memory_at(0), setup.model), L"New 1") ;
+	}
+	BOOST_AUTO_TEST_CASE(get_memname_counts_only_unsaved_memories)
+	{
+		browse_view_setup setup(2u) ;
+		setup.model->memory_at(0)->set_location(L"c:\\dir\\first.ftm") ;
+		setup.model->memory_at(2)->set_location(L"c:\\dir\\third.ftm") ;
+
+		BOOST_CHECK_EQUAL(get_memname(setup.model->memory_at(0), setup.model), L"first") ;
+		BOOST_CHECK_EQUAL(get_memname(setup.model->memory_at(1), setup.model), L"New 1") ;
+		BOOST_CHECK_EQUAL(get_memname(setup.model->memory_at(2), setup.model), L"third") ;
+	}
+	BOOST_AUTO_TEST_CASE(browse_template_names_second_new_memory)
+	{
+		browse_view_setup setup(1u) ;
+		memory_pointer mem = setup.model->memory_at(1) ;
+		setup.view.m_item = 1u ;
+
+		cpptempl::data_map data ;
+		setup.view.set_template_data(data) ;
+		BOOST_CHECK_EQUAL(data[L"name"]->getvalue(), L"New 2") ;
+
+		cpptempl::data_map item ;
+		set_memory_info(mem, item, setup.model) ;
+		BOOST_CHECK_EQUAL(item[L"mem"]->getvalue(), L"New 2") ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif // #ifdef UNIT_TEST

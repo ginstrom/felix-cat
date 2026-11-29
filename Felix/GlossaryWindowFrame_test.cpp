@@ -120,6 +120,48 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryWindow )
 		BOOST_CHECK_EQUAL(WindowListener::MATCH_DISPLAY_STATE, gloss_dlg.get_display_state()) ;
 	}
 
+	// needs_native_format_prompt (Save All on a new glossary must not ask)
+	BOOST_AUTO_TEST_CASE( needs_native_format_prompt_new_glossary_false )
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		memory_pointer mem(new memory_local(props)) ;
+		BOOST_CHECK(mem->is_new()) ;
+		BOOST_CHECK(! gloss_dlg.needs_native_format_prompt(mem)) ;
+	}
+	BOOST_AUTO_TEST_CASE( needs_native_format_prompt_fgloss_false )
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		memory_pointer mem(new memory_local(props)) ;
+		mem->set_location(L"c:/temp/spam.fgloss") ;
+		BOOST_CHECK(! gloss_dlg.needs_native_format_prompt(mem)) ;
+	}
+	BOOST_AUTO_TEST_CASE( needs_native_format_prompt_xml_false )
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		memory_pointer mem(new memory_local(props)) ;
+		mem->set_location(L"c:/temp/spam.xml") ;
+		BOOST_CHECK(! gloss_dlg.needs_native_format_prompt(mem)) ;
+	}
+	BOOST_AUTO_TEST_CASE( needs_native_format_prompt_txt_true )
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		memory_pointer mem(new memory_local(props)) ;
+		mem->set_location(L"c:/temp/spam.txt") ;
+		BOOST_CHECK(gloss_dlg.needs_native_format_prompt(mem)) ;
+	}
+	BOOST_AUTO_TEST_CASE( needs_native_format_prompt_xls_true )
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		memory_pointer mem(new memory_local(props)) ;
+		mem->set_location(L"c:/temp/spam.xls") ;
+		BOOST_CHECK(gloss_dlg.needs_native_format_prompt(mem)) ;
+	}
+
 	// get_record_translation
 	BOOST_AUTO_TEST_CASE( get_record_translation_standard)
 	{

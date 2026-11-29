@@ -379,12 +379,29 @@ LRESULT GlossaryWindowFrame::on_file_save( )
 	return 0L ;
 }
 
+bool GlossaryWindowFrame::needs_native_format_prompt( memory_pointer mem )
+{
+	if ( mem->is_new() )
+	{
+		return false ;
+	}
+	file::CFileExtension ext = mem->get_location() ;
+	return ! (ext.is_xml()  || ext.equals(_T(".fgloss"))) ;
+}
+
 void GlossaryWindowFrame::do_save( memory_pointer mem )
 {
-	file::CFileExtension ext = mem->get_location() ;
-
-	if ( ! (ext.is_xml()  || ext.equals(_T(".fgloss"))))
+	if ( mem->is_new() )
 	{
+		// same Save dialog as File > Save, with no format prompt
+		save_memory_as( mem ) ;
+		set_window_title() ;
+		return ;
+	}
+
+	if ( needs_native_format_prompt( mem ) )
+	{
+		file::CFileExtension ext = mem->get_location() ;
 		switch ( wants_to_save_in_native_format() ) 
 		{
 		case IDYES:

@@ -87,6 +87,17 @@ BOOST_AUTO_TEST_SUITE( TestManagerViewStart )
 		BOOST_CHECK(! data.has(L"memlist")) ;
 	}
 
+	BOOST_AUTO_TEST_CASE(set_template_data_lists_unsaved_memories_with_numbers)
+	{
+		start_view_setup<ManagerViewStartMem> setup(1u) ; // two new memories
+
+		cpptempl::data_map data ;
+		setup.view.set_template_data(data) ;
+		wstring memlist = data[L"memlist"]->getvalue() ;
+		BOOST_CHECK(memlist.find(L"1. New 1<") != wstring::npos) ;
+		BOOST_CHECK(memlist.find(L"2. New 2<") != wstring::npos) ;
+	}
+
 	// show_content
 	BOOST_AUTO_TEST_CASE(test_show_content_view)
 	{
