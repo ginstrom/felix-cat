@@ -15,4 +15,6 @@ To be measured by step 01 before any change. Last recorded at the end of 3.0.1: 
 
 ## Step outcomes
 
+- 01: engineer sonnet, reviewer sonnet, verdict clean, 1 review round (commits 3de99f0, 80dd940; blank-line fixes in the follow-up commit).
+
 ## QA

@@ -184,6 +184,7 @@ BOOST_AUTO_TEST_SUITE( test_word_boundary_marks )
 		BOOST_CHECK( trim_concordance_query( L"<b>The blue lantern is on." + CR + L"</b>" )
 			== L"<b>The blue lantern is on.</b>" ) ;
 	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif // #ifdef UNIT_TEST

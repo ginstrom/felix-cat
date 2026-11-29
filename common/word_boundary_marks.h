@@ -56,6 +56,7 @@ inline bool is_only_word_boundary_marks( const std::wstring &text )
 	}
 	return true ;
 }
+
 inline std::wstring trim_word_boundary_marks( const std::wstring &text )
 {
 	typedef std::pair< std::wstring::size_type, std::wstring::size_type > span ; // [first, last)
