@@ -23,11 +23,11 @@
 ### Coordination rules
 
 - New string IDs: D uses 504–519, E uses 520–539 (free on `main` 8b33385). B already used 497–503.
-- Engineers never push. Pushing, PRs, merging, tagging and publishing wait for the user's go-ahead.
+- Engineers never push. The orchestrator pushes, opens PRs and merges (authorized; see decision log).
 
 ### Open questions
 
-- Outward-facing actions (push / PR / merge / tag / publish): asked 2026-11-29, see decision log.
+- none
 
 ### Gates
 
@@ -41,3 +41,7 @@
 | Use the approved release plan as each workstream's design; skip architecture and design phases | orchestrator | separate design per workstream | Plan already names files, fixes and tests per issue, and was approved |
 | One worktree and branch per workstream, from `main` 8b33385 | orchestrator | stacked branches | Workstreams are independent; one PR each, as in the plan |
 | G runs after C/D/E builds finish | orchestrator | in parallel | Parallel MSBuild runs would distort the timings |
+| Push each clean workstream branch and open a ready-for-review PR with Auto-fix | user, 2026-11-29 | ask per PR | Same as PR #53/#58 |
+| Orchestrator merges each PR once CI passes and internal review is clean | user, 2026-11-29 | user merges | User's choice |
+| Tag v3.0.2 and publish the GitHub Release if clean-VM QA finds no new P1/P2, then close fixed issues | user, 2026-11-29 | ask with QA results first | User's choice |
+| Computer use allowed for live Word/PowerPoint (#51) and VirtualBox VM QA | user, 2026-11-29 | skip / user does it | User's choice |
