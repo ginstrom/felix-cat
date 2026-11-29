@@ -21,4 +21,8 @@ After 02 (kept out of the table to avoid a merge conflict with step 03): Test_Wo
 
 - 02: engineer opus, reviewer opus, clean, 1 round (7912f85).
 
+- 03: engineer opus, reviewer opus, clean after 2 rounds (66fe115, 29888e3; round 1 blocking: mark-only Set fell through to the shape-range fallback).
+
+- Overall review: opus, clean (2748485).
+
 ## QA

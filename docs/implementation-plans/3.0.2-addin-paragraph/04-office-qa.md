@@ -45,10 +45,15 @@ PowerPoint, added by step 03 review:
 - P1. Set after a lookup in the same text frame: text box `The blue lantern is on.` / `Inspect the copper handle.`; look up paragraph 1, then select only paragraph 2's (or an empty paragraph's) paragraph mark and Set. Nothing is sent: the translation shown in Felix is unchanged, and the text from the lookup's start through the mark is not stored. Repeat with Correct in review mode.
 - P2. Selection that starts with a mark: select from paragraph 1's end mark through the end of paragraph 2, Lookup, then Get and Set. Lookup shows paragraph 2 only (100%); note where Get writes and what Set stores. The lookup start (`m_queryStart`) is still the untrimmed selection start, so report any wrong extent as a defect.
 
+Regression, added by the overall review (Word and PowerPoint, each in a two-paragraph text):
+- R1. Get and Next across two paragraphs: look up paragraph 1, then Get and Next, then Get for paragraph 2. Each translation lands in its own paragraph, both paragraph marks are preserved, and after each Get and Next the caret and the next selection advance to the following segment.
+- R2. Auto Translate across the same two paragraphs: each translation lands in its own paragraph, marks preserved, and the selection advances to the next segment after each one.
+- Watch item for check 10 (and R1-R2 in PowerPoint): existing code, not changed by this plan. `CPPTWriter::select_end` (`PowerPointAssist/PowerPointAssist/PPTWriter.cpp` line 72) calls `m_range->Characters( start+text_len, 0 )`, where `Characters` is relative to `m_range` but `start` may be an absolute position. With the shrunken range, record where the caret lands after a formatted Get; a caret past the written text or in the next paragraph is a defect.
+
 For each check record PASS/FAIL, the app version, and a screenshot or the Felix Query/Score shown; watch for Debug assertions. Record results in [log.md](log.md) (section "QA").
 
 ## Completion criteria
-- [ ] Checks 1-14, W1-W6 and P1-P2 run, results in log.md; failures reported as defects with repro steps (QA does not fix).
+- [ ] Checks 1-14, W1-W6, P1-P2 and R1-R2 run, results in log.md; failures reported as defects with repro steps (QA does not fix).
 - [ ] Index row updated (done, or blocked with the failing checks named).
 
 ## Execution record
