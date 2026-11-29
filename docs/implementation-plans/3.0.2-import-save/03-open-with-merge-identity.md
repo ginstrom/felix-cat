@@ -93,7 +93,7 @@ Engineer: opus. Go-ahead: release plan Decision 1 plus orchestrator decision D1 
 - Language DLLs `Unicode_Debug|Win32` (English, Japanese): exit 0; copied to `Felix\Testing\lang\`.
 - `Felix\Felix.vcxproj` `Testing|Win32`: exit 0 (incremental; about 470 s after the header change).
 - Full `tools\run-test-suites.ps1`: 304 suites (302 + 2 new), 2,397 test cases ran, 0 bare passes, 0 suites with failures, crashes or timeouts, exit 0, 186 s.
-- `Felix\Felix.vcxproj` `Unicode_Debug|Win32`: see below.
+- `Felix\Felix.vcxproj` `Unicode_Debug|Win32`: exit 0 (438 s).
 - Manual (MEM-004, GLS-002): deferred to QA.
 
 ### Judgment points
