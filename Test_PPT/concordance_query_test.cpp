@@ -37,4 +37,32 @@ BOOST_AUTO_TEST_SUITE( TrimPlainConcordanceQueryTest )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+
+// PowerPoint's plain lookup text is escaped ("&amp;", "&lt;"); paragraph ends
+// are \r and line breaks \x0B. The lookup uses trim_concordance_query (#51):
+// it must agree with the plain trim on that text, and also handle the formatted
+// (HTML) form, where the mark can sit inside a closing tag.
+BOOST_AUTO_TEST_SUITE( PptLookupQueryTest )
+
+	BOOST_AUTO_TEST_CASE( agrees_with_plain_trim_on_escaped_plain_text )
+	{
+		const wchar_t *samples[] = { L"spam\r", L"a &lt; b > c\r", L"\x0Bspam\r", L"\r" } ;
+		for ( size_t i = 0 ; i < sizeof(samples)/sizeof(samples[0]) ; ++i )
+		{
+			BOOST_CHECK( trim_concordance_query( samples[i] ) == trim_plain_concordance_query( samples[i] ) ) ;
+		}
+	}
+
+	BOOST_AUTO_TEST_CASE( trims_formatted_query_with_mark_inside_tag )
+	{
+		BOOST_CHECK( trim_concordance_query( L"<b>spam\r</b>" ) == L"<b>spam</b>" ) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( only_marks_helper )
+	{
+		BOOST_CHECK( is_only_word_boundary_marks( L"\r" ) ) ;
+		BOOST_CHECK( ! is_only_word_boundary_marks( L"spam" ) ) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
 #endif

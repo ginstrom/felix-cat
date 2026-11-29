@@ -34,6 +34,29 @@ inline bool is_word_boundary_mark( wchar_t c )
 	return false ;
 }
 
+/*!
+ * True if the text is non-empty and every character is a structural mark (see
+ * is_word_boundary_mark). Word reports an end-of-cell mark as the one
+ * character "\r\x07", which counts. Used to tell whether the first or last
+ * character of a selection is a mark that a translation must not overwrite.
+ * Spaces, tabs, NBSP and "<" / ">" are not marks. Does not throw.
+ */
+inline bool is_only_word_boundary_marks( const std::wstring &text )
+{
+	if ( text.empty() )
+	{
+		return false ;
+	}
+	for ( std::wstring::size_type i = 0 ; i < text.size() ; ++i )
+	{
+		if ( ! is_word_boundary_mark( text[i] ) )
+		{
+			return false ;
+		}
+	}
+	return true ;
+}
+
 inline std::wstring trim_word_boundary_marks( const std::wstring &text )
 {
 	typedef std::pair< std::wstring::size_type, std::wstring::size_type > span ; // [first, last)
