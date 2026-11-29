@@ -81,7 +81,6 @@ public:
 	HRESULT handle_exception(except::CException &e, const CString &msg )
 	{
 		logging::log_error("COM exception on Automation object") ;
-		::MessageBeep( MB_ICONHAND ) ;							
 		CString message = call_to_error_line( msg ) ;						
 		message += e.what() ;									
 		message += _T("\r\n" ) ;								
@@ -160,7 +159,6 @@ public:
 	}
 	void handle_exception_void(except::CException &e, const CString &msg )
 	{
-		::MessageBeep( MB_ICONHAND ) ;							
 		CString message = call_to_error_line( msg ) ;						
 		e.notify_user( message ) ;								
 		message += e.what() ;									

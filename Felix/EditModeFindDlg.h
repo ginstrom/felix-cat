@@ -234,7 +234,7 @@ public:
 #endif
 		if ( ! find_next_match() ) 
 		{
-			::MessageBeep( MB_ICONEXCLAMATION ) ;
+			logging::log_warn("Find: no more matches") ;
 		}
 		else
 		{

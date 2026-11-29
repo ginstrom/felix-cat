@@ -211,7 +211,7 @@ LRESULT CMemoryManagerDlg::OnAdvanced()
 
 	if ( sel == LB_ERR )
 	{
-		MessageBeep( MB_ICONERROR ) ;
+		logging::log_error("Memory manager: Advanced with no memory selected") ;
 		return 0L ;
 	}
 
@@ -506,7 +506,7 @@ LRESULT CMemoryManagerDlg::OnCmdRemoveMemory()
 
 	if ( index == -1 ) 
 	{ 
-		MessageBeep( MB_ICONEXCLAMATION ) ;
+		logging::log_warn("Memory manager: Remove with no memory selected") ;
 		return 0L ;
 	}
 

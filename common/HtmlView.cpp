@@ -452,7 +452,7 @@ LRESULT CHtmlView::OnFormatFont( )
 	// note: this one needs OLECMDEXECOPT_PROMPTUSER
 	if (FAILED( command_target->Exec(&CGID_MSHTML, IDM_FONT, OLECMDEXECOPT_PROMPTUSER, NULL, NULL)))
 	{
-		MessageBeep(MB_ICONINFORMATION) ;
+		logging::log_debug("Font dialog: command failed or was cancelled") ;
 	}
 	return 0L;
 }

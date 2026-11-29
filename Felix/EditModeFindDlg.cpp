@@ -173,7 +173,7 @@ LRESULT CEditModeReplaceDlg::OnReplace( )
 	}
 	else
 	{
-		::MessageBeep( MB_ICONSTOP ) ;
+		logging::log_error("Replace: no current match to replace") ;
 		return 0L ;
 	}
 
@@ -262,7 +262,7 @@ void CEditModeReplaceDlg::try_search_again()
 {
 	if ( ! find_next_match() ) 
 	{
-		::MessageBeep( MB_ICONEXCLAMATION ) ;
+		logging::log_warn("Replace: no more matches") ;
 	}
 	else
 	{
