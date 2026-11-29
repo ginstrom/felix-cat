@@ -1249,7 +1249,7 @@ LRESULT MemoryWindowFrame::show_about_dialog(WindowsMessage &)
 #ifdef UNIT_TEST
 	return 0L ;
 #else
-	CAboutDialog dlg(cpptempl::get_template_filename(_T("about.html"))) ;
+	CAboutDialog dlg(cpptempl::write_about_page(string2wstring(VERSION))) ;
 	dlg.DoModal();
 	return 0L ;
 #endif

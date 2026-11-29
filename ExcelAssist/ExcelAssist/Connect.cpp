@@ -13,6 +13,7 @@
 #include "ClipboardBackup.h"
 #include "logging.h"
 #include "input_device_file.h"
+#include "manual_urls.h"
 #include "output_device.h"
 
 #define CATCH_C_EXCEPTIONS(_msg) catch ( std::exception &e ) { handle_exception(e, _msg) ; }
@@ -1423,7 +1424,8 @@ void __stdcall CConnect::OnHelp( IDispatch *, VARIANT_BOOL * )
 		file::CPath path ;
 		path.GetModulePath( _AtlModule.GetResourceInstance() ) ;
 
-		CString helpfile_name = _T("https://ginstrom.github.io/felix-cat/manual/en/6.html") ;
+		const CString helpfile_name = felix_manual_url(_T("excel.html"),
+			m_properties.get_preferred_gui_lang() == PREF_LANG_JAPANESE) ;
 
 		HINSTANCE result = ::ShellExecute(
 			::GetDesktopWindow(),	//	HWND hwnd, 

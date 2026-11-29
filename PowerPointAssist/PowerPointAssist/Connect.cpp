@@ -14,6 +14,7 @@
 #include "ClipboardBackup.h"
 #include "menu_manip.h"
 #include "Properties.h"
+#include "manual_urls.h"
 #include "logging.h"
 #include "input_device_file.h"
 #include "output_device.h"
@@ -860,7 +861,8 @@ void __stdcall CConnect::OnHelp( IDispatch *, VARIANT_BOOL * )
 		file::CPath path ;
 		path.GetModulePath( _AtlModule.GetResourceInstance() ) ;
 
-		CString helpfile_name = _T("https://ginstrom.github.io/felix-cat/manual/en/7.html") ;
+		const CString helpfile_name = felix_manual_url(_T("powerpoint.html"),
+			m_properties.get_preferred_gui_lang() == PREF_LANG_JAPANESE) ;
 
 		HINSTANCE result = ::ShellExecute(
 			::GetDesktopWindow(),	//	HWND hwnd, 

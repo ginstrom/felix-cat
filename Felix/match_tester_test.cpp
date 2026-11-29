@@ -48,6 +48,56 @@ BOOST_AUTO_TEST_SUITE( test_search_match_tester_regex )
 		BOOST_CHECK(tester.test_validity(rec)) ;
 	}
 
+	// reliability is a minimum: records at or above it pass (issue #23)
+	BOOST_AUTO_TEST_CASE(test_reliability_is_minimum)
+	{
+		search_query_params params ;
+		params.m_use_regex = true ;
+		params.m_min_reliability = 5 ;
+		search_match_tester_regex tester(params) ;
+
+		record_pointer rec(new record_local) ;
+		rec->set_reliability(0) ;
+		BOOST_CHECK(! tester.test_reliability(rec)) ;
+		rec->set_reliability(4) ;
+		BOOST_CHECK(! tester.test_reliability(rec)) ;
+		rec->set_reliability(5) ;
+		BOOST_CHECK(tester.test_reliability(rec)) ;
+		rec->set_reliability(8) ;
+		BOOST_CHECK(tester.test_reliability(rec)) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_reliability_minimum_zero_passes_all)
+	{
+		search_query_params params ;
+		params.m_use_regex = true ;
+		params.m_min_reliability = 0 ;
+		search_match_tester_regex tester(params) ;
+
+		record_pointer rec(new record_local) ;
+		rec->set_reliability(0) ;
+		BOOST_CHECK(tester.test_reliability(rec)) ;
+		rec->set_reliability(8) ;
+		BOOST_CHECK(tester.test_reliability(rec)) ;
+	}
+	BOOST_AUTO_TEST_CASE(is_match_excludes_below_min_reliability)
+	{
+		search_query_params params ;
+		params.m_use_regex = true ;
+		params.m_source = L".*" ;
+		params.m_min_reliability = 5 ;
+		search_match_tester_regex matcher(params) ;
+
+		record_pointer low(new record_local) ;
+		low->set_source(L"low") ;
+		low->set_reliability(3) ;
+		record_pointer high(new record_local) ;
+		high->set_source(L"high") ;
+		high->set_reliability(8) ;
+
+		BOOST_CHECK(! matcher.is_match(low)) ;
+		BOOST_CHECK(matcher.is_match(high)) ;
+	}
+
 	BOOST_AUTO_TEST_CASE( basic_match)
 	{
 		search_query_params params ;

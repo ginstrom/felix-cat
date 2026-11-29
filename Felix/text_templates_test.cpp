@@ -1,6 +1,7 @@
 ﻿#include "StdAfx.h"
 #include "text_templates.h"
 #include "ManagerViewQCSettings.h"
+#include "file.h"
 
 #ifdef UNIT_TEST
 
@@ -65,6 +66,47 @@ BOOST_AUTO_TEST_SUITE(test_text_template_locations)
 		string actual = boost::to_lower_copy(filename) ;
 		string expected = boost::to_lower_copy(test_paths::narrow(test_paths::exe_dir() + _T("\\html\\en\\foo.txt"))) ;
 		BOOST_CHECK_EQUAL(expected, actual) ;
+	}
+	// issue #29: about.html must ship with the other templates
+	BOOST_AUTO_TEST_CASE( about_template_exists )
+	{
+		BOOST_CHECK(::PathFileExists(test_paths::template_path(_T("about.html")))) ;
+		wstring text = get_template_text(_T("about.html")) ;
+		BOOST_CHECK(boost::contains(text, L"{$version}")) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_AUTO_TEST_SUITE(test_about_page)
+
+	BOOST_AUTO_TEST_CASE( fills_in_version )
+	{
+		wstring page = render_about_page(L"<html><head></head><body>v. {$version}</body></html>",
+										 L"3.0.2", _T("C:\\Felix\\html\\en")) ;
+		BOOST_CHECK(boost::contains(page, L"v. 3.0.2")) ;
+		BOOST_CHECK(! boost::contains(page, L"{$version}")) ;
+	}
+	BOOST_AUTO_TEST_CASE( adds_base_tag_after_head )
+	{
+		wstring page = render_about_page(L"<html><HEAD><title>x</title></HEAD></html>",
+										 L"3.0.2", _T("C:\\Felix\\html\\en")) ;
+		BOOST_CHECK_EQUAL(string2string(L"<html><HEAD><base href=\"file:///C:/Felix/html/en/\" /><title>x</title></HEAD></html>"),
+						  string2string(page)) ;
+	}
+	BOOST_AUTO_TEST_CASE( no_head_prepends_base_tag )
+	{
+		wstring page = render_about_page(L"<p>{$version}</p>", L"1", _T("C:\\t\\")) ;
+		BOOST_CHECK_EQUAL(string2string(L"<base href=\"file:///C:/t/\" /><p>1</p>"), string2string(page)) ;
+	}
+	BOOST_AUTO_TEST_CASE( write_about_page_writes_rendered_file )
+	{
+		CString path = write_about_page(L"9.9.9") ;
+		BOOST_REQUIRE(! path.IsEmpty()) ;
+		BOOST_CHECK(::PathFileExists(path)) ;
+		file::view file_view ;
+		string bytes(static_cast<LPCSTR>(file_view.create_view_readonly(path))) ;
+		BOOST_CHECK(boost::contains(bytes, "9.9.9")) ;
+		BOOST_CHECK(boost::contains(bytes, "<base href=\"file:///")) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()
