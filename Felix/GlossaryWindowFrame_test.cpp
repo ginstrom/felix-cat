@@ -613,4 +613,88 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryWindowGetLocalIndex )
 BOOST_AUTO_TEST_SUITE_END()
 
 
+//////////////////////////////////////////////////////////////////////////
+// #31: a failed save leaves the glossary's name, path and creator unchanged.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestGlossaryFrameSaveFailure )
+
+	struct held_gloss_file
+	{
+		HANDLE m_handle ;
+		held_gloss_file(const CString &path)
+			: m_handle(::CreateFile(path, GENERIC_READ | GENERIC_WRITE, 0, NULL,
+				CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL))
+		{
+		}
+		~held_gloss_file()
+		{
+			if (m_handle != INVALID_HANDLE_VALUE)
+			{
+				::CloseHandle(m_handle) ;
+			}
+		}
+	} ;
+
+	memory_pointer make_test_glossary(const wstring &creator)
+	{
+		memory_pointer mem = FelixFactory().make_memory() ;
+		mem->set_is_memory(false) ;
+		mem->get_memory_info()->set_creator(creator) ;
+		record_pointer rec(new record_local()) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		mem->add_record(rec) ;
+		return mem ;
+	}
+
+	string path_text(const CString &text)
+	{
+		return string2string(wstring(static_cast<LPCWSTR>(text))) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_as_file_to_held_file_keeps_name_and_creator )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		memory_pointer mem = make_test_glossary(L"alice-test-creator") ;
+		const CString old_path = temp.path(_T("old.fgloss")) ;
+		mem->set_location(old_path) ;
+		mem->save_memory() ;
+
+		const CString held_path = temp.path(_T("held.fgloss")) ;
+		held_gloss_file held(held_path) ;
+		BOOST_REQUIRE(held.m_handle != INVALID_HANDLE_VALUE) ;
+
+		BOOST_CHECK(! gloss_dlg.save_memory_as_file(mem, held_path)) ;
+
+		BOOST_CHECK_EQUAL(path_text(old_path), path_text(mem->get_location())) ;
+		BOOST_CHECK_EQUAL("alice-test-creator", string2string(mem->get_memory_info()->get_creator())) ;
+		BOOST_CHECK(mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_as_file_to_free_path_renames_and_sets_creator )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		memory_pointer mem = make_test_glossary(L"alice-test-creator") ;
+		mem->set_location(temp.path(_T("old.fgloss"))) ;
+		mem->save_memory() ;
+
+		const CString new_path = temp.path(_T("new.fgloss")) ;
+		BOOST_CHECK(gloss_dlg.save_memory_as_file(mem, new_path)) ;
+
+		BOOST_CHECK_EQUAL(path_text(new_path), path_text(mem->get_location())) ;
+		BOOST_CHECK_EQUAL(string2string(mem->get_memory_info()->get_current_user()),
+			string2string(mem->get_memory_info()->get_creator())) ;
+
+		memory_pointer reloaded = FelixFactory().make_memory() ;
+		reloaded->set_is_memory(false) ;
+		reloaded->load(new_path) ;
+		BOOST_CHECK_EQUAL(1u, reloaded->size()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif 

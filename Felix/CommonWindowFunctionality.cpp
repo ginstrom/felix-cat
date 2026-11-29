@@ -481,8 +481,12 @@ int CCommonWindowFunctionality::next_display_state()
 //! Saves `mem` to disk.
 //! The save method depends on the native type of the memory
 //! (local Felix, local TMX, remote, etc.)
-void CCommonWindowFunctionality::save_memory(memory_pointer mem)
+bool CCommonWindowFunctionality::save_memory(memory_pointer mem)
 {
+	// the location as it was, so that a failed save can put it back
+	// (empty for a never-saved memory: get_location() would give the "new" text)
+	const CString previous_location = mem->is_new() ? CString() : mem->get_location() ;
+
 	if ( mem->is_new() ) // no location
 	{
 		ATLASSERT( IsWindow() ) ;
@@ -492,7 +496,7 @@ void CCommonWindowFunctionality::save_memory(memory_pointer mem)
 		CString save_destination = get_save_destination();		
 		if ( save_destination.IsEmpty() )
 		{
-			return ;
+			return false ;
 		}
 
 		mem->set_location( save_destination ) ;
@@ -529,11 +533,38 @@ void CCommonWindowFunctionality::save_memory(memory_pointer mem)
 	catch ( CException &e )
 	{
 		e.notify_user( system_message( IDS_SAVE_FAILED, get_window_type_string() ) );
-		return ;
+		mem->set_location( previous_location ) ;
+		return false ;
 	}
 	
 	m_mru.AddToList( mem->get_location() ) ;
+	return true ;
 	
+}
+
+bool CCommonWindowFunctionality::save_memory_as_file(memory_pointer mem, const CString &file_name)
+{
+	const CString previous_location = mem->is_new() ? CString() : mem->get_location() ;
+	const wstring previous_creator = mem->get_memory_info()->get_creator() ;
+
+	// If the name changes, then we make the current user into the creator
+	const bool name_changed = (0 != mem->get_location().CompareNoCase(file_name)) ;
+
+	mem->set_location( file_name ) ;
+	if ( name_changed )
+	{
+		mem->set_creator_to_current_user() ;
+	}
+
+	if ( save_memory( mem ) )
+	{
+		return true ;
+	}
+
+	// the write failed: keep the memory's previous name, path and creator
+	mem->set_location( previous_location ) ;
+	mem->get_memory_info()->set_creator( previous_creator ) ;
+	return false ;
 }
 
 //! Get the name of the file that a local memory should be

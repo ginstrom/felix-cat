@@ -2197,20 +2197,12 @@ void GlossaryWindowFrame::save_memory_as( memory_pointer mem )
 		return ;
 	}
 
-	CString old_location = mem->get_location() ;
-	mem->set_location( save_as_file_name ) ;
-
-	// If we're saving to a different file name, change the memory's creator
-	// to the current user
-	if ( 0 != old_location.CompareNoCase( save_as_file_name ) )
+	// The glossary is renamed (and its creator changed) only if the save succeeds
+	if ( save_memory_as_file(mem, save_as_file_name) )
 	{
-		mem->set_creator_to_current_user( ) ;
+		m_props->m_history_props.m_glossary_location = 
+			static_cast<LPCWSTR>(save_as_file_name);
 	}
-
-	save_memory( mem ) ;
-
-	m_props->m_history_props.m_glossary_location = 
-		static_cast<LPCWSTR>(save_as_file_name);
 
 	// the title of the window will change to reflect the new memory name
 	set_window_title() ;

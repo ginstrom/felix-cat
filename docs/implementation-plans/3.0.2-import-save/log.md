@@ -33,3 +33,4 @@ Step 03, `Testing|Win32` (Debug CRT, `_DEBUG`), generated `.ftm` with N short re
 
 ## Manual QA cases to re-run at release
 Filled in by step 05.
+03: engineer opus, reviewer opus, clean, 1 round (8637350); per-record registry read in add_record deferred to G (#28)

@@ -247,7 +247,8 @@ public:
 	int prev_display_state() ;
 	int next_display_state() ;
 
-	void save_memory(mem_engine::memory_pointer mem) ;
+	bool save_memory(mem_engine::memory_pointer mem) ;
+	bool save_memory_as_file(mem_engine::memory_pointer mem, const CString &file_name) ;
 	CString get_save_destination();
 
 	void save_all_memories();

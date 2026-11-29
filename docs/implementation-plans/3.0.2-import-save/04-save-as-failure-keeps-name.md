@@ -55,10 +55,17 @@ Out of scope, report only: `CManagerWindow::getMemName` (`Felix/ManagerWindow.cp
 - Manual (QA, deferred): MEM-019 / F-MEM-013, the issue's repro. After the error the title keeps the old name, and a later Save As to a free name works.
 
 ## Completion criteria
-- [ ] Tests written first, failing, then passing.
-- [ ] C4 and C5 implemented; both `save_memory_as` use C5; history updated only on success.
-- [ ] Manager save path checked and noted (not changed).
-- [ ] Full suite run green; Unicode_Debug build OK. Commands and exit codes recorded.
-- [ ] Committed (`#31`). Index row 04 updated.
+- [x] Tests written first, failing, then passing.
+- [x] C4 and C5 implemented; both `save_memory_as` use C5; history updated only on success.
+- [x] Manager save path checked and noted (not changed).
+- [x] Full suite run green; Unicode_Debug build OK. Commands and exit codes recorded.
+- [x] Committed (`#31`). Index row 04 updated.
 
 ## Execution record
+
+- Red: added suites `TestMemoryFrameSaveFailure` (5 cases) and `TestGlossaryFrameSaveFailure` (2 cases) with `save_memory`/`save_memory_as_file` first stubbed with the old behaviour (bool return, plain set_location + save). `run-test-suites.ps1 -Only TestMemoryFrameSaveFailure,TestGlossaryFrameSaveFailure -TimeoutSec 30` failed: memory suite 4 of 5 cases failed (both held-file cases, the held `save_memory` case, and the free-path case, whose creator wasn't set); only same-name was green, glossary suite failed (both cases reported failed, 0 ran with assertions: it stopped after the first failure/assertion). The held-file write throws a `CFileException`, which `save_memory` already catches (confirmed in the debug log: "Failed to open file ... held.ftm").
+- Green: implemented C4 (`save_memory` returns bool; restores the raw previous location, empty for a new memory, on a `CException`; cancel returns false with the location untouched) and C5 (`save_memory_as_file`: sets location, sets creator to the current user only if the name changed, calls `save_memory`; on failure restores location and creator). Both `save_memory_as` now call C5 for the native cases, update the history location only on success, and call `set_window_title()` either way. Edits: `Felix/CommonWindowFunctionality.{h,cpp}`, `MemoryWindowFrame.cpp`, `GlossaryWindowFrame.cpp`, and the two test files. No strings added.
+- Results: `Testing|Win32` rebuild exit 0; full `run-test-suites.ps1`: 306 suites, 2404 ran, 0 failures/crashes/timeouts (exit 0). `Unicode_Debug|Win32` Felix build: exit 0.
+- Behaviour change (as the task predicted): the memory window now sets the creator before the write, so a Save As to a new name writes the new creator into the file (the glossary window already did). Previously the memory window set it after the write, so the file kept the old creator until the next save.
+- Manager save path (not changed): `CManagerWindow::getMemName` (`ManagerWindow.cpp` ~824) does `mem->set_location(save_as_file_name)` and returns true; the caller (~738-748) then calls `mem->save_memory()` and lets any exception propagate. So a failed save there also leaves the memory renamed to the new file, with no restore: the same #31 problem. Candidate fix for a later step (workstream E owns that file): remember the old location and restore it when `save_memory()` throws.
+- For step 05: `save_memory` now returns bool and restores the location on failure; the cancelled-dialog path returns false without touching the location.

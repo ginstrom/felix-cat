@@ -1524,6 +1524,144 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameOpenWithMerge )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+//////////////////////////////////////////////////////////////////////////
+// #31: a failed save (Save As or first Save) leaves the memory's name,
+// path and creator unchanged.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestMemoryFrameSaveFailure )
+
+	// Holds a file open with no sharing, so that anyone else's write fails.
+	struct held_file
+	{
+		HANDLE m_handle ;
+		held_file(const CString &path)
+			: m_handle(::CreateFile(path, GENERIC_READ | GENERIC_WRITE, 0, NULL,
+				CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL))
+		{
+		}
+		~held_file()
+		{
+			if (m_handle != INVALID_HANDLE_VALUE)
+			{
+				::CloseHandle(m_handle) ;
+			}
+		}
+	} ;
+
+	memory_pointer make_test_memory(const wstring &creator)
+	{
+		memory_pointer mem = FelixFactory().make_memory() ;
+		mem->set_is_memory(true) ;
+		mem->get_memory_info()->set_creator(creator) ;
+		record_pointer rec(new record_local()) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		mem->add_record(rec) ;
+		return mem ;
+	}
+
+	string as_utf8(const CString &text)
+	{
+		return string2string(wstring(static_cast<LPCWSTR>(text))) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_as_file_to_held_file_keeps_name_and_creator )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		const CString old_path = temp.path(_T("old.ftm")) ;
+		mem->set_location(old_path) ;
+		mem->save_memory() ;
+		BOOST_CHECK(mem->is_saved()) ;
+
+		const CString held_path = temp.path(_T("held.ftm")) ;
+		held_file held(held_path) ;
+		BOOST_REQUIRE(held.m_handle != INVALID_HANDLE_VALUE) ;
+
+		BOOST_CHECK(! frame->save_memory_as_file(mem, held_path)) ;
+
+		BOOST_CHECK_EQUAL(as_utf8(old_path), as_utf8(mem->get_location())) ;
+		BOOST_CHECK_EQUAL("alice-test-creator", string2string(mem->get_memory_info()->get_creator())) ;
+		BOOST_CHECK(mem->is_saved()) ;
+		BOOST_CHECK_EQUAL(0u, ::GetFileSize(held.m_handle, NULL)) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_as_file_to_held_file_from_new_memory_is_new_again )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		BOOST_REQUIRE(mem->is_new()) ;
+
+		const CString held_path = temp.path(_T("held.ftm")) ;
+		held_file held(held_path) ;
+		BOOST_REQUIRE(held.m_handle != INVALID_HANDLE_VALUE) ;
+
+		BOOST_CHECK(! frame->save_memory_as_file(mem, held_path)) ;
+
+		BOOST_CHECK(mem->is_new()) ;
+		BOOST_CHECK_EQUAL("alice-test-creator", string2string(mem->get_memory_info()->get_creator())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_as_file_to_free_path_renames_and_sets_creator )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		mem->set_location(temp.path(_T("old.ftm"))) ;
+		mem->save_memory() ;
+
+		const CString new_path = temp.path(_T("new.ftm")) ;
+		BOOST_CHECK(frame->save_memory_as_file(mem, new_path)) ;
+
+		BOOST_CHECK_EQUAL(as_utf8(new_path), as_utf8(mem->get_location())) ;
+		BOOST_CHECK(mem->is_saved()) ;
+		BOOST_CHECK_EQUAL(string2string(mem->get_memory_info()->get_current_user()),
+			string2string(mem->get_memory_info()->get_creator())) ;
+
+		memory_pointer reloaded = FelixFactory().make_memory() ;
+		reloaded->load(new_path) ;
+		BOOST_CHECK_EQUAL(1u, reloaded->size()) ;
+		BOOST_CHECK_EQUAL(string2string(mem->get_memory_info()->get_current_user()),
+			string2string(reloaded->get_memory_info()->get_creator())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_as_file_to_same_name_keeps_creator )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		const CString path = temp.path(_T("same.ftm")) ;
+		mem->set_location(path) ;
+		mem->save_memory() ;
+
+		BOOST_CHECK(frame->save_memory_as_file(mem, path)) ;
+
+		BOOST_CHECK_EQUAL(as_utf8(path), as_utf8(mem->get_location())) ;
+		BOOST_CHECK_EQUAL("alice-test-creator", string2string(mem->get_memory_info()->get_creator())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_memory_on_held_file_restores_location )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+
+		// no extension: save_memory would add ".ftm" before writing
+		const CString held_path = temp.path(_T("held.ftm")) ;
+		held_file held(held_path) ;
+		BOOST_REQUIRE(held.m_handle != INVALID_HANDLE_VALUE) ;
+		const CString bare_path = temp.path(_T("held")) ;
+		mem->set_location(bare_path) ;
+
+		BOOST_CHECK(! frame->save_memory(mem)) ;
+
+		BOOST_CHECK_EQUAL(as_utf8(bare_path), as_utf8(mem->get_location())) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif
 
 

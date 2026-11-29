@@ -5012,19 +5012,11 @@ void MemoryWindowFrame::save_memory_as( memory_pointer mem )
 		break;
 	}
 
-	// If the name changes, then we make the current user into the creator
-	const CString old_location = mem->get_location() ;
-
-	mem->set_location(save_as_file_name);
-
-	save_memory( mem ) ;
-
-	m_props->m_history_props.m_memory_location = 
-		static_cast<LPCWSTR>(save_as_file_name);
-
-	if (0 != old_location.CompareNoCase(save_as_file_name))
+	// The memory is renamed (and its creator changed) only if the save succeeds
+	if ( save_memory_as_file(mem, save_as_file_name) )
 	{
-		mem->set_creator_to_current_user( ) ;
+		m_props->m_history_props.m_memory_location = 
+			static_cast<LPCWSTR>(save_as_file_name);
 	}
 
 	set_window_title() ;
