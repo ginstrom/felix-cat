@@ -64,7 +64,7 @@ function toggleDetails(id) {
 	<a href="#" id="showhelp" onclick="toggleHelp();">Search <b>H</b>elp &gt;&gt;</a>
 	</div>
 	<div id="help_details" style="display:none;">
-	<p>Enter a term to search for that term anywhere in a source or translation. Use the tags below in the format <em>tag:term</em> to make fine-grained searches.</p>
+	<p>Enter a term to search for that term anywhere in a source, translation or context. Use the tags below in the format <em>tag:term</em> to make fine-grained searches.</p>
 
 	<table style="border:none;">
 	<tr><th colspan="2">Text Fields</th></tr>
@@ -87,11 +87,11 @@ function toggleDetails(id) {
 	</tr>
 	<tr>
 	    <td>created-before:</td>
-	    <td>Search for records created before date (YYYY-MM-DD format). You can optionally specify the time as well (YYYY-MM-DD HH:MM:SS:UU format). All fields after the year are optional. The same applies for date fields below.</td>
+	    <td>Search for records created before date (YYYY-MM-DD format). You can optionally specify the time as well (YYYY-MM-DD HH:MM:SS:UU format). All fields after the year are optional. The same applies for date fields below. A date without a time means the start of that day (00:00:00), so records created on that day are not included.</td>
 	</tr>
 	<tr>
 	    <td>created-after:</td>
-	    <td>Search for records created after date</td>
+	    <td>Search for records created after date. A date without a time means the start of that day (00:00:00), so records created later on that day are included.</td>
 	</tr>
 	<tr><th colspan="2">Modified</th></tr>
 	<tr>
