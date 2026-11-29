@@ -26,8 +26,6 @@ AppsAndFeaturesEntries:
 Installers:
 - Architecture: x64
   InstallerUrl: https://github.com/ginstrom/felix-cat/releases/download/v3.0.1/Felix_Setup_3.0.1.exe
-  # PLACEHOLDER: replace with this installer's hash from the published
-  # release's SHA256SUMS.txt before submitting. See packaging/winget/README.md.
-  InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
+  InstallerSha256: A296A096890AAFAC6C3A32BDB2C8A4C11D15C91D46FD6420ED1F7C148881969A
 ManifestType: installer
 ManifestVersion: 1.10.0

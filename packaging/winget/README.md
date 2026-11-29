@@ -17,8 +17,8 @@ it is submitted to winget-pkgs**, so be sure before you submit.
 Nothing here is submitted automatically, and no workflow touches winget.
 Submitting is a manual step for the maintainer.
 
-**The manifest cannot be submitted yet.** `InstallerSha256` is a placeholder
-(64 zeros) because the hash is only known once the release exists. Replace it
+The 3.0.1 manifest has its real `InstallerSha256` (from the published release).
+For a new version, the hash is only known once that release exists; set it
 (step 2 below) before you validate for submission.
 
 The Japanese text in `Ginstrom.Felix.locale.ja-JP.yaml` is a short draft. Have
@@ -83,12 +83,18 @@ a Japanese speaker check the wording before submitting.
 
 6. **Submit by pull request.** Fork `microsoft/winget-pkgs`, copy the version
    folder to the same path in your fork
-   (`manifests/g/Ginstrom/Felix/<version>/`), commit, and open a pull request.
-   When the bot asks, sign the Microsoft Contributor License Agreement. Then
-   answer anything the validation pipeline or the moderators raise on the
-   pull request. The automated checks
-   may flag a new unsigned installer (Defender or SmartScreen), so a moderator
-   may need to review it.
+   (`manifests/g/Ginstrom/Felix/<version>/`), commit, and open a pull request
+   titled `New package: Ginstrom.Felix version <version>` (later versions:
+   `Update: Ginstrom.Felix to <version>`). Keep the PR to these four manifest
+   files only: one package version, no other files. Fill in the PR template.
+   Sign the Microsoft Contributor License Agreement yourself when the CLA bot
+   asks (a passing validation does not clear it). Watch the PR labels: a
+   `Needs-Author-Feedback` label means the PR waits on you and is closed
+   after about 8 days of silence. Only a moderator can re-run validation
+   (`@wingetbot run`). The scans can flag the installer (Defender or
+   SmartScreen); winget-pkgs documents no code-signing requirement, but a
+   flagged installer is not accepted until the flag is cleared, e.g. by a
+   false-positive submission to Microsoft.
 
 7. **Alternative: `wingetcreate`.** Instead of forking by hand you can use
    [`wingetcreate`](https://github.com/microsoft/winget-create):
