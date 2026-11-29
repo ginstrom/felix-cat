@@ -22,6 +22,7 @@ wstring escape_entities(const wstring text) ;
 
 wstring get_filter_text(const std::vector<wstring> & terms) ;
 const wstring retrieve_input_value( element_wrapper_ptr input_box ) ;
+wstring results_message(const wstring message, const size_t num_matches, const bool has_terms) ;
 wstring tows(const size_t i) ;
 
 // The new search window
@@ -130,6 +131,7 @@ public:
 	void show_replace_results(doc3_wrapper_ptr doc, match_vec &matches);
 
 	void perform_replace(doc3_wrapper_ptr doc, mem_engine::record_pointer rec);
+	mem_engine::record_pointer make_replace_preview(doc3_wrapper_ptr doc, mem_engine::record_pointer rec);
 	void get_replace_matches(match_vec &matches,
 		const wstring replace_from);
 

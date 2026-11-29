@@ -1502,6 +1502,13 @@ BEGIN
     IDS_CREATED_TITLE       "作成日時"
     IDS_MODIFIED_TITLE      "最終変更日時"
     IDS_NO_MATCHES          "マッチがありません"
+    IDS_SEARCH_INVALID_TERM "無効な検索語「%1」: %2"
+    IDS_SEARCH_BAD_REGEX    "正規表現が無効です。"
+    IDS_SEARCH_BAD_NUMBER   "整数を指定してください。"
+    IDS_SEARCH_BAD_DATE     "日付が無効です（YYYY-MM-DD の形式で指定してください）。"
+    IDS_SEARCH_BAD_BOOL     "true または false を指定してください。"
+    IDS_SEARCH_UNKNOWN_TAG  "「%1」は検索タグではないため、テキストとして検索しました。"
+    IDS_REPLACE_REJECTED_MSG "%1件のエントリをスキップしました: 「%2」は %3 の値として無効です。"
     IDS_SCORE               "スコア"
 END
 

@@ -1469,6 +1469,13 @@ BEGIN
     IDS_CREATED_TITLE       "Created"
     IDS_MODIFIED_TITLE      "Last Modified"
     IDS_NO_MATCHES          "No Matches"
+    IDS_SEARCH_INVALID_TERM "Invalid search term ""%1"": %2"
+    IDS_SEARCH_BAD_REGEX    "not a valid regular expression."
+    IDS_SEARCH_BAD_NUMBER   "use a whole number."
+    IDS_SEARCH_BAD_DATE     "not a valid date (use YYYY-MM-DD)."
+    IDS_SEARCH_BAD_BOOL     "use true or false."
+    IDS_SEARCH_UNKNOWN_TAG  """%1"" is not a search tag, so it was searched for as text."
+    IDS_REPLACE_REJECTED_MSG "Skipped %1 records: ""%2"" is not a valid value for %3."
     IDS_SCORE               "Score"
 END
 

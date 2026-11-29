@@ -642,6 +642,109 @@ BOOST_AUTO_TEST_SUITE( test_handle_replace_all )
 		record_pointer rec = mem->get_record_at(0) ;
 		BOOST_CHECK_EQUAL(rec->get_created().wYear, 2000) ;
 	}
+	// #24: created-by:* replaces every record's creator through Replace All
+	BOOST_AUTO_TEST_CASE(created_by_asterisk_replace_all)
+	{
+		auto wrapped = make_doc(L"created-by:*", L"Carol") ;
+		CSearchWindow window ;
+
+		memory_pointer mem = add_controller(window, L"mem1", L"mem2") ;
+		add_rec(mem, L"aaa", L"aaa")->set_creator(L"Alice") ;
+		add_rec(mem, L"bbb", L"bbb")->set_creator(L"Bob") ;
+
+		window.handle_replace_all(wrapped, L"{$message}", L"") ;
+
+		BOOST_CHECK_EQUAL(2u, mem->size()) ;
+		BOOST_CHECK_EQUAL(L"Carol", mem->get_record_at(0)->get_creator()) ;
+		BOOST_CHECK_EQUAL(L"Carol", mem->get_record_at(1)->get_creator()) ;
+	}
+	// #25: an invalid reliability is rejected and the record is unchanged
+	BOOST_AUTO_TEST_CASE(invalid_reliability_rejected)
+	{
+		auto wrapped = make_doc(L"reliability:", L"abc") ;
+		CSearchWindow window ;
+
+		memory_pointer mem = add_controller(window, L"mem1", L"mem2") ;
+		add_rec(mem, L"aaa", L"aaa")->set_reliability(4) ;
+
+		window.handle_replace_all(wrapped, L"{$message}", L"") ;
+
+		BOOST_CHECK_EQUAL(4, (int)mem->get_record_at(0)->get_reliability()) ;
+		const wstring message = wrapped->get_element_by_id(L"searchresults")->get_inner_text() ;
+		BOOST_CHECK(message.find(L"abc") != wstring::npos) ;
+		BOOST_CHECK(message.find(L"reliability") != wstring::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE(invalid_date_rejected)
+	{
+		auto wrapped = make_doc(L"created:", L"2026-02-30") ;
+		CSearchWindow window ;
+
+		memory_pointer mem = add_controller(window, L"mem1", L"mem2") ;
+		record_pointer rec = add_rec(mem, L"aaa", L"aaa") ;
+		rec->set_created(misc_wrappers::date(2001, 3, 4)) ;
+
+		window.handle_replace_all(wrapped, L"{$message}", L"") ;
+
+		BOOST_CHECK_EQUAL(2001, mem->get_record_at(0)->get_created().wYear) ;
+	}
+	// #40: the preview shows the record the commit saves
+	BOOST_AUTO_TEST_CASE(preview_matches_commit)
+	{
+		auto wrapped = make_doc(L"source:aaa", L"ccc") ;
+		CSearchWindow window ;
+
+		memory_pointer mem = add_controller(window, L"mem1", L"mem2") ;
+		record_pointer rec = add_rec(mem, L"aaa", L"bbb") ;
+		rec->set_creator(L"Alice") ;
+		rec->set_modified_by(L"Bob") ;
+
+		record_pointer preview = window.make_replace_preview(wrapped, rec) ;
+
+		search_match_ptr match = mem->make_match(rec) ;
+		window.replace_in_memory(match, L"source:aaa", L"ccc") ;
+		record_pointer committed = mem->get_record_at(0) ;
+
+		BOOST_CHECK_EQUAL(L"Alice", preview->get_creator()) ;
+		BOOST_CHECK_EQUAL(committed->get_creator(), preview->get_creator()) ;
+		BOOST_CHECK_EQUAL(committed->get_modified_by(), preview->get_modified_by()) ;
+		BOOST_CHECK_EQUAL(committed->get_source_rich(), preview->get_source_rich()) ;
+		BOOST_CHECK_EQUAL(committed->get_trans_rich(), preview->get_trans_rich()) ;
+		BOOST_CHECK_EQUAL(committed->get_context_rich(), preview->get_context_rich()) ;
+		BOOST_CHECK_EQUAL(committed->get_reliability(), preview->get_reliability()) ;
+	}
+BOOST_AUTO_TEST_SUITE_END()
+
+// #26: an empty result says so
+BOOST_AUTO_TEST_SUITE( test_results_message )
+
+	BOOST_AUTO_TEST_CASE(no_matches_with_terms)
+	{
+		BOOST_CHECK_EQUAL(R2WSTR(IDS_NO_MATCHES), results_message(L"", 0, true)) ;
+	}
+	BOOST_AUTO_TEST_CASE(no_terms_no_message)
+	{
+		BOOST_CHECK(results_message(L"", 0, false).empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE(matches_keep_message)
+	{
+		BOOST_CHECK_EQUAL(L"msg", results_message(L"msg", 2, true)) ;
+	}
+	BOOST_AUTO_TEST_CASE(message_and_no_matches)
+	{
+		BOOST_CHECK_EQUAL(L"msg " + R2WSTR(IDS_NO_MATCHES), results_message(L"msg", 0, true)) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// stored dates that aren't real dates still render (#25)
+BOOST_AUTO_TEST_SUITE( test_invalid_date_rendering )
+
+	BOOST_AUTO_TEST_CASE(february_30_renders)
+	{
+		misc_wrappers::date bad(2026, 2, 30, 10, 5, 0) ;
+		BOOST_CHECK_EQUAL(wstring(L"2026/02/30 10:05:00"), wstring(bad.get_date_time_string().c_str())) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif

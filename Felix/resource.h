@@ -415,6 +415,13 @@
 #define IDS_MODIFIED_TITLE              349
 #define IDS_NO_MATCHES                  350
 #define IDS_SCORE                       351
+#define IDS_SEARCH_INVALID_TERM         497
+#define IDS_SEARCH_BAD_REGEX            498
+#define IDS_SEARCH_BAD_NUMBER           499
+#define IDS_SEARCH_BAD_DATE             500
+#define IDS_SEARCH_BAD_BOOL             501
+#define IDS_SEARCH_UNKNOWN_TAG          502
+#define IDS_REPLACE_REJECTED_MSG        503
 #define IDS_RICH_QUERY_TITLE            352
 #define IDS_RICH_SOURCE_TITLE           353
 #define IDS_GLOSS_SOURCE_TMP_ID         354
