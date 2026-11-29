@@ -19,9 +19,10 @@ public:
 		SENSE("save_memory_as") ;
 	}
 	void get_qc_messages(mem_engine::record_pointer, std::vector<wstring> &){}
+	INT_PTR m_check_save_result{IDOK} ;
 	INT_PTR check_save_memory(mem_engine::memory_pointer )
 	{
-		return IDOK ;
+		return m_check_save_result ;
 	}
 	app_props::props_ptr get_properties() 
 	{

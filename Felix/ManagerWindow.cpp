@@ -535,7 +535,7 @@ bool CManagerWindow::handle_edit_memory(const std::vector<string> &tokens, doc3_
 		mem->set_active_off() ;
 	}
 	mem->set_default_context(parser.default_context()) ;
-	m_message = L"Edited details for " + mgrview::get_memname(mem) ;
+	m_message = L"Edited details for " + mgrview::get_memname(mem, tokens[1] == "mem" ? m_mem_model : m_gloss_model) ;
 	return nav_view(tokens) ;
 }
 
@@ -721,13 +721,9 @@ bool CManagerWindow::nav_remove(const std::vector<string> &tokens)
 
 	if ( ! mem->is_saved() )
 	{
-		CString user_prompt = get_save_prompt(mem);
+		CString user_prompt = get_save_prompt(mem, is_mem);
 
-		switch( MessageBox( 
-			user_prompt, 
-			resource_string( IDS_SAVE_FILE_TITLE ), 
-			MB_YESNOCANCEL | MB_ICONEXCLAMATION | MB_SETFOREGROUND 
-			)  )
+		switch( prompt_save_modified(user_prompt) )
 		{
 		case IDNO :
 			mem->set_saved_flag( true ) ;
@@ -737,7 +733,7 @@ bool CManagerWindow::nav_remove(const std::vector<string> &tokens)
 			{
 				if ( ! getMemName(mem) )
 				{
-					return false ;
+					return true ; // cancelled: stay on the list
 				}
 			}
 
@@ -757,7 +753,7 @@ bool CManagerWindow::nav_remove(const std::vector<string> &tokens)
 			break ;
 		case IDCANCEL:
 			SetMsgHandled( TRUE ) ;
-			return false ;
+			return true ; // cancelled: stay on the list
 		}
 	}
 	if (is_mem)
@@ -808,13 +804,21 @@ mem_engine::memory_iterator CManagerWindow::get_mem_iter_at( model_iface_ptr mod
 	return pos ;
 }
 
-CString CManagerWindow::get_save_prompt( mem_engine::memory_pointer mem )
+INT_PTR CManagerWindow::prompt_save_modified( const CString &prompt )
+{
+	return MessageBox( 
+		prompt, 
+		resource_string( IDS_SAVE_FILE_TITLE ), 
+		MB_YESNOCANCEL | MB_ICONEXCLAMATION | MB_SETFOREGROUND ) ;
+}
+
+CString CManagerWindow::get_save_prompt( mem_engine::memory_pointer mem, bool is_memory )
 {
 	CString user_prompt ;
 	user_prompt.FormatMessage
 		( 
 		IDS_PROMPT_SAVE_MODIFIED, 
-		resource_string(IDS_MEMORY), 
+		resource_string(is_memory ? IDS_MEMORY : IDS_GLOSSARY), 
 		file::name( mem->get_location() ).file_name() 
 		) ;
 	ATLASSERT( user_prompt.IsEmpty() == false ) ;
@@ -918,7 +922,7 @@ bool CManagerWindow::remove_all( const std::vector<string> &tokens )
 	{
 		if (m_listener->check_save_memory(mem) == IDCANCEL)
 		{
-			return false	;
+			return true	; // cancelled: stay on the list
 		}
 
 	}
@@ -933,7 +937,6 @@ bool CManagerWindow::nav_load(const std::vector<string> &tokens)
 {
 	SENSE("nav_load"); 
 	const bool is_memory = tokens[1] == "mem" ;
-	m_current_state->show_content() ;
 
 	file_open_dialog dialog;
 	dialog.allow_multi_select();
@@ -948,9 +951,14 @@ bool CManagerWindow::nav_load(const std::vector<string> &tokens)
 		dialog.set_title(R2T(IDS_OPEN_GLOSS_FILE));
 		dialog.set_file_filter(get_gloss_open_filter());
 	}
-#ifdef DEBUG
+#ifdef UNIT_TEST
+	// unit tests must not block on a modal file dialog
+	m_current_state->show_content() ;
 	return true;
 #else
+
+	// Do not re-render before the dialog: replacing the page from inside
+	// OnBeforeNavigate2 can cancel or hide the dialog (#37).
 
 	if (!dialog.show())
 	{

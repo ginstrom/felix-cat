@@ -100,8 +100,11 @@ public:
 
 	mem_engine::memory_iterator get_mem_iter_at(model_iface_ptr model,
 											int sel );
-	CString get_save_prompt( mem_engine::memory_pointer mem );
-	bool getMemName(mem_engine::memory_pointer mem) const;
+	CString get_save_prompt( mem_engine::memory_pointer mem, bool is_memory );
+	//! Asks whether to save a modified memory: IDYES, IDNO or IDCANCEL.
+	//! Virtual so that tests can answer it.
+	virtual INT_PTR prompt_save_modified( const CString &prompt );
+	virtual bool getMemName(mem_engine::memory_pointer mem) const;
 
 	void add_memory_files(model_iface_ptr model,
 		std::vector<CString> import_files);

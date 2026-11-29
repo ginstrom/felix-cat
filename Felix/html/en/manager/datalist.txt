@@ -3,7 +3,7 @@
         <tr>
                 <th style="width:40%">
                     {% if memtype == "mem" %}Memory{% endif %}
-                    {% if memtype == "gloss" %}Glosary{% endif %} Name</th>
+                    {% if memtype == "gloss" %}Glossary{% endif %} Name</th>
                 <th style="width:5%">Size</th>
                 <th style="width:35%">Actions</th>
                 <th style="width:10%">Order</th>
@@ -37,6 +37,6 @@
 
 <div style="margin-left:40px;">
     <a href="/{$memtype}/load" title="Load File" >Load File</a> |
-    <a href="/{$memtype}/addnew" title="Add a New {% if memtype == "mem" %}Memory{% endif %}{% if memtype == "gloss" %}Glosary{% endif %}" >Add New</a> |
+    <a href="/{$memtype}/addnew" title="Add a New {% if memtype == "mem" %}Memory{% endif %}{% if memtype == "gloss" %}Glossary{% endif %}" >Add New</a> |
     <a href="/{$memtype}/removeall" title="Removal All" >Remove All</a>
 </div>

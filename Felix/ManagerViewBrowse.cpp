@@ -47,7 +47,7 @@ namespace mgrview
 
 		mem_engine::memory_pointer mem = m_model->memory_at(m_item) ;
 
-		config_gen_data(data, mem);
+		config_gen_data(data, mem, m_model);
 		config_page_data(data, mem->size(), _T("pagination.txt"));
 
 		cpptempl::data_list items ;
@@ -72,6 +72,6 @@ namespace mgrview
 		set_record_info(item, record);
 
 		// location
-		set_memory_info(mem, item);
+		set_memory_info(mem, item, m_model);
 	}
 }

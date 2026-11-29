@@ -1495,6 +1495,7 @@ BEGIN
     IDS_EDIT                "編集"
     IDS_DELETE              "削除"
     IDS_NEW                 "新規"
+    IDS_NEW_NUMBERED        "新規 %1"
     IDS_OPENING_PAGE        "OPENINGPAGEJ.HTML"
     IDS_ADDED_TRANSLATION   "訳文をメモリに登録しました。"
     IDS_VALIDATED_TITLE     "確認済み"

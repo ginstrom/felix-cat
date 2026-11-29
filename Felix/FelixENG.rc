@@ -1462,6 +1462,7 @@ BEGIN
     IDS_EDIT                "Edit"
     IDS_DELETE              "Delete"
     IDS_NEW                 "New"
+    IDS_NEW_NUMBERED        "New %1"
     IDS_OPENING_PAGE        "OPENINGPAGE.HTML"
     IDS_ADDED_TRANSLATION   "Added new entry."
     IDS_VALIDATED_TITLE     "Validated"
