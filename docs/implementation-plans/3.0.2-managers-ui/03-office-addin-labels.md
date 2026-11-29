@@ -47,3 +47,5 @@ Exclusions: key bindings; the Japanese review-mode captions and other mislabelle
 - [ ] One commit for the edits; index rows updated for 03 (and the workstream's overall status).
 
 ## Execution record
+
+- Commit 02b9143. Edited `S&with` to `S&witch` (PowerPoint Connect.cpp x2, Word AddIn.rc x2); `ALT + ` to `Alt + ` in PowerPoint Connect.cpp, PowerPoint AddIn.rc (including one `( ALT + L)` extra space) and Word KeyboardListener.h comments. Byte-exact via LC_ALL=C sed; CRLF counts unchanged; no key changed. Grep check clean. Results are in log.md. Deferred to QA: menu check in real Office.

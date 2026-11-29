@@ -35,7 +35,7 @@ Purpose: fix #30 (Remove, Cancel leaves "Can't reach this page"), #37 (Glossary 
 |---|---|---|---|---|---|
 | 01 | [01-manager-windows.md](01-manager-windows.md) | #30 and #37 fixed in `ManagerWindow.cpp`; #41 items 3 and 5 (Glossary wording in Remove prompt, `New N` in the manager list); "Glosary" typo in manager templates; tests and baseline | none | M, moderate (#37 needs diagnosis) | done (906e946) |
 | 02 | [02-glossary-window-text.md](02-glossary-window-text.md) | #41 items 2, 4 and 6: glossary menu wording EN/JP, "Updated entry." status after Edit, no format prompt on Save All for a new glossary | 01 (shares `resource.h`/`.rc` edits; run after it) | S-M, moderate | done (680ecb4) |
-| 03 | [03-office-addin-labels.md](03-office-addin-labels.md) | #41 item 1: "Swith" fixed in PowerPoint and Word; shortcut label spelling made consistent; final regression for the workstream | none (final regression needs 01, 02) | S, easy | pending |
+| 03 | [03-office-addin-labels.md](03-office-addin-labels.md) | #41 item 1: "Swith" fixed in PowerPoint and Word; shortcut label spelling made consistent; final regression for the workstream | none (final regression needs 01, 02) | S, easy | done (02b9143) |
 
 ## Execution order
 01, 02, 03 sequentially. 01 and 02 both edit `Felix/resource.h`, `FelixENG.rc` and `FelixJPN.rc` (different IDs), so do not run them in parallel. 03 touches only the add-in projects and could run alongside 01 or 02; its final regression step runs last. Integration checkpoint after 02: Felix builds `Testing|Win32`, language DLLs rebuilt and copied, all suites run with no new failures.
