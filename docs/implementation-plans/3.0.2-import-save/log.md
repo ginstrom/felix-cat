@@ -10,6 +10,8 @@ Recorded by step 01 before any change: the commit, the `run-test-suites.ps1` tot
 - After step 01: 302 suites, 2372 assertions (+8 new `TestCImportMultitermFile` cases), 0 failures.
 - After step 04 (fb62350, from `summary.csv`): 306 suites, 2404 ran, 0 failures.
 - **Final regression, step 05 (cd3542c):** language DLLs `Unicode_Debug|Win32` built, copied to `Felix\Testing\lang\`; `Testing|Win32` `/t:Rebuild`; full `run-test-suites.ps1`: 309 suites, 2417 ran (with assertions), 0 bare passes, 0 failures, crashes or timeouts (+7 suites and +53 vs the baseline). `Felix.vcxproj` `Unicode_Debug|Win32`: exit 0 (only existing C4840/C4458/C4838 warnings). `git diff 8b33385 -- Felix/FelixJPN.rc`: only the 504 and 505 lines, cp932 decodes.
+- After the origin/main merge (6ea3268) and follow-ups 1 and 2 (open-dialog start folder, ManagerWindow remove-save): full `run-test-suites.ps1` with Testing `/t:Rebuild` after the merge and refreshed language DLLs: 310 suites, 2445 ran, 0 failures, crashes or timeouts.
+- After follow-up 3 (6809374) and the merge of origin/fix/3.0.2-no-beeps (0feff50, which also brings in current origin/main; unit-test runs no longer beep): language DLLs `Unicode_Debug|Win32` rebuilt and copied, `Testing|Win32` `/t:Rebuild`, full `run-test-suites.ps1`: 312 suites, 2459 ran, 0 bare passes, 0 failures, crashes or timeouts. `Felix.vcxproj` `Unicode_Release|Win32` builds (exit 0).
 
 ## Environment notes
 - `third_party/wtl/` is git-ignored too: copy it from the main checkout (`cp -r third_party/wtl <worktree>/third_party/`) along with `Dependencies.local.props`, or the build stops at `atlapp.h` / `atlres.h`.
@@ -43,7 +45,7 @@ Step 03, `Testing|Win32` (Debug CRT, `_DEBUG`), generated `.ftm` with N short re
 - Close with unsaved changes, answer Yes, save onto a locked file: the close is cancelled and the memory keeps its name (step 05 added scope).
 03: engineer opus, reviewer opus, clean, 1 round (8637350); per-record registry read in add_record deferred to G (#28)
 04: engineer sonnet, reviewer sonnet, clean, 1 round (fb62350)
-- After the origin/main merge (6ea3268) and the follow-ups (open-dialog start folder, ManagerWindow remove-save): full `run-test-suites.ps1` with Testing `/t:Rebuild` after the merge and refreshed language DLLs: 310 suites, 2445 ran, 0 failures, crashes or timeouts.
+05: engineer opus, reviewer opus, clean; follow-ups 1–3 (d3f33dc, 9db473e, 6809374), follow-up 3 review pending
 
 ## Notes for 3.0.3
 - Overall D review, finding 2 (not fixed in 3.0.2): the manager window saves glossaries with memory rules. `CManagerWindow::remove_all` (~929) calls `m_listener->check_save_memory(mem)` for each unsaved item. When the listener is the memory window, a glossary goes through the memory window's `check_save_memory` / `LetUserSaveMemory` / `do_save`, so it gets the memory Save dialog, the `.ftm` extension and the memory history folder. `CManagerWindow::getMemName` (~834, used by `nav_remove`) always shows the memory Save dialog (memory title, memory filter, `ftm`, `m_memory_location`), even for a glossary. Fix in 3.0.3: route glossaries to the glossary window's save (or pass the type to `getMemName`), with tests for both Remove and Remove all.
