@@ -15,6 +15,40 @@ BOOST_AUTO_TEST_SUITE( TestCPropertiesDlg )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+// issue #34: an out-of-range spin value is clamped, not reset to 0
+BOOST_AUTO_TEST_SUITE( TestSpinValueFromText )
+
+	BOOST_AUTO_TEST_CASE( above_range_is_clamped_to_max )
+	{
+		BOOST_CHECK_EQUAL( 50, spin_value_from_text( L"99150", 0, 50, 7 ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( thousands_separator_above_range )
+	{
+		BOOST_CHECK_EQUAL( 50, spin_value_from_text( L"99,150", 0, 50, 7 ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( huge_number_is_clamped_to_max )
+	{
+		BOOST_CHECK_EQUAL( 100, spin_value_from_text( L"123456789012345", 0, 100, 7 ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( in_range_is_kept )
+	{
+		BOOST_CHECK_EQUAL( 25, spin_value_from_text( L"25", 0, 50, 7 ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( text_keeps_fallback )
+	{
+		BOOST_CHECK_EQUAL( 7, spin_value_from_text( L"abc", 0, 50, 7 ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( empty_keeps_fallback )
+	{
+		BOOST_CHECK_EQUAL( 7, spin_value_from_text( L"", 0, 50, 7 ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( negative_keeps_fallback )
+	{
+		BOOST_CHECK_EQUAL( 7, spin_value_from_text( L"-5", 0, 50, 7 ) ) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 BOOST_AUTO_TEST_SUITE( TestCMemoryPage )
 
 	BOOST_AUTO_TEST_CASE( instantiate)

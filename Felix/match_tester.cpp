@@ -293,7 +293,7 @@ namespace mem_engine
 	// Function name	: search_match_tester_regex::test_reliability
 	bool search_match_tester_regex::test_reliability( const record_pointer rec ) const
 	{
-		return ( m_params.m_min_reliability >= rec->get_reliability() ) ;
+		return ( m_params.m_min_reliability <= rec->get_reliability() ) ;
 	}
 
 	// Function name	: search_match_tester_regex::is_match

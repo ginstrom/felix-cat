@@ -1600,7 +1600,7 @@ BEGIN
     IDS_CORRECTED_TRANS     "訳文を訂正しました。"
     IDS_SHOW_REPORT_FAILED  "読み込みエラー:\r%1\rにあるエラー報告を表示することができませんでした。"
     IDS_TRANS_LOOKUP_FAILED "訳文の検索が失敗しました。"
-    IDS_FAQ_PATH            "https://ginstrom.github.io/felix-cat/manual/jp/8.html"
+    IDS_FAQ_PATH            "https://ginstrom.github.io/felix-cat/manual/jp/faq.html"
     IDS_REFCOUNT_TITLE      "採用カウント"
 END
 

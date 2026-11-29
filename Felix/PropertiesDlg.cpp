@@ -5,6 +5,55 @@
 #include "StdAfx.h"
 #include "PropertiesDlg.h"
 
+int spin_value_from_text( const wstring &text, int lo, int hi, int fallback )
+{
+	wstring digits ;
+	for ( wchar_t c : text )
+	{
+		if ( c >= L'0' && c <= L'9' )
+		{
+			digits += c ;
+		}
+		else if ( c != L',' && c != L' ' )
+		{
+			// "abc", "-5", "1.5": not a usable number
+			return fallback ;
+		}
+	}
+	if ( digits.empty() )
+	{
+		return fallback ;
+	}
+	// longer than any int: certainly above the range
+	if ( digits.size() > 9 )
+	{
+		return hi ;
+	}
+	const int value = _wtoi( digits.c_str() ) ;
+	return (std::max)( lo, (std::min)( hi, value ) ) ;
+}
+
+namespace
+{
+	// The spin control's position, or, when its buddy text is out of range or
+	// not a number, the value spin_value_from_text gives for that text.
+	int read_spin_value( CUpDownCtrl &spin, int fallback )
+	{
+		BOOL error = FALSE ;
+		const int pos = spin.GetPos32( &error ) ;
+		if ( ! error )
+		{
+			return pos ;
+		}
+		int lo = 0 ;
+		int hi = 0 ;
+		spin.GetRange32( lo, hi ) ;
+		CString text ;
+		CWindow( spin.GetBuddy() ).GetWindowText( text ) ;
+		return spin_value_from_text( wstring( static_cast< LPCWSTR >( text ) ), lo, hi, fallback ) ;
+	}
+}
+
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
@@ -87,9 +136,7 @@ int CMemoryPage::OnApply()
 	DoDataExchange(TRUE) ;
 	CUpDownCtrl min_spinner = GetDlgItem( IDC_MIN_MATCH_SPIN ) ;
 
-	BOOL error = FALSE ;
-	int res = min_spinner.GetPos32( &error ) ;
-	ATLASSERT ( error == FALSE ) ; 
+	const int res = read_spin_value( min_spinner, static_cast< int >( m_properties->get_min_score() ) ) ;
 
 	m_properties->set_min_score( static_cast< size_t >( res ) ) ;
 	return PSNRET_NOERROR  ;
@@ -248,28 +295,22 @@ LRESULT CGlossaryPage::OnInitDialog( UINT, WPARAM, LPARAM, BOOL& )
 #endif
 }
 
-size_t CGlossaryPage::get_spin_pos( UINT ctl_id )
+size_t CGlossaryPage::get_spin_pos( UINT ctl_id, size_t fallback )
 {
 	CUpDownCtrl spin = GetDlgItem( ctl_id ) ;
-
-	BOOL error = FALSE ;
-
-	int spin_val = spin.GetPos32( &error ) ;
-	ATLASSERT ( error == FALSE ) ; 
-
-	return static_cast< size_t >( spin_val ) ;
+	return static_cast< size_t >( read_spin_value( spin, static_cast< int >( fallback ) ) ) ;
 }
 
 void CGlossaryPage::apply_max_add_spin()
 {
 	// max add
-	m_properties->set_max_add( get_spin_pos( IDC_MAX_ADD_SPIN ) ) ;
+	m_properties->set_max_add( get_spin_pos( IDC_MAX_ADD_SPIN, m_properties->get_max_add() ) ) ;
 }
 
 void CGlossaryPage::apply_fuzzy_spin()
 {
 	// min score
-	m_properties->set_min_score( get_spin_pos( IDC_FUZZY_SPIN ) ) ;
+	m_properties->set_min_score( get_spin_pos( IDC_FUZZY_SPIN, m_properties->get_min_score() ) ) ;
 }
 
 int CGlossaryPage::OnApply()

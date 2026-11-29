@@ -58,8 +58,14 @@ void CTabbedTextImporter::add_records( const wstring text )
 
 void CTabbedTextImporter::load_file( const CString filename, input_device_ptr input )
 {
-	file::BYTE_ORDER_MARK bom = input->get_file_bom(filename) ;
 	const size_t fsize = input->get_size(filename) ;
+	// A zero-byte file can't be mapped into memory; mapping it gave the
+	// "Failed to create file mapping ... completed successfully" error (#35).
+	if (fsize == 0)
+	{
+		throw except::CException( IDS_CORRUPT_FILE ) ;
+	}
+	file::BYTE_ORDER_MARK bom = input->get_file_bom(filename) ;
 	LPSTR raw_text = (LPSTR)input->create_view_char(filename) ;
 	UINT encoding = get_textfile_encoding(bom, raw_text, fsize) ;
 

@@ -1572,7 +1572,7 @@ BEGIN
     IDS_CORRECTED_TRANS     "Corrected translation. "
     IDS_SHOW_REPORT_FAILED  "Failed to show error report located at\r %1."
     IDS_TRANS_LOOKUP_FAILED "Translation lookup failed."
-    IDS_FAQ_PATH            "https://ginstrom.github.io/felix-cat/manual/en/8.html"
+    IDS_FAQ_PATH            "https://ginstrom.github.io/felix-cat/manual/en/faq.html"
     IDS_REFCOUNT_TITLE      "Reference Count"
 END
 

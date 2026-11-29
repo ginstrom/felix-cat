@@ -5,6 +5,31 @@
 #include "window_listener.h"
 
 #ifdef UNIT_TEST
+// issue #33: empty fields give a plain message, not an exception
+BOOST_AUTO_TEST_SUITE( TestEmptyEntryMessage )
+
+	BOOST_AUTO_TEST_CASE( both_filled )
+	{
+		BOOST_CHECK_EQUAL( 0u, empty_entry_message( L"s", L"t", false ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( empty_source_memory )
+	{
+		BOOST_CHECK_EQUAL( (UINT)IDS_MSG_NO_EMPTY_S, empty_entry_message( L"", L"t", false ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( empty_trans_memory )
+	{
+		BOOST_CHECK_EQUAL( (UINT)IDS_MSG_NO_EMPTY_T, empty_entry_message( L"s", L"", false ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( empty_source_glossary )
+	{
+		BOOST_CHECK_EQUAL( (UINT)IDS_MSG_NO_EMPTY_S_GLOSS, empty_entry_message( L"", L"", true ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( empty_trans_glossary )
+	{
+		BOOST_CHECK_EQUAL( (UINT)IDS_MSG_NO_EMPTY_T_GLOSS, empty_entry_message( L"s", L"", true ) ) ;
+	}
+BOOST_AUTO_TEST_SUITE_END()
+
 BOOST_AUTO_TEST_SUITE( TestCEditTransRecordDialog )
 
 	BOOST_AUTO_TEST_CASE(test_instantiate)

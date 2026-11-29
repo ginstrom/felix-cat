@@ -6,6 +6,7 @@
 #include "logging.h"
 // shell API support
 #include "FileOpHandler.h"
+#include <fstream>
 
 namespace cpptempl
 {
@@ -61,6 +62,66 @@ namespace cpptempl
 			logging::log_error("Failed to load template text from " + string((LPCSTR)CStringA(full_path))) ;
 		}
 		return string2wstring(raw_text) ;
+	}
+
+	wstring render_about_page(const wstring &template_text,
+							  const wstring &version,
+							  const CString &template_folder)
+	{
+		data_map data ;
+		data[L"version"] = make_data(version) ;
+		wstring page = parse(template_text, data) ;
+
+		wstring folder_url = L"file:///" + wstring(static_cast<LPCWSTR>(template_folder)) ;
+		boost::replace_all(folder_url, L"\\", L"/") ;
+		if (! boost::ends_with(folder_url, L"/"))
+		{
+			folder_url += L"/" ;
+		}
+		const wstring base_tag = L"<base href=\"" + folder_url + L"\" />" ;
+
+		boost::iterator_range<wstring::iterator> head = boost::ifind_first(page, L"<head>") ;
+		if (head.empty())
+		{
+			return base_tag + page ;
+		}
+		page.insert(static_cast<size_t>(head.end() - page.begin()), base_tag) ;
+		return page ;
+	}
+
+	CString write_about_page(const wstring &version)
+	{
+		const CString template_file = get_template_filename(_T("about.html")) ;
+		if (! file::CPath(template_file).FileExists())
+		{
+			return CString() ;
+		}
+		file::CPath folder(template_file) ;
+		folder.RemoveFileSpec() ;
+
+		const wstring page = render_about_page(get_template_text(_T("about.html")),
+											   version,
+											   folder.Path()) ;
+
+		TCHAR temp_dir[MAX_PATH] = {0} ;
+		if (! ::GetTempPath(MAX_PATH, temp_dir))
+		{
+			return CString() ;
+		}
+		const CString temp_folder(temp_dir) ;
+		file::CPath out_path(temp_folder) ;
+		out_path.Append(_T("felix_about.html")) ;
+
+		std::ofstream out(static_cast<LPCWSTR>(out_path.Path()), std::ios::binary | std::ios::trunc) ;
+		if (! out)
+		{
+			logging::log_warn("Could not write the About page to the temp folder") ;
+			return CString() ;
+		}
+		const string bytes = string2string(page) ;
+		out.write(bytes.c_str(), static_cast<std::streamsize>(bytes.size())) ;
+		out.close() ;
+		return out_path.Path() ;
 	}
 
 }

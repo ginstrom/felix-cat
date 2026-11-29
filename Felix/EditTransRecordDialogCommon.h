@@ -17,6 +17,36 @@
 
 #define CHECK_PASS(CLASS_NAME, FUNCTION) if (CLASS_NAME.m_hWnd == focus || CLASS_NAME.IsChild(focus)) { return CLASS_NAME.FUNCTION() ; }
 
+/** The message to show when an entry's source or translation is empty, or 0
+* when both are filled in. Issue #33: this used to be raised as an exception,
+* so the user saw an "Exception ... Failed to edit record" dialog.
+*/
+inline UINT empty_entry_message( const wstring &source, const wstring &trans, bool is_glossary )
+{
+	if ( source.empty() )
+	{
+		return is_glossary ? IDS_MSG_NO_EMPTY_S_GLOSS : IDS_MSG_NO_EMPTY_S ;
+	}
+	if ( trans.empty() )
+	{
+		return is_glossary ? IDS_MSG_NO_EMPTY_T_GLOSS : IDS_MSG_NO_EMPTY_T ;
+	}
+	return 0 ;
+}
+
+/** Tell the user an entry can't be saved, keeping the edit dialog open. */
+inline void warn_empty_entry( HWND dialog, UINT message_id )
+{
+#ifdef UNIT_TEST
+	dialog ;
+	message_id ;
+#else
+	CString title ;
+	CWindow( dialog ).GetWindowText( title ) ;
+	::MessageBox( dialog, R2T( message_id ), title, MB_OK | MB_ICONEXCLAMATION ) ;
+#endif
+}
+
 
 /** 
 	Common GUI elements for edit record dialogs

@@ -27,6 +27,7 @@
 
 #include ".\wordcontroller.h"
 #include "input_device_file.h"
+#include "manual_urls.h"
 
 #include "HtmlHelp.h"
 #include "word_boundary_marks.h"
@@ -1582,7 +1583,8 @@ bool WordController::OnHelpAction()
 		app_state properties ;
 		properties.read_from_registry() ;
 
-		CString html_path(_T("https://ginstrom.github.io/felix-cat/manual/en/5.html")) ;
+		const CString html_path = felix_manual_url(_T("word.html"),
+			m_properties.get_preferred_gui_lang() == PREF_LANG_JAPANESE) ;
 		
 		CLEAR_WINERRORS ;
 		

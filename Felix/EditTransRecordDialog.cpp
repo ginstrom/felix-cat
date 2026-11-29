@@ -36,17 +36,15 @@ LRESULT CEditTransRecordDialog::OnOK( )
 	try
 	{
 		fill_new_record() ;
-		
-		const wstring source = m_new_record->get_source_plain() ;
-		if ( source.empty() ) 
-		{
-			throw except::CException( R2T( m_is_glossary ? IDS_MSG_NO_EMPTY_S_GLOSS : IDS_MSG_NO_EMPTY_S ) ) ;
-		}
 
-		const wstring trans = m_new_record->get_trans_plain() ;
-		if ( trans.empty() ) 
+		const UINT problem = empty_entry_message( m_new_record->get_source_plain(),
+												  m_new_record->get_trans_plain(),
+												  m_is_glossary ) ;
+		if ( problem )
 		{
-			throw except::CException( R2T( m_is_glossary ? IDS_MSG_NO_EMPTY_T_GLOSS : IDS_MSG_NO_EMPTY_T ) ) ;
+			// keep the dialog open so the user can fill in the field
+			warn_empty_entry( m_hWnd, problem ) ;
+			return 0 ;
 		}
 
 		notify_calling_window() ;

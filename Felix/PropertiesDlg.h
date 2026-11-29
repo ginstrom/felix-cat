@@ -2,6 +2,13 @@
 
 #include "Felix_properties.h"
 
+/** The value to store for a spin control whose buddy text is out of range or
+* not a number (GetPos32 reported an error). A number is clamped to [lo, hi];
+* text with no digits keeps fallback. Issue #34: an out-of-range value used to
+* be stored as 0, silently turning features off.
+*/
+int spin_value_from_text( const wstring &text, int lo, int hi, int fallback ) ;
+
 
 /** @class CMemoryPage */
 class CMemoryPage :	public CPropertyPageImpl<CMemoryPage>,
@@ -144,7 +151,7 @@ public:
 
 	LRESULT OnInitDialog(UINT, WPARAM, LPARAM, BOOL&);
 
-	size_t get_spin_pos( UINT ctl_id );
+	size_t get_spin_pos( UINT ctl_id, size_t fallback );
 	void apply_max_add_spin();
 	void apply_fuzzy_spin();
 	int OnApply();

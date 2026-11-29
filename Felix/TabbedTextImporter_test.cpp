@@ -75,7 +75,8 @@ BOOST_AUTO_TEST_SUITE( TestCTabbedTextImporter )
 		InputDeviceFake *device = new InputDeviceFake ;
 		device->set_view(string("")) ;
 		input_device_ptr input(device) ;
-		importer.load_file(filename, input) ;
+		// issue #35: a zero-byte file is reported as empty, not mapped
+		BOOST_CHECK_THROW(importer.load_file(filename, input), except::CException) ;
 
 		BOOST_CHECK_EQUAL(importer.m_memory->size(), 0u) ;
 	}
