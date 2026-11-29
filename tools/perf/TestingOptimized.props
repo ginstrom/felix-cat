@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Builds the Testing (unit test) configuration with Release compiler settings,
+  so timing tests such as TestPerfLoad measure optimized code (issue #28).
+  Output goes to Felix\TestingOpt\, so the normal Testing build is untouched.
+
+  msbuild Felix\Felix.vcxproj /p:Configuration=Testing /p:Platform=Win32 /m
+          /p:ForceImportAfterCppTargets=<full path to this file>
+          /p:OutDir=TestingOpt\ /p:IntDir=TestingOpt\
+
+  Differences from Unicode_Release: no whole-program optimization (faster to
+  build), UNIT_TEST defined, warnings are not errors, and the only test file
+  compiled is perf_load_test.cpp (the others need _DEBUG). Run it with
+  BOOST_TEST_RUN_FILTERS=TestPerfLoad; tools\perf\run-perf.ps1 does that.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Testing|Win32'">
+    <Midl>
+      <OutputDirectory>.\TestingOpt</OutputDirectory>
+    </Midl>
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>BOOST_TIMER_ENABLE_DEPRECATED;WIN32;NDEBUG;_WINDOWS;UNICODE;STRICT;UNIT_TEST</PreprocessorDefinitions>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PrecompiledHeaderOutputFile>.\TestingOpt/Felix.pch</PrecompiledHeaderOutputFile>
+      <AssemblerListingLocation>.\TestingOpt/</AssemblerListingLocation>
+      <ObjectFileName>.\TestingOpt/</ObjectFileName>
+      <ProgramDataBaseFileName>.\TestingOpt/</ProgramDataBaseFileName>
+      <BrowseInformationFile>.\TestingOpt/</BrowseInformationFile>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>NDEBUG</PreprocessorDefinitions>
+    </ResourceCompile>
+    <Link>
+      <!-- Replaces Testing's list, which names the debug (-mt-sgd-) Boost.Test library. -->
+      <AdditionalDependencies>dbghelp.lib;libboost_unit_test_framework-$(BoostLibToolset)-mt-x32-$(BoostLibVersion).lib;$(CoreLibraryDependencies)</AdditionalDependencies>
+      <OutputFile>.\TestingOpt/Felix.exe</OutputFile>
+      <IgnoreSpecificDefaultLibraries>LIBC;LIBCP</IgnoreSpecificDefaultLibraries>
+      <ProgramDatabaseFile>.\TestingOpt/Felix.pdb</ProgramDatabaseFile>
+    </Link>
+  </ItemDefinitionGroup>
+  <!-- About 20 sources set Optimization and BasicRuntimeChecks per file for Testing. -->
+  <ItemGroup Condition="'$(Configuration)|$(Platform)'=='Testing|Win32'">
+    <ClCompile Update="@(ClCompile)">
+      <Optimization>MaxSpeed</Optimization>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <!-- Only the timing tests: many unit tests use members that exist only with _DEBUG. -->
+      <ExcludedFromBuild Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '(_test|Tests?)$')) and '%(Filename)' != 'perf_load_test'">true</ExcludedFromBuild>
+    </ClCompile>
+  </ItemGroup>
+</Project>
