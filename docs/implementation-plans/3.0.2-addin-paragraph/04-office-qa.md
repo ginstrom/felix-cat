@@ -41,10 +41,14 @@ Word, added after the step 02 review (the shrink in `write_translation` uses `se
 - W5. Checks 1 and W4 with Word's "Use smart paragraph selection" (File > Options > Advanced) on, then off; record both.
 - W6. If any of W1-W5 shows the mark still overwritten (Word undoing the shrink), report it as a defect; the planned fallback is `MoveEnd(wdCharacter, -1)` in the same loop.
 
+PowerPoint, added by step 03 review:
+- P1. Set after a lookup in the same text frame: text box `The blue lantern is on.` / `Inspect the copper handle.`; look up paragraph 1, then select only paragraph 2's (or an empty paragraph's) paragraph mark and Set. Nothing is sent: the translation shown in Felix is unchanged, and the text from the lookup's start through the mark is not stored. Repeat with Correct in review mode.
+- P2. Selection that starts with a mark: select from paragraph 1's end mark through the end of paragraph 2, Lookup, then Get and Set. Lookup shows paragraph 2 only (100%); note where Get writes and what Set stores. The lookup start (`m_queryStart`) is still the untrimmed selection start, so report any wrong extent as a defect.
+
 For each check record PASS/FAIL, the app version, and a screenshot or the Felix Query/Score shown; watch for Debug assertions. Record results in [log.md](log.md) (section "QA").
 
 ## Completion criteria
-- [ ] Checks 1-14 run, results in log.md; failures reported as defects with repro steps (QA does not fix).
+- [ ] Checks 1-14, W1-W6 and P1-P2 run, results in log.md; failures reported as defects with repro steps (QA does not fix).
 - [ ] Index row updated (done, or blocked with the failing checks named).
 
 ## Execution record

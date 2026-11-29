@@ -8,7 +8,7 @@ To be measured by step 01 before any change. Last recorded at the end of 3.0.1: 
 | Program | Baseline | After 01 | After 02 | After 03 |
 |---|---|---|---|---|
 | Test_WordAssist | 177 cases / 528 assertions | 184 / 549 | | |
-| Test_PPT | 111 cases / 366 assertions | 114 / 373 | | |
+| Test_PPT | 111 cases / 366 assertions | 114 / 373 | | 114 / 373 |
 
 After 02 (kept out of the table to avoid a merge conflict with step 03): Test_WordAssist 184 / 549, unchanged (step 02 adds no unit tests; its call sites are COM-only). WordAssist Debug|x64 builds; Office registration of the Debug DLL needs an Administrator prompt.
 
