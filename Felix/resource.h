@@ -422,6 +422,7 @@
 #define IDS_SEARCH_BAD_BOOL             501
 #define IDS_SEARCH_UNKNOWN_TAG          502
 #define IDS_REPLACE_REJECTED_MSG        503
+#define IDS_IMPORT_SKIPPED_LINES        504
 #define IDS_RICH_QUERY_TITLE            352
 #define IDS_RICH_SOURCE_TITLE           353
 #define IDS_GLOSS_SOURCE_TMP_ID         354

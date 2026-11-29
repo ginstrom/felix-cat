@@ -232,6 +232,16 @@ void GlossaryWindowFrame::import_tabbed_text( const CString &file_name )
 	importer.m_memory->set_is_memory(false) ;
 	m_model->insert_memory(importer.m_memory) ;
 	set_window_title() ;
+
+	if (importer.skipped_lines() > 0)
+	{
+		CString msg ;
+		msg.FormatMessage( IDS_IMPORT_SKIPPED_LINES,
+			int_arg( static_cast<int>(importer.m_memory->size()) ),
+			(LPCTSTR)file::CPath(file_name).FindFileName(),
+			int_arg( static_cast<int>(importer.skipped_lines()) ) ) ;
+		user_feedback( msg ) ;
+	}
 }
 
 //! Import a multiterm file

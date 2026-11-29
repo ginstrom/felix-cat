@@ -1476,6 +1476,7 @@ BEGIN
     IDS_SEARCH_BAD_BOOL     "use true or false."
     IDS_SEARCH_UNKNOWN_TAG  """%1"" is not a search tag, so it was searched for as text."
     IDS_REPLACE_REJECTED_MSG "Skipped %1 records: ""%2"" is not a valid value for %3."
+    IDS_IMPORT_SKIPPED_LINES "Loaded %1 records from file [%2]; skipped %3 lines without a tab."
     IDS_SCORE               "Score"
 END
 

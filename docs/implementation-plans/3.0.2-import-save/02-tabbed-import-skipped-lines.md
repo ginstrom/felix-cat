@@ -52,10 +52,19 @@ Then implement C2 in the importer and add the status-bar note in both callers. A
 - Manual (QA, deferred): GLS-010 / F-GLS-011. The status bar reads `Loaded 2 records from file [<name>]; skipped 2 lines without a tab.`, both from the Glossary window's File > Open (tab-delimited) and from the Glossary Manager's import.
 
 ## Completion criteria
-- [ ] Tests written first, failing, then passing.
-- [ ] `skipped_lines()` per C2; status-bar note in both callers only when > 0.
-- [ ] String 504 in resource.h, FelixENG.rc and FelixJPN.rc (cp932 intact); DLLs rebuilt.
-- [ ] Full suite run green against the baseline. Commands and exit codes recorded.
-- [ ] Committed (`#36`). Index row 02 updated.
+- [x] Tests written first, failing, then passing.
+- [x] `skipped_lines()` per C2; status-bar note in both callers only when > 0.
+- [x] String 504 in resource.h, FelixENG.rc and FelixJPN.rc (cp932 intact); DLLs rebuilt.
+- [x] Full suite run green against the baseline. Commands and exit codes recorded.
+- [x] Committed (`#36`). Index row 02 updated.
 
 ## Execution record
+
+### Step 02 (engineer, sonnet)
+Red: added 9 `skipped_lines_*` cases to `TabbedTextImporter_test.cpp` (initial zero; the issue's 2-with/2-without file via `add_records` CRLF and via `load_file`; CRLF and LF with a blank line and trailing newline give 0; whitespace-only (incl. U+3000) and BOM-only lines give 0; BOM + text with no tab counts once; line with a tab not counted). With a stub `skipped_lines()` returning 0 (`Testing|Win32` build exit 0), `-Only TestCTabbedTextImporter` failed exactly the 3 cases that expect 2/2/1; the other 6 pass vacuously, as expected for a zero stub.
+
+Green: `CTabbedTextImporter` has `m_skipped_lines` and `skipped_lines()`; `add_record` counts a line with fewer than 2 items unless it is blank (only whitespace, U+3000 or U+FEFF). `GlossaryWindowFrame::import_tabbed_text` and `CManagerWindow::import_tabbed_text` format string 504 (`IDS_IMPORT_SKIPPED_LINES`: records loaded, file name via `CPath::FindFileName`, skipped count) after the import, only when `skipped_lines() > 0`, using `user_feedback` / `m_statusbar.user_feedback`. String 504 added to `resource.h`, `FelixENG.rc` and `FelixJPN.rc` (cp932 bytes written with perl `Encode`; `iconv -f cp932 -t utf-8` shows the C2 text; each .rc diff is one added line). `IDS_DONE_LOADING` and the listener interface are unchanged.
+
+Results: both language DLLs (`Unicode_Debug|Win32`) exit 0 and copied to `Felix\Testing\lang\`; `Felix.vcxproj Testing|Win32` exit 0; `-Only TestCTabbedTextImporter` 16 assertions, 0 failures; full `tools\run-test-suites.ps1` exit 0: 302 suites, 2381 assertions (2372 + 9 new), 0 failures. `Felix.vcxproj Unicode_Debug|Win32` exit 0. Manual GLS-010 / F-GLS-011 deferred to QA.
+
+Deviations: none. Note for later steps: the `Felix\TabbedTextImporter.h` change recompiled everything including `ManagerWindow.cpp`, which is workstream E's file; my edit there is only the end of `CManagerWindow::import_tabbed_text`. Helper tip: bash command substitution strips CR, and perl `\r` in the tool call arrived mangled; use `chr(13)`/`chr(92)` and a splice script for CRLF files.

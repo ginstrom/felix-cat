@@ -1180,6 +1180,15 @@ void CManagerWindow::import_tabbed_text( const CString &file_name )
 	importer.load_file(file_name, input) ;
 	m_gloss_model->insert_memory(importer.m_memory) ;
 	m_listener->set_window_title() ;
+	if (importer.skipped_lines() > 0)
+	{
+		CString msg ;
+		msg.FormatMessage( IDS_IMPORT_SKIPPED_LINES,
+			int_arg( static_cast<int>(importer.m_memory->size()) ),
+			(LPCTSTR)file::CPath(file_name).FindFileName(),
+			int_arg( static_cast<int>(importer.skipped_lines()) ) ) ;
+		m_statusbar.user_feedback( msg ) ;
+	}
 }
 
 bool CManagerWindow::actions( const std::vector<string> &tokens )

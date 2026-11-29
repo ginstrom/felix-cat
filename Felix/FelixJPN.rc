@@ -1509,6 +1509,7 @@ BEGIN
     IDS_SEARCH_BAD_BOOL     "true または false を指定してください。"
     IDS_SEARCH_UNKNOWN_TAG  "「%1」は検索タグではないため、テキストとして検索しました。"
     IDS_REPLACE_REJECTED_MSG "%1件のエントリをスキップしました: 「%2」は %3 の値として無効です。"
+    IDS_IMPORT_SKIPPED_LINES "ファイル[%2]から %1 エントリを読み込みました。タブのない %3 行をスキップしました。"
     IDS_SCORE               "スコア"
 END
 
