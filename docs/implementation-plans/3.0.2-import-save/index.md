@@ -17,6 +17,8 @@ Purpose: fix five import, merge and save bugs found in QA sessions 6–9. Everyt
 - **D3 (planner assumption):** the Save dialog for a never-saved memory has an empty file name, not `New N`. This doesn't depend on workstream E.
 - **D4 (planner assumption):** #36 reports the skipped lines in the status bar, which is where the "Loaded N records" message already appears. It doesn't show a message box.
 
+**Orchestrator decisions, 2026-11-29:** the orchestrator accepted all four recommendations in "Open questions": (1) #19 A keeps its header (D1); (2) #27 a Notes value of `-` imports as an empty context (D2); (3) #32 the Save dialog default name is empty for a never-saved memory (D3); (4) #32 the swapped start folders in `get_save_destination` are fixed too.
+
 ## Shared constraints (every step)
 - **Tests are Boost.Test, test first:** write the failing test, watch it fail, then implement. Tests compile into `Felix\Testing\Felix.exe` (configuration `Testing|Win32`). `Testing` defines `_DEBUG`, so `ATLASSERT` is live. A test that hits an assertion opens a dialog and blocks until `run-test-suites.ps1` kills it after `-TimeoutSec` (default 120). When a red test is expected to assert, run it alone with `-Only <Suite> -TimeoutSec 30` and record that it failed that way.
 - **Setup once per worktree:** copy `Dependencies.local.props` (git-ignored) from the main checkout `C:\Users\softw\Downloads\ginstrom-felix-0eb229b09823\ginstrom-felix-0eb229b09823\` to the worktree root. Without it the build can't find Boost.
@@ -69,7 +71,7 @@ Existing code the contracts rely on (inspected at 8b33385):
 
 | ID | Task file | Outcome | Depends on | Size, tier | Status |
 |---|---|---|---|---|---|
-| 01 | [01-multiterm-55-notes.md](01-multiterm-55-notes.md) | #27: Multiterm 5.5 import keeps each record's Notes on that record; export → import round trip; baseline test run | none | S; sonnet, routine | pending |
+| 01 | [01-multiterm-55-notes.md](01-multiterm-55-notes.md) | #27: Multiterm 5.5 import keeps each record's Notes on that record; export → import round trip; baseline test run | none | S; sonnet, routine | done () |
 | 02 | [02-tabbed-import-skipped-lines.md](02-tabbed-import-skipped-lines.md) | #36: count lines without a tab and report them (string 504) | none | XS; sonnet, routine (encoding care in .rc) | pending |
 | 03 | [03-open-with-merge-identity.md](03-open-with-merge-identity.md) | #19: Open with Merge merges into A for memories and glossaries (C3, string 505) | none (run after 02: both edit the .rc files and `GlossaryWindowFrame.cpp`) | M; **opus, judgment-heavy** (data-loss path, two frames, failure handling) | pending |
 | 04 | [04-save-as-failure-keeps-name.md](04-save-as-failure-keeps-name.md) | #31: a failed save leaves the name, path and creator unchanged (C4, C5) | none (run after 03: both edit `CommonWindowFunctionality.*`) | S; sonnet, moderate | pending |

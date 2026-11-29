@@ -48,10 +48,23 @@ Exclusions: no changes to the exporter, the Multiterm 6 importer, `CImportDialog
 3. Manual (QA, deferred): GLS-007 / F-GLS-006, the issue's repro in the app.
 
 ## Completion criteria
-- [ ] Baseline recorded in log.md.
-- [ ] Tests 1–7 written first; the shift tests failed; all pass after the fix.
-- [ ] C1 behaviour implemented in `import_multiterm_55_text`.
-- [ ] Full suite run green (or only baseline failures). Command and exit code recorded.
-- [ ] Committed (`#27` in the message). Index row 01 updated with status and hash.
+- [x] Baseline recorded in log.md.
+- [x] Tests 1–7 written first; the shift tests failed; all pass after the fix.
+- [x] C1 behaviour implemented in `import_multiterm_55_text`.
+- [x] Full suite run green (or only baseline failures). Command and exit code recorded.
+- [x] Committed (`#27` in the message). Index row 01 updated with status and hash.
 
 ## Execution record
+
+### Step 01 (engineer, sonnet)
+Setup: copied `Dependencies.local.props` and `third_party/wtl/` (both git-ignored) from the main checkout; the first build failed with `atlapp.h` / `atlres.h` not found until WTL was copied. Python is missing, so `runlog` was not used; commands were run directly.
+
+Baseline (before any change, commit f87bf3d): language DLLs (`Unicode_Debug|Win32`, both exit 0) copied to `Felix\Testing\lang\`; `Felix.vcxproj Testing|Win32` exit 0; `tools\run-test-suites.ps1` exit 0: 302 suites, 2364 assertions, 0 failures. Recorded in log.md.
+
+Red: added 8 cases to `ImportMultitermFile_test.cpp` (notes stay on their record; last record's Notes with and without a trailing `***`; Notes with no separators; record without Notes then with Notes, with and without a separator; `-` Notes is empty; export -> import round trip via `GlossaryWindowFrame::export_multiterm_55_sub`, including an empty-context record). Built, ran `-Only TestCImportMultitermFile`: all 8 failed on the context checks (the shift), the 5 existing cases passed.
+
+Green: `import_multiterm_55_text` now tracks which fields (source, trans, Notes) the current record has and commits the record (adds it if `is_valid_record()`) at a `***` separator, when a line arrives for a field it already has, and at the end of input. `next_is_record_separator` (new private-ish helper declared in `ImportMultitermFile.h`) peeks, without moving the reader, for `***` before the next `<`; the separator is then skipped with `reader.find("***", true)`, so the trailing `***` doesn't become a garbage line. Notes `-` becomes an empty context (D2). `get_multiterm55_line`, the language scan, the exporter and the Multiterm 6 path are unchanged. The existing `import_multiterm_55_text` test (`**` separator) still passes via the "field already set" rule.
+
+Result: `Felix.vcxproj Testing|Win32` exit 0; `-Only TestCImportMultitermFile,TestGlossaryWindowFrame` 13 assertions, 0 failures; full `tools\run-test-suites.ps1`: exit 0, 302 suites, 2372 assertions, 0 failures. Not run: `Unicode_Debug` build of Felix (only needed at plan end), manual GLS-007 / F-GLS-006 (deferred to QA).
+
+Deviations: none. Test code uses a range-for over `get_records()` because `foreach` isn't defined in this project.
