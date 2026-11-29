@@ -82,6 +82,39 @@ BOOST_AUTO_TEST_SUITE( view_state_new_test )
 		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[3].c_str()), "0") ;
 		BOOST_CHECK(vso.listener.new_rec->is_valid_record()) ;
 	}
+	BOOST_AUTO_TEST_CASE( retrieve_edit_record_replace_feedback )
+	{
+		ViewStateNewMain state ;
+		view_state_obj vso(&state) ;
+
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"before") ;
+		rec->set_trans(L"before") ;
+		vso.mem->add_record(rec) ;
+		vso.listener.item_under_edit->set_record(rec) ;
+		vso.listener.item_under_edit->set_memory_id(vso.mem->get_id()) ;
+
+		record_pointer new_rec(new record_local) ;
+		new_rec->set_source(L"source") ;
+		new_rec->set_trans(L"trans") ;
+		state.retrieve_edit_record(vso.mem->get_id(), new_rec, false) ;
+
+		BOOST_CHECK_EQUAL(1u, vso.listener.m_feedback_int.size()) ;
+		BOOST_CHECK_EQUAL(IDS_UPDATED_ENTRY, vso.listener.m_feedback_int[0]) ;
+	}
+	BOOST_AUTO_TEST_CASE( retrieve_edit_record_add_feedback )
+	{
+		ViewStateNewMain state ;
+		view_state_obj vso(&state) ;
+
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		state.retrieve_edit_record(vso.mem->get_id(), rec, true) ;
+
+		BOOST_CHECK_EQUAL(1u, vso.listener.m_feedback_int.size()) ;
+		BOOST_CHECK_EQUAL(IDS_ADDED_TRANSLATION, vso.listener.m_feedback_int[0]) ;
+	}
 	BOOST_AUTO_TEST_CASE( get_current_match )
 	{
 		ViewStateNewMain state ;

@@ -33,10 +33,29 @@ Exclusions: the Memory window's menus and strings; the add path's status text; S
 - Deferred to QA: Glossary window Edit menu wording (EN and JP UI); status bar after Edit OK in both windows; File > Save All with a new glossary opens the Save dialog with no format prompt; Save All with an imported `.txt` glossary still prompts.
 
 ## Completion criteria
-- [ ] Glossary menu items fixed in EN and JP; Memory window menus untouched.
-- [ ] `IDS_UPDATED_ENTRY` in all three files, byte-exact; tests for edit vs add feedback pass.
-- [ ] New-glossary Save All no longer prompts; foreign-format glossaries still prompt; tests pass.
-- [ ] JP counterparts recorded for each change.
-- [ ] One commit; index row updated; log updated.
+- [x] Glossary menu items fixed in EN and JP; Memory window menus untouched.
+- [x] `IDS_UPDATED_ENTRY` in all three files, byte-exact; tests for edit vs add feedback pass.
+- [x] New-glossary Save All no longer prompts; foreign-format glossaries still prompt; tests pass.
+- [x] JP counterparts recorded for each change.
+- [x] One commit; index row updated; log updated.
 
 ## Execution record
+
+Step 02, engineer (sonnet).
+
+Changes:
+- Glossary menu (`IDR_GLOSSARYMENU` only) EN: `Search &Glossary\tCtrl+F`, `&Add Glossary Entry\tF2` (accelerators `&G` and `&A` unique in their popups). JP: `用語集の検索(&G)\tCtrl+F`, `用語の追加(&A)\tF2` (matches `IDS_ADD_GLOSS_ENTRY` "用語の追加" and the existing 用語集 wording). Memory window menus untouched.
+- `IDS_UPDATED_ENTRY` = 521 (C2) in `resource.h`, `FelixENG.rc` ("Updated entry."), `FelixJPN.rc` ("エントリを更新しました。"). `git diff --stat` shows only the intended lines in the three files (CRLF/cp932 preserved; JP lines decoded and checked).
+- Edit feedback: `user_feedback( is_add ? IDS_ADDED_TRANSLATION : IDS_UPDATED_ENTRY )` in `ViewStateNew`, `ViewStateMatchGloss`, `ViewStateConcordanceMain`, `ViewStateConcordanceGloss`. `ViewStateMatchMain` and `ViewStateReview` already use `IDS_CORRECTED_TRANS` after an edit and are unchanged.
+- Save All: new `GlossaryWindowFrame::needs_native_format_prompt(mem)` (false for a new glossary, `.xml`, `.fgloss`; true otherwise). `do_save` on a new glossary calls `save_memory_as(mem)` (the dialog File > Save reaches via `on_file_save_as`), no format prompt; foreign-format glossaries still prompt. `save_all_memories` and file-name logic untouched (D).
+
+Tests: updated the three existing `retrieve_edit_record_listener` cases (concordance main, concordance gloss, match gloss; edit path now expects 521); new `retrieve_edit_record_replace_feedback`/`_add_feedback` in `view_state_new_test`; five `needs_native_format_prompt_*` cases in `GlossaryWindowFrame_test`. Red observed first: after the string was added and before the code change, `view_state_new_test/retrieve_edit_record_replace_feedback` and `view_state_concordance_test/retrieve_edit_record_listener` failed (the gloss match case is reported under the same name pattern; all passed after the change).
+
+Commands and results:
+- `MSBuild Felix\Felix.vcxproj /p:Configuration=Testing /p:Platform=Win32` -> success.
+- Language DLLs rebuilt (`Unicode_Debug|Win32`, both vcxprojs) and copied to `Felix\Testing\lang\` (commands in log.md).
+- `tools\run-test-suites.ps1` (all): 302 suites, 2384 assertions, 0 failures (baseline 2377 after step 01; +7 new).
+
+Notes for later steps and QA:
+- JP `IDS_ADDED_TRANSLATION` ("訳文をメモリに登録しました。") still says "memory" in the glossary window's add path; out of scope, unchanged.
+- `do_save` for a new glossary lives outside `#ifdef UNIT_TEST` but calls UI (`save_memory_as`); only the predicate is unit tested. Deferred to QA: Edit menu wording (EN/JP), status bar after Edit OK in both windows, Save All with a new glossary opens the Save dialog with no format prompt, Save All with an imported `.txt` glossary still prompts.

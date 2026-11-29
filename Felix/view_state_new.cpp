@@ -28,7 +28,7 @@ void ViewStateNew::retrieve_edit_record(size_t mem_id, mem_engine::record_pointe
 	}
 
 	m_window_listener->set_new_record(new_rec) ;
-	m_window_listener->user_feedback( IDS_ADDED_TRANSLATION ) ;
+	m_window_listener->user_feedback( is_add ? IDS_ADDED_TRANSLATION : IDS_UPDATED_ENTRY ) ;
 }
 
 void ViewStateNew::delete_match( size_t index )
