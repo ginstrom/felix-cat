@@ -51,7 +51,8 @@ can check (see `Verifying the download`_).
 SmartScreen
 ~~~~~~~~~~~
 
-.. TODO: screenshot of the "Windows protected your PC" dialog (docs/images/smartscreen.png)
+.. image:: docs/images/smartscreen.png
+   :alt: The Microsoft Defender SmartScreen dialog "Windows protected your PC", with a More info link and a Don't run button
 
 When you run the installer, Windows may show "Windows protected your PC" and
 say that Microsoft Defender SmartScreen prevented an unrecognized app from
