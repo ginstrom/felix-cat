@@ -19,4 +19,6 @@ After 02 (kept out of the table to avoid a merge conflict with step 03): Test_Wo
 
 - 01: engineer sonnet, reviewer sonnet, verdict clean, 1 review round (commits 3de99f0, 80dd940; blank-line fixes in the follow-up commit).
 
+- 02: engineer opus, reviewer opus, clean, 1 round (7912f85).
+
 ## QA

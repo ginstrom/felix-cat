@@ -12,7 +12,7 @@ Show in the real apps that a selected paragraph or end-of-cell mark no longer lo
 - Word's call sites: `OnLookupAction`, `OnLookupTransAction`, `OnSetAction`, `OnCorrectAction`, `write_translation`. PowerPoint's: `OnLookupAction`, `OnLookupTransAction`, `setTransText`, `setCorrectionText`, `OnGetAction`, `set_gloss_entry`. Step 02's record says which Word shrink call was used.
 
 ## Dependencies and prerequisites
-Steps 02 and 03 done. Debug `x64` WordAssist and PowerPointAssist built from this branch and registered with Office (`tools\register-felix.ps1`; check with `-Status`, BUILDING.md section 6). A Felix build running, with a memory holding `The blue lantern is on.` -> `La lanterne bleue est allumée.`. Use the menu (Add-ins > Felix) as well as shortcuts. Show Word's formatting marks (¶) to see the result.
+Steps 02 and 03 done. Debug `x64` WordAssist and PowerPointAssist built from this branch and registered with Office (`tools\register-felix.ps1`; check with `-Status`, BUILDING.md section 6). Registration writes to HKLM: run it from an Administrator prompt for both the Debug `WordAssist.dll` and the Debug PowerPoint add-in; the build's post-build registration fails without elevation (`warning FELIXREG`). A Felix build running, with a memory holding `The blue lantern is on.` -> `La lanterne bleue est allumée.`. Use the menu (Add-ins > Felix) as well as shortcuts. Show Word's formatting marks (¶) to see the result.
 
 ## Checks
 Word (in translation mode unless noted):
@@ -32,6 +32,14 @@ PowerPoint:
 12. Mark-only selection (an empty paragraph) for Lookup, Get and Set, as in check 4.
 13. Set and Correct (review mode) with the mark selected: no mark in the stored text.
 14. Selection without a mark: unchanged behavior.
+
+Word, added after the step 02 review (the shrink in `write_translation` uses `sel->End = sel->End - 1` / `sel->Start = sel->Start + 1`, and stops if Word does not move the boundary):
+- W1. Fuzzy Get and Restore on a selection that starts with a ¶ (`¶Text`): the leading ¶ is kept. The caret is expected to land before the mark, because `OnGetAction` / `OnRestoreAction` read `Start` before the shrink. This is accepted; record the observed caret position.
+- W2. A whole table cell selected (cell mark included): Lookup 100%, Get keeps the cell mark and the table intact, no hang.
+- W3. A selection across two or more cells: Lookup and Get do not hang or raise an error dialog; record what is sent and written.
+- W4. A paragraph selected by triple-click: same results as check 1.
+- W5. Checks 1 and W4 with Word's "Use smart paragraph selection" (File > Options > Advanced) on, then off; record both.
+- W6. If any of W1-W5 shows the mark still overwritten (Word undoing the shrink), report it as a defect; the planned fallback is `MoveEnd(wdCharacter, -1)` in the same loop.
 
 For each check record PASS/FAIL, the app version, and a screenshot or the Felix Query/Score shown; watch for Debug assertions. Record results in [log.md](log.md) (section "QA").
 

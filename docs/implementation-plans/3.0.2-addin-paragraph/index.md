@@ -34,7 +34,7 @@ Existing code the contracts rely on (inspected at 8b33385): `is_word_boundary_ma
 | ID | Task file | Outcome | Depends on | Size | Status |
 |---|---|---|---|---|---|
 | 01 | [01-boundary-mark-helper.md](01-boundary-mark-helper.md) | C1 helper and the #51 query-trim cases (trailing ¶, trailing cell mark, no mark, mark-only) in both test programs; baseline recorded | none | S, easy | done (3de99f0) |
-| 02 | [02-word-lookup-and-write.md](02-word-lookup-and-write.md) | Word: C2 on Lookup / Look up Translation / Set / Correct, C3 in `write_translation` | 01 | S, moderate (COM, no unit coverage of the call sites) | done (Step 02 commit; live checks deferred to 04) |
+| 02 | [02-word-lookup-and-write.md](02-word-lookup-and-write.md) | Word: C2 on Lookup / Look up Translation / Set / Correct, C3 in `write_translation` | 01 | S, moderate (COM, no unit coverage of the call sites) | done (7912f85; live checks deferred to 04) |
 | 03 | [03-powerpoint-lookup-and-write.md](03-powerpoint-lookup-and-write.md) | PowerPoint: C2 on Lookup / Look up Translation / Set / Correct, C3 in Get and glossary entries | 01 | S, moderate (COM, no unit coverage of the call sites) | pending |
 | 04 | [04-office-qa.md](04-office-qa.md) | **Manual QA, needs Word and PowerPoint (not an engineer step, not CI).** Issue #51 repro and edge cases in both apps | 02, 03 | S | pending |
 
