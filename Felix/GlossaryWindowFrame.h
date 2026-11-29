@@ -163,6 +163,9 @@ public:
 	void show_view_content() ;
 
 	void do_save( mem_engine::memory_pointer mem ) ;
+	// True if saving `mem` should first ask whether to save in Felix format
+	// (it was loaded from a foreign format). A new glossary has no format yet.
+	bool needs_native_format_prompt( mem_engine::memory_pointer mem ) ;
 
 	void config_matches_for_gloss_lookup(const std::wstring& query_text) ;
 

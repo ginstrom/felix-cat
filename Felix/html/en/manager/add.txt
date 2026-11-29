@@ -1,7 +1,7 @@
 <p><a href="/start" title="Go to Manager Home">Home</a>
 	&gt;&gt;
         {% if memtype == "mem" %}Memory{% endif %}
-        {% if memtype == "gloss" %}Glosary{% endif %}
+        {% if memtype == "gloss" %}Glossary{% endif %}
 	&gt;&gt;
 	View {$name}
 </p>

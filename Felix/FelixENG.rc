@@ -129,7 +129,7 @@ BEGIN
     BEGIN
         POPUP "&Find"
         BEGIN
-            MENUITEM "Search &Memory\tCtrl+F",      ID_EDIT_FIND
+            MENUITEM "Search &Glossary\tCtrl+F",    ID_EDIT_FIND
             MENUITEM "&Quick Search",               ID_FIND_QUICKSEARCH
             MENUITEM "&Concordance",                IDD_CONCORDANCE
         END
@@ -141,7 +141,7 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "&Edit Entry",                 IDD_EDIT_ENTRY
         MENUITEM "&Delete Entry\tCtrl+D",       ID_EDIT_DELETE
-        MENUITEM "&Add Entry\tF2",              ID_EDIT_ADD
+        MENUITEM "&Add Glossary Entry\tF2",    ID_EDIT_ADD
     END
     POPUP "&View"
     BEGIN
@@ -1462,8 +1462,10 @@ BEGIN
     IDS_EDIT                "Edit"
     IDS_DELETE              "Delete"
     IDS_NEW                 "New"
+    IDS_NEW_NUMBERED        "New %1"
     IDS_OPENING_PAGE        "OPENINGPAGE.HTML"
     IDS_ADDED_TRANSLATION   "Added new entry."
+    IDS_UPDATED_ENTRY       "Updated entry."
     IDS_VALIDATED_TITLE     "Validated"
     IDS_RELIABILITY_TITLE   "Reliability"
     IDS_CREATED_TITLE       "Created"

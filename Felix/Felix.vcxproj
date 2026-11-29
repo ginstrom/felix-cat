@@ -874,6 +874,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClCompile Include="memory_header_test.cpp" />
     <ClCompile Include="memory_local.cpp" />
     <ClCompile Include="memory_local_test.cpp" />
+    <ClCompile Include="perf_load_test.cpp" />
     <ClCompile Include="memory_model.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Testing|Win32'">Disabled</Optimization>
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Testing|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>

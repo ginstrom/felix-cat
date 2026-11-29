@@ -560,7 +560,7 @@ BOOST_AUTO_TEST_SUITE( view_state_match_gloss_test )
 		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[0]), "get_item_under_edit") ;
 		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[1]), "set_new_record") ;
 		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[2]), "user_feedback") ;
-		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[3]), "345") ;
+		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[3]), "521") ;
 		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[4]), "0") ;
 		BOOST_CHECK(vso.listener.new_rec->is_valid_record()) ;
 	}

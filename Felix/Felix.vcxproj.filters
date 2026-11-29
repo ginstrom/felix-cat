@@ -690,6 +690,9 @@
     <ClCompile Include="memory_local_test.cpp">
       <Filter>Source Files\mem_engine</Filter>
     </ClCompile>
+    <ClCompile Include="perf_load_test.cpp">
+      <Filter>Source Files\mem_engine</Filter>
+    </ClCompile>
     <ClCompile Include="memory_model.cpp">
       <Filter>Source Files\mem_engine</Filter>
     </ClCompile>

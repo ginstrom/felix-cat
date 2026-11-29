@@ -28,7 +28,7 @@ namespace mgrview
 			item[L"has_down"] = item_bool(i < mems->size() - 1 && mems->size() > 1) ;
 			item[L"is_active"] = item_bool(mem->is_active()) ;
 
-			item[L"name"] = cpptempl::make_data(get_memname(mem)) ;
+			item[L"name"] = cpptempl::make_data(get_memname(mem, mems)) ;
 
 			tms.push_back(cpptempl::make_data(item)) ;
 		}

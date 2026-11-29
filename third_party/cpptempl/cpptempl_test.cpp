@@ -282,7 +282,34 @@ BOOST_AUTO_TEST_SUITE( TestCppToken )
 		items.push_back(make_data(L"second ")); 
 		data[L"items"] = make_data(items) ;
 		BOOST_CHECK_EQUAL( gettext(token, data), L"12" ) ;
-	}	
+	}
+	BOOST_AUTO_TEST_CASE(TestTokenForLoopLength)
+	{
+		token_vector children ;
+		children.push_back(token_ptr(new TokenVar(L"loop.index"))) ;
+		children.push_back(token_ptr(new TokenText(L"/"))) ;
+		children.push_back(token_ptr(new TokenVar(L"loop.length"))) ;
+		children.push_back(token_ptr(new TokenText(L" "))) ;
+		token_ptr token(new TokenFor(L"for item in items")) ;
+		token->set_children(children) ;
+		data_map data ;
+		data_list items ;
+		items.push_back(make_data(L"a"));
+		items.push_back(make_data(L"b"));
+		items.push_back(make_data(L"c"));
+		data[L"items"] = make_data(items) ;
+		BOOST_CHECK_EQUAL( gettext(token, data), L"1/3 2/3 3/3 " ) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_syntax_loop_length)
+	{
+		wstring text = L"{% for item in items %}{% if loop.index == loop.length %}last:{% endif %}{$item} {% endfor %}" ;
+		data_map data ;
+		data_list items ;
+		items.push_back(make_data(L"a"));
+		items.push_back(make_data(L"b"));
+		data[L"items"] = make_data(items) ;
+		BOOST_CHECK_EQUAL( cpptempl::parse(text, data), L"a last:b " ) ;
+	}
 	BOOST_AUTO_TEST_CASE(TestTokenForLoopTextVar)
 	{
 		token_vector children ;

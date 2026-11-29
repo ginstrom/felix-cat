@@ -424,6 +424,8 @@
 #define IDS_REPLACE_REJECTED_MSG        503
 #define IDS_IMPORT_SKIPPED_LINES        504
 #define IDS_MERGED_RECORDS              505
+#define IDS_NEW_NUMBERED                520
+#define IDS_UPDATED_ENTRY               521
 #define IDS_RICH_QUERY_TITLE            352
 #define IDS_RICH_SOURCE_TITLE           353
 #define IDS_GLOSS_SOURCE_TMP_ID         354

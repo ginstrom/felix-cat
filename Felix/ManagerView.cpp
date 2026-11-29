@@ -20,6 +20,33 @@ namespace mgrview
 		return mem_engine::get_fname_from_loc(static_cast<const wchar_t *>(mem->get_location())) ;
 	}
 
+	wstring get_memname(mem_engine::memory_pointer mem, model_iface_ptr model)
+	{
+		if ( ! mem->is_new() )
+		{
+			return get_memname(mem) ;
+		}
+		if ( model )
+		{
+			size_t num_new = 0 ;
+			for ( size_t i = 0 ; i < model->size() ; ++i )
+			{
+				mem_engine::memory_pointer other = model->memory_at(i) ;
+				if ( other->is_new() )
+				{
+					++num_new ;
+				}
+				if ( other->get_id() == mem->get_id() )
+				{
+					CString name ;
+					name.FormatMessage( IDS_NEW_NUMBERED, tows(num_new).c_str() ) ;
+					return wstring( static_cast<LPCWSTR>(name) ) ;
+				}
+			}
+		}
+		return R2WSTR( IDS_NEW ) ;
+	}
+
 	void mgrview::ManagerView::set_view( view_interface *view )
 	{
 		m_view = view ;
@@ -43,14 +70,15 @@ namespace mgrview
 	void set_mem_tmpl_info( mem_engine::memory_pointer mem, 
 							cpptempl::data_map &data, 
 							bool is_memory,
-							size_t index) 
+							size_t index,
+							model_iface_ptr model) 
 	{
 		mem_engine::MemoryInfo *mem_info = mem->get_memory_info() ;
 
 		wstring memsize = fmt_num(mem->size()) ;
 		data[L"size"] = cpptempl::make_data(memsize) ;
 
-		data[L"name"] = cpptempl::make_data(get_memname(mem)) ;
+		data[L"name"] = cpptempl::make_data(get_memname(mem, model)) ;
 		data[L"memtype"] = cpptempl::make_data(is_memory ? L"mem" : L"gloss") ;
 		data[L"index"] = cpptempl::make_data(tows(index)) ;
 
@@ -88,17 +116,17 @@ namespace mgrview
 		item[L"refcount"] = cpptempl::make_data(tows(record->get_refcount())) ;
 		item[L"ref_count"] = cpptempl::make_data(tows(record->get_refcount())) ;
 	}
-	void set_memory_info( mem_engine::memory_pointer mem, cpptempl::data_map &item ) 
+	void set_memory_info( mem_engine::memory_pointer mem, cpptempl::data_map &item, model_iface_ptr model ) 
 	{
-		file::CPath filename(mem->get_location()) ;
 		wstring loc ;
-		if ( filename.Path().IsEmpty() )
+		if ( mem->is_new() )
 		{
-			loc = R2WSTR( IDS_NEW ) ;
+			loc = get_memname(mem, model) ;
 		}
 		else
 		{
-			loc = filename.FindFileName() ;		
+			file::CPath filename(mem->get_location()) ;
+			loc = filename.FindFileName() ;
 		}
 
 		item[L"mem"] = cpptempl::make_data(loc) ;
