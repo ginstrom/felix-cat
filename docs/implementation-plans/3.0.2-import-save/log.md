@@ -5,8 +5,8 @@ Plan: [index.md](index.md). This log collects what builds up across steps: the b
 ## Baseline
 Recorded by step 01 before any change: the commit, the `run-test-suites.ps1` totals (suites, test cases, failures), and any suite that already fails.
 
-- Commit f87bf3d (branch fix/3.0.2-import-save, no source changes), `Testing|Win32` Felix.exe built with the Unicode_Debug language DLLs copied to `FelixTestingang`.
-- `toolsun-test-suites.ps1`: 302 suites, 2364 assertions ran, 0 bare passes, 0 suites with failures, crashes or timeouts. Exit 0. No suite failed at baseline.
+- Commit f87bf3d (branch fix/3.0.2-import-save, no source changes), `Testing|Win32` Felix.exe built with the Unicode_Debug language DLLs copied to `Felix\Testing\lang\`.
+- `tools\run-test-suites.ps1`: 302 suites, 2364 assertions ran, 0 bare passes, 0 suites with failures, crashes or timeouts. Exit 0. No suite failed at baseline.
 - After step 01: 302 suites, 2372 assertions (+8 new `TestCImportMultitermFile` cases), 0 failures.
 
 ## Environment notes
@@ -17,6 +17,7 @@ Recorded by step 01 before any change: the commit, the `run-test-suites.ps1` tot
 - Python isn't installed (only the WindowsApps stub), so `runlog` is likely unavailable. Run commands directly and record the exit codes.
 
 ## Step outcomes
+- 01: engineer sonnet, reviewer sonnet, clean, 1 round (fa46135)
 
 ## Timings (#19 merge, for workstream G)
 
