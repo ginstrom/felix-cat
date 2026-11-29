@@ -25,7 +25,7 @@ other locations, copy `Dependencies.local.props.example` to
 |----------|-----------|-------|
 | Boost    | `third_party\boost\` (folder containing `boost\version.hpp`) | Felix needs compiled **Boost.Test, Filesystem and Regex** for 32-bit. The easiest route is the prebuilt installer `boost_1_91_0-msvc-14.5-32.exe`, which creates `lib32-msvc-14.5\`. The 64-bit add-ins need 64-bit libs in `lib64-msvc-14.5\` (see section 6). |
 | WTL      | `third_party\wtl\Include\` | WTL 10 (SourceForge or the `wtl` NuGet package). |
-| cpptempl | `third_party\cpptempl\` | **Already included in the repo.** Felix's HTML template engine, pinned to the last wide-string version (commit 4c5980c). See `third_party\cpptempl\SOURCE.txt`. |
+| cpptempl | `third_party\cpptempl\` | **Already included in the repo.** Felix's HTML template engine, from the `wide-string` branch of [ginstrom/cpptemplate](https://github.com/ginstrom/cpptemplate). See `third_party\cpptempl\SOURCE.txt`. |
 
 > **Boost and long paths:** the Boost installer fails with "MoveFile failed; code 3"
 > if its folder path is long, because some doc file names exceed the Windows
