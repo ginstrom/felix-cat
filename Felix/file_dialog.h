@@ -144,11 +144,36 @@ class file_save_dialog
 
 public:
 
+	// The folder the dialog opens in: `last_save` itself if it is a folder,
+	// otherwise the folder part of `last_save` (empty if it has none, such as
+	// "" or a bare file name; CPath::RemoveFileSpec would assert on those).
 	void set_last_save(const wstring last_save)
 	{
-		file::CPath path(CString(last_save.c_str()));
-		path.RemoveFileSpec();
-		m_last_save = wstring(static_cast<LPCWSTR>(path.Path()));
+		m_last_save.clear();
+		if (last_save.empty())
+		{
+			return;
+		}
+		const CString last_save_path(last_save.c_str());
+		if (file::CPath(last_save_path).IsDirectory())
+		{
+			m_last_save = last_save;
+			return;
+		}
+		if (last_save.find_first_of(L"\\/:") == wstring::npos)
+		{
+			return;
+		}
+		std::vector<wchar_t> buffer(last_save.begin(), last_save.end());
+		buffer.resize((std::max)(buffer.size() + 1, static_cast<size_t>(MAX_PATH)), L'\0');
+		if (::PathRemoveFileSpecW(&buffer[0]))
+		{
+			m_last_save = wstring(&buffer[0]);
+		}
+	}
+	wstring get_last_save() const
+	{
+		return m_last_save;
 	}
 	void set_filename(const CString filename)
 	{
@@ -240,7 +265,6 @@ inline CString save_file(
 {
 	file_save_dialog dialog; 
 	dialog.set_filename(filename);
-	dialog.set_last_save(static_cast<LPCWSTR>(filename));
 	dialog.set_title(title);
 	dialog.set_file_filter(file_filter);
 	dialog.set_default_ext(default_ext);

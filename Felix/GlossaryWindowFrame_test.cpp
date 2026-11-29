@@ -697,4 +697,47 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryFrameSaveFailure )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+
+//////////////////////////////////////////////////////////////////////////
+// #32: the glossary Save dialog opens in the last glossary folder and
+// pre-fills nothing for a never-saved glossary.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestGlossaryFrameSaveDialogDefaults )
+
+	// The Save dialog reads the global history: set it, put it back after.
+	struct gloss_history_setting
+	{
+		app_props::props_ptr m_props ;
+		wstring m_memory_location ;
+		wstring m_glossary_location ;
+		gloss_history_setting(const wstring &memory_location, const wstring &glossary_location)
+			: m_props(app_props::get_props())
+		{
+			m_memory_location = m_props->m_history_props.m_memory_location ;
+			m_glossary_location = m_props->m_history_props.m_glossary_location ;
+			m_props->m_history_props.m_memory_location = memory_location ;
+			m_props->m_history_props.m_glossary_location = glossary_location ;
+		}
+		~gloss_history_setting()
+		{
+			m_props->m_history_props.m_memory_location = m_memory_location ;
+			m_props->m_history_props.m_glossary_location = m_glossary_location ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( glossary_window_starts_in_last_glossary_folder )
+	{
+		gloss_history_setting history(L"C:\\memory-folder\\last.ftm", L"C:\\glossary-folder\\last.fgloss") ;
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		memory_pointer mem = gloss_dlg.m_model->add_memory() ;
+
+		const CCommonWindowFunctionality::save_dialog_defaults defaults = gloss_dlg.get_save_dialog_defaults(mem) ;
+
+		BOOST_CHECK_EQUAL("C:\\glossary-folder\\last.fgloss", string2string(defaults.m_folder)) ;
+		BOOST_CHECK_EQUAL("", string2string(wstring(static_cast<LPCWSTR>(defaults.m_file_name)))) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif 

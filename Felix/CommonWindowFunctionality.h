@@ -120,8 +120,10 @@ private:
 	void refresh_edit_find_window() ;
 	void refresh_find_window() ;
 
+	// set by save_memory: whether its last call failed to write the file
+	bool m_save_failed{ false } ;
+
 protected:
-	INT_PTR LetUserSaveMemory(mem_engine::memory_pointer& mem);
 	void instantiate_dlg(int res_id, DLGPROC lpDialogProc);
 	void refresh_windows() ;
 	void refresh_view_content();
@@ -249,7 +251,25 @@ public:
 
 	bool save_memory(mem_engine::memory_pointer mem) ;
 	bool save_memory_as_file(mem_engine::memory_pointer mem, const CString &file_name) ;
-	CString get_save_destination();
+
+	// What the Save dialog for a memory opens with.
+	struct save_dialog_defaults
+	{
+		wstring m_folder ;		// last location used for this window's type
+		CString m_file_name ;	// pre-filled file name (empty for a never-saved memory)
+	} ;
+	save_dialog_defaults get_save_dialog_defaults(mem_engine::memory_pointer mem) ;
+	static CString default_save_file_name(mem_engine::memory_pointer mem) ;
+	// Shows the Save dialog for `mem`; empty if the user cancels.
+	CString get_save_destination(mem_engine::memory_pointer mem);
+
+	// "Save changes?" Yes: asks for a location if `mem` is new, then saves it.
+	// IDCANCEL if the user cancels or the save fails.
+	INT_PTR LetUserSaveMemory(mem_engine::memory_pointer& mem);
+	// Saves `mem` at `location` (keeps its location if `location` is empty),
+	// through do_save. On a clash cancel or a failed write, puts the previous
+	// location back and returns false.
+	bool save_memory_at(mem_engine::memory_pointer mem, const CString &location);
 
 	void save_all_memories();
 	void export_tabbed_text( CString file_name, mem_engine::memory_pointer mem );

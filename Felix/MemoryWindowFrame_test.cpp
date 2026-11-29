@@ -1660,6 +1660,158 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameSaveFailure )
 		BOOST_CHECK_EQUAL(as_utf8(bare_path), as_utf8(mem->get_location())) ;
 	}
 
+	// "Save changes?" Yes on close: a failed write must stop the close.
+	BOOST_AUTO_TEST_CASE( let_user_save_to_held_file_cancels )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		const CString held_path = temp.path(_T("held.ftm")) ;
+		held_file held(held_path) ;
+		BOOST_REQUIRE(held.m_handle != INVALID_HANDLE_VALUE) ;
+		mem->set_location(held_path) ;
+		BOOST_REQUIRE(! mem->is_saved()) ;
+
+		BOOST_CHECK_EQUAL(IDCANCEL, frame->LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK_EQUAL(as_utf8(held_path), as_utf8(mem->get_location())) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( let_user_save_to_free_path_saves )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		const CString path = temp.path(_T("free.ftm")) ;
+		mem->set_location(path) ;
+
+		BOOST_CHECK_EQUAL(IDYES, frame->LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK(mem->is_saved()) ;
+		BOOST_CHECK(file::CPath(path).FileExists()) ;
+	}
+
+	// The location LetUserSaveMemory gets from the Save dialog for a new memory.
+	BOOST_AUTO_TEST_CASE( save_at_held_file_from_new_memory_is_new_again )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		BOOST_REQUIRE(mem->is_new()) ;
+		const CString held_path = temp.path(_T("held.ftm")) ;
+		held_file held(held_path) ;
+		BOOST_REQUIRE(held.m_handle != INVALID_HANDLE_VALUE) ;
+
+		BOOST_CHECK(! frame->save_memory_at(mem, held_path)) ;
+
+		BOOST_CHECK(mem->is_new()) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_at_free_path_from_new_memory_saves_there )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		const CString path = temp.path(_T("first.ftm")) ;
+
+		BOOST_CHECK(frame->save_memory_at(mem, path)) ;
+
+		BOOST_CHECK_EQUAL(as_utf8(path), as_utf8(mem->get_location())) ;
+		BOOST_CHECK(mem->is_saved()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+//////////////////////////////////////////////////////////////////////////
+// #32: the Save dialog pre-fills the saved memory's own name (empty for a
+// never-saved memory) and opens in the memory window's own last folder.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestMemoryFrameSaveDialogDefaults )
+
+	// The Save dialog reads the global history: set it, put it back after.
+	struct history_setting
+	{
+		app_props::props_ptr m_props ;
+		wstring m_memory_location ;
+		wstring m_glossary_location ;
+		history_setting(const wstring &memory_location, const wstring &glossary_location)
+			: m_props(app_props::get_props())
+		{
+			m_memory_location = m_props->m_history_props.m_memory_location ;
+			m_glossary_location = m_props->m_history_props.m_glossary_location ;
+			m_props->m_history_props.m_memory_location = memory_location ;
+			m_props->m_history_props.m_glossary_location = glossary_location ;
+		}
+		~history_setting()
+		{
+			m_props->m_history_props.m_memory_location = m_memory_location ;
+			m_props->m_history_props.m_glossary_location = m_glossary_location ;
+		}
+	} ;
+
+	string as_text(const CString &text)
+	{
+		return string2string(wstring(static_cast<LPCWSTR>(text))) ;
+	}
+
+	// Saves `mem` (with one record) as `path`.
+	void save_as(memory_pointer mem, const CString &path)
+	{
+		record_pointer rec(new record_local()) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		mem->add_record(rec) ;
+		mem->set_location(path) ;
+		mem->save_memory() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( default_name_of_new_memory_is_empty )
+	{
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = frame->m_model->add_memory() ;
+		BOOST_REQUIRE(mem->is_new()) ;
+
+		BOOST_CHECK_EQUAL("", as_text(CCommonWindowFunctionality::default_save_file_name(mem))) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( default_name_of_saved_memory_is_its_path )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = frame->m_model->add_memory() ;
+		const CString path = temp.path(_T("renamed.ftm")) ;
+		save_as(mem, path) ;
+
+		BOOST_CHECK_EQUAL(as_text(path), as_text(CCommonWindowFunctionality::default_save_file_name(mem))) ;
+	}
+
+	// The issue: three new memories, one saved as renamed.ftm, then Save All.
+	BOOST_AUTO_TEST_CASE( new_memories_do_not_get_another_memorys_name )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer new1 = frame->m_model->add_memory() ;
+		memory_pointer new2 = frame->m_model->add_memory() ;
+		memory_pointer renamed = frame->m_model->add_memory() ;
+		save_as(renamed, temp.path(_T("renamed.ftm"))) ;
+		BOOST_REQUIRE(frame->get_memory_model()->get_first_memory() == renamed) ;
+
+		BOOST_CHECK_EQUAL("", as_text(frame->get_save_dialog_defaults(new1).m_file_name)) ;
+		BOOST_CHECK_EQUAL("", as_text(frame->get_save_dialog_defaults(new2).m_file_name)) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( memory_window_starts_in_last_memory_folder )
+	{
+		history_setting history(L"C:\\memory-folder\\last.ftm", L"C:\\glossary-folder\\last.fgloss") ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = frame->m_model->add_memory() ;
+
+		BOOST_CHECK_EQUAL("C:\\memory-folder\\last.ftm",
+			string2string(frame->get_save_dialog_defaults(mem).m_folder)) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif
