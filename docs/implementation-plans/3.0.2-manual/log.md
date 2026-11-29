@@ -8,7 +8,7 @@ Plan: [index.md](index.md). Accumulates across steps: environment notes, step ou
 
 ## Step outcomes
 - 01: done, commit 1be0c26. Engineer: sonnet. Reviewer verdict: clean. Review rounds: 1.
-- 02: done, commit 3ae549b. Engineer: sonnet. Item 4 per Q1 option (a).
+- 02: done, commit 3ae549b. Engineer: sonnet. Reviewer sonnet, clean, 1 round. Item 4 per Q1 option (a). Deferred (out of scope for #42): jp getting-started.html 2.2.2 obsolete registration section.
 
 ## #18 time-box record
 Started: (not started). Deadline: one working day after start. Outcome: (pending).
