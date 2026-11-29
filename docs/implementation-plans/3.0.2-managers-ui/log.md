@@ -6,7 +6,7 @@ Plan: [index.md](index.md). Accumulates across steps: baseline test totals, the 
 302 suites, 2364 assertions, 0 failures (3.0.2-managers-ui, before changes). After step 01: 2377 assertions, 0 failures.
 
 ## Language DLL build and copy
-`MSBuild "FelixngResourceelix english.vcxproj" /p:configuration=unicode_debug /p:platform=win32`, same for `felixjpnresourceelix japanese.vcxproj`; outputs `felixNICODE_DEBUGANGngResource.dll` and `JpnResource.dll`; copy: `Copy-Item FelixNICODE_DEBUGANG*.DLL FELIXTESTINGANG -FORCE`.
+`MSBuild "Felix\EngResource\Felix English.vcxproj" /p:Configuration=Unicode_Debug /p:Platform=Win32`, same for `Felix\JpnResource\Felix Japanese.vcxproj`; outputs `Felix\Unicode_Debug\lang\EngResource.dll` and `JpnResource.dll`; copy: `Copy-Item Felix\Unicode_Debug\lang\*.dll Felix\Testing\lang\ -Force`.
 
 ## Environment notes
 - Python is not installed, so `runlog` is unavailable; commands are run directly and their exit codes recorded.
