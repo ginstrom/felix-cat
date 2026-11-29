@@ -6,19 +6,20 @@
 - **Slug:** release-3.0.2
 - **Approved design:** [docs/release-3.0.2-plan.md](../release-3.0.2-plan.md) (scope and decisions approved 2026-11-29). It stands in for a design per workstream; no separate design gate.
 - **Done before this run:** A (PR #53) and B (PR #58), both merged into `main` (8b33385).
-- **Phase:** implementation. F merged (PR #59); C in PR #60; D at step 03 (#19); E at step 02; G investigating. **Next:** finish D/E, PRs, then one host live-QA pass (Office #51 + manager/save items) on merged main, then version bump, notes, VM QA, tag.
+- **Phase:** release QA. All workstreams merged into `main` (da52aba): F #59, C #60, E #61, G #62, no-beeps #67, D #68. Release branch has the version bump and notes. **Next:** release PR + CI installer; live QA on this PC (install over 3.0.1; Office #51, manager/save items, status text, Release 10k glossary import); clean-VM installer QA; record in docs/release-3.0.2-verification.md; tag v3.0.2, publish, close issues, relabel #28.
 - **Status thread:** Slack `recursive_slack` tools are not available in this session; this State is the status. Push notifications are used.
 
 ### Workstreams
 
 | WS | Branch / worktree (`.claude/worktrees/…`) | Plan | Planner | Engineer / reviewer | State |
 |---|---|---|---|---|---|
-| C #51 | `fix/3.0.2-addin-paragraph` / `3.0.2-addin-para` | `docs/implementation-plans/3.0.2-addin-paragraph/` | opus | sonnet 01, opus 02-03 / sonnet 01, opus 02-03 + overall | PR #60 open (ce7eaf1); live Office QA pending (release QA) |
-| D #27 #19 #36 #31 #32 | `fix/3.0.2-import-save` / `3.0.2-import-save` | `docs/implementation-plans/3.0.2-import-save/` | opus | opus (#19), sonnet others / opus | planning |
-| E #30 #37 #41 | `fix/3.0.2-managers-ui` / `3.0.2-managers-ui` | `docs/implementation-plans/3.0.2-managers-ui/` | sonnet | sonnet / sonnet | planning |
-| F #42 #20 #18 | `docs/3.0.2-manual` / `3.0.2-docs` | `docs/implementation-plans/3.0.2-manual/` | sonnet | sonnet 01-02, opus 03 / sonnet, opus overall | PR #59 open (becd59f), overall review clean; merged 2026-11-29 |
-| G #28 | `investigate/3.0.2-perf` / `3.0.2-perf` | — (investigation) | — | opus investigator | running |
-| Release | `release/3.0.2` / `3.0.2-release` | release steps in the plan | — | — | not started |
+| C #51 | `fix/3.0.2-addin-paragraph` / `3.0.2-addin-para` | `docs/implementation-plans/3.0.2-addin-paragraph/` | opus | sonnet 01, opus 02-03 / sonnet 01, opus 02-03 + overall | merged (PR #60); live Office QA pending |
+| D #27 #19 #36 #31 #32 | `fix/3.0.2-import-save` / `3.0.2-import-save` | `docs/implementation-plans/3.0.2-import-save/` | opus | sonnet, opus 03 and 05 / sonnet, opus 03 + overall | merged (PR #68); live QA pending |
+| E #30 #37 #41 | `fix/3.0.2-managers-ui` / `3.0.2-managers-ui` | `docs/implementation-plans/3.0.2-managers-ui/` | sonnet | sonnet / sonnet, opus overall | merged (PR #61); live QA pending |
+| F #42 #20 #18 | `docs/3.0.2-manual` / `3.0.2-docs` | `docs/implementation-plans/3.0.2-manual/` | sonnet | sonnet 01-02, opus 03 / sonnet, opus overall | merged (PR #59) |
+| G #28 | `investigate/3.0.2-perf` / `3.0.2-perf` | — (investigation) | — | opus investigator / sonnet | merged (PR #62); Debug-only, fixes to 3.0.3 |
+| Release | `release/3.0.2` / `3.0.2-release` | release steps in the plan | — | sonnet | bump + notes done; PR and QA next |
+| Beeps | `fix/3.0.2-no-beeps` / `3.0.2-no-beeps` | — | — | sonnet / sonnet | merged (PR #67) |
 
 ### Coordination rules
 
