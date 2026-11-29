@@ -6,7 +6,7 @@
 - **Slug:** release-3.0.2
 - **Approved design:** [docs/release-3.0.2-plan.md](../release-3.0.2-plan.md) (scope and decisions approved 2026-11-29). It stands in for a design per workstream; no separate design gate.
 - **Done before this run:** A (PR #53) and B (PR #58), both merged into `main` (8b33385).
-- **Phase:** released. v3.0.2 (tag on `main` 4723453) was published as the latest release on 2026-11-29. Merged: F #59, C #60, E #61, G #62, no-beeps #67, D #68, release #69. The run's worktrees were removed on 2026-11-30; the branches remain. **Next:** nothing left in this run. The QA gaps and follow-ups are in [docs/release-3.0.2-verification.md](../release-3.0.2-verification.md), corrected after the release. The first is P1, the live PowerPoint check for the #51 Set fix.
+- **Phase:** released. v3.0.2 (tag on `main` 4723453) was published as the latest release on 2026-11-29. Merged: F #59, C #60, E #61, G #62, no-beeps #67, D #68, release #69. The run's worktrees were removed on 2026-11-30; the branches remain. **Next:** nothing left in this run. The QA gaps and follow-ups are in [docs/release-3.0.2-verification.md](../release-3.0.2-verification.md), corrected after the release. P1, the missed PowerPoint check for the #51 Set fix, passed on 2026-11-30 in a Debug build of the `v3.0.2` commit.
 - **Status thread:** Slack `recursive_slack` tools are not available in this session; this State is the status. Push notifications are used.
 
 ### Workstreams

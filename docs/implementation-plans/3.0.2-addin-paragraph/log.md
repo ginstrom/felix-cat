@@ -26,3 +26,4 @@ After 02 (kept out of the table to avoid a merge conflict with step 03): Test_Wo
 - Overall review: opus, clean (2748485).
 
 ## QA
+- 2026-11-30, P1 (Set and Correct): PASS in PowerPoint, after the release, in a Debug build of the v3.0.2 commit (4723453). Not run on the released program files. Method and controls: `docs/release-3.0.2-verification.md`, section 3. The release QA results (2026-11-29) are in sections 1 and 2 of that document.
