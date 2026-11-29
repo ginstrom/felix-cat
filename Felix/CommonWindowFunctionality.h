@@ -124,6 +124,9 @@ private:
 	bool m_save_failed{ false } ;
 
 protected:
+	// For do_save: the memory was not written (the user cancelled a format
+	// prompt or an export dialog), so a close-time save must not proceed.
+	void mark_save_failed() { m_save_failed = true ; }
 	void instantiate_dlg(int res_id, DLGPROC lpDialogProc);
 	void refresh_windows() ;
 	void refresh_view_content();
@@ -190,7 +193,9 @@ public:
 
 	void SwapFindDialogs(const bool edit_mode_enabled);
 
-	INT_PTR wants_to_save_in_native_format() ;
+	// Asks whether to save a memory loaded from another format in Felix
+	// format (IDYES exports to its own format); virtual so tests can answer.
+	virtual INT_PTR wants_to_save_in_native_format() ;
 	void OnProgressInit( const CString &file_name, size_t min_val, size_t max_val ) ;
 	void set_up_prog_bar(const int max_size ) ;
 	void OnProgressDoneLoad( size_t final_val ) ;

@@ -4,6 +4,7 @@
 #include "memory_local.h"
 #include "felix_factory.h"
 #include "input_device_fake.h"
+#include "GlossaryDlgListenerFake.h"
 #include "test_temp_dir.h"
 #include <fstream>
 
@@ -778,6 +779,118 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryFrameSaveDialogDefaults )
 
 		BOOST_CHECK_EQUAL("C:\\glossary-folder\\last.fgloss", string2string(defaults.m_folder)) ;
 		BOOST_CHECK_EQUAL("", string2string(wstring(static_cast<LPCWSTR>(defaults.m_file_name)))) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+//////////////////////////////////////////////////////////////////////////
+// Close-time "Save changes? Yes" on a glossary loaded from another format:
+// cancelling the native-format prompt, the Multiterm version dialog or the
+// export dialog must stop the close.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestGlossaryFrameForeignSaveCancel )
+
+	// A glossary window whose save prompts are answered by the test.
+	struct ForeignSaveGlossary : public GlossaryWindowFrame
+	{
+		INT_PTR m_native_answer ;
+		INT_PTR m_multiterm_answer ;
+		INT_PTR m_export_answer ;
+		int m_num_export_dialogs ;
+		ForeignSaveGlossary(app_props::props_ptr props) :
+			GlossaryWindowFrame(props),
+			m_native_answer(IDCANCEL),
+			m_multiterm_answer(IDCANCEL),
+			m_export_answer(IDCANCEL),
+			m_num_export_dialogs(0)
+		{
+		}
+		INT_PTR wants_to_save_in_native_format()
+		{
+			return m_native_answer ;
+		}
+		INT_PTR show_multiterm_conversion_dialog(CMultitermConversionDlg &)
+		{
+			return m_multiterm_answer ;
+		}
+		INT_PTR show_export_dialog(CExportDialog &)
+		{
+			++m_num_export_dialogs ;
+			return m_export_answer ;
+		}
+	} ;
+
+	string gloss_location_text(const CString &text)
+	{
+		return string2string(wstring(static_cast<LPCWSTR>(text))) ;
+	}
+
+	// An unsaved glossary in the window's model, loaded from `path`.
+	memory_pointer add_foreign_glossary(ForeignSaveGlossary &gloss, const CString &path)
+	{
+		memory_pointer mem = gloss.m_model->add_memory() ;
+		record_pointer rec(new record_local()) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		mem->add_record(rec) ;
+		mem->set_location(path) ;
+		return mem ;
+	}
+
+	BOOST_AUTO_TEST_CASE( txt_cancel_native_prompt_cancels_close )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ForeignSaveGlossary gloss(props) ;
+		CGlossaryWinListenerFake listener ;
+		listener.check_save_retval = IDOK ;
+		gloss.m_listener = &listener ;
+		const CString path = temp.path(_T("imported.txt")) ;
+		memory_pointer mem = add_foreign_glossary(gloss, path) ;
+
+		BOOST_CHECK_EQUAL(IDCANCEL, gloss.LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK_EQUAL(gloss_location_text(path), gloss_location_text(mem->get_location())) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( txt_cancel_multiterm_dialog_cancels_close )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ForeignSaveGlossary gloss(props) ;
+		CGlossaryWinListenerFake listener ;
+		listener.check_save_retval = IDOK ;
+		gloss.m_listener = &listener ;
+		gloss.m_native_answer = IDYES ;
+		gloss.m_multiterm_answer = IDCANCEL ;
+		const CString path = temp.path(_T("imported.txt")) ;
+		memory_pointer mem = add_foreign_glossary(gloss, path) ;
+
+		BOOST_CHECK_EQUAL(IDCANCEL, gloss.LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK_EQUAL(0, gloss.m_num_export_dialogs) ;
+		BOOST_CHECK_EQUAL(gloss_location_text(path), gloss_location_text(mem->get_location())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( txt_cancel_export_dialog_cancels_close )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ForeignSaveGlossary gloss(props) ;
+		CGlossaryWinListenerFake listener ;
+		listener.check_save_retval = IDOK ;
+		gloss.m_listener = &listener ;
+		gloss.m_native_answer = IDYES ;
+		gloss.m_multiterm_answer = IDOK ;
+		gloss.m_export_answer = IDCANCEL ;
+		const CString path = temp.path(_T("imported.txt")) ;
+		memory_pointer mem = add_foreign_glossary(gloss, path) ;
+
+		BOOST_CHECK_EQUAL(IDCANCEL, gloss.LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK_EQUAL(1, gloss.m_num_export_dialogs) ;
+		BOOST_CHECK_EQUAL(gloss_location_text(path), gloss_location_text(mem->get_location())) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

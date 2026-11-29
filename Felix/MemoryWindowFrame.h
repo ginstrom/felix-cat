@@ -437,6 +437,8 @@ public:
 	LRESULT handle_find() ;
 
 	void handle_foreign_file_save(memory_type& mem, const file::CFileExtension& ext);
+	// Shows the export dialog (source/target languages); a seam for tests.
+	virtual INT_PTR show_export_dialog( CExportDialog &dialog ) ;
 
 	void feedback_loaded_mem( memory_type mem );
 

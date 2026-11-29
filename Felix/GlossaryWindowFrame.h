@@ -141,14 +141,20 @@ public:
 	void import_multiterm(std::vector<CString> import_files);
 	void import_multiterm( const CString &multiterm_filename ) ;
 
-	void export_multiterm_55( mem_engine::memory_pointer mem, 
+	// Shows the export dialog (source/target languages); a seam for tests.
+	virtual INT_PTR show_export_dialog( CExportDialog &dialog ) ;
+	// Asks which Multiterm version to export; a seam for tests.
+	virtual INT_PTR show_multiterm_conversion_dialog( CMultitermConversionDlg &dialog ) ;
+
+	// False if the user cancels the export dialog.
+	bool export_multiterm_55( mem_engine::memory_pointer mem,
 							  const CString &file_name ) ;
 
 	void export_multiterm_55_sub( const string source_lang, 
 								  string trans_lang, 
 								  const CString & file_name, 
 								  mem_engine::memory_pointer mem );
-	void export_multiterm_6( mem_engine::memory_pointer mem, 
+	bool export_multiterm_6( mem_engine::memory_pointer mem,
 							 const CString &file_name ) ;
 
 	void export_multiterm_6_sub( const wstring source_lang, 

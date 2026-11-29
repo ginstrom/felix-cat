@@ -255,14 +255,14 @@ void GlossaryWindowFrame::import_multiterm( const CString &file_name )
 }
 
 //! Export a multiterm 6 file.
-void GlossaryWindowFrame::export_multiterm_6( memory_pointer mem, 
+bool GlossaryWindowFrame::export_multiterm_6( memory_pointer mem,
 										  const CString &file_name )
 {
 	CExportDialog export_dialog ;
-	
-	if ( IDCANCEL == export_dialog.DoModal() )
+
+	if ( IDCANCEL == show_export_dialog( export_dialog ) )
 	{
-		return ;
+		return false ;
 	}
 
 	const wstring source_lang = string2wstring(export_dialog.get_source_full()) ;
@@ -271,6 +271,17 @@ void GlossaryWindowFrame::export_multiterm_6( memory_pointer mem,
 	user_feedback( IDS_MSG_EXPORTING_RECORDS ) ;
 
 	export_multiterm_6_sub(source_lang, trans_lang, file_name, mem);
+	return true ;
+}
+
+INT_PTR GlossaryWindowFrame::show_export_dialog( CExportDialog &dialog )
+{
+	return dialog.DoModal() ;
+}
+
+INT_PTR GlossaryWindowFrame::show_multiterm_conversion_dialog( CMultitermConversionDlg &dialog )
+{
+	return dialog.DoModal( *this ) ;
 }
 void GlossaryWindowFrame::export_multiterm_6_sub( const wstring source_lang, 
 											  const wstring trans_lang, 
@@ -287,21 +298,22 @@ void GlossaryWindowFrame::export_multiterm_6_sub( const wstring source_lang,
 	mem->set_location(file_name) ;
 }
 
-void GlossaryWindowFrame::export_multiterm_55( memory_pointer mem, 
+bool GlossaryWindowFrame::export_multiterm_55( memory_pointer mem,
 										   const CString &file_name )
 {
 	CExportDialog export_dialog ;
-	
-	if ( IDCANCEL == export_dialog.DoModal() )
+
+	if ( IDCANCEL == show_export_dialog( export_dialog ) )
 	{
 		user_feedback(IDS_CANCELLED_ACTION) ;
-		return ;
+		return false ;
 	}
 	const string source_lang = string2string(export_dialog.get_source_full()) ;
 	const string trans_lang = string2string(export_dialog.get_trans_full()) ;
 
 	user_feedback( IDS_MSG_EXPORTING_RECORDS ) ;
 	export_multiterm_55_sub(source_lang, trans_lang, file_name, mem);
+	return true ;
 }
 void GlossaryWindowFrame::export_multiterm_55_sub( const string source_lang, 
 											   const string trans_lang, 
@@ -423,17 +435,23 @@ void GlossaryWindowFrame::do_save( memory_pointer mem )
 				else
 				{
 					CMultitermConversionDlg multi_dlg ;
-					if ( IDCANCEL == multi_dlg.DoModal( *this ) ) 
+					if ( IDCANCEL == show_multiterm_conversion_dialog( multi_dlg ) ) 
 					{
+						mark_save_failed() ;
 						break ;
 					}
-					if ( IDC_MULTI55 == multi_dlg.get_multiterm_version() ) 
+					bool exported = false ;
+					if ( IDC_MULTI55 == multi_dlg.get_multiterm_version() )
 					{
-						export_multiterm_55( mem, mem->get_location() ) ;
+						exported = export_multiterm_55( mem, mem->get_location() ) ;
 					}
 					else
 					{
-						export_multiterm_6( mem, mem->get_location() ) ;
+						exported = export_multiterm_6( mem, mem->get_location() ) ;
+					}
+					if ( ! exported ) // export dialog cancelled
+					{
+						mark_save_failed() ;
 					}
 				}
 
@@ -443,6 +461,7 @@ void GlossaryWindowFrame::do_save( memory_pointer mem )
 			save_memory( mem ) ;
 			break ;
 		case IDCANCEL:
+			mark_save_failed() ;
 			return ;
 		}
 	}

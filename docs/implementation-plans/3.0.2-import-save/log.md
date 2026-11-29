@@ -44,3 +44,6 @@ Step 03, `Testing|Win32` (Debug CRT, `_DEBUG`), generated `.ftm` with N short re
 03: engineer opus, reviewer opus, clean, 1 round (8637350); per-record registry read in add_record deferred to G (#28)
 04: engineer sonnet, reviewer sonnet, clean, 1 round (fb62350)
 - After the origin/main merge (6ea3268) and the follow-ups (open-dialog start folder, ManagerWindow remove-save): full `run-test-suites.ps1` with Testing `/t:Rebuild` after the merge and refreshed language DLLs: 310 suites, 2445 ran, 0 failures, crashes or timeouts.
+
+## Notes for 3.0.3
+- Overall D review, finding 2 (not fixed in 3.0.2): the manager window saves glossaries with memory rules. `CManagerWindow::remove_all` (~929) calls `m_listener->check_save_memory(mem)` for each unsaved item. When the listener is the memory window, a glossary goes through the memory window's `check_save_memory` / `LetUserSaveMemory` / `do_save`, so it gets the memory Save dialog, the `.ftm` extension and the memory history folder. `CManagerWindow::getMemName` (~834, used by `nav_remove`) always shows the memory Save dialog (memory title, memory filter, `ftm`, `m_memory_location`), even for a glossary. Fix in 3.0.3: route glossaries to the glossary window's save (or pass the type to `getMemName`), with tests for both Remove and Remove all.

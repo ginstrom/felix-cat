@@ -187,9 +187,18 @@ bool CCommonWindowFunctionality::save_memory_at(mem_engine::memory_pointer mem, 
 	}
 
 	// do_save ignores save_memory's result (and may export to a foreign
-	// format instead), so save_memory records a failed write in m_save_failed.
+	// format instead), so save_memory records a failed write in m_save_failed,
+	// and do_save calls mark_save_failed when the user cancels a prompt.
 	m_save_failed = false ;
-	do_save(mem) ;
+	try
+	{
+		do_save(mem) ;
+	}
+	catch ( ... )
+	{
+		mem->set_location( previous_location ) ;
+		throw ;
+	}
 	if ( m_save_failed )
 	{
 		mem->set_location( previous_location ) ;

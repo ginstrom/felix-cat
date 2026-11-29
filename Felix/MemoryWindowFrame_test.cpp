@@ -1814,6 +1814,141 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameSaveDialogDefaults )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+//////////////////////////////////////////////////////////////////////////
+// Close-time "Save changes? Yes" on a memory loaded from another format:
+// cancelling the native-format prompt or the export dialog must stop the
+// close, not close unsaved.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestMemoryFrameForeignSaveCancel )
+
+	// A memory window whose save prompts are answered by the test.
+	struct ForeignSaveFrame : public MemoryWindowFrame
+	{
+		INT_PTR m_native_answer ;
+		INT_PTR m_export_answer ;
+		int m_num_export_dialogs ;
+		ForeignSaveFrame() :
+			MemoryWindowFrame(FelixFactory::make_model_interface(app_props::get_props()), app_props::get_props()),
+			m_native_answer(IDCANCEL),
+			m_export_answer(IDCANCEL),
+			m_num_export_dialogs(0)
+		{
+		}
+		INT_PTR wants_to_save_in_native_format()
+		{
+			return m_native_answer ;
+		}
+		INT_PTR show_export_dialog(CExportDialog &)
+		{
+			++m_num_export_dialogs ;
+			return m_export_answer ;
+		}
+	} ;
+	typedef std::shared_ptr<ForeignSaveFrame> foreign_frame_ptr ;
+
+	// A memory window whose save throws (as an export can).
+	struct ThrowingSaveFrame : public MemoryWindowFrame
+	{
+		ThrowingSaveFrame() :
+			MemoryWindowFrame(FelixFactory::make_model_interface(app_props::get_props()), app_props::get_props())
+		{
+		}
+		void do_save(mem_engine::memory_pointer mem)
+		{
+			mem->set_location(mem->get_location() + _T(".tmx")) ;
+			throw std::runtime_error("export failed") ;
+		}
+	} ;
+
+	string location_text(const CString &text)
+	{
+		return string2string(wstring(static_cast<LPCWSTR>(text))) ;
+	}
+
+	// An unsaved memory in the frame's model, loaded from `path`.
+	memory_pointer add_foreign_memory(MemoryWindowFrame &frame, const CString &path)
+	{
+		memory_pointer mem = frame.m_model->add_memory() ;
+		record_pointer rec(new record_local()) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		mem->add_record(rec) ;
+		mem->set_location(path) ;
+		return mem ;
+	}
+
+	BOOST_AUTO_TEST_CASE( tmx_cancel_native_prompt_cancels_close )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_native_answer = IDCANCEL ;
+		const CString path = temp.path(_T("imported.tmx")) ;
+		memory_pointer mem = add_foreign_memory(*frame, path) ;
+		BOOST_REQUIRE(! mem->is_saved()) ;
+
+		BOOST_CHECK_EQUAL(IDCANCEL, frame->LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK_EQUAL(location_text(path), location_text(mem->get_location())) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( tmx_cancel_export_dialog_cancels_close )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_native_answer = IDYES ;
+		frame->m_export_answer = IDCANCEL ;
+		const CString path = temp.path(_T("imported.tmx")) ;
+		memory_pointer mem = add_foreign_memory(*frame, path) ;
+
+		BOOST_CHECK_EQUAL(IDCANCEL, frame->LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK_EQUAL(1, frame->m_num_export_dialogs) ;
+		BOOST_CHECK_EQUAL(location_text(path), location_text(mem->get_location())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( txt_cancel_export_dialog_cancels_close )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_native_answer = IDYES ;
+		frame->m_export_answer = IDCANCEL ;
+		const CString path = temp.path(_T("imported.txt")) ;
+		memory_pointer mem = add_foreign_memory(*frame, path) ;
+
+		BOOST_CHECK_EQUAL(IDCANCEL, frame->LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK_EQUAL(1, frame->m_num_export_dialogs) ;
+		BOOST_CHECK_EQUAL(location_text(path), location_text(mem->get_location())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( tmx_save_in_felix_format_closes )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_native_answer = IDNO ; // No: save in Felix format
+		memory_pointer mem = add_foreign_memory(*frame, temp.path(_T("imported.tmx"))) ;
+
+		BOOST_CHECK_EQUAL(IDYES, frame->LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK(mem->is_saved()) ;
+		BOOST_CHECK(file::CPath(temp.path(_T("imported.tmx.ftm"))).FileExists()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_that_throws_keeps_new_memory_new )
+	{
+		TestTempDir temp ;
+		std::shared_ptr<ThrowingSaveFrame> frame(new ThrowingSaveFrame) ;
+		memory_pointer mem = frame->m_model->add_memory() ;
+		BOOST_REQUIRE(mem->is_new()) ;
+
+		BOOST_CHECK_THROW(frame->save_memory_at(mem, temp.path(_T("first.ftm"))), std::runtime_error) ;
+
+		BOOST_CHECK(mem->is_new()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif
 
 

@@ -729,33 +729,33 @@ bool CManagerWindow::nav_remove(const std::vector<string> &tokens)
 			mem->set_saved_flag( true ) ;
 			break;
 		case IDYES:
-		{
-			// empty for a never-saved memory: get_location() would give the "new" text
-			const CString previous_location = mem->is_new() ? CString() : mem->get_location() ;
-			if ( mem->is_new() )
 			{
-				if ( ! getMemName(mem) )
+				// empty for a never-saved memory: get_location() would give the "new" text
+				const CString previous_location = mem->is_new() ? CString() : mem->get_location() ;
+				if ( mem->is_new() )
 				{
-					return true ; // cancelled: stay on the list
+					if ( ! getMemName(mem) )
+					{
+						return true ; // cancelled: stay on the list
+					}
 				}
-			}
 
-			mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
+				mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
 
-			try
-			{
-				mem->save_memory() ;
-			}
-			catch ( ... )
-			{
-				// the write failed: keep the memory's previous name and path
-				mem->set_location( previous_location ) ;
+				try
+				{
+					mem->save_memory() ;
+				}
+				catch ( ... )
+				{
+					// the write failed: keep the memory's previous name and path
+					mem->set_location( previous_location ) ;
+					mem->set_listener( NULL ) ;
+					throw ;
+				}
+
 				mem->set_listener( NULL ) ;
-				throw ;
 			}
-		}
-
-			mem->set_listener( NULL ) ;
 			break ;
 		case IDCANCEL:
 			SetMsgHandled( TRUE ) ;
