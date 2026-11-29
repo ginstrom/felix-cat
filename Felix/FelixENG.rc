@@ -1480,6 +1480,10 @@ BEGIN
     IDS_REPLACE_REJECTED_MSG "Skipped %1 records: ""%2"" is not a valid value for %3."
     IDS_IMPORT_SKIPPED_LINES "Loaded %1 records from file [%2]; skipped %3 lines without a tab."
     IDS_MERGED_RECORDS      "Merged %1 records from [%2] into [%3]."
+    IDS_NO_MORE_MATCHES     "No more matches"
+    IDS_NOTHING_TO_REPLACE  "Nothing to replace: no match is selected"
+    IDS_SELECT_MEMORY_FIRST "Select a memory in the list first"
+    IDS_GLOSSARY_EMPTY_NO_SAVE "The glossary is empty, so there is nothing to save"
     IDS_SCORE               "Score"
 END
 

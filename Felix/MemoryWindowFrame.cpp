@@ -156,6 +156,7 @@ MemoryWindowFrame::MemoryWindowFrame( model_iface_ptr model, app_props::props_pt
 	this->register_user_event_listener( USER_UPDATE_CHECK_DONE, boost::bind(&MemoryWindowFrame::on_user_update_check_done, this, _1 )) ;
 
 	this->register_user_event_listener( ID_EDIT_FIND, boost::bind(&MemoryWindowFrame::on_user_edit_search, this, _1 )) ;
+	this->register_user_event_listener( USER_STATUS_FEEDBACK, boost::bind(&MemoryWindowFrame::on_user_status_feedback, this, _1 )) ;
 	this->register_user_event_listener( ID_USER_SEARCH, boost::bind(&MemoryWindowFrame::on_user_search, this, _1 )) ;
 	this->register_user_event_listener( IDC_REPLACE_EDIT_RECORD, boost::bind(&MemoryWindowFrame::on_user_replace_edit_record, this, _1 )) ;
 	this->register_user_event_listener( ID_EDIT_REPLACE, boost::bind(&MemoryWindowFrame::on_user_edit_replace, this, _1 )) ;
@@ -1023,7 +1024,7 @@ LRESULT MemoryWindowFrame::on_file_save_as(WindowsMessage &)
 	if ( m_model->empty() )
 	{
 		user_feedback(IDS_NO_MATCHES) ;
-		::MessageBeep( MB_ICONINFORMATION ) ;
+		logging::log_debug("Save As: no matches to save") ;
 		return 0L ;
 	}
 	// clearing location won't work, because we want to offer the current location
@@ -1478,7 +1479,7 @@ bool MemoryWindowFrame::lookup(const wstring query)
 	if ( query.empty() )
 	{
 		user_feedback( IDS_EMPTY_QUERY ) ;
-		::MessageBeep( MB_ICONINFORMATION ) ;
+		logging::log_debug("Lookup: empty query") ;
 		return false ;
 	}
 
@@ -1740,7 +1741,7 @@ double MemoryWindowFrame::get_score( const short index )
 	{
 		if ( static_cast<size_t>( index ) >= m_trans_matches.size() )
 		{
-			MessageBeep(MB_ICONEXCLAMATION) ;
+			logging::log_warn("Match score: index out of range") ;
 			user_feedback(IDS_OUT_OF_RANGE) ;
 			return 0.0 ;
 		}
@@ -1964,7 +1965,7 @@ wstring MemoryWindowFrame::get_translation_at(short index)
 	}
 	if ( static_cast<size_t>(index) >= m_trans_matches.size() )
 	{
-		MessageBeep(MB_ICONEXCLAMATION) ;
+		logging::log_warn("Get match: index out of range") ;
 		user_feedback(IDS_OUT_OF_RANGE) ;
 		return wstring() ;
 	}
@@ -2345,7 +2346,7 @@ void MemoryWindowFrame::set_translation_at(short index, const wstring translatio
 	{
 		if ( static_cast<size_t>( index ) >= m_trans_matches.size() )
 		{
-			MessageBeep(MB_ICONEXCLAMATION) ;
+			logging::log_warn("Set match: index out of range") ;
 			user_feedback(IDS_OUT_OF_RANGE) ;
 			return ;
 		}
@@ -2564,7 +2565,7 @@ bool MemoryWindowFrame::lookup_trans(const wstring query)
 	if ( query.empty() )
 	{
 		user_feedback( IDS_EMPTY_QUERY ) ;
-		::MessageBeep( MB_ICONINFORMATION ) ;
+		logging::log_debug("Translation lookup: empty query") ;
 		return false ;
 	}
 
@@ -2630,7 +2631,7 @@ bool MemoryWindowFrame::correct_trans(const wstring trans)
 		// must not be empty!
 		if (m_trans_matches.get_query_rich().empty())
 		{
-			MessageBeep(MB_ICONEXCLAMATION) ;
+			logging::log_warn("Correct translation: no query") ;
 			user_feedback(IDS_NO_QUERIES) ;
 			return false ;
 		}
@@ -2649,7 +2650,7 @@ bool MemoryWindowFrame::correct_trans(const wstring trans)
 
 		if (m_trans_matches.empty())
 		{
-			MessageBeep(MB_ICONEXCLAMATION) ;
+			logging::log_warn("Correct translation: no matches") ;
 			user_feedback(IDS_NO_QUERIES) ;
 			return false ;
 		}
@@ -2695,7 +2696,7 @@ bool MemoryWindowFrame::get_translation_concordances(const wstring query_string)
 	if ( query_string.empty() )
 	{
 		user_feedback(IDS_EMPTY_QUERY) ;
-		::MessageBeep( MB_ICONINFORMATION ) ;
+		logging::log_debug("Concordance: empty query") ;
 		return false ;
 	}
 
@@ -3656,6 +3657,12 @@ LRESULT MemoryWindowFrame::on_demo_check_excess_memories(WindowsMessage &)
 {
 	SENSE("on_demo_check_excess_memories") ;
 	return CCommonWindowFunctionality::on_demo_check_excess_memories( ) ;
+}
+
+//! A dialog asked for text in the status bar.
+LRESULT MemoryWindowFrame::on_user_status_feedback(WindowsMessage &message)
+{
+	return CCommonWindowFunctionality::on_user_status_feedback( message.lParam ) ;
 }
 
 //! User wants to search in edit mode.

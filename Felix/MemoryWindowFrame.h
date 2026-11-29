@@ -395,6 +395,7 @@ public:
 	LRESULT on_user_search(WindowsMessage &message) ;
 	LRESULT on_user_edit_replace(WindowsMessage &message) ;
 	LRESULT on_user_edit_search(WindowsMessage &message);
+	LRESULT on_user_status_feedback(WindowsMessage &message);
 	LRESULT on_demo_check_excess_memories(WindowsMessage &message);
 	LRESULT on_user_replace_edit_record(WindowsMessage &message);
 

@@ -767,6 +767,14 @@ void CCommonWindowFunctionality::refresh_view_content()
 
 }
 
+//! A dialog asked us to show a resource string in the status bar.
+LRESULT CCommonWindowFunctionality::on_user_status_feedback( LPARAM lParam )
+{
+	SENSE("on_user_status_feedback") ;
+	user_feedback( static_cast< UINT >( lParam ) ) ;
+	return 0L ;
+}
+
 //! The user wants to search/replace while in edit mode
 LRESULT CCommonWindowFunctionality::on_user_edit_search( LPARAM lParam  )
 {

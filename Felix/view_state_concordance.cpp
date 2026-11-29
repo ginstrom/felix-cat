@@ -51,7 +51,7 @@ void ViewStateConcordance::delete_match( size_t index )
 	if ( index >= m_search_matches->size() )
 	{
 #ifndef UNIT_TEST
-		MessageBeep(MB_ICONEXCLAMATION) ;
+		logging::log_warn("Concordance: match index out of range") ;
 #endif
 		m_window_listener->user_feedback(IDS_OUT_OF_RANGE) ;
 		return ;
@@ -116,7 +116,7 @@ void ViewStateConcordanceMain::handle_toggle_edit_mode()
 			m_window_listener->user_feedback( IDS_DELETED_ENTRY ) ;
 			m_view->set_text( R2WSTR( IDS_POST_EDIT_ALL_DELETED ) ) ;
 			m_window_listener->check_mousewheel() ;
-			::MessageBeep( MB_ICONINFORMATION ) ;
+			logging::log_debug("Concordance: all records deleted") ;
 			return ;
 		}
 		m_window_listener->user_feedback( IDS_LEFT_EDIT_MODE ) ;
@@ -210,7 +210,7 @@ void ViewStateConcordanceGloss::handle_toggle_edit_mode()
 			m_window_listener->user_feedback( IDS_DELETED_ENTRY ) ;
 			m_view->set_text( R2WSTR( IDS_POST_EDIT_ALL_DELETED ) ) ;
 			m_window_listener->check_mousewheel() ;
-			::MessageBeep( MB_ICONINFORMATION ) ;
+			logging::log_debug("Concordance (glossary): all records deleted") ;
 			return ;
 		}
 		m_window_listener->user_feedback( IDS_LEFT_EDIT_MODE ) ;

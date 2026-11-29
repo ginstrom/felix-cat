@@ -38,6 +38,22 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryWindowFrameWrapper )
 		gloss_dlg.m_get_window = boost::bind(&get_window_fake, window, _1) ;
 		BOOST_CHECK(! gloss_dlg.is_window()) ;
 	}
+	BOOST_AUTO_TEST_CASE(test_on_user_status_feedback)
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		gloss_dlg.on_user_status_feedback(IDS_NO_MORE_MATCHES) ;
+		BOOST_CHECK_EQUAL(2u, gloss_dlg.m_sensing_variable.size()) ;
+		BOOST_CHECK_EQUAL(gloss_dlg.m_sensing_variable[1], (LPCSTR)CStringA(resource_string_a(IDS_NO_MORE_MATCHES))) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_save_as_empty_glossary_gives_feedback)
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		gloss_dlg.on_file_save_as() ;
+		BOOST_CHECK_EQUAL(1u, gloss_dlg.m_sensing_variable.size()) ;
+		BOOST_CHECK_EQUAL(gloss_dlg.m_sensing_variable[0], (LPCSTR)CStringA(resource_string_a(IDS_GLOSSARY_EMPTY_NO_SAVE))) ;
+	}
 BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE( TestGlossaryWindow )

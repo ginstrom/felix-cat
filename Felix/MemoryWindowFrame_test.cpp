@@ -1051,6 +1051,33 @@ BOOST_AUTO_TEST_SUITE( TestCMainFrameSettings )
 		string expected = "spam" ;
 		BOOST_CHECK_EQUAL(expected, actual) ;
 	}
+	// on_user_status_feedback: dialogs ask the frame to show a resource string
+	BOOST_AUTO_TEST_CASE( test_on_user_status_feedback_no_more_matches )
+	{
+		MAKE_TEST_FRAME(frame) ;
+		WindowsMessage message(NULL, UWM_USER_MESSAGE, USER_STATUS_FEEDBACK, IDS_NO_MORE_MATCHES) ;
+		frame->on_user_status_feedback(message) ;
+		BOOST_CHECK_EQUAL(2u, frame->m_sensing_variable.size()) ;
+		BOOST_CHECK_EQUAL(frame->m_sensing_variable[1], (LPCSTR)CStringA(resource_string_a(IDS_NO_MORE_MATCHES))) ;
+	}
+	BOOST_AUTO_TEST_CASE( test_on_user_status_feedback_select_memory )
+	{
+		MAKE_TEST_FRAME(frame) ;
+		WindowsMessage message(NULL, UWM_USER_MESSAGE, USER_STATUS_FEEDBACK, IDS_SELECT_MEMORY_FIRST) ;
+		frame->on_user_status_feedback(message) ;
+		BOOST_CHECK_EQUAL(2u, frame->m_sensing_variable.size()) ;
+		BOOST_CHECK_EQUAL(frame->m_sensing_variable[1], (LPCSTR)CStringA(resource_string_a(IDS_SELECT_MEMORY_FIRST))) ;
+	}
+	BOOST_AUTO_TEST_CASE( test_on_user_status_feedback_registered )
+	{
+		MAKE_TEST_FRAME(frame) ;
+		BOOST_CHECK(frame->m_user_message_map.find(USER_STATUS_FEEDBACK) != frame->m_user_message_map.end()) ;
+	}
+	BOOST_AUTO_TEST_CASE( test_send_status_feedback_no_parent_is_harmless )
+	{
+		send_status_feedback(NULL, IDS_NO_MORE_MATCHES) ;
+		BOOST_CHECK(true) ;
+	}
 	// match_count_feedback
 	BOOST_AUTO_TEST_CASE( test_msg_match_count_feedback_1 )
 	{

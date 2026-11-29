@@ -37,7 +37,7 @@ void ViewStateInitial::delete_match( size_t index )
 {
 	index ;
 #ifndef UNIT_TEST
-	MessageBeep(MB_ICONEXCLAMATION) ;
+	logging::log_warn("Delete match: no matches in initial state") ;
 #endif
 	m_window_listener->user_feedback(IDS_NO_MATCHES);
 }

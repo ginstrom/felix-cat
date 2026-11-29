@@ -356,6 +356,7 @@ public:
 		BEGIN_USER_HANDLER_EX
 			USER_HANDLER_EX(ID_USER_SEARCH, on_user_search )
 			USER_HANDLER_EX(ID_EDIT_FIND, on_user_edit_search )
+			USER_HANDLER_EX(USER_STATUS_FEEDBACK, on_user_status_feedback )
 			USER_HANDLER_EX(ID_EDIT_REPLACE, on_user_edit_replace )
 		END_USER_HANDLER_EX
 

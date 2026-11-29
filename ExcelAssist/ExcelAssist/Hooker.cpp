@@ -60,7 +60,7 @@ LRESULT __declspec(dllexport)__stdcall  CALLBACK KeyboardProc(int nCode,
 
 	if (control_key_pressed && alt_key_pressed && wParam == VK_F9)
 	{
-		::MessageBeep(MB_ICONINFORMATION) ;
+		logging::log_debug("Excel hook: Ctrl+Alt+F9 toggled keyboard shortcuts") ;
 		shortcuts_enabled = ! shortcuts_enabled ;
 		return 1 ;
 	}

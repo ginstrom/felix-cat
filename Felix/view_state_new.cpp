@@ -190,7 +190,7 @@ void ViewStateNewGloss::handle_toggle_edit_mode()
 			m_window_listener->user_feedback( IDS_DELETED_ENTRY ) ;
 			m_window_listener->set_new_record(record_pointer(new mem_engine::record_local)) ;
 #ifndef UNIT_TEST
-			::MessageBeep( MB_ICONINFORMATION ) ;
+			logging::log_debug("New record: all records deleted") ;
 #endif
 		}
 		else

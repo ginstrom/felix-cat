@@ -77,7 +77,7 @@ void translation_record_tester::run_test_suite(void)
 	test_is_valid_record() ;
 	test_remove_item() ;
 
-	MessageBeep( MB_ICONINFORMATION ) ;
+	logging::log_debug("translation_record_tester: tests finished") ;
 }
 
 void translation_record_tester::test_set_rich_trans() 
