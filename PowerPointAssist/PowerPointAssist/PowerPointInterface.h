@@ -122,6 +122,8 @@ private:
 
 
 	void writePlainText(PowerPoint::TextRangePtr& selectionTextRange, std::wstring trans);
+	// Shrinks the range so a translation never overwrites a selected paragraph mark (#51).
+	PowerPoint::TextRangePtr excludeBoundaryMarks( PowerPoint::TextRangePtr range );
 
 	PowerPoint::TextRangePtr getSetSelShapeRange();
 
