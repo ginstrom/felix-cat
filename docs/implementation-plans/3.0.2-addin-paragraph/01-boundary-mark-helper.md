@@ -41,3 +41,9 @@ Red first: the new tests fail to compile (`is_only_word_boundary_marks` undeclar
 - [ ] One commit; index row updated with status and hash.
 
 ## Execution record
+### Run (engineer, 2026-11-29)
+- Baseline (before changes), Debug|x64 /t:Rebuild, run directly (no Python, so no runlog): Test_WordAssist 177 cases / 528 assertions pass; Test_PPT 111 / 366 pass. Builds first needed `Dependencies.local.props` in the worktree (not committed) and a one-time WordAssist.vcxproj build for the generated AddIn.h.
+- Red: tests added first; incremental Test_WordAssist build failed with C3861 `is_only_word_boundary_marks` identifier not found.
+- Green: C1 added to `common/word_boundary_marks.h` (existing functions untouched, BOM kept). Test_WordAssist /t:Rebuild: 184 cases / 549 assertions pass (+7). Test_PPT /t:Rebuild: 114 / 373 pass (+3).
+- New tests: `word_boundary_marks_test.cpp` (2 for the helper, 5 `issue_51_*` query cases); `concordance_query_test.cpp` suite `PptLookupQueryTest` (3).
+- Deviations: none. Later steps: Test_WordAssist build needs WordAssist.vcxproj built first in a fresh worktree; `Dependencies.local.props` needs FelixTlbDir for Test_PPT/PowerPointAssist.

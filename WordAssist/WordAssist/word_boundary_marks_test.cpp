@@ -138,6 +138,52 @@ BOOST_AUTO_TEST_SUITE( test_word_boundary_marks )
 		BOOST_CHECK( trim_concordance_query( L"lantern " + CR ) == L"lantern " ) ;
 	}
 
+	// C1: true only for non-empty text made entirely of structural marks
+	BOOST_AUTO_TEST_CASE( is_only_marks_true_for_marks )
+	{
+		BOOST_CHECK( is_only_word_boundary_marks( CR ) ) ;
+		BOOST_CHECK( is_only_word_boundary_marks( CR + BEL ) ) ; // Word's end-of-cell mark
+		BOOST_CHECK( is_only_word_boundary_marks( BEL ) ) ;
+		BOOST_CHECK( is_only_word_boundary_marks( VT ) ) ;
+		BOOST_CHECK( is_only_word_boundary_marks( FF ) ) ;
+		BOOST_CHECK( is_only_word_boundary_marks( LF ) ) ;
+		BOOST_CHECK( is_only_word_boundary_marks( SO ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( is_only_marks_false_for_anything_else )
+	{
+		BOOST_CHECK( ! is_only_word_boundary_marks( L"" ) ) ;
+		BOOST_CHECK( ! is_only_word_boundary_marks( L" " ) ) ;
+		BOOST_CHECK( ! is_only_word_boundary_marks( L"\t" ) ) ;
+		BOOST_CHECK( ! is_only_word_boundary_marks( L"\x00A0" ) ) ;
+		BOOST_CHECK( ! is_only_word_boundary_marks( L"x" ) ) ;
+		BOOST_CHECK( ! is_only_word_boundary_marks( CR + L"x" ) ) ;
+		BOOST_CHECK( ! is_only_word_boundary_marks( L"<" ) ) ;
+		BOOST_CHECK( ! is_only_word_boundary_marks( L">" ) ) ;
+	}
+
+	// #51: the selection query for Look up Current Selection / Get Translation
+	BOOST_AUTO_TEST_CASE( issue_51_trailing_paragraph_mark_not_in_query )
+	{
+		BOOST_CHECK( trim_concordance_query( L"The blue lantern is on." + CR ) == L"The blue lantern is on." ) ;
+	}
+	BOOST_AUTO_TEST_CASE( issue_51_trailing_cell_mark_not_in_query )
+	{
+		BOOST_CHECK( trim_concordance_query( L"cell" + CR + BEL ) == L"cell" ) ;
+	}
+	BOOST_AUTO_TEST_CASE( issue_51_no_mark_query_unchanged )
+	{
+		BOOST_CHECK( trim_concordance_query( L"The blue lantern is on." ) == L"The blue lantern is on." ) ;
+	}
+	BOOST_AUTO_TEST_CASE( issue_51_mark_only_selection_gives_empty_query )
+	{
+		BOOST_CHECK( trim_concordance_query( CR ).empty() ) ;
+		BOOST_CHECK( trim_concordance_query( CR + BEL ).empty() ) ;
+	}
+	BOOST_AUTO_TEST_CASE( issue_51_formatted_query_mark_inside_closing_tag )
+	{
+		BOOST_CHECK( trim_concordance_query( L"<b>The blue lantern is on." + CR + L"</b>" )
+			== L"<b>The blue lantern is on.</b>" ) ;
+	}
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif // #ifdef UNIT_TEST
