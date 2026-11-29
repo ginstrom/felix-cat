@@ -403,6 +403,149 @@ using namespace mem_engine;
 		BOOST_CHECK_EQUAL(9, newdate.wDay) ;
 	}
 
+	// #24: `tag:*` replaces the whole field
+	BOOST_AUTO_TEST_CASE(context_asterisk)
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_context(L"old context") ;
+		replacer::do_replace(rec, L"context:*", L"new") ;
+		BOOST_CHECK_EQUAL(L"new", rec->get_context_rich()) ;
+	}
+	BOOST_AUTO_TEST_CASE(source_asterisk)
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"old source") ;
+		replacer::do_replace(rec, L"source:*", L"new") ;
+		BOOST_CHECK_EQUAL(L"new", rec->get_source_rich()) ;
+	}
+	BOOST_AUTO_TEST_CASE(modified_by_asterisk)
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_modified_by(L"Bob") ;
+		replacer::do_replace(rec, L"modified-by:*", L"Carol") ;
+		BOOST_CHECK_EQUAL(L"Carol", rec->get_modified_by()) ;
+	}
+	// an untagged * is plain text, so it can't wipe all three fields
+	BOOST_AUTO_TEST_CASE(untagged_asterisk_is_text)
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"a*b") ;
+		rec->set_trans(L"abc") ;
+		replacer::do_replace(rec, L"*", L"x") ;
+		BOOST_CHECK_EQUAL(L"axb", rec->get_source_rich()) ;
+		BOOST_CHECK_EQUAL(L"abc", rec->get_trans_rich()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #25: invalid values for typed fields are rejected and the record is unchanged
+BOOST_AUTO_TEST_SUITE( replacer_invalid_value_tests )
+
+	using namespace mem_engine ;
+
+	BOOST_AUTO_TEST_CASE(reliability_not_a_number)
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_reliability(5) ;
+		BOOST_CHECK_THROW(replacer::do_replace(rec, L"reliability:", L"abc"), replacer::invalid_value) ;
+		BOOST_CHECK_EQUAL(5, (int)rec->get_reliability()) ;
+	}
+	BOOST_AUTO_TEST_CASE(reliability_too_high)
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_reliability(5) ;
+		BOOST_CHECK_THROW(replacer::do_replace(rec, L"reliability:", L"10"), replacer::invalid_value) ;
+		BOOST_CHECK_EQUAL(5, (int)rec->get_reliability()) ;
+	}
+	BOOST_AUTO_TEST_CASE(reliability_bounds_accepted)
+	{
+		record_pointer rec(new record_local) ;
+		replacer::do_replace(rec, L"reliability:", L" 9 ") ;
+		BOOST_CHECK_EQUAL(9, (int)rec->get_reliability()) ;
+		replacer::do_replace(rec, L"reliability:", L"0") ;
+		BOOST_CHECK_EQUAL(0, (int)rec->get_reliability()) ;
+	}
+	BOOST_AUTO_TEST_CASE(refcount_negative)
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_refcount(3) ;
+		BOOST_CHECK_THROW(replacer::do_replace(rec, L"refcount:", L"-1"), replacer::invalid_value) ;
+		BOOST_CHECK_EQUAL(3, (int)rec->get_refcount()) ;
+	}
+	BOOST_AUTO_TEST_CASE(validated_maybe)
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_validated_on() ;
+		BOOST_CHECK_THROW(replacer::do_replace(rec, L"validated:", L"maybe"), replacer::invalid_value) ;
+		BOOST_CHECK(rec->is_validated()) ;
+	}
+	BOOST_AUTO_TEST_CASE(validated_case_insensitive)
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_validated_off() ;
+		replacer::do_replace(rec, L"validated:", L"TRUE") ;
+		BOOST_CHECK(rec->is_validated()) ;
+	}
+	BOOST_AUTO_TEST_CASE(created_february_30)
+	{
+		record_pointer rec(new record_local) ;
+		misc_wrappers::date thedate(2001, 3, 4) ;
+		rec->set_created(thedate) ;
+		try
+		{
+			replacer::do_replace(rec, L"created:", L"2026-02-30") ;
+			BOOST_FAIL("expected invalid_value") ;
+		}
+		catch (replacer::invalid_value &e)
+		{
+			BOOST_CHECK_EQUAL(L"created", e.m_field) ;
+			BOOST_CHECK_EQUAL(L"2026-02-30", e.m_value) ;
+		}
+		BOOST_CHECK_EQUAL(2001, rec->get_created().wYear) ;
+		BOOST_CHECK_EQUAL(4, rec->get_created().wDay) ;
+	}
+	BOOST_AUTO_TEST_CASE(created_leap_day_accepted)
+	{
+		record_pointer rec(new record_local) ;
+		replacer::do_replace(rec, L"created:", L"2024-02-29") ;
+		BOOST_CHECK_EQUAL(29, rec->get_created().wDay) ;
+	}
+	BOOST_AUTO_TEST_CASE(modified_text_and_empty)
+	{
+		record_pointer rec(new record_local) ;
+		BOOST_CHECK_THROW(replacer::do_replace(rec, L"modified:", L"abc"), replacer::invalid_value) ;
+		BOOST_CHECK_THROW(replacer::do_replace(rec, L"modified:", L""), replacer::invalid_value) ;
+		BOOST_CHECK_THROW(replacer::do_replace(rec, L"modified:", L"2020-01-01 25:00"), replacer::invalid_value) ;
+	}
+	BOOST_AUTO_TEST_CASE(is_valid_date_partial)
+	{
+		BOOST_CHECK(replacer::is_valid_date(misc_wrappers::date(2010, 10, 0), true)) ;
+		BOOST_CHECK(! replacer::is_valid_date(misc_wrappers::date(2010, 10, 0), false)) ;
+		BOOST_CHECK(! replacer::is_valid_date(misc_wrappers::date(2010, 13, 1), true)) ;
+		BOOST_CHECK(! replacer::is_valid_date(misc_wrappers::date(2010, 0, 5), true)) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #40: the preview and the commit both use replaced_copy
+BOOST_AUTO_TEST_SUITE( replacer_replaced_copy_tests )
+
+	using namespace mem_engine ;
+
+	BOOST_AUTO_TEST_CASE(keeps_creator_and_original)
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"aaa") ;
+		rec->set_trans(L"bbb") ;
+		rec->set_creator(L"Alice") ;
+		rec->set_modified_by(L"Bob") ;
+
+		record_pointer copy = replacer::replaced_copy(rec, L"source:aaa", L"ccc") ;
+
+		BOOST_CHECK_EQUAL(L"ccc", copy->get_source_rich()) ;
+		BOOST_CHECK_EQUAL(L"Alice", copy->get_creator()) ;
+		BOOST_CHECK_EQUAL(L"aaa", rec->get_source_rich()) ;
+	}
 
 BOOST_AUTO_TEST_SUITE_END()
 

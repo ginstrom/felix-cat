@@ -2,6 +2,7 @@
 #include "matcher.h"
 #include "logging.h"
 #include "replacer.h"
+#include "system_message.h"
 
 namespace mem_search
 {
@@ -242,6 +243,126 @@ namespace mem_search
 	{
 		return m_comparator(m_needle, record->get_modified_by()) ;
 	}
+	namespace
+	{
+		const wchar_t *KNOWN_TAGS[] = {
+			L"source:", L"trans:", L"context:", L"created-by:", L"modified-by:",
+			L"validated:", L"refcount:", L"refcount-lt:", L"refcount-lte:",
+			L"refcount-gt:", L"refcount-gte:", L"reliability:", L"reliability-lt:",
+			L"reliability-lte:", L"reliability-gt:", L"reliability-gte:",
+			L"created:", L"created-on:", L"created-before:", L"created-after:",
+			L"modified:", L"modified-on:", L"modified-before:", L"modified-after:",
+			L"regex:"
+		} ;
+
+		// the tag at the start of `query`, such as `reliability-gt:`, if any
+		wstring leading_tag(const wstring &query)
+		{
+			FOREACH(const wchar_t *tag, KNOWN_TAGS)
+			{
+				if (boost::starts_with(query, tag))
+				{
+					return tag ;
+				}
+			}
+			return wstring() ;
+		}
+
+		wstring term_error(const wstring &query, UINT reason_id)
+		{
+			const wstring reason = R2WSTR(reason_id) ;
+			return static_cast<LPCWSTR>(system_message_w(IDS_SEARCH_INVALID_TERM,
+				query.c_str(), reason.c_str())) ;
+		}
+
+		bool is_valid_regex(const wstring &text)
+		{
+			const wstring REGEX_TAG = L"regex:" ;
+			if (! boost::starts_with(text, REGEX_TAG))
+			{
+				return true ;
+			}
+			try
+			{
+				boost::wregex check(replacer::getrest(text, REGEX_TAG),
+					boost::regex::extended|boost::regex::icase) ;
+			}
+			catch (std::exception &)
+			{
+				return false ;
+			}
+			return true ;
+		}
+	}
+
+	wstring get_search_term_error(const wstring query)
+	{
+		const wstring tag = leading_tag(query) ;
+		const wstring rest = tag.empty() ? query : boost::trim_copy(query.substr(tag.size())) ;
+
+		// numbers
+		if (boost::starts_with(tag, L"reliability") || boost::starts_with(tag, L"refcount"))
+		{
+			size_t num = 0 ;
+			if (! rest.empty() && ! replacer::parse_count(rest, num))
+			{
+				return term_error(query, IDS_SEARCH_BAD_NUMBER) ;
+			}
+			return wstring() ;
+		}
+		// dates (a partial date such as 2010-10 is fine for a search)
+		if (boost::starts_with(tag, L"created") && tag != L"created-by:"
+			|| boost::starts_with(tag, L"modified") && tag != L"modified-by:")
+		{
+			misc_wrappers::date thedate ;
+			if (! rest.empty() && (! replacer::try_parse_datetime(thedate, rest)
+				|| ! replacer::is_valid_date(thedate, true)))
+			{
+				return term_error(query, IDS_SEARCH_BAD_DATE) ;
+			}
+			return wstring() ;
+		}
+		if (tag == L"validated:")
+		{
+			bool val = false ;
+			if (! rest.empty() && ! replacer::parse_bool(rest, val))
+			{
+				return term_error(query, IDS_SEARCH_BAD_BOOL) ;
+			}
+			return wstring() ;
+		}
+		// text tags: only a regular expression can be invalid
+		const wstring text = (tag == L"regex:") ? query : rest ;
+		if (! is_valid_regex(text))
+		{
+			return term_error(query, IDS_SEARCH_BAD_REGEX) ;
+		}
+		return wstring() ;
+	}
+
+	wstring get_unknown_tag(const wstring query)
+	{
+		if (! leading_tag(query).empty())
+		{
+			return wstring() ;
+		}
+		const size_t colon = query.find(L':') ;
+		if (colon == wstring::npos || colon == 0)
+		{
+			return wstring() ;
+		}
+		// tags are lower-case letters and hyphens, like `created-by:`
+		for (size_t i = 0 ; i < colon ; ++i)
+		{
+			const wchar_t c = query[i] ;
+			if (! ((c >= L'a' && c <= L'z') || c == L'-'))
+			{
+				return wstring() ;
+			}
+		}
+		return query.substr(0, colon+1) ;
+	}
+
 	// get_matcher
 	matcher_ptr get_matcher(const wstring query)
 	{
@@ -378,7 +499,8 @@ namespace mem_search
 			if (boost::starts_with(query, SOURCE_TAG))
 			{
 				wstring rest = replacer::getrest(query, SOURCE_TAG) ;
-				if (rest.empty())
+				// an empty term or `tag:*` (#24) matches every record
+				if (rest.empty() || replacer::is_whole_field(rest))
 				{
 					return matcher_ptr(new matcher_nullop) ;
 				}
@@ -388,7 +510,8 @@ namespace mem_search
 			if (boost::starts_with(query, TRANS_TAG))
 			{
 				wstring rest = replacer::getrest(query, TRANS_TAG) ;
-				if (rest.empty())
+				// an empty term or `tag:*` (#24) matches every record
+				if (rest.empty() || replacer::is_whole_field(rest))
 				{
 					return matcher_ptr(new matcher_nullop) ;
 				}
@@ -398,7 +521,8 @@ namespace mem_search
 			if (boost::starts_with(query, CONTEXT_TAG))
 			{
 				wstring rest = replacer::getrest(query, CONTEXT_TAG) ;
-				if (rest.empty())
+				// an empty term or `tag:*` (#24) matches every record
+				if (rest.empty() || replacer::is_whole_field(rest))
 				{
 					return matcher_ptr(new matcher_nullop) ;
 				}
@@ -408,7 +532,8 @@ namespace mem_search
 			if (boost::starts_with(query, CREATED_BY_TAG))
 			{
 				wstring rest = replacer::getrest(query, CREATED_BY_TAG) ;
-				if (rest.empty())
+				// an empty term or `tag:*` (#24) matches every record
+				if (rest.empty() || replacer::is_whole_field(rest))
 				{
 					return matcher_ptr(new matcher_nullop) ;
 				}
@@ -418,7 +543,8 @@ namespace mem_search
 			if (boost::starts_with(query, MODIFIED_BY_TAG))
 			{
 				wstring rest = replacer::getrest(query, MODIFIED_BY_TAG) ;
-				if (rest.empty())
+				// an empty term or `tag:*` (#24) matches every record
+				if (rest.empty() || replacer::is_whole_field(rest))
 				{
 					return matcher_ptr(new matcher_nullop) ;
 				}

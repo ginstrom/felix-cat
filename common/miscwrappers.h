@@ -228,7 +228,11 @@ const static int TIME_BUF_SIZE = 50 ;
 				TIME_BUF_SIZE ) ;
 			if (len == 0)
 			{
-				THROW_WIN_EXCEPTION(ATL::CString("Failed to obtain PC time")) ;
+				// An invalid stored time (for example from an old Replace, #25)
+				// must not stop a page from rendering, so show the raw fields.
+				_sntprintf_s(time_buf, TIME_BUF_SIZE, _TRUNCATE, TEXT("%02u:%02u:%02u"),
+					static_cast<unsigned>(this->wHour), static_cast<unsigned>(this->wMinute), static_cast<unsigned>(this->wSecond)) ;
+				return tstring(time_buf) ;
 			}
 			time_buf[len] = 0 ;
 			return tstring(time_buf) ;
@@ -244,7 +248,11 @@ const static int TIME_BUF_SIZE = 50 ;
 				TIME_BUF_SIZE ) ;
 			if (len == 0)
 			{
-				THROW_WIN_EXCEPTION(ATL::CString("Failed to obtain PC date")) ;
+				// An invalid stored date such as 2026-02-30 (#25) must not stop a
+				// page from rendering, so show the raw fields.
+				_sntprintf_s(date_buf, TIME_BUF_SIZE, _TRUNCATE, TEXT("%04u/%02u/%02u"),
+					static_cast<unsigned>(this->wYear), static_cast<unsigned>(this->wMonth), static_cast<unsigned>(this->wDay)) ;
+				return tstring(date_buf) ;
 			}
 			date_buf[len] = 0 ;
 			return tstring(date_buf) ;

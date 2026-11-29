@@ -821,6 +821,82 @@ BOOST_AUTO_TEST_SUITE( test_mem_search_get_matcher )
 
 		BOOST_CHECK(matcher->is_match(rec)) ;
 	}
+
+	// #24: `tag:*` matches every record, so Replace can find them
+	BOOST_AUTO_TEST_CASE(created_by_asterisk_matches_all)
+	{
+		record_pointer alice = make_record("a", "b") ;
+		alice->set_creator(L"Alice") ;
+		record_pointer bob = make_record("c", "d") ;
+		bob->set_creator(L"Bob") ;
+		matcher_ptr matcher = get_matcher(L"created-by:*") ;
+		BOOST_CHECK(matcher->is_match(alice)) ;
+		BOOST_CHECK(matcher->is_match(bob)) ;
+	}
+	BOOST_AUTO_TEST_CASE(modified_by_and_context_asterisk_match_all)
+	{
+		record_pointer rec = make_record("a", "b", "") ;
+		rec->set_modified_by(L"Bob") ;
+		BOOST_CHECK(get_matcher(L"modified-by:*")->is_match(rec)) ;
+		BOOST_CHECK(get_matcher(L"context:*")->is_match(rec)) ;
+		BOOST_CHECK(get_matcher(L"source:*")->is_match(rec)) ;
+	}
+	BOOST_AUTO_TEST_CASE(created_by_name_still_filters)
+	{
+		record_pointer bob = make_record("c", "d") ;
+		bob->set_creator(L"Bob") ;
+		BOOST_CHECK(! get_matcher(L"created-by:Alice")->is_match(bob)) ;
+	}
+BOOST_AUTO_TEST_SUITE_END()
+
+// #26: invalid search terms get a message instead of a blank page
+BOOST_AUTO_TEST_SUITE( test_search_term_error )
+
+	using namespace mem_search ;
+
+	BOOST_AUTO_TEST_CASE(valid_terms)
+	{
+		BOOST_CHECK(get_search_term_error(L"foo").empty()) ;
+		BOOST_CHECK(get_search_term_error(L"regex:a+b").empty()) ;
+		BOOST_CHECK(get_search_term_error(L"source:regex:^a").empty()) ;
+		BOOST_CHECK(get_search_term_error(L"reliability-gt:5").empty()) ;
+		BOOST_CHECK(get_search_term_error(L"created:2010-10").empty()) ;
+		BOOST_CHECK(get_search_term_error(L"created-after:2024-02-29").empty()) ;
+		BOOST_CHECK(get_search_term_error(L"created-by:Alice").empty()) ;
+		BOOST_CHECK(get_search_term_error(L"validated:true").empty()) ;
+		BOOST_CHECK(get_search_term_error(L"reliability:").empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE(bad_regex)
+	{
+		BOOST_CHECK(! get_search_term_error(L"regex:[").empty()) ;
+		BOOST_CHECK(! get_search_term_error(L"trans:regex:(").empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE(bad_number)
+	{
+		BOOST_CHECK(! get_search_term_error(L"reliability:abc").empty()) ;
+		BOOST_CHECK(! get_search_term_error(L"refcount-lt:x").empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE(bad_date)
+	{
+		BOOST_CHECK(! get_search_term_error(L"created-after:2026-02-30").empty()) ;
+		BOOST_CHECK(! get_search_term_error(L"modified:yesterday").empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE(bad_bool)
+	{
+		BOOST_CHECK(! get_search_term_error(L"validated:maybe").empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE(message_names_the_term)
+	{
+		const wstring message = get_search_term_error(L"reliability:abc") ;
+		BOOST_CHECK(message.find(L"reliability:abc") != wstring::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE(unknown_tag)
+	{
+		BOOST_CHECK_EQUAL(L"bogus:", get_unknown_tag(L"bogus:car")) ;
+		BOOST_CHECK(get_unknown_tag(L"source:car").empty()) ;
+		BOOST_CHECK(get_unknown_tag(L"car").empty()) ;
+		BOOST_CHECK(get_unknown_tag(L"Note: car").empty()) ;
+	}
 BOOST_AUTO_TEST_SUITE_END()
 
 

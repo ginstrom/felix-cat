@@ -166,4 +166,11 @@ namespace mem_search
 	// feed in query, and get back appropriate matcher function object
 	matcher_ptr get_matcher(const wstring query) ;
 
+	// Empty if `query` is a usable search term; otherwise a message for the
+	// results page saying what is wrong with it (#26).
+	wstring get_search_term_error(const wstring query) ;
+	// For a term such as `bogus:car`, which looks tagged but uses no known
+	// tag (so it is searched for as text), returns `bogus:`. Otherwise empty.
+	wstring get_unknown_tag(const wstring query) ;
+
 }

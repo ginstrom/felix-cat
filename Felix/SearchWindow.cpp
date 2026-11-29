@@ -35,6 +35,31 @@ wstring tows(const size_t i)
 	return boost::lexical_cast<wstring>(i) ;
 }
 
+// The message above the search results. An empty result says so, instead
+// of leaving a blank page (#26).
+wstring results_message(const wstring message, const size_t num_matches, const bool has_terms)
+{
+	if (num_matches || ! has_terms)
+	{
+		return message ;
+	}
+	const wstring no_matches = R2WSTR(IDS_NO_MATCHES) ;
+	if (message.empty())
+	{
+		return no_matches ;
+	}
+	return message + L" " + no_matches ;
+}
+
+// The message for a Replace value that a typed field can't hold (#25).
+wstring invalid_value_message(const replacer::invalid_value &e, const size_t num_skipped)
+{
+	return escape_entities(wstring(static_cast<LPCWSTR>(system_message_w(IDS_REPLACE_REJECTED_MSG,
+		static_cast<LPCWSTR>(int_arg_w(static_cast<int>(num_skipped))),
+		e.m_value.c_str(),
+		e.m_field.c_str())))) ;
+}
+
 
 LRESULT CSearchWindow::OnCreate( UINT, WPARAM, LPARAM )
 {
@@ -361,7 +386,23 @@ void CSearchWindow::perform_search(doc3_wrapper_ptr doc)
 		ATLTRACE("Empty term in search box\n") ;
 		return ;
 	}
+	// An invalid term (a bad regex, date or number) is not added; the page
+	// says why instead of going blank (#26).
+	const wstring error = get_search_term_error(term) ;
+	if (! error.empty())
+	{
+		m_message = escape_entities(error) ;
+		show_search_results(doc, m_matches) ;
+		return ;
+	}
 	m_search_runner.add_term(term) ;
+
+	const wstring unknown_tag = get_unknown_tag(term) ;
+	if (! unknown_tag.empty())
+	{
+		m_message = escape_entities(wstring(static_cast<LPCWSTR>(
+			system_message_w(IDS_SEARCH_UNKNOWN_TAG, unknown_tag.c_str())))) ;
+	}
 
 	set_filterbox_text(doc, m_search_runner.get_terms());
 
@@ -459,7 +500,8 @@ void CSearchWindow::show_search_results( doc3_wrapper_ptr doc, match_vec &matche
 	cpptempl::data_map data ;
 
 	// message
-	data[L"message"] = cpptempl::make_data(m_message) ;
+	data[L"message"] = cpptempl::make_data(results_message(m_message, matches.size(),
+		! m_search_runner.get_terms().empty())) ;
 	m_message.clear() ;
 	// page stuff
 	data[L"pagination"] = cpptempl::make_data(get_pagination_text(m_paginator)) ;
@@ -701,7 +743,16 @@ void CSearchWindow::handle_replace_find( doc3_wrapper_ptr doc )
 
 	element_wrapper_ptr search_box = doc->get_element_by_id(L"replacefrom") ;
 	const wstring replace_from = search_box->get_attribute(L"value") ;
-	this->get_replace_matches(m_replace_matches, replace_from) ;
+	const wstring error = get_search_term_error(replace_from) ;
+	if (! error.empty())
+	{
+		m_replace_matches.clear() ;
+		m_message = escape_entities(error) ;
+	}
+	else
+	{
+		this->get_replace_matches(m_replace_matches, replace_from) ;
+	}
 
 	show_replace_results(doc, m_replace_matches) ;
 	m_current_match++ ;
@@ -716,7 +767,7 @@ void CSearchWindow::show_replace_results( doc3_wrapper_ptr doc, match_vec &match
 	cpptempl::data_map data ;
 
 	// message
-	data[L"message"] = cpptempl::make_data(m_message) ;
+	wstring message = results_message(m_message, matches.size(), true) ;
 	m_message.clear() ;
 
 	if (m_current_match >= matches.size())
@@ -750,9 +801,17 @@ void CSearchWindow::show_replace_results( doc3_wrapper_ptr doc, match_vec &match
 		found[L"modified_by"] = cpptempl::make_data(record->get_modified_by()) ;
 		found[L"ref_count"] = found[L"refcount"] = cpptempl::make_data(tows(record->get_refcount())) ;
 
-		// result
-		mem_engine::record_pointer replaced(new record_local(record)) ;
-		perform_replace(doc, replaced);
+		// result: made the same way as the commit (replace_in_memory), so
+		// fields such as Created by are shown as they will be saved (#40)
+		mem_engine::record_pointer replaced = record ;
+		try
+		{
+			replaced = make_replace_preview(doc, record) ;
+		}
+		catch (replacer::invalid_value &e)
+		{
+			message = invalid_value_message(e, matches.size()) ;
+		}
 
 		result[L"source"] = cpptempl::make_data(replaced->get_source_rich()) ;
 		result[L"trans"] = cpptempl::make_data(replaced->get_trans_rich()) ;
@@ -773,6 +832,7 @@ void CSearchWindow::show_replace_results( doc3_wrapper_ptr doc, match_vec &match
 		data[L"result"] = cpptempl::make_data(result) ;
 
 	}
+	data[L"message"] = cpptempl::make_data(message) ;
 
 	const wstring text = cpptempl::parse(cpptempl::get_template_text(_T("replace_match.txt")), data) ;
 
@@ -802,7 +862,15 @@ void CSearchWindow::handle_replace_replace( doc3_wrapper_ptr doc )
 	element_wrapper_ptr replaceto_box = doc->get_element_by_id(L"replaceto") ;
 	const wstring replace_to = replaceto_box->get_attribute(L"value") ;
 
-	replace_in_memory(match, replace_from, replace_to);
+	try
+	{
+		replace_in_memory(match, replace_from, replace_to);
+	}
+	catch (replacer::invalid_value &e)
+	{
+		// the record is left as it was (#25)
+		m_message = invalid_value_message(e, 1) ;
+	}
 	handle_replace_find(doc) ;
 }
 
@@ -821,15 +889,39 @@ void CSearchWindow::handle_replace_all(doc3_wrapper_ptr doc,
 	const wstring replace_to = replaceto_box->get_attribute(L"value") ;
 
 	size_t num_replaced = 0 ;
+	size_t num_rejected = 0 ;
+	boost::shared_ptr<replacer::invalid_value> rejection ;
+	const wstring error = get_search_term_error(replace_from) ;
+	if (! error.empty())
+	{
+		m_replace_matches.clear() ;
+	}
 	FOREACH(search_match_ptr match, m_replace_matches)
 	{
-		if (replace_in_memory(match, replace_from, replace_to))
+		try
 		{
-			num_replaced++;
+			if (replace_in_memory(match, replace_from, replace_to))
+			{
+				num_replaced++;
+			}
+		}
+		catch (replacer::invalid_value &e)
+		{
+			// the record is left as it was (#25)
+			num_rejected++ ;
+			rejection.reset(new replacer::invalid_value(e)) ;
 		}
 	}
 
 	m_message = (LPCWSTR)system_message(IDS_REPLACE_COMPLETE_MSG, int_arg(num_replaced)) ;
+	if (! error.empty())
+	{
+		m_message = escape_entities(error) ;
+	}
+	if (rejection)
+	{
+		m_message += L" " + invalid_value_message(*rejection, num_rejected) ;
+	}
 
 	m_replace_matches.clear() ;
 	m_current_match = 0 ;
@@ -879,15 +971,26 @@ bool CSearchWindow::replace_in_memory( search_match_ptr match, const wstring rep
 	}
 
 	record_pointer record = match->get_record() ;
-	record_pointer modified = record->clone() ;
-	record_pointer result = replacer::do_replace(modified, replace_from, replace_to) ;
+	// throws replacer::invalid_value before anything is changed
+	record_pointer modified = replacer::replaced_copy(record, replace_from, replace_to) ;
 	const int memid = match->get_memory_id() ;
-	if( result != record)  // was there a modification?
+	m_controller->get_memory_by_id(memid)->replace(record, modified) ;
+	return true ;
+}
+
+/*
+ The "Will Become" record for the Replace preview. It is made by
+ replacer::replaced_copy, as the commit in replace_in_memory is.
+ */
+record_pointer CSearchWindow::make_replace_preview(doc3_wrapper_ptr doc, record_pointer rec)
+{
+	const wstring replace_from = doc->get_element_by_id(L"replacefrom")->get_attribute(L"value") ;
+	const wstring replace_to = doc->get_element_by_id(L"replaceto")->get_attribute(L"value") ;
+	if (replace_from.empty())
 	{
-		m_controller->get_memory_by_id(memid)->replace(record, modified) ;
-		return true ;
+		return rec->clone() ;
 	}
-	return false ;
+	return replacer::replaced_copy(rec, replace_from, replace_to) ;
 }
 
 // Clear the filters and load a new search page
