@@ -43,12 +43,13 @@ For what to do about Windows security warnings, and how to verify your download,
 - **Tab-delimited import tells you about skipped lines** ([#36](https://github.com/ginstrom/felix-cat/issues/36)). Lines without a tab used to be dropped silently. The status bar now says how many records were loaded and how many lines were skipped.
 - **Importing an empty file says so** ([#35](https://github.com/ginstrom/felix-cat/issues/35)). It shows "The file is empty or corrupt" instead of "The operation completed successfully".
 - **A failed Save As keeps the memory's name** ([#31](https://github.com/ginstrom/felix-cat/issues/31)). If the file can't be written (for example it is locked), the memory keeps its old name, path and creator. The same goes for Remove in the manager.
-- **A failed save when closing no longer closes the window.** If you answer Yes to "save changes?" and the save fails, the memory stays open instead of being closed.
+- **A failed or cancelled save when closing no longer closes the window.** If you answer Yes to "save changes?" and the save fails, the memory stays open instead of being closed. The same goes for a memory loaded from a TMX, Trados, Excel or text file (or a glossary from a text or Excel file): cancelling the "save in Felix format?" prompt or the export dialog cancels the close instead of closing without saving.
 - **Save All no longer pre-fills another memory's file name** ([#32](https://github.com/ginstrom/felix-cat/issues/32)). A never-saved memory's Save dialog starts with an empty name, and memory and glossary saves each start in their own last-used folder (they were swapped).
 - **Fewer debug-build assertion errors** ([#43](https://github.com/ginstrom/felix-cat/issues/43)). Saving a new memory, Save Preferences, the Open dialog, empty-file import and the Preferences spin box no longer raise an assertion in debug builds. The issue stays open for the rest.
 
 ### UI and Help
 
+- **Felix and the Office add-ins no longer beep.** The events are written to the log instead. Where the beep was the only feedback, Felix now shows a message in the status bar: "No more matches" and "Nothing to replace" in Edit Mode Find and Replace, "Select a memory in the list first" in the Memory Manager, and an empty glossary on Save As.
 - **Help > About works** ([#29](https://github.com/ginstrom/felix-cat/issues/29)). It showed "Can't reach this page"; it now shows the version and logo.
 - **Help > FAQ and the add-ins' Help open the current manual pages** ([#50](https://github.com/ginstrom/felix-cat/issues/50)), in Japanese when the interface is Japanese.
 - **Out-of-range Preferences values are clamped** ([#34](https://github.com/ginstrom/felix-cat/issues/34)). Typing 99150 for "Maximum length for auto glossary add" used to save 0; it now saves the maximum, 50. Text that isn't a number keeps the old value.
