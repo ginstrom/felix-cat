@@ -228,6 +228,7 @@ public:
 	LRESULT on_italic( ) ;
 	LRESULT on_demo_check_excess_memories() ;
 	LRESULT on_user_edit_search( LPARAM lParam ) ;
+	LRESULT on_user_status_feedback( LPARAM lParam ) ;
 
 	void check_mousewheel();
 	// Set zoom level in response to the zoom dialog, 

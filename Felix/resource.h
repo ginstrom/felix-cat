@@ -422,6 +422,10 @@
 #define IDS_SEARCH_BAD_BOOL             501
 #define IDS_SEARCH_UNKNOWN_TAG          502
 #define IDS_REPLACE_REJECTED_MSG        503
+#define IDS_NO_MORE_MATCHES             540
+#define IDS_NOTHING_TO_REPLACE          541
+#define IDS_SELECT_MEMORY_FIRST         542
+#define IDS_GLOSSARY_EMPTY_NO_SAVE      543
 #define IDS_NEW_NUMBERED                520
 #define IDS_UPDATED_ENTRY               521
 #define IDS_RICH_QUERY_TITLE            352

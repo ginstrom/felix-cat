@@ -174,6 +174,7 @@ LRESULT CEditModeReplaceDlg::OnReplace( )
 	else
 	{
 		logging::log_error("Replace: no current match to replace") ;
+		send_status_feedback( GetParent(), IDS_NOTHING_TO_REPLACE ) ;
 		return 0L ;
 	}
 
@@ -263,6 +264,7 @@ void CEditModeReplaceDlg::try_search_again()
 	if ( ! find_next_match() ) 
 	{
 		logging::log_warn("Replace: no more matches") ;
+		send_status_feedback( GetParent(), IDS_NO_MORE_MATCHES ) ;
 	}
 	else
 	{

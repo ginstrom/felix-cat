@@ -156,6 +156,7 @@ MemoryWindowFrame::MemoryWindowFrame( model_iface_ptr model, app_props::props_pt
 	this->register_user_event_listener( USER_UPDATE_CHECK_DONE, boost::bind(&MemoryWindowFrame::on_user_update_check_done, this, _1 )) ;
 
 	this->register_user_event_listener( ID_EDIT_FIND, boost::bind(&MemoryWindowFrame::on_user_edit_search, this, _1 )) ;
+	this->register_user_event_listener( USER_STATUS_FEEDBACK, boost::bind(&MemoryWindowFrame::on_user_status_feedback, this, _1 )) ;
 	this->register_user_event_listener( ID_USER_SEARCH, boost::bind(&MemoryWindowFrame::on_user_search, this, _1 )) ;
 	this->register_user_event_listener( IDC_REPLACE_EDIT_RECORD, boost::bind(&MemoryWindowFrame::on_user_replace_edit_record, this, _1 )) ;
 	this->register_user_event_listener( ID_EDIT_REPLACE, boost::bind(&MemoryWindowFrame::on_user_edit_replace, this, _1 )) ;
@@ -3643,6 +3644,12 @@ LRESULT MemoryWindowFrame::on_demo_check_excess_memories(WindowsMessage &)
 {
 	SENSE("on_demo_check_excess_memories") ;
 	return CCommonWindowFunctionality::on_demo_check_excess_memories( ) ;
+}
+
+//! A dialog asked for text in the status bar.
+LRESULT MemoryWindowFrame::on_user_status_feedback(WindowsMessage &message)
+{
+	return CCommonWindowFunctionality::on_user_status_feedback( message.lParam ) ;
 }
 
 //! User wants to search in edit mode.
