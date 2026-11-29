@@ -23,13 +23,13 @@ public:
 	virtual void close_doc(IDispatch* doc) = 0 ;
 
 	virtual void load_abbreviations() = 0 ;
-	//	IDS_MENU_AUTO_TRANS_SEL					"&Auto Translate Selection (ALT + M, A)"
-	//	IDS_MENU_REGISTER_GLOSS					"Regis&ter As Glossary Entry (ALT + M, G)"
-	//	IDS_MENU_GLOSS_N						"Specify &Number... (ALT + M, H)"
-	//	IDS_MENU_LOOKUP_TRANS					"&Find Current Translation (CTL + ALT + M, L)"
-	//	IDS_MENU_CONCORDANCE_TRANS				"Translat&ion Concordance (CTL + ALT + M, C)"
-	//	IDS_MENU_CONCORDANCE					"Find C&oncordance (ALT + M, C)"
-	//	IDS_MENU_SAVE							"Save &Memory (ALT + M, S)"
+	//	IDS_MENU_AUTO_TRANS_SEL					"&Auto Translate Selection (Alt + M, A)"
+	//	IDS_MENU_REGISTER_GLOSS					"Regis&ter As Glossary Entry (Alt + M, G)"
+	//	IDS_MENU_GLOSS_N						"Specify &Number... (Alt + M, H)"
+	//	IDS_MENU_LOOKUP_TRANS					"&Find Current Translation (CTL + Alt + M, L)"
+	//	IDS_MENU_CONCORDANCE_TRANS				"Translat&ion Concordance (CTL + Alt + M, C)"
+	//	IDS_MENU_CONCORDANCE					"Find C&oncordance (Alt + M, C)"
+	//	IDS_MENU_SAVE							"Save &Memory (Alt + M, S)"
 //	virtual bool OnShowContextMenu() = 0 ;
 //	virtual bool OnShowContextMenuCtl() = 0 ;
 };

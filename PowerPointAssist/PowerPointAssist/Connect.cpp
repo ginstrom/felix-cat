@@ -418,7 +418,7 @@ HRESULT CConnect::add_menu(Office::_CommandBarsPtr &spCmdBars)
 		//	m_menu_auto_trans = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
 		//	MenuAutoTransEventImpl		::DispEventAdvise( (IUnknown*)m_menu_auto_trans ) ;
 
-		caption = L"Translate to Fu&zzy (ALT + C)" ;
+		caption = L"Translate to Fu&zzy (Alt + C)" ;
 		tooltip = L"Auto translate until a fuzzy match is reached" ;
 		m_menu_auto_trans_fuzzy = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
 		MenuAutoTransFuzzyEventImpl	::DispEventAdvise( (IUnknown*)m_menu_auto_trans_fuzzy ) ;
@@ -473,17 +473,17 @@ HRESULT CConnect::add_menu(Office::_CommandBarsPtr &spCmdBars)
 		MenuRegisterGlossEventImpl	::DispEventAdvise( (IUnknown*)m_menu_register_gloss ) ;
 
 
-		caption = L"&Delete Translation (ALT + D)" ;
+		caption = L"&Delete Translation (Alt + D)" ;
 		tooltip = L"Delete the currently displayed translation" ;
 		m_menu_delete = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
 		MenuDeleteEventImpl			::DispEventAdvise( (IUnknown*)m_menu_delete ) ;
 
-		caption = L"&Next Translation (ALT + N)" ;
+		caption = L"&Next Translation (Alt + N)" ;
 		tooltip = L"Show the next translation in memory, if any" ;
 		m_menu_next = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
 		MenuNextEventImpl			::DispEventAdvise( (IUnknown*)m_menu_next ) ;
 
-		caption = L"&Previous Translation (ALT + P)" ;
+		caption = L"&Previous Translation (Alt + P)" ;
 		tooltip = L"Show the previous translation in memory, if any" ;
 		m_menu_prev = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
 		MenuPrevEventImpl			::DispEventAdvise( (IUnknown*)m_menu_prev ) ;
@@ -508,52 +508,52 @@ HRESULT CConnect::add_menu(Office::_CommandBarsPtr &spCmdBars)
 		Office::CommandBarControlsPtr spGlossMenuControls;
 		COM_ENFORCE( spGlossPopup->get_Controls(&spGlossMenuControls), _T("Failed to get menu bar controls") ) ;
 
-		caption = L"Entry &0 (ALT + 0)" ;
+		caption = L"Entry &0 (Alt + 0)" ;
 		tooltip = L"Get entry 0" ;
 		m_menu_entry_0 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
 		MenuEntry0EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_0 ) ;
 
-		caption = L"Entry &1 (ALT + 1)" ;
+		caption = L"Entry &1 (Alt + 1)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_1 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
 		MenuEntry1EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_1 ) ;
 
-		caption = L"Entry &2 (ALT + 2)" ;
+		caption = L"Entry &2 (Alt + 2)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_2 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
 		MenuEntry2EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_2 ) ;
 
-		caption = L"Entry &3 (ALT + 3)" ;
+		caption = L"Entry &3 (Alt + 3)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_3 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
 		MenuEntry3EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_3 ) ;
 
-		caption = L"Entry &4 (ALT + 4)" ;
+		caption = L"Entry &4 (Alt + 4)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_4 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
 		MenuEntry4EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_4 ) ;
 
-		caption = L"Entry &5 (ALT + 5)" ;
+		caption = L"Entry &5 (Alt + 5)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_5 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
 		MenuEntry5EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_5 ) ;
 
-		caption = L"Entry &6 (ALT + 6)" ;
+		caption = L"Entry &6 (Alt + 6)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_6 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
 		MenuEntry6EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_6 ) ;
 
-		caption = L"Entry &7 (ALT + 7)" ;
+		caption = L"Entry &7 (Alt + 7)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_7 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
 		MenuEntry7EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_7 ) ;
 
-		caption = L"Entry &8 (ALT + 8)" ;
+		caption = L"Entry &8 (Alt + 8)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_8 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
 		MenuEntry8EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_8 ) ;
 
-		caption = L"Entry &9 (ALT + 9)" ;
+		caption = L"Entry &9 (Alt + 9)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_9 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
 		MenuEntry9EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_9 ) ;
@@ -575,7 +575,7 @@ HRESULT CConnect::add_menu(Office::_CommandBarsPtr &spCmdBars)
 		m_menu_help = add_menu_item( ta_menu_controls, IDB_HELP, caption, tooltip  )	;
 		MenuHelpEventImpl::DispEventAdvise( (IUnknown*)m_menu_help );
 
-		caption = L"S&with Menu to Japanese" ;
+		caption = L"S&witch Menu to Japanese" ;
 		tooltip = L"Show Japanese GUI" ;
 		m_menu_gui = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
 		MenuGuiEventImpl				::DispEventAdvise( (IUnknown*)m_menu_gui ) ;
@@ -1431,7 +1431,7 @@ void CConnect::set_english_trans_menu_text()
 {
 	CComBSTR caption, tooltip ;
 
-	caption = L"Translate to Fu&zzy (ALT + C)" ;
+	caption = L"Translate to Fu&zzy (Alt + C)" ;
 	tooltip = L"Auto translate until a fuzzy match is reached" ;
 	m_menu_auto_trans_fuzzy->put_Caption( caption ) ;
 	m_menu_auto_trans_fuzzy->put_TooltipText( tooltip ) ;
@@ -1481,69 +1481,69 @@ void CConnect::set_english_trans_menu_text()
 	m_menu_register_gloss->put_Caption( caption ) ;
 	m_menu_register_gloss->put_TooltipText( tooltip ) ;
 
-	caption = L"&Delete Translation (ALT + D)" ;
+	caption = L"&Delete Translation (Alt + D)" ;
 	tooltip = L"Delete the currently displayed translation" ;
 	m_menu_delete->put_Caption( caption ) ;
 	m_menu_delete->put_TooltipText( tooltip ) ;
 
-	caption = L"&Next Translation (ALT + N)" ;
+	caption = L"&Next Translation (Alt + N)" ;
 	tooltip = L"Show the next translation in memory, if any" ;
 	m_menu_next->put_Caption( caption ) ;
 	m_menu_next->put_TooltipText( tooltip ) ;
 
-	caption = L"&Previous Translation (ALT + P)" ;
+	caption = L"&Previous Translation (Alt + P)" ;
 	tooltip = L"Show the previous translation in memory, if any" ;
 	m_menu_prev->put_Caption( caption ) ;
 	m_menu_prev->put_TooltipText( tooltip ) ;
 
 	m_gloss_menu_popup->put_Caption( CComBSTR( L"Glossar&y..." ) ) ;
 
-	caption = L"Entry &0 (ALT + 0)" ;
+	caption = L"Entry &0 (Alt + 0)" ;
 	tooltip = L"Get entry 0" ;
 	m_menu_entry_0->put_Caption( caption ) ;
 	m_menu_entry_0->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &1 (ALT + 1)" ;
+	caption = L"Entry &1 (Alt + 1)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_1->put_Caption( caption ) ;
 	m_menu_entry_1->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &2 (ALT + 2)" ;
+	caption = L"Entry &2 (Alt + 2)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_2->put_Caption( caption ) ;
 	m_menu_entry_2->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &3 (ALT + 3)" ;
+	caption = L"Entry &3 (Alt + 3)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_3->put_Caption( caption ) ;
 	m_menu_entry_3->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &4 (ALT + 4)" ;
+	caption = L"Entry &4 (Alt + 4)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_4->put_Caption( caption ) ;
 	m_menu_entry_4->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &5 (ALT + 5)" ;
+	caption = L"Entry &5 (Alt + 5)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_5->put_Caption( caption ) ;
 	m_menu_entry_5->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &6 (ALT + 6)" ;
+	caption = L"Entry &6 (Alt + 6)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_6->put_Caption( caption ) ;
 	m_menu_entry_6->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &7 (ALT + 7)" ;
+	caption = L"Entry &7 (Alt + 7)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_7->put_Caption( caption ) ;
 	m_menu_entry_7->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &8 (ALT + 8)" ;
+	caption = L"Entry &8 (Alt + 8)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_8->put_Caption( caption ) ;
 	m_menu_entry_8->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &9 (ALT + 9)" ;
+	caption = L"Entry &9 (Alt + 9)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_9->put_Caption( caption ) ;
 	m_menu_entry_9->put_TooltipText( tooltip ) ;
@@ -1584,7 +1584,7 @@ void CConnect::set_english_review_menu_text()
 {
 	CComBSTR caption, tooltip ;
 
-	caption = L"Translate to Fu&zzy (ALT + C)" ;
+	caption = L"Translate to Fu&zzy (Alt + C)" ;
 	tooltip = L"Auto translate until a fuzzy match is reached" ;
 	m_menu_auto_trans_fuzzy->put_Caption( caption ) ;
 	m_menu_auto_trans_fuzzy->put_TooltipText( tooltip ) ;
@@ -1634,69 +1634,69 @@ void CConnect::set_english_review_menu_text()
 	m_menu_register_gloss->put_Caption( caption ) ;
 	m_menu_register_gloss->put_TooltipText( tooltip ) ;
 
-	caption = L"&Delete Translation (ALT + D)" ;
+	caption = L"&Delete Translation (Alt + D)" ;
 	tooltip = L"Delete the currently displayed translation" ;
 	m_menu_delete->put_Caption( caption ) ;
 	m_menu_delete->put_TooltipText( tooltip ) ;
 
-	caption = L"&Next Translation (ALT + N)" ;
+	caption = L"&Next Translation (Alt + N)" ;
 	tooltip = L"Show the next translation in memory, if any" ;
 	m_menu_next->put_Caption( caption ) ;
 	m_menu_next->put_TooltipText( tooltip ) ;
 
-	caption = L"&Previous Translation (ALT + P)" ;
+	caption = L"&Previous Translation (Alt + P)" ;
 	tooltip = L"Show the previous translation in memory, if any" ;
 	m_menu_prev->put_Caption( caption ) ;
 	m_menu_prev->put_TooltipText( tooltip ) ;
 
 	m_gloss_menu_popup->put_Caption( CComBSTR( L"Glossar&y..." ) ) ;
 
-	caption = L"Entry &0 (ALT + 0)" ;
+	caption = L"Entry &0 (Alt + 0)" ;
 	tooltip = L"Get entry 0" ;
 	m_menu_entry_0->put_Caption( caption ) ;
 	m_menu_entry_0->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &1 (ALT + 1)" ;
+	caption = L"Entry &1 (Alt + 1)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_1->put_Caption( caption ) ;
 	m_menu_entry_1->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &2 (ALT + 2)" ;
+	caption = L"Entry &2 (Alt + 2)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_2->put_Caption( caption ) ;
 	m_menu_entry_2->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &3 (ALT + 3)" ;
+	caption = L"Entry &3 (Alt + 3)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_3->put_Caption( caption ) ;
 	m_menu_entry_3->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &4 (ALT + 4)" ;
+	caption = L"Entry &4 (Alt + 4)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_4->put_Caption( caption ) ;
 	m_menu_entry_4->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &5 (ALT + 5)" ;
+	caption = L"Entry &5 (Alt + 5)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_5->put_Caption( caption ) ;
 	m_menu_entry_5->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &6 (ALT + 6)" ;
+	caption = L"Entry &6 (Alt + 6)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_6->put_Caption( caption ) ;
 	m_menu_entry_6->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &7 (ALT + 7)" ;
+	caption = L"Entry &7 (Alt + 7)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_7->put_Caption( caption ) ;
 	m_menu_entry_7->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &8 (ALT + 8)" ;
+	caption = L"Entry &8 (Alt + 8)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_8->put_Caption( caption ) ;
 	m_menu_entry_8->put_TooltipText( tooltip ) ;
 
-	caption = L"Entry &9 (ALT + 9)" ;
+	caption = L"Entry &9 (Alt + 9)" ;
 	tooltip = L"Get entry " ;
 	m_menu_entry_9->put_Caption( caption ) ;
 	m_menu_entry_9->put_TooltipText( tooltip ) ;
@@ -1716,7 +1716,7 @@ void CConnect::set_english_review_menu_text()
 	m_menu_help->put_Caption( caption ) ;
 	m_menu_help->put_TooltipText( tooltip ) ;
 
-	caption = L"S&with Menu to Japanese" ;
+	caption = L"S&witch Menu to Japanese" ;
 	tooltip = L"Show Japanese GUI" ;
 	m_menu_gui->put_Caption( caption ) ;
 	m_menu_gui->put_TooltipText( tooltip ) ;
