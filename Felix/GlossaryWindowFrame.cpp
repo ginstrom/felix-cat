@@ -232,6 +232,16 @@ void GlossaryWindowFrame::import_tabbed_text( const CString &file_name )
 	importer.m_memory->set_is_memory(false) ;
 	m_model->insert_memory(importer.m_memory) ;
 	set_window_title() ;
+
+	if (importer.skipped_lines() > 0)
+	{
+		CString msg ;
+		msg.FormatMessage( IDS_IMPORT_SKIPPED_LINES,
+			int_arg( static_cast<int>(importer.m_memory->size()) ),
+			(LPCTSTR)file::CPath(file_name).FindFileName(),
+			int_arg( static_cast<int>(importer.skipped_lines()) ) ) ;
+		user_feedback( msg ) ;
+	}
 }
 
 //! Import a multiterm file
@@ -245,14 +255,14 @@ void GlossaryWindowFrame::import_multiterm( const CString &file_name )
 }
 
 //! Export a multiterm 6 file.
-void GlossaryWindowFrame::export_multiterm_6( memory_pointer mem, 
+bool GlossaryWindowFrame::export_multiterm_6( memory_pointer mem,
 										  const CString &file_name )
 {
 	CExportDialog export_dialog ;
-	
-	if ( IDCANCEL == export_dialog.DoModal() )
+
+	if ( IDCANCEL == show_export_dialog( export_dialog ) )
 	{
-		return ;
+		return false ;
 	}
 
 	const wstring source_lang = string2wstring(export_dialog.get_source_full()) ;
@@ -261,6 +271,17 @@ void GlossaryWindowFrame::export_multiterm_6( memory_pointer mem,
 	user_feedback( IDS_MSG_EXPORTING_RECORDS ) ;
 
 	export_multiterm_6_sub(source_lang, trans_lang, file_name, mem);
+	return true ;
+}
+
+INT_PTR GlossaryWindowFrame::show_export_dialog( CExportDialog &dialog )
+{
+	return dialog.DoModal() ;
+}
+
+INT_PTR GlossaryWindowFrame::show_multiterm_conversion_dialog( CMultitermConversionDlg &dialog )
+{
+	return dialog.DoModal( *this ) ;
 }
 void GlossaryWindowFrame::export_multiterm_6_sub( const wstring source_lang, 
 											  const wstring trans_lang, 
@@ -277,21 +298,22 @@ void GlossaryWindowFrame::export_multiterm_6_sub( const wstring source_lang,
 	mem->set_location(file_name) ;
 }
 
-void GlossaryWindowFrame::export_multiterm_55( memory_pointer mem, 
+bool GlossaryWindowFrame::export_multiterm_55( memory_pointer mem,
 										   const CString &file_name )
 {
 	CExportDialog export_dialog ;
-	
-	if ( IDCANCEL == export_dialog.DoModal() )
+
+	if ( IDCANCEL == show_export_dialog( export_dialog ) )
 	{
 		user_feedback(IDS_CANCELLED_ACTION) ;
-		return ;
+		return false ;
 	}
 	const string source_lang = string2string(export_dialog.get_source_full()) ;
 	const string trans_lang = string2string(export_dialog.get_trans_full()) ;
 
 	user_feedback( IDS_MSG_EXPORTING_RECORDS ) ;
 	export_multiterm_55_sub(source_lang, trans_lang, file_name, mem);
+	return true ;
 }
 void GlossaryWindowFrame::export_multiterm_55_sub( const string source_lang, 
 											   const string trans_lang, 
@@ -413,17 +435,23 @@ void GlossaryWindowFrame::do_save( memory_pointer mem )
 				else
 				{
 					CMultitermConversionDlg multi_dlg ;
-					if ( IDCANCEL == multi_dlg.DoModal( *this ) ) 
+					if ( IDCANCEL == show_multiterm_conversion_dialog( multi_dlg ) ) 
 					{
+						mark_save_failed() ;
 						break ;
 					}
-					if ( IDC_MULTI55 == multi_dlg.get_multiterm_version() ) 
+					bool exported = false ;
+					if ( IDC_MULTI55 == multi_dlg.get_multiterm_version() )
 					{
-						export_multiterm_55( mem, mem->get_location() ) ;
+						exported = export_multiterm_55( mem, mem->get_location() ) ;
 					}
 					else
 					{
-						export_multiterm_6( mem, mem->get_location() ) ;
+						exported = export_multiterm_6( mem, mem->get_location() ) ;
+					}
+					if ( ! exported ) // export dialog cancelled
+					{
+						mark_save_failed() ;
 					}
 				}
 
@@ -433,6 +461,7 @@ void GlossaryWindowFrame::do_save( memory_pointer mem )
 			save_memory( mem ) ;
 			break ;
 		case IDCANCEL:
+			mark_save_failed() ;
 			return ;
 		}
 	}
@@ -450,7 +479,8 @@ LRESULT GlossaryWindowFrame::on_file_save_as( )
 {
 	if ( m_model->empty() )
 	{
-		MessageBeep( MB_ICONSTOP ) ;
+		logging::log_error("Glossary Save As: glossary is empty") ;
+		user_feedback( IDS_GLOSSARY_EMPTY_NO_SAVE ) ;
 		return 0L ;
 	}
 	// clearing location won't work, because we want to offer the current location
@@ -593,56 +623,66 @@ bool GlossaryWindowFrame::load(const CString file_name, const bool check_empty /
 
 	user_feedback( system_message( IDS_MSG_LOADING, file::name( file_name ).file_name() ) ) ;
 
-	// merge or add?
-	memory_pointer mem ;
-	if (should_merge == MERGE_CHOICE_SEPARATE)
+	bool success = false ;
+	if (should_merge == MERGE_CHOICE_MERGE)
 	{
-		mem = m_model->add_memory() ;
+		// Merge into the glossary that is already open (#19). It keeps its
+		// name, path and header; a failed merge leaves it in the model unchanged.
+		try
+		{
+			success = merge_file_into( m_model->get_first_memory(), file_name ) ;
+		}
+		catch ( ... )
+		{
+			logging::log_error("Failed to merge glossary");
+			throw ;
+		}
 	}
 	else
 	{
-		ATLASSERT(should_merge == MERGE_CHOICE_MERGE) ;
-		mem = m_model->get_first_memory() ;
-	}
+		ATLASSERT(should_merge == MERGE_CHOICE_SEPARATE) ;
+		memory_pointer mem = m_model->add_memory() ;
+		mem->set_is_memory(false);
+		mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
 
-	mem->set_is_memory(false);
-	mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
-
-	bool success = false ;
-	try
-	{
-		success = mem->load( file_name )  ;
-	}
-	catch ( ... ) 
-	{
-		logging::log_error("Failed to load glossary");
-		if (should_merge == MERGE_CHOICE_SEPARATE)
+		try
 		{
+			success = mem->load( file_name )  ;
+		}
+		catch ( ... )
+		{
+			logging::log_error("Failed to load glossary");
 			mem->set_listener(nullptr);
 			m_model->remove_memory_by_id( mem->get_id() ) ;
+			throw ;
 		}
-		throw ;
+
+		mem->set_listener(nullptr);
+
+		if ( success )
+		{
+			mem->set_is_memory(false) ;
+		}
+		else
+		{
+			m_model->remove_memory_by_id( mem->get_id() ) ;
+		}
 	}
 
-	mem->set_listener(nullptr);
-
 	if ( success )
-	{ 
+	{
 		set_window_title() ;
-		mem->set_is_memory(false) ;
 		m_mru.AddToList(  file_name ) ;
-		m_props->m_history_props.m_glossary_location = 
+		m_props->m_history_props.m_glossary_location =
 			static_cast<LPCWSTR>(file_name) ;
 	}
 	else
 	{
-		// set the file name and body element in our memory for loading
-		file::CPath path( file_name ) ;
 		// we failed to load the memory
-		user_feedback( get_load_failure_msg(path.FindFileName()) ) ; //
-		m_model->remove_memory_by_id( mem->get_id() ) ;
+		file::CPath path( file_name ) ;
+		user_feedback( get_load_failure_msg(path.FindFileName()) ) ;
 	}
-	
+
 	return success ;
 
 }
@@ -2194,20 +2234,12 @@ void GlossaryWindowFrame::save_memory_as( memory_pointer mem )
 		return ;
 	}
 
-	CString old_location = mem->get_location() ;
-	mem->set_location( save_as_file_name ) ;
-
-	// If we're saving to a different file name, change the memory's creator
-	// to the current user
-	if ( 0 != old_location.CompareNoCase( save_as_file_name ) )
+	// The glossary is renamed (and its creator changed) only if the save succeeds
+	if ( save_memory_as_file(mem, save_as_file_name) )
 	{
-		mem->set_creator_to_current_user( ) ;
+		m_props->m_history_props.m_glossary_location = 
+			static_cast<LPCWSTR>(save_as_file_name);
 	}
-
-	save_memory( mem ) ;
-
-	m_props->m_history_props.m_glossary_location = 
-		static_cast<LPCWSTR>(save_as_file_name);
 
 	// the title of the window will change to reflect the new memory name
 	set_window_title() ;

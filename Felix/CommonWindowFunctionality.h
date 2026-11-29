@@ -120,8 +120,13 @@ private:
 	void refresh_edit_find_window() ;
 	void refresh_find_window() ;
 
+	// set by save_memory: whether its last call failed to write the file
+	bool m_save_failed{ false } ;
+
 protected:
-	INT_PTR LetUserSaveMemory(mem_engine::memory_pointer& mem);
+	// For do_save: the memory was not written (the user cancelled a format
+	// prompt or an export dialog), so a close-time save must not proceed.
+	void mark_save_failed() { m_save_failed = true ; }
 	void instantiate_dlg(int res_id, DLGPROC lpDialogProc);
 	void refresh_windows() ;
 	void refresh_view_content();
@@ -188,7 +193,9 @@ public:
 
 	void SwapFindDialogs(const bool edit_mode_enabled);
 
-	INT_PTR wants_to_save_in_native_format() ;
+	// Asks whether to save a memory loaded from another format in Felix
+	// format (IDYES exports to its own format); virtual so tests can answer.
+	virtual INT_PTR wants_to_save_in_native_format() ;
 	void OnProgressInit( const CString &file_name, size_t min_val, size_t max_val ) ;
 	void set_up_prog_bar(const int max_size ) ;
 	void OnProgressDoneLoad( size_t final_val ) ;
@@ -228,6 +235,7 @@ public:
 	LRESULT on_italic( ) ;
 	LRESULT on_demo_check_excess_memories() ;
 	LRESULT on_user_edit_search( LPARAM lParam ) ;
+	LRESULT on_user_status_feedback( LPARAM lParam ) ;
 
 	void check_mousewheel();
 	// Set zoom level in response to the zoom dialog, 
@@ -247,8 +255,27 @@ public:
 	int prev_display_state() ;
 	int next_display_state() ;
 
-	void save_memory(mem_engine::memory_pointer mem) ;
-	CString get_save_destination();
+	bool save_memory(mem_engine::memory_pointer mem) ;
+	bool save_memory_as_file(mem_engine::memory_pointer mem, const CString &file_name) ;
+
+	// What the Save dialog for a memory opens with.
+	struct save_dialog_defaults
+	{
+		wstring m_folder ;		// last location used for this window's type
+		CString m_file_name ;	// pre-filled file name (empty for a never-saved memory)
+	} ;
+	save_dialog_defaults get_save_dialog_defaults(mem_engine::memory_pointer mem) ;
+	static CString default_save_file_name(mem_engine::memory_pointer mem) ;
+	// Shows the Save dialog for `mem`; empty if the user cancels.
+	CString get_save_destination(mem_engine::memory_pointer mem);
+
+	// "Save changes?" Yes: asks for a location if `mem` is new, then saves it.
+	// IDCANCEL if the user cancels or the save fails.
+	INT_PTR LetUserSaveMemory(mem_engine::memory_pointer& mem);
+	// Saves `mem` at `location` (keeps its location if `location` is empty),
+	// through do_save. On a clash cancel or a failed write, puts the previous
+	// location back and returns false.
+	bool save_memory_at(mem_engine::memory_pointer mem, const CString &location);
 
 	void save_all_memories();
 	void export_tabbed_text( CString file_name, mem_engine::memory_pointer mem );
@@ -256,6 +283,9 @@ public:
 
 	void save_window_settings( LPCTSTR key_name );
 	MERGE_CHOICE get_merge_choice( CQueryMergeDlg &dlg, app_props::properties_general *props ) ;
+	// Adds the records in file_name to target (File > Open, Merge). target keeps
+	// its location and header. False if target is locked or the load fails.
+	bool merge_file_into( mem_engine::memory_pointer target, const CString &file_name ) ;
 
 	// Todo: make this a custom dialog
 	INT_PTR prompt_user_for_overwrite( CString location );

@@ -151,7 +151,7 @@ LRESULT CConnectionDlg::OnOK( WORD wID )
 		m_props->save_prefs();
 	}
 
-	MessageBeep(MB_ICONINFORMATION) ;
+	logging::log_debug("Connection dialog: connection chosen") ;
 #endif
 	detach();
 	END_DLG;

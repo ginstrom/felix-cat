@@ -395,6 +395,7 @@ public:
 	LRESULT on_user_search(WindowsMessage &message) ;
 	LRESULT on_user_edit_replace(WindowsMessage &message) ;
 	LRESULT on_user_edit_search(WindowsMessage &message);
+	LRESULT on_user_status_feedback(WindowsMessage &message);
 	LRESULT on_demo_check_excess_memories(WindowsMessage &message);
 	LRESULT on_user_replace_edit_record(WindowsMessage &message);
 
@@ -437,6 +438,8 @@ public:
 	LRESULT handle_find() ;
 
 	void handle_foreign_file_save(memory_type& mem, const file::CFileExtension& ext);
+	// Shows the export dialog (source/target languages); a seam for tests.
+	virtual INT_PTR show_export_dialog( CExportDialog &dialog ) ;
 
 	void feedback_loaded_mem( memory_type mem );
 

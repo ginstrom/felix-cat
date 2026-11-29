@@ -156,6 +156,7 @@ MemoryWindowFrame::MemoryWindowFrame( model_iface_ptr model, app_props::props_pt
 	this->register_user_event_listener( USER_UPDATE_CHECK_DONE, boost::bind(&MemoryWindowFrame::on_user_update_check_done, this, _1 )) ;
 
 	this->register_user_event_listener( ID_EDIT_FIND, boost::bind(&MemoryWindowFrame::on_user_edit_search, this, _1 )) ;
+	this->register_user_event_listener( USER_STATUS_FEEDBACK, boost::bind(&MemoryWindowFrame::on_user_status_feedback, this, _1 )) ;
 	this->register_user_event_listener( ID_USER_SEARCH, boost::bind(&MemoryWindowFrame::on_user_search, this, _1 )) ;
 	this->register_user_event_listener( IDC_REPLACE_EDIT_RECORD, boost::bind(&MemoryWindowFrame::on_user_replace_edit_record, this, _1 )) ;
 	this->register_user_event_listener( ID_EDIT_REPLACE, boost::bind(&MemoryWindowFrame::on_user_edit_replace, this, _1 )) ;
@@ -342,12 +343,17 @@ void MemoryWindowFrame::set_exporter_src_and_target_langs(CExportDialog &dialog,
 	exporter.set_target_lang( string2wstring( dialog.get_trans_plain() ) ) ;
 }
 
+INT_PTR MemoryWindowFrame::show_export_dialog( CExportDialog &dialog )
+{
+	return dialog.DoModal() ;
+}
+
 //! Export the top memory as a TMX memory.
 bool MemoryWindowFrame::export_tmx( const CString &file_name, mem_engine::memory_pointer mem )
 {
 	CExportDialog dialog ;
 
-	if ( IDCANCEL == dialog.DoModal() )
+	if ( IDCANCEL == show_export_dialog( dialog ) )
 	{
 		return false ;
 	}
@@ -376,7 +382,7 @@ bool MemoryWindowFrame::export_trados( const CString &file_name, mem_engine::mem
 
 	CExportDialog dialog ;
 
-	if ( IDCANCEL == dialog.DoModal() )
+	if ( IDCANCEL == show_export_dialog( dialog ) )
 	{
 		return false ;
 	}
@@ -972,26 +978,34 @@ void MemoryWindowFrame::do_save( memory_pointer mem )
 */
 void MemoryWindowFrame::handle_foreign_file_save(memory_pointer& mem, const file::CFileExtension& ext)
 {
-	switch ( wants_to_save_in_native_format() ) 
+	switch ( wants_to_save_in_native_format() )
 	{
 	case IDYES:
-		if ( ext.equals( _T(".txt") ) )
 		{
-			export_trados( mem->get_location(), mem ) ;
-		}
-		else if ( ext.equals( _T(".xls") ) )
-		{
-			export_excel(mem->get_location(), mem) ;
-		}
-		else
-		{
-			export_tmx( mem->get_location(), mem ) ;
+			bool exported = true ;
+			if ( ext.equals( _T(".txt") ) )
+			{
+				exported = export_trados( mem->get_location(), mem ) ;
+			}
+			else if ( ext.equals( _T(".xls") ) )
+			{
+				export_excel(mem->get_location(), mem) ;
+			}
+			else
+			{
+				exported = export_tmx( mem->get_location(), mem ) ;
+			}
+			if ( ! exported ) // export dialog cancelled
+			{
+				mark_save_failed() ;
+			}
 		}
 		break ;
 	case IDNO:
 		save_memory( mem ) ;
 		break ;
 	case IDCANCEL:
+		mark_save_failed() ;
 		return ;
 	}
 
@@ -1010,7 +1024,7 @@ LRESULT MemoryWindowFrame::on_file_save_as(WindowsMessage &)
 	if ( m_model->empty() )
 	{
 		user_feedback(IDS_NO_MATCHES) ;
-		::MessageBeep( MB_ICONINFORMATION ) ;
+		logging::log_debug("Save As: no matches to save") ;
 		return 0L ;
 	}
 	// clearing location won't work, because we want to offer the current location
@@ -1465,7 +1479,7 @@ bool MemoryWindowFrame::lookup(const wstring query)
 	if ( query.empty() )
 	{
 		user_feedback( IDS_EMPTY_QUERY ) ;
-		::MessageBeep( MB_ICONINFORMATION ) ;
+		logging::log_debug("Lookup: empty query") ;
 		return false ;
 	}
 
@@ -1727,7 +1741,7 @@ double MemoryWindowFrame::get_score( const short index )
 	{
 		if ( static_cast<size_t>( index ) >= m_trans_matches.size() )
 		{
-			MessageBeep(MB_ICONEXCLAMATION) ;
+			logging::log_warn("Match score: index out of range") ;
 			user_feedback(IDS_OUT_OF_RANGE) ;
 			return 0.0 ;
 		}
@@ -1951,7 +1965,7 @@ wstring MemoryWindowFrame::get_translation_at(short index)
 	}
 	if ( static_cast<size_t>(index) >= m_trans_matches.size() )
 	{
-		MessageBeep(MB_ICONEXCLAMATION) ;
+		logging::log_warn("Get match: index out of range") ;
 		user_feedback(IDS_OUT_OF_RANGE) ;
 		return wstring() ;
 	}
@@ -2332,7 +2346,7 @@ void MemoryWindowFrame::set_translation_at(short index, const wstring translatio
 	{
 		if ( static_cast<size_t>( index ) >= m_trans_matches.size() )
 		{
-			MessageBeep(MB_ICONEXCLAMATION) ;
+			logging::log_warn("Set match: index out of range") ;
 			user_feedback(IDS_OUT_OF_RANGE) ;
 			return ;
 		}
@@ -2551,7 +2565,7 @@ bool MemoryWindowFrame::lookup_trans(const wstring query)
 	if ( query.empty() )
 	{
 		user_feedback( IDS_EMPTY_QUERY ) ;
-		::MessageBeep( MB_ICONINFORMATION ) ;
+		logging::log_debug("Translation lookup: empty query") ;
 		return false ;
 	}
 
@@ -2617,7 +2631,7 @@ bool MemoryWindowFrame::correct_trans(const wstring trans)
 		// must not be empty!
 		if (m_trans_matches.get_query_rich().empty())
 		{
-			MessageBeep(MB_ICONEXCLAMATION) ;
+			logging::log_warn("Correct translation: no query") ;
 			user_feedback(IDS_NO_QUERIES) ;
 			return false ;
 		}
@@ -2636,7 +2650,7 @@ bool MemoryWindowFrame::correct_trans(const wstring trans)
 
 		if (m_trans_matches.empty())
 		{
-			MessageBeep(MB_ICONEXCLAMATION) ;
+			logging::log_warn("Correct translation: no matches") ;
 			user_feedback(IDS_NO_QUERIES) ;
 			return false ;
 		}
@@ -2682,7 +2696,7 @@ bool MemoryWindowFrame::get_translation_concordances(const wstring query_string)
 	if ( query_string.empty() )
 	{
 		user_feedback(IDS_EMPTY_QUERY) ;
-		::MessageBeep( MB_ICONINFORMATION ) ;
+		logging::log_debug("Concordance: empty query") ;
 		return false ;
 	}
 
@@ -3645,6 +3659,12 @@ LRESULT MemoryWindowFrame::on_demo_check_excess_memories(WindowsMessage &)
 	return CCommonWindowFunctionality::on_demo_check_excess_memories( ) ;
 }
 
+//! A dialog asked for text in the status bar.
+LRESULT MemoryWindowFrame::on_user_status_feedback(WindowsMessage &message)
+{
+	return CCommonWindowFunctionality::on_user_status_feedback( message.lParam ) ;
+}
+
 //! User wants to search in edit mode.
 LRESULT MemoryWindowFrame::on_user_edit_search(WindowsMessage &message)
 {
@@ -3894,54 +3914,43 @@ void MemoryWindowFrame::loading_file_feedback( const CString & file_name )
 */
 bool MemoryWindowFrame::load_felix_memory( bool check_empty, const CString & file_name )
 {
-	memory_pointer mem ;
-	bool make_dirty = false ;
-
 	// merge or add?
-	MERGE_CHOICE should_merge = MERGE_CHOICE_SEPARATE ;
 	if ( check_empty )
 	{
-		should_merge = check_empty_on_load() ;
+		const MERGE_CHOICE should_merge = check_empty_on_load() ;
 		if (should_merge == MERGE_CHOICE_CANCEL)
 		{
 			return true ;
 		}
-		if (should_merge == MERGE_CHOICE_SEPARATE)
+		if (should_merge == MERGE_CHOICE_MERGE)
 		{
-			mem = m_model->add_memory() ;
+			// Merge into the memory that is already open (#19). It keeps its
+			// name, path and header; a failed merge leaves it unchanged.
+			try
+			{
+				return merge_file_into( m_model->get_first_memory(), file_name ) ;
+			}
+			catch ( ... )
+			{
+				logging::log_error("Failed to merge memory") ;
+				throw ;
+			}
 		}
-		else
-		{
-			ATLASSERT(should_merge == MERGE_CHOICE_MERGE) ;
-			mem = m_model->get_first_memory() ;
-			make_dirty = true ;
-		}
-	}
-	else
-	{
-		mem = m_model->add_memory() ;
 	}
 
+	memory_pointer mem = m_model->add_memory() ;
 	mem->set_is_memory(true) ;
 	mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
 
 	try
 	{
-		const bool success = mem->load( file_name )  ;
-		if (make_dirty)
-		{
-			mem->set_saved_flag(false) ;
-		}
-		return success ;
+		return mem->load( file_name )  ;
 	}
-	catch ( ... ) 
+	catch ( ... )
 	{
 		logging::log_error("Failed to load memory") ;
-		if (should_merge == MERGE_CHOICE_SEPARATE)
-		{
-			mem->set_listener(nullptr);
-			m_model->remove_memory_by_id( mem->get_id() ) ;
-		}
+		mem->set_listener(nullptr);
+		m_model->remove_memory_by_id( mem->get_id() ) ;
 		throw ;
 	}
 }
@@ -5023,19 +5032,11 @@ void MemoryWindowFrame::save_memory_as( memory_pointer mem )
 		break;
 	}
 
-	// If the name changes, then we make the current user into the creator
-	const CString old_location = mem->get_location() ;
-
-	mem->set_location(save_as_file_name);
-
-	save_memory( mem ) ;
-
-	m_props->m_history_props.m_memory_location = 
-		static_cast<LPCWSTR>(save_as_file_name);
-
-	if (0 != old_location.CompareNoCase(save_as_file_name))
+	// The memory is renamed (and its creator changed) only if the save succeeds
+	if ( save_memory_as_file(mem, save_as_file_name) )
 	{
-		mem->set_creator_to_current_user( ) ;
+		m_props->m_history_props.m_memory_location = 
+			static_cast<LPCWSTR>(save_as_file_name);
 	}
 
 	set_window_title() ;

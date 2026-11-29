@@ -149,7 +149,7 @@ void CSourceAndHtmlEdit::insert_symbol(void)
 
 	if ( symbol.empty() )
 	{
-		::MessageBeep( MB_ICONEXCLAMATION ) ;
+		logging::log_warn("Insert symbol: empty symbol") ;
 		return ;
 	}
 

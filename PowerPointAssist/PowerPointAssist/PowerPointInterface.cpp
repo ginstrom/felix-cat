@@ -237,7 +237,7 @@ HRESULT CPowerPointInterface::OnLookupNextAction( bool plaintext )
 #else
 	catch ( ... ) 
 	{
-		MessageBeep(MB_ICONASTERISK) ;
+		logging::log_error("Unknown exception processing lookup next command") ;
 		return S_OK ;
 	}
 #endif
@@ -458,7 +458,7 @@ HRESULT CPowerPointInterface::OnExtendLookupAction ( bool plaintext )
 
 		if ( ! m_textRangeParser.extendSelection() )
 		{
-			MessageBeep( MB_ICONASTERISK ) ;
+			logging::log_debug("Extend lookup: could not extend selection") ;
 			return E_FAIL ;
 		}
 
@@ -667,7 +667,7 @@ HRESULT CPowerPointInterface::OnLookupNextTransAction ( bool plaintext )
 #else
 	catch ( ... ) 
 	{
-		MessageBeep(MB_ICONASTERISK) ;
+		logging::log_error("Unknown exception processing lookup next translation command") ;
 		return S_OK ;
 	}
 #endif
@@ -757,7 +757,7 @@ HRESULT CPowerPointInterface::OnExtendTransLookupAction ( bool plaintext )
 
 		if ( ! m_textRangeParser.extendSelection() )
 		{
-			MessageBeep( MB_ICONASTERISK ) ;
+			logging::log_debug("Extend translation lookup: could not extend selection") ;
 			return S_OK ;
 		}
 
@@ -1038,7 +1038,7 @@ HRESULT CPowerPointInterface::setNotesPage(PowerPoint::TextRangePtr selectionTex
 	const wstring rangeText( formatter.formatRangeText() ) ;
 	if ( rangeText.empty() )
 	{
-		MessageBeep( MB_ICONERROR ) ;
+		logging::log_error("Get selection: empty range text") ;
 		return S_FALSE ;
 	}
 	Felix::IAppPtr app = getAssistant() ;
@@ -1258,7 +1258,7 @@ HRESULT CPowerPointInterface::correct_notes_page(PowerPoint::TextRangePtr &selec
 	const _bstr_t text = selectionTextRange->Text ;
 	if ( text.length() == 0 )
 	{
-		MessageBeep( MB_ICONERROR ) ;
+		logging::log_error("Get selection (translation): empty text") ;
 		return S_FALSE ;
 	}
 

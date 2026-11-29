@@ -11,6 +11,7 @@ class CTabbedTextImporter
 {
 	CProgressListener *m_listener ;
 	app_props::props_ptr		m_props ;
+	size_t						m_skipped_lines ;
 
 public:
 	mem_engine::memory_pointer	   m_memory ;
@@ -22,4 +23,7 @@ public:
 	void add_record(const wstring line);
 	void add_records(const wstring text);
 	void load_file(const CString filename, input_device_ptr input);
+
+	//! Number of non-blank lines without a tab that add_record skipped (#36).
+	size_t skipped_lines() const { return m_skipped_lines ; }
 };

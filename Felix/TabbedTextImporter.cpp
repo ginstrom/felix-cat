@@ -8,12 +8,26 @@
 CTabbedTextImporter::CTabbedTextImporter(CProgressListener *listener,
 										 app_props::props_ptr props) :
 	m_listener(listener),
-	m_memory(new mem_engine::memory_local(props))
+	m_memory(new mem_engine::memory_local(props)),
+	m_skipped_lines(0)
 {
 }
 
 CTabbedTextImporter::~CTabbedTextImporter(void)
 {
+}
+
+// A line is blank if it holds only whitespace and byte order marks.
+static bool is_blank_line(const wstring &line)
+{
+	FOREACH(wchar_t c, line)
+	{
+		if (c != 0xFEFF && c != 0x3000 && ! iswspace(c))
+		{
+			return false ;
+		}
+	}
+	return true ;
 }
 
 void CTabbedTextImporter::add_record( const wstring line )
@@ -23,6 +37,10 @@ void CTabbedTextImporter::add_record( const wstring line )
 
 	if (items.size() < 2)
 	{
+		if (! is_blank_line(line))
+		{
+			++m_skipped_lines ;
+		}
 		return ;
 	}
 

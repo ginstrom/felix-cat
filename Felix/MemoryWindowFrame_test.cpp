@@ -9,6 +9,8 @@
 #include "record_local.h"
 #include "memory_local.h"
 #include "felix_factory.h"
+#include "test_temp_dir.h"
+#include <fstream>
 
 #ifdef UNIT_TEST
 #include <boost/test/unit_test.hpp>
@@ -1049,6 +1051,33 @@ BOOST_AUTO_TEST_SUITE( TestCMainFrameSettings )
 		string expected = "spam" ;
 		BOOST_CHECK_EQUAL(expected, actual) ;
 	}
+	// on_user_status_feedback: dialogs ask the frame to show a resource string
+	BOOST_AUTO_TEST_CASE( test_on_user_status_feedback_no_more_matches )
+	{
+		MAKE_TEST_FRAME(frame) ;
+		WindowsMessage message(NULL, UWM_USER_MESSAGE, USER_STATUS_FEEDBACK, IDS_NO_MORE_MATCHES) ;
+		frame->on_user_status_feedback(message) ;
+		BOOST_CHECK_EQUAL(2u, frame->m_sensing_variable.size()) ;
+		BOOST_CHECK_EQUAL(frame->m_sensing_variable[1], (LPCSTR)CStringA(resource_string_a(IDS_NO_MORE_MATCHES))) ;
+	}
+	BOOST_AUTO_TEST_CASE( test_on_user_status_feedback_select_memory )
+	{
+		MAKE_TEST_FRAME(frame) ;
+		WindowsMessage message(NULL, UWM_USER_MESSAGE, USER_STATUS_FEEDBACK, IDS_SELECT_MEMORY_FIRST) ;
+		frame->on_user_status_feedback(message) ;
+		BOOST_CHECK_EQUAL(2u, frame->m_sensing_variable.size()) ;
+		BOOST_CHECK_EQUAL(frame->m_sensing_variable[1], (LPCSTR)CStringA(resource_string_a(IDS_SELECT_MEMORY_FIRST))) ;
+	}
+	BOOST_AUTO_TEST_CASE( test_on_user_status_feedback_registered )
+	{
+		MAKE_TEST_FRAME(frame) ;
+		BOOST_CHECK(frame->m_user_message_map.find(USER_STATUS_FEEDBACK) != frame->m_user_message_map.end()) ;
+	}
+	BOOST_AUTO_TEST_CASE( test_send_status_feedback_no_parent_is_harmless )
+	{
+		send_status_feedback(NULL, IDS_NO_MORE_MATCHES) ;
+		BOOST_CHECK(true) ;
+	}
 	// match_count_feedback
 	BOOST_AUTO_TEST_CASE( test_msg_match_count_feedback_1 )
 	{
@@ -1231,6 +1260,722 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameShouldAddRecordToGlossary )
 
 BOOST_AUTO_TEST_SUITE_END()
 
-#endif 
+//////////////////////////////////////////////////////////////////////////
+// #19: File > Open with Merge merges into the memory that was open (A).
+// A keeps its name, path and header; B's file is never written.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestMemoryFrameOpenWithMerge )
+
+	// make_frame() uses the global properties: choose Merge, put it back after.
+	struct merge_choice_setting
+	{
+		app_props::props_ptr m_props ;
+		BOOL m_query_merge ;
+		int m_merge_choice ;
+		merge_choice_setting() : m_props(app_props::get_props())
+		{
+			m_query_merge = m_props->m_gen_props.m_data.m_query_merge ;
+			m_merge_choice = m_props->m_gen_props.m_data.m_merge_choice ;
+			m_props->m_gen_props.m_data.m_query_merge = TRUE ;
+			m_props->m_gen_props.m_data.m_merge_choice = IDC_MERGE ;
+		}
+		~merge_choice_setting()
+		{
+			m_props->m_gen_props.m_data.m_query_merge = m_query_merge ;
+			m_props->m_gen_props.m_data.m_merge_choice = m_merge_choice ;
+		}
+	} ;
+
+	record_pointer merge_record(const wstring &source, const wstring &trans)
+	{
+		record_pointer rec(new record_local()) ;
+		rec->set_source(source) ;
+		rec->set_trans(trans) ;
+		return rec ;
+	}
+
+	// Saves a memory with two records ("<prefix> one", "<prefix> two").
+	CString write_test_memory(const TestTempDir &temp, LPCTSTR name,
+		const wstring &creator, const wstring &source_lang, const wstring &prefix)
+	{
+		memory_pointer mem = FelixFactory().make_memory() ;
+		mem->set_is_memory(true) ;
+		mem->get_memory_info()->set_creator(creator) ;
+		mem->get_memory_info()->set_source_language(source_lang) ;
+		mem->get_memory_info()->set_target_language(L"English") ;
+		mem->add_record(merge_record(prefix + L" one", L"one")) ;
+		mem->add_record(merge_record(prefix + L" two", L"two")) ;
+		const CString path = temp.path(name) ;
+		mem->set_location(path) ;
+		mem->save_memory() ;
+		return path ;
+	}
+
+	std::string read_file_bytes(const CString &path)
+	{
+		std::ifstream in(static_cast<LPCWSTR>(path), std::ios::binary) ;
+		return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>()) ;
+	}
+
+	size_t records_on_disk(const CString &path)
+	{
+		memory_pointer mem = FelixFactory().make_memory() ;
+		mem->load(path) ;
+		return mem->size() ;
+	}
+
+	bool was_sensed(frame_ptr frame, const std::string &text)
+	{
+		return std::find(frame->m_sensing_variable.begin(), frame->m_sensing_variable.end(), text)
+			!= frame->m_sensing_variable.end() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merged_memory_keeps_A_location_and_header )
+	{
+		merge_choice_setting setting ;
+		TestTempDir temp ;
+		const CString a = write_test_memory(temp, _T("one.ftm"), L"alice", L"Japanese", L"a") ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+
+		MAKE_TEST_FRAME(frame) ;
+		BOOST_CHECK(frame->load(a, false)) ;
+		memory_pointer mem_a = frame->get_model()->get_first_memory() ;
+		const wstring created_on = mem_a->get_memory_info()->get_created_on() ;
+
+		BOOST_CHECK(frame->load(b, true)) ;
+
+		BOOST_CHECK_EQUAL(1u, frame->get_model()->size()) ;
+		memory_pointer mem = frame->get_model()->get_first_memory() ;
+		BOOST_CHECK(mem == mem_a) ;
+		BOOST_CHECK_EQUAL(string2string(wstring(static_cast<LPCWSTR>(a))),
+			string2string(wstring(static_cast<LPCWSTR>(mem->get_location())))) ;
+		BOOST_CHECK_EQUAL(4u, mem->size()) ;
+		BOOST_CHECK_EQUAL("alice", string2string(mem->get_memory_info()->get_creator())) ;
+		BOOST_CHECK_EQUAL("Japanese", string2string(mem->get_memory_info()->get_source_language())) ;
+		BOOST_CHECK_EQUAL(string2string(created_on), string2string(mem->get_memory_info()->get_created_on())) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_after_merge_writes_A_and_leaves_B_unchanged )
+	{
+		merge_choice_setting setting ;
+		TestTempDir temp ;
+		const CString a = write_test_memory(temp, _T("one.ftm"), L"alice", L"Japanese", L"a") ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+		const std::string b_before = read_file_bytes(b) ;
+
+		MAKE_TEST_FRAME(frame) ;
+		frame->load(a, false) ;
+		frame->load(b, true) ;
+		frame->save_memory(frame->get_model()->get_first_memory()) ;
+
+		BOOST_CHECK_EQUAL(4u, records_on_disk(a)) ;
+		BOOST_CHECK(b_before == read_file_bytes(b)) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_reports_merged_records_in_status_bar )
+	{
+		merge_choice_setting setting ;
+		TestTempDir temp ;
+		const CString a = write_test_memory(temp, _T("one.ftm"), L"alice", L"Japanese", L"a") ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+
+		MAKE_TEST_FRAME(frame) ;
+		frame->load(a, false) ;
+		frame->load(b, true) ;
+
+		BOOST_CHECK(was_sensed(frame, "Merged 2 records from [other-c.ftm] into [one.ftm].")) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( failed_merge_keeps_A )
+	{
+		merge_choice_setting setting ;
+		TestTempDir temp ;
+		const CString a = write_test_memory(temp, _T("one.ftm"), L"alice", L"Japanese", L"a") ;
+		const CString empty = temp.write_file(_T("empty.ftm"), "", 0) ;
+
+		MAKE_TEST_FRAME(frame) ;
+		frame->load(a, false) ;
+		memory_pointer mem_a = frame->get_model()->get_first_memory() ;
+		const wstring created_on = mem_a->get_memory_info()->get_created_on() ;
+
+		BOOST_CHECK_THROW(frame->load(empty, true), except::CException) ;
+
+		BOOST_CHECK_EQUAL(1u, frame->get_model()->size()) ;
+		memory_pointer mem = frame->get_model()->get_first_memory() ;
+		BOOST_CHECK(mem == mem_a) ;
+		BOOST_CHECK_EQUAL(2u, mem->size()) ;
+		BOOST_CHECK_EQUAL(string2string(wstring(static_cast<LPCWSTR>(a))),
+			string2string(wstring(static_cast<LPCWSTR>(mem->get_location())))) ;
+		BOOST_CHECK_EQUAL(string2string(created_on), string2string(mem->get_memory_info()->get_created_on())) ;
+		BOOST_CHECK(mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_into_locked_A_fails_and_leaves_A_alone )
+	{
+		merge_choice_setting setting ;
+		TestTempDir temp ;
+		const CString a = write_test_memory(temp, _T("one.ftm"), L"alice", L"Japanese", L"a") ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+
+		MAKE_TEST_FRAME(frame) ;
+		frame->load(a, false) ;
+		memory_pointer mem_a = frame->get_model()->get_first_memory() ;
+		mem_a->set_locked_on() ;
+		mem_a->set_saved_flag(true) ;
+
+		BOOST_CHECK(! frame->load(b, true)) ;
+
+		BOOST_CHECK_EQUAL(1u, frame->get_model()->size()) ;
+		BOOST_CHECK(frame->get_model()->get_first_memory() == mem_a) ;
+		BOOST_CHECK_EQUAL(2u, mem_a->size()) ;
+		BOOST_CHECK(mem_a->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_into_never_saved_A_stays_new )
+	{
+		merge_choice_setting setting ;
+		TestTempDir temp ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem_a = frame->get_model()->add_memory() ;
+		mem_a->add_record(merge_record(L"a one", L"one")) ;
+		mem_a->add_record(merge_record(L"a two", L"two")) ;
+		BOOST_CHECK_EQUAL(1u, frame->get_model()->size()) ;
+
+		BOOST_CHECK(frame->load(b, true)) ;
+
+		BOOST_CHECK_EQUAL(1u, frame->get_model()->size()) ;
+		memory_pointer mem = frame->get_model()->get_first_memory() ;
+		BOOST_CHECK(mem == mem_a) ;
+		BOOST_CHECK(mem->is_new()) ;
+		BOOST_CHECK_EQUAL(4u, mem->size()) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+
+	// merge_file_into directly (contract C3)
+	memory_pointer make_merge_target(const TestTempDir &temp)
+	{
+		memory_pointer target = FelixFactory().make_memory() ;
+		target->set_is_memory(true) ;
+		MemoryInfo *info = target->get_memory_info() ;
+		info->set_creator(L"alice") ;
+		info->set_client(L"client-a") ;
+		info->set_field(L"field-a") ;
+		info->set_source_language(L"Japanese") ;
+		info->set_target_language(L"English") ;
+		info->set_created_on(L"2001/02/03 04:05:06") ;
+		target->set_location(temp.path(_T("one.ftm"))) ;
+		target->add_record(merge_record(L"a one", L"one")) ;
+		target->set_saved_flag(true) ;
+		return target ;
+	}
+
+	void check_target_header_unchanged(memory_pointer target, const TestTempDir &temp)
+	{
+		const MemoryInfo *info = target->get_memory_info() ;
+		BOOST_CHECK_EQUAL("alice", string2string(info->get_creator())) ;
+		BOOST_CHECK_EQUAL("client-a", string2string(info->get_client())) ;
+		BOOST_CHECK_EQUAL("field-a", string2string(info->get_field())) ;
+		BOOST_CHECK_EQUAL("Japanese", string2string(info->get_source_language())) ;
+		BOOST_CHECK_EQUAL("English", string2string(info->get_target_language())) ;
+		BOOST_CHECK_EQUAL("2001/02/03 04:05:06", string2string(info->get_created_on())) ;
+		BOOST_CHECK_EQUAL(string2string(wstring(static_cast<LPCWSTR>(temp.path(_T("one.ftm"))))),
+			string2string(wstring(static_cast<LPCWSTR>(target->get_location())))) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_file_into_adds_records_and_keeps_header )
+	{
+		TestTempDir temp ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+		memory_pointer target = make_merge_target(temp) ;
+
+		MAKE_TEST_FRAME(frame) ;
+		BOOST_CHECK(frame->merge_file_into(target, b)) ;
+
+		BOOST_CHECK_EQUAL(3u, target->size()) ;
+		check_target_header_unchanged(target, temp) ;
+		BOOST_CHECK(! target->is_locked()) ;
+		BOOST_CHECK(! target->is_saved()) ;
+		BOOST_CHECK_EQUAL(0u, frame->get_model()->size()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_file_into_locked_target_returns_false_and_adds_nothing )
+	{
+		TestTempDir temp ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+		memory_pointer target = make_merge_target(temp) ;
+		target->set_locked_on() ;
+		target->set_saved_flag(true) ;
+
+		MAKE_TEST_FRAME(frame) ;
+		BOOST_CHECK(! frame->merge_file_into(target, b)) ;
+
+		BOOST_CHECK_EQUAL(1u, target->size()) ;
+		check_target_header_unchanged(target, temp) ;
+		BOOST_CHECK(target->is_locked()) ;
+		BOOST_CHECK(target->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( merge_file_into_bad_file_throws_and_leaves_target_alone )
+	{
+		TestTempDir temp ;
+		const CString empty = temp.write_file(_T("empty.ftm"), "", 0) ;
+		memory_pointer target = make_merge_target(temp) ;
+
+		MAKE_TEST_FRAME(frame) ;
+		BOOST_CHECK_THROW(frame->merge_file_into(target, empty), except::CException) ;
+
+		BOOST_CHECK_EQUAL(1u, target->size()) ;
+		check_target_header_unchanged(target, temp) ;
+		BOOST_CHECK(target->is_saved()) ;
+	}
+
+	// Not a merge: loading into an empty window still takes the file's
+	// location and header.
+	BOOST_AUTO_TEST_CASE( plain_load_takes_file_location_and_header )
+	{
+		TestTempDir temp ;
+		const CString b = write_test_memory(temp, _T("other-c.ftm"), L"bob", L"German", L"b") ;
+
+		MAKE_TEST_FRAME(frame) ;
+		BOOST_CHECK(frame->load(b, false)) ;
+
+		memory_pointer mem = frame->get_model()->get_first_memory() ;
+		BOOST_CHECK_EQUAL(string2string(wstring(static_cast<LPCWSTR>(b))),
+			string2string(wstring(static_cast<LPCWSTR>(mem->get_location())))) ;
+		BOOST_CHECK_EQUAL("bob", string2string(mem->get_memory_info()->get_creator())) ;
+		BOOST_CHECK_EQUAL(2u, mem->size()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+//////////////////////////////////////////////////////////////////////////
+// #31: a failed save (Save As or first Save) leaves the memory's name,
+// path and creator unchanged.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestMemoryFrameSaveFailure )
+
+	// Holds a file open with no sharing, so that anyone else's write fails.
+	struct held_file
+	{
+		HANDLE m_handle ;
+		held_file(const CString &path)
+			: m_handle(::CreateFile(path, GENERIC_READ | GENERIC_WRITE, 0, NULL,
+				CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL))
+		{
+		}
+		~held_file()
+		{
+			if (m_handle != INVALID_HANDLE_VALUE)
+			{
+				::CloseHandle(m_handle) ;
+			}
+		}
+	} ;
+
+	memory_pointer make_test_memory(const wstring &creator)
+	{
+		memory_pointer mem = FelixFactory().make_memory() ;
+		mem->set_is_memory(true) ;
+		mem->get_memory_info()->set_creator(creator) ;
+		record_pointer rec(new record_local()) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		mem->add_record(rec) ;
+		return mem ;
+	}
+
+	string as_utf8(const CString &text)
+	{
+		return string2string(wstring(static_cast<LPCWSTR>(text))) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_as_file_to_held_file_keeps_name_and_creator )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		const CString old_path = temp.path(_T("old.ftm")) ;
+		mem->set_location(old_path) ;
+		mem->save_memory() ;
+		BOOST_CHECK(mem->is_saved()) ;
+
+		const CString held_path = temp.path(_T("held.ftm")) ;
+		held_file held(held_path) ;
+		BOOST_REQUIRE(held.m_handle != INVALID_HANDLE_VALUE) ;
+
+		BOOST_CHECK(! frame->save_memory_as_file(mem, held_path)) ;
+
+		BOOST_CHECK_EQUAL(as_utf8(old_path), as_utf8(mem->get_location())) ;
+		BOOST_CHECK_EQUAL("alice-test-creator", string2string(mem->get_memory_info()->get_creator())) ;
+		BOOST_CHECK(mem->is_saved()) ;
+		BOOST_CHECK_EQUAL(0u, ::GetFileSize(held.m_handle, NULL)) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_as_file_to_held_file_from_new_memory_is_new_again )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		BOOST_REQUIRE(mem->is_new()) ;
+
+		const CString held_path = temp.path(_T("held.ftm")) ;
+		held_file held(held_path) ;
+		BOOST_REQUIRE(held.m_handle != INVALID_HANDLE_VALUE) ;
+
+		BOOST_CHECK(! frame->save_memory_as_file(mem, held_path)) ;
+
+		BOOST_CHECK(mem->is_new()) ;
+		BOOST_CHECK_EQUAL("alice-test-creator", string2string(mem->get_memory_info()->get_creator())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_as_file_to_free_path_renames_and_sets_creator )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		mem->set_location(temp.path(_T("old.ftm"))) ;
+		mem->save_memory() ;
+
+		const CString new_path = temp.path(_T("new.ftm")) ;
+		BOOST_CHECK(frame->save_memory_as_file(mem, new_path)) ;
+
+		BOOST_CHECK_EQUAL(as_utf8(new_path), as_utf8(mem->get_location())) ;
+		BOOST_CHECK(mem->is_saved()) ;
+		BOOST_CHECK_EQUAL(string2string(mem->get_memory_info()->get_current_user()),
+			string2string(mem->get_memory_info()->get_creator())) ;
+
+		memory_pointer reloaded = FelixFactory().make_memory() ;
+		reloaded->load(new_path) ;
+		BOOST_CHECK_EQUAL(1u, reloaded->size()) ;
+		BOOST_CHECK_EQUAL(string2string(mem->get_memory_info()->get_current_user()),
+			string2string(reloaded->get_memory_info()->get_creator())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_as_file_to_same_name_keeps_creator )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		const CString path = temp.path(_T("same.ftm")) ;
+		mem->set_location(path) ;
+		mem->save_memory() ;
+
+		BOOST_CHECK(frame->save_memory_as_file(mem, path)) ;
+
+		BOOST_CHECK_EQUAL(as_utf8(path), as_utf8(mem->get_location())) ;
+		BOOST_CHECK_EQUAL("alice-test-creator", string2string(mem->get_memory_info()->get_creator())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_memory_on_held_file_restores_location )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+
+		// no extension: save_memory would add ".ftm" before writing
+		const CString held_path = temp.path(_T("held.ftm")) ;
+		held_file held(held_path) ;
+		BOOST_REQUIRE(held.m_handle != INVALID_HANDLE_VALUE) ;
+		const CString bare_path = temp.path(_T("held")) ;
+		mem->set_location(bare_path) ;
+
+		BOOST_CHECK(! frame->save_memory(mem)) ;
+
+		BOOST_CHECK_EQUAL(as_utf8(bare_path), as_utf8(mem->get_location())) ;
+	}
+
+	// "Save changes?" Yes on close: a failed write must stop the close.
+	BOOST_AUTO_TEST_CASE( let_user_save_to_held_file_cancels )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		const CString held_path = temp.path(_T("held.ftm")) ;
+		held_file held(held_path) ;
+		BOOST_REQUIRE(held.m_handle != INVALID_HANDLE_VALUE) ;
+		mem->set_location(held_path) ;
+		BOOST_REQUIRE(! mem->is_saved()) ;
+
+		BOOST_CHECK_EQUAL(IDCANCEL, frame->LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK_EQUAL(as_utf8(held_path), as_utf8(mem->get_location())) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( let_user_save_to_free_path_saves )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		const CString path = temp.path(_T("free.ftm")) ;
+		mem->set_location(path) ;
+
+		BOOST_CHECK_EQUAL(IDYES, frame->LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK(mem->is_saved()) ;
+		BOOST_CHECK(file::CPath(path).FileExists()) ;
+	}
+
+	// The location LetUserSaveMemory gets from the Save dialog for a new memory.
+	BOOST_AUTO_TEST_CASE( save_at_held_file_from_new_memory_is_new_again )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		BOOST_REQUIRE(mem->is_new()) ;
+		const CString held_path = temp.path(_T("held.ftm")) ;
+		held_file held(held_path) ;
+		BOOST_REQUIRE(held.m_handle != INVALID_HANDLE_VALUE) ;
+
+		BOOST_CHECK(! frame->save_memory_at(mem, held_path)) ;
+
+		BOOST_CHECK(mem->is_new()) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_at_free_path_from_new_memory_saves_there )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = make_test_memory(L"alice-test-creator") ;
+		const CString path = temp.path(_T("first.ftm")) ;
+
+		BOOST_CHECK(frame->save_memory_at(mem, path)) ;
+
+		BOOST_CHECK_EQUAL(as_utf8(path), as_utf8(mem->get_location())) ;
+		BOOST_CHECK(mem->is_saved()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+//////////////////////////////////////////////////////////////////////////
+// #32: the Save dialog pre-fills the saved memory's own name (empty for a
+// never-saved memory) and opens in the memory window's own last folder.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestMemoryFrameSaveDialogDefaults )
+
+	// The Save dialog reads the global history: set it, put it back after.
+	struct history_setting
+	{
+		app_props::props_ptr m_props ;
+		wstring m_memory_location ;
+		wstring m_glossary_location ;
+		history_setting(const wstring &memory_location, const wstring &glossary_location)
+			: m_props(app_props::get_props())
+		{
+			m_memory_location = m_props->m_history_props.m_memory_location ;
+			m_glossary_location = m_props->m_history_props.m_glossary_location ;
+			m_props->m_history_props.m_memory_location = memory_location ;
+			m_props->m_history_props.m_glossary_location = glossary_location ;
+		}
+		~history_setting()
+		{
+			m_props->m_history_props.m_memory_location = m_memory_location ;
+			m_props->m_history_props.m_glossary_location = m_glossary_location ;
+		}
+	} ;
+
+	string as_text(const CString &text)
+	{
+		return string2string(wstring(static_cast<LPCWSTR>(text))) ;
+	}
+
+	// Saves `mem` (with one record) as `path`.
+	void save_as(memory_pointer mem, const CString &path)
+	{
+		record_pointer rec(new record_local()) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		mem->add_record(rec) ;
+		mem->set_location(path) ;
+		mem->save_memory() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( default_name_of_new_memory_is_empty )
+	{
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = frame->m_model->add_memory() ;
+		BOOST_REQUIRE(mem->is_new()) ;
+
+		BOOST_CHECK_EQUAL("", as_text(CCommonWindowFunctionality::default_save_file_name(mem))) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( default_name_of_saved_memory_is_its_path )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = frame->m_model->add_memory() ;
+		const CString path = temp.path(_T("renamed.ftm")) ;
+		save_as(mem, path) ;
+
+		BOOST_CHECK_EQUAL(as_text(path), as_text(CCommonWindowFunctionality::default_save_file_name(mem))) ;
+	}
+
+	// The issue: three new memories, one saved as renamed.ftm, then Save All.
+	BOOST_AUTO_TEST_CASE( new_memories_do_not_get_another_memorys_name )
+	{
+		TestTempDir temp ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer new1 = frame->m_model->add_memory() ;
+		memory_pointer new2 = frame->m_model->add_memory() ;
+		memory_pointer renamed = frame->m_model->add_memory() ;
+		save_as(renamed, temp.path(_T("renamed.ftm"))) ;
+		BOOST_REQUIRE(frame->get_memory_model()->get_first_memory() == renamed) ;
+
+		BOOST_CHECK_EQUAL("", as_text(frame->get_save_dialog_defaults(new1).m_file_name)) ;
+		BOOST_CHECK_EQUAL("", as_text(frame->get_save_dialog_defaults(new2).m_file_name)) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( memory_window_starts_in_last_memory_folder )
+	{
+		history_setting history(L"C:\\memory-folder\\last.ftm", L"C:\\glossary-folder\\last.fgloss") ;
+		MAKE_TEST_FRAME(frame) ;
+		memory_pointer mem = frame->m_model->add_memory() ;
+
+		BOOST_CHECK_EQUAL("C:\\memory-folder\\last.ftm",
+			string2string(frame->get_save_dialog_defaults(mem).m_folder)) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+//////////////////////////////////////////////////////////////////////////
+// Close-time "Save changes? Yes" on a memory loaded from another format:
+// cancelling the native-format prompt or the export dialog must stop the
+// close, not close unsaved.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestMemoryFrameForeignSaveCancel )
+
+	// A memory window whose save prompts are answered by the test.
+	struct ForeignSaveFrame : public MemoryWindowFrame
+	{
+		INT_PTR m_native_answer ;
+		INT_PTR m_export_answer ;
+		int m_num_export_dialogs ;
+		ForeignSaveFrame() :
+			MemoryWindowFrame(FelixFactory::make_model_interface(app_props::get_props()), app_props::get_props()),
+			m_native_answer(IDCANCEL),
+			m_export_answer(IDCANCEL),
+			m_num_export_dialogs(0)
+		{
+		}
+		INT_PTR wants_to_save_in_native_format()
+		{
+			return m_native_answer ;
+		}
+		INT_PTR show_export_dialog(CExportDialog &)
+		{
+			++m_num_export_dialogs ;
+			return m_export_answer ;
+		}
+	} ;
+	typedef std::shared_ptr<ForeignSaveFrame> foreign_frame_ptr ;
+
+	// A memory window whose save throws (as an export can).
+	struct ThrowingSaveFrame : public MemoryWindowFrame
+	{
+		ThrowingSaveFrame() :
+			MemoryWindowFrame(FelixFactory::make_model_interface(app_props::get_props()), app_props::get_props())
+		{
+		}
+		void do_save(mem_engine::memory_pointer mem)
+		{
+			mem->set_location(mem->get_location() + _T(".tmx")) ;
+			throw std::runtime_error("export failed") ;
+		}
+	} ;
+
+	string location_text(const CString &text)
+	{
+		return string2string(wstring(static_cast<LPCWSTR>(text))) ;
+	}
+
+	// An unsaved memory in the frame's model, loaded from `path`.
+	memory_pointer add_foreign_memory(MemoryWindowFrame &frame, const CString &path)
+	{
+		memory_pointer mem = frame.m_model->add_memory() ;
+		record_pointer rec(new record_local()) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		mem->add_record(rec) ;
+		mem->set_location(path) ;
+		return mem ;
+	}
+
+	BOOST_AUTO_TEST_CASE( tmx_cancel_native_prompt_cancels_close )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_native_answer = IDCANCEL ;
+		const CString path = temp.path(_T("imported.tmx")) ;
+		memory_pointer mem = add_foreign_memory(*frame, path) ;
+		BOOST_REQUIRE(! mem->is_saved()) ;
+
+		BOOST_CHECK_EQUAL(IDCANCEL, frame->LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK_EQUAL(location_text(path), location_text(mem->get_location())) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( tmx_cancel_export_dialog_cancels_close )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_native_answer = IDYES ;
+		frame->m_export_answer = IDCANCEL ;
+		const CString path = temp.path(_T("imported.tmx")) ;
+		memory_pointer mem = add_foreign_memory(*frame, path) ;
+
+		BOOST_CHECK_EQUAL(IDCANCEL, frame->LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK_EQUAL(1, frame->m_num_export_dialogs) ;
+		BOOST_CHECK_EQUAL(location_text(path), location_text(mem->get_location())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( txt_cancel_export_dialog_cancels_close )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_native_answer = IDYES ;
+		frame->m_export_answer = IDCANCEL ;
+		const CString path = temp.path(_T("imported.txt")) ;
+		memory_pointer mem = add_foreign_memory(*frame, path) ;
+
+		BOOST_CHECK_EQUAL(IDCANCEL, frame->LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK_EQUAL(1, frame->m_num_export_dialogs) ;
+		BOOST_CHECK_EQUAL(location_text(path), location_text(mem->get_location())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( tmx_save_in_felix_format_closes )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_native_answer = IDNO ; // No: save in Felix format
+		memory_pointer mem = add_foreign_memory(*frame, temp.path(_T("imported.tmx"))) ;
+
+		BOOST_CHECK_EQUAL(IDYES, frame->LetUserSaveMemory(mem)) ;
+
+		BOOST_CHECK(mem->is_saved()) ;
+		BOOST_CHECK(file::CPath(temp.path(_T("imported.tmx.ftm"))).FileExists()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( save_that_throws_keeps_new_memory_new )
+	{
+		TestTempDir temp ;
+		std::shared_ptr<ThrowingSaveFrame> frame(new ThrowingSaveFrame) ;
+		memory_pointer mem = frame->m_model->add_memory() ;
+		BOOST_REQUIRE(mem->is_new()) ;
+
+		BOOST_CHECK_THROW(frame->save_memory_at(mem, temp.path(_T("first.ftm"))), std::runtime_error) ;
+
+		BOOST_CHECK(mem->is_new()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+#endif
 
 

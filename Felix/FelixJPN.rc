@@ -1511,6 +1511,12 @@ BEGIN
     IDS_SEARCH_BAD_BOOL     "true または false を指定してください。"
     IDS_SEARCH_UNKNOWN_TAG  "「%1」は検索タグではないため、テキストとして検索しました。"
     IDS_REPLACE_REJECTED_MSG "%1件のエントリをスキップしました: 「%2」は %3 の値として無効です。"
+    IDS_IMPORT_SKIPPED_LINES "ファイル[%2]から %1 エントリを読み込みました。タブのない %3 行をスキップしました。"
+    IDS_MERGED_RECORDS      "[%2]の %1 エントリを[%3]に整合しました。"
+    IDS_NO_MORE_MATCHES     "これ以上一致するものはありません"
+    IDS_NOTHING_TO_REPLACE  "置換する一致箇所が選択されていません"
+    IDS_SELECT_MEMORY_FIRST "先にリストからメモリを選択してください"
+    IDS_GLOSSARY_EMPTY_NO_SAVE "用語集が空のため、保存するものがありません"
     IDS_SCORE               "スコア"
 END
 
