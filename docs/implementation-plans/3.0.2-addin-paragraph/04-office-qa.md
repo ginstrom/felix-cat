@@ -33,6 +33,10 @@ PowerPoint:
 13. Set and Correct (review mode) with the mark selected: no mark in the stored text.
 14. Selection without a mark: unchanged behavior.
 
+PowerPoint, added by step 03 review:
+- P1. Set after a lookup in the same text frame: text box `The blue lantern is on.` / `Inspect the copper handle.`; look up paragraph 1, then select only paragraph 2's (or an empty paragraph's) paragraph mark and Set. Nothing is sent: the translation shown in Felix is unchanged, and the text from the lookup's start through the mark is not stored. Repeat with Correct in review mode.
+- P2. Selection that starts with a mark: select from paragraph 1's end mark through the end of paragraph 2, Lookup, then Get and Set. Lookup shows paragraph 2 only (100%); note where Get writes and what Set stores. The lookup start (`m_queryStart`) is still the untrimmed selection start, so report any wrong extent as a defect.
+
 For each check record PASS/FAIL, the app version, and a screenshot or the Felix Query/Score shown; watch for Debug assertions. Record results in [log.md](log.md) (section "QA").
 
 ## Completion criteria

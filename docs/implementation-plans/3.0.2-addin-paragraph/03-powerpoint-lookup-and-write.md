@@ -60,4 +60,12 @@ Verification (Python missing, so `runlog` not used; commands run directly from t
 
 Deviations: no new unit test. The changes are COM call sites on `PowerPoint::TextRangePtr` with no fake, and `excludeBoundaryMarks` is private and COM-only; its pure part (`is_only_word_boundary_marks`, `trim_concordance_query`) is covered by step 01's tests, as the task's Verification section expects. Live checks deferred to QA (step 04). No baseline rerun before the change: step 01's totals at 1f9447b (114 / 373) are this branch's starting point, and the post-change run matches them.
 
+Commit: 66fe115.
+
+### Review round 1 (opus)
+- Finding 1 (blocking), fixed: with a mark-only selection, `setSelTextRange` got a non-empty range, `setTransText` sent nothing and returned false, and `OnSetAction` fell through to `setSelShapeRange`, which sends `Characters( m_queryStart, ... )` (last lookup start through the mark). `setSelTextRange` now returns true for any non-empty selection whether or not text was sent, so the shape-range fallback runs only for an empty selection, as before. Side effect: a non-empty selection whose formatted text is empty no longer falls back either (before this step that needed an empty `formatRangeText` on a non-empty range). `OnCorrectTransAction` already returns after a non-empty range without falling back, so Correct needed no change. No unit test: the decision is `getSetRange()->Length > 0` between COM calls (`getSetRange`, `getSetSelShapeRange`, `CPPTFormatter`), so an extracted pure function would only test `length > 0`; the behavior is covered by new QA check P1 in 04.
+- Finding 2 (non-blocking), recorded: `m_queryStart` is still the untrimmed selection start when a selection begins with a mark; added as QA check P2 in 04, no code change.
+- Finding 3, fixed: index row carries the commit hashes.
+- Verification after the fix (run directly, both builds recompiled `PowerPointInterface.cpp`): MSBuild PowerPointAssist Debug x64 exit 0; MSBuild Test_PPT Debug x64 exit 0; `Test_PPT.exe --report_level=short` exit 0, 114 of 114 test cases, 373 of 373 assertions. Encoding unchanged (no BOM, ASCII, CRLF).
+
 For step 04: in PowerPoint, Get / glossary entry on a selection ending in a paragraph mark should leave the mark and put the caret (plain-text Get) before it; a mark-only selection inserts before the mark; Set / Correct on a mark-only selection do nothing.

@@ -1668,7 +1668,11 @@ bool CPowerPointInterface::setSelTextRange(void)
 	if ( ! selectionTextRange || ! selectionTextRange->Length) return false ;
 
 	// We see if we already have a selection...
-	return setTransText( selectionTextRange ) ;
+	// A non-empty selection is handled here even when nothing is sent (it was
+	// only boundary marks, #51): falling back to the shape range would send the
+	// text from the last lookup's start through the mark.
+	setTransText( selectionTextRange ) ;
+	return true ;
 }
 
 bool CPowerPointInterface::setSelShapeRange(void)
