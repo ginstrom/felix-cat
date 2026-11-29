@@ -63,14 +63,19 @@ public class FelixWin {
 $Exe = [IO.Path]::GetFullPath($Exe); $File = [IO.Path]::GetFullPath($File)
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $p = Start-Process -FilePath $Exe -ArgumentList "`"$File`"" -PassThru -WorkingDirectory (Split-Path $Exe)
-$done = $null; $first = $null; $last = ""
-while ($sw.Elapsed.TotalSeconds -lt $TimeoutSec -and -not $p.HasExited) {
-    $t = [FelixWin]::StatusText([uint32]$p.Id)
-    if ($t -and $first -eq $null) { $first = $sw.ElapsedMilliseconds }
-    if ($t -ne $last) { Write-Verbose ("{0,8:N0} ms  {1}" -f $sw.ElapsedMilliseconds, $t); $last = $t }
-    if ($t -match 'Done!') { $done = $sw.ElapsedMilliseconds; break }
-    Start-Sleep -Milliseconds $PollMs
+$done = $null; $first = $null; $last = ""; $cpu = $null
+try {
+    while ($sw.Elapsed.TotalSeconds -lt $TimeoutSec -and -not $p.HasExited) {
+        $t = [FelixWin]::StatusText([uint32]$p.Id)
+        if ($t -and $first -eq $null) { $first = $sw.ElapsedMilliseconds }
+        if ($t -ne $last) { Write-Verbose ("{0,8:N0} ms  {1}" -f $sw.ElapsedMilliseconds, $t); $last = $t }
+        if ($t -match 'Done!') { $done = $sw.ElapsedMilliseconds; break }
+        Start-Sleep -Milliseconds $PollMs
+    }
+    if (-not $p.HasExited) { $cpu = $p.TotalProcessorTime.TotalMilliseconds }
 }
-$cpu = $p.TotalProcessorTime.TotalMilliseconds
-if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+finally {
+    # Always kill the Felix this script started, even on Ctrl+C or an error.
+    if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+}
 [pscustomobject]@{ File = (Split-Path $File -Leaf); Ms = $done; LoadMs = $(if ($done) { $done - $first });  FelixCpuMs = [math]::Round($cpu); LastStatus = $last }
