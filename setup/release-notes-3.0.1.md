@@ -36,7 +36,7 @@ For what to do about Windows security warnings, and how to verify your download,
 
 ## Known issues
 
-- **Open with Merge can save over the wrong file** ([#27](https://github.com/ginstrom/felix-cat/issues/27)). The merged memory takes the name of the file you opened, so Save writes the merged memory to that file. Use **Save As** after merging until this is fixed.
+- **Open with Merge can save over the wrong file** ([#19](https://github.com/ginstrom/felix-cat/issues/19)). The merged memory takes the name of the file you opened, so Save writes the merged memory to that file. Use **Save As** after merging until this is fixed.
 - Unchanged from 3.0: the Excel and PowerPoint add-ins have had less hands-on testing than the Word add-in, and the installer includes only the 64-bit add-ins. Rule Manager, the preference editors and translation history (the old Python tools) still don't work ([#14](https://github.com/ginstrom/felix-cat/issues/14)).
 - Other known bugs are listed in [the issue tracker](https://github.com/ginstrom/felix-cat/issues?q=is%3Aissue+is%3Aopen+label%3Abug).
 
