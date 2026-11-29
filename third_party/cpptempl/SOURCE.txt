@@ -1,5 +1,13 @@
-Source: https://github.com/rmartinho/cpptemplate (mirror of bitbucket.org/ginstrom/cpptemplate)
-Commit: 4c5980c51c0c1f01d7d77f798aedc6a02903cb81 (2014-02-08)
+Source: https://github.com/ginstrom/cpptemplate, branch wide-string
+Commit: 1095db1 (2026-11-29), "Add loop.length to the special loop variable"
 
-Pinned to the last wide-string (std::wstring) version. The next upstream
-commit (5b1dd29) switched to UTF-8 std::string, which Felix does not use.
+The wide-string branch is the last std::wstring version (4c5980c, 2014-02-08)
+plus later fixes. The repository's master branch switched to UTF-8
+std::string (5b1dd29), which Felix does not use.
+
+ginstrom/cpptemplate continues from https://github.com/rmartinho/cpptemplate,
+the GitHub mirror of the original bitbucket.org/ginstrom/cpptemplate.
+
+Only cpptempl.cpp, cpptempl.h, cpptempl_test.cpp, unit_testing.h,
+README.rst and LICENSE.txt are vendored here; README.rst is the 4c5980c
+version.
