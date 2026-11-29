@@ -72,7 +72,7 @@ Existing code the contracts rely on (inspected at 8b33385):
 | ID | Task file | Outcome | Depends on | Size, tier | Status |
 |---|---|---|---|---|---|
 | 01 | [01-multiterm-55-notes.md](01-multiterm-55-notes.md) | #27: Multiterm 5.5 import keeps each record's Notes on that record; export → import round trip; baseline test run | none | S; sonnet, routine | done (fa46135) |
-| 02 | [02-tabbed-import-skipped-lines.md](02-tabbed-import-skipped-lines.md) | #36: count lines without a tab and report them (string 504) | none | XS; sonnet, routine (encoding care in .rc) | done (see git log, #36) |
+| 02 | [02-tabbed-import-skipped-lines.md](02-tabbed-import-skipped-lines.md) | #36: count lines without a tab and report them (string 504) | none | XS; sonnet, routine (encoding care in .rc) | done (6606ee3) |
 | 03 | [03-open-with-merge-identity.md](03-open-with-merge-identity.md) | #19: Open with Merge merges into A for memories and glossaries (C3, string 505) | none (run after 02: both edit the .rc files and `GlossaryWindowFrame.cpp`) | M; **opus, judgment-heavy** (data-loss path, two frames, failure handling) | pending |
 | 04 | [04-save-as-failure-keeps-name.md](04-save-as-failure-keeps-name.md) | #31: a failed save leaves the name, path and creator unchanged (C4, C5) | none (run after 03: both edit `CommonWindowFunctionality.*`) | S; sonnet, moderate | pending |
 | 05 | [05-save-all-default-name.md](05-save-all-default-name.md) | #32: Save dialog pre-fills the saved memory's own name (empty for new) and its own type's folder; no `Path.h:463` assertion (C6, C7); full regression | 04 (C4 `save_memory` returns bool) | S; sonnet, moderate | pending |
