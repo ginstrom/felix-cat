@@ -16,7 +16,7 @@
 #include "Hooker.h"
 #include "logging.h"
 #include "input_device_file.h"
-#include "word_boundary_marks.h"	// trim_plain_concordance_query
+#include "word_boundary_marks.h"	// trim_*concordance_query, is_only_word_boundary_marks
 
 using namespace except ;
 
@@ -90,6 +90,8 @@ HRESULT CPowerPointInterface::OnGetAction(bool plaintext)
 			return E_FAIL ;
 		}
 
+		selectionTextRange = excludeBoundaryMarks( selectionTextRange ) ;
+
 		const wstring trans = BSTR2wstring( getAssistant()->Trans ) ;
 
 		if ( plaintext )
@@ -115,6 +117,32 @@ void CPowerPointInterface::writePlainText(PowerPoint::TextRangePtr& selectionTex
 	const int len = selectionTextRange->Length + 1 ;
 	PowerPoint::TextRangePtr rng = selectionTextRange->Characters( len, 0 ) ;
 	rng->Select() ;
+}
+
+// excludeBoundaryMarks
+// Drops trailing, then leading, paragraph/line-break marks from the range,
+// so writing over it keeps them (#51). A mark-only range becomes an empty
+// range at its start, so the text is inserted before the mark.
+PowerPoint::TextRangePtr CPowerPointInterface::excludeBoundaryMarks( PowerPoint::TextRangePtr range )
+{
+	if ( ! range )
+	{
+		return range ;
+	}
+
+	while ( range->Length > 0
+		&& is_only_word_boundary_marks( BSTR2wstring( range->Characters( range->Length, 1 )->Text ) ) )
+	{
+		range = range->Characters( 1, range->Length - 1 ) ;
+	}
+
+	while ( range->Length > 0
+		&& is_only_word_boundary_marks( BSTR2wstring( range->Characters( 1, 1 )->Text ) ) )
+	{
+		range = range->Characters( 2, range->Length - 1 ) ;
+	}
+
+	return range ;
 }
 
 // OnSetAction
@@ -237,7 +265,7 @@ HRESULT CPowerPointInterface::OnLookupAction( bool plaintext )
 		PowerPoint::TextRangePtr selectionTextRange = getSelectionTextRange() ;
 		m_queryStart = selectionTextRange->Start ;
 
-		_bstr_t formatted_text = m_textRangeParser.getSelectedText( plaintext ) ;
+		_bstr_t formatted_text = string2BSTR( trim_concordance_query( BSTR2wstring( m_textRangeParser.getSelectedText( plaintext ) ) ) ) ;
 		// don't send empty queries!
 		if ( formatted_text.length() > 0 ) 
 		{
@@ -601,7 +629,7 @@ HRESULT CPowerPointInterface::OnLookupTransAction (bool plaintext)
 
 		m_queryStart = selectionTextRange->Start ;
 
-		_bstr_t formatted_text = m_textRangeParser.getSelectedText( plaintext ) ;
+		_bstr_t formatted_text = string2BSTR( trim_concordance_query( BSTR2wstring( m_textRangeParser.getSelectedText( plaintext ) ) ) ) ;
 		// don't send empty queries!
 		if ( formatted_text.length() > 0 ) 
 		{
@@ -814,6 +842,8 @@ HRESULT CPowerPointInterface::set_gloss_entry(int index, bool plaintext)
 	{
 		return E_FAIL ;
 	}
+
+	selectionTextRange = excludeBoundaryMarks( selectionTextRange ) ;
 
 	Felix::IAppPtr app = getAssistant() ;
 	const _bstr_t entry = app->GlossMatch[ static_cast<short>(index) ] ;
@@ -1695,7 +1725,7 @@ bool CPowerPointInterface::setTransText(PowerPoint::TextRangePtr range)
 	range->Select() ;
 	TRACE(range->Text) ;
 	CPPTFormatter formatter( range ) ;
-	_bstr_t transText( formatter.formatRangeText().c_str() ) ;
+	_bstr_t transText( trim_concordance_query( formatter.formatRangeText() ).c_str() ) ;
 
 	if ( transText.length() > 0 ) 
 	{
@@ -1710,7 +1740,7 @@ bool CPowerPointInterface::setCorrectionText(PowerPoint::TextRangePtr range)
 {
 	range->Select() ;
 	CPPTFormatter formatter( range ) ;
-	_bstr_t transText( formatter.formatRangeText().c_str() ) ;
+	_bstr_t transText( trim_concordance_query( formatter.formatRangeText() ).c_str() ) ;
 
 	if ( transText.length() > 0 ) 
 	{

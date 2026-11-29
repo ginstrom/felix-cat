@@ -35,10 +35,29 @@ Test_PPT\x64\Debug\Test_PPT.exe --report_level=short
 Expected: PowerPointAssist builds (exit 0); Test_PPT passes with step 01's total. Test_PPT compiles `..\PowerPointAssist\PowerPointAssist\PowerPointInterface.cpp` (`Test_PPT.vcxproj` line 222), so it must still build; `PowerPointInterface_test.cpp` holds its existing tests. The call sites need PowerPoint: record "live check deferred to QA (step 04)". Use `runlog` if it works; else record commands and exit codes.
 
 ## Completion criteria
-- [ ] C2 at the four PowerPoint sites; empty trimmed text not sent for Set and Correct.
-- [ ] `excludeBoundaryMarks` declared and implemented as in C3; used in `OnGetAction` (both paths) and `set_gloss_entry`.
-- [ ] PowerPointAssist builds `Debug|x64`; Test_PPT passes; totals in log.md.
-- [ ] Encoding of the two files unchanged.
-- [ ] One commit; index row updated.
+- [x] C2 at the four PowerPoint sites; empty trimmed text not sent for Set and Correct.
+- [x] `excludeBoundaryMarks` declared and implemented as in C3; used in `OnGetAction` (both paths) and `set_gloss_entry`.
+- [x] PowerPointAssist builds `Debug|x64`; Test_PPT passes; totals in log.md.
+- [x] Encoding of the two files unchanged.
+- [x] One commit; index row updated.
 
 ## Execution record
+Engineer, 2026-11-29, worktree `.claude/worktrees/3.0.2-addin-ppt` (branch `fix/3.0.2-addin-ppt`, from 1f9447b).
+
+Changes (`PowerPointInterface.cpp`/`.h` only):
+- C2: `OnLookupAction` and `OnLookupTransAction` wrap `m_textRangeParser.getSelectedText( plaintext )` in `string2BSTR( trim_concordance_query( BSTR2wstring( ... ) ) )` before the empty-query check. `setTransText` and `setCorrectionText` trim `formatter.formatRangeText()` with `trim_concordance_query`; their `length() > 0` checks now skip a mark-only selection.
+- C3: private `excludeBoundaryMarks` declared next to `writePlainText` and implemented as specified (trailing marks first, then leading; null returned unchanged). Called in `OnGetAction` after the null check, before the plain/formatted branch, and in `set_gloss_entry` after the null check.
+- Include comment on `word_boundary_marks.h` updated to name the helpers now used.
+
+Verification (Python missing, so `runlog` not used; commands run directly from the worktree root):
+| Command | Result |
+|---|---|
+| MSBuild `PowerPointAssist\PowerPointAssist\PowerPointAssist.vcxproj` Debug x64 | exit 0, `PowerPointAssist.dll` built |
+| MSBuild `Test_PPT\Test_PPT.vcxproj` Debug x64 (compiles `PowerPointInterface.cpp`) | exit 0 |
+| `Test_PPT\x64\Debug\Test_PPT.exe --report_level=short` | exit 0; 114 of 114 test cases, 373 of 373 assertions passed (same as after step 01) |
+| Byte check of both files | no BOM, ASCII only, CRLF kept (as before) |
+| `git diff --check` | clean |
+
+Deviations: no new unit test. The changes are COM call sites on `PowerPoint::TextRangePtr` with no fake, and `excludeBoundaryMarks` is private and COM-only; its pure part (`is_only_word_boundary_marks`, `trim_concordance_query`) is covered by step 01's tests, as the task's Verification section expects. Live checks deferred to QA (step 04). No baseline rerun before the change: step 01's totals at 1f9447b (114 / 373) are this branch's starting point, and the post-change run matches them.
+
+For step 04: in PowerPoint, Get / glossary entry on a selection ending in a paragraph mark should leave the mark and put the caret (plain-text Get) before it; a mark-only selection inserts before the mark; Set / Correct on a mark-only selection do nothing.

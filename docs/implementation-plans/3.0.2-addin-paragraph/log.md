@@ -8,7 +8,7 @@ To be measured by step 01 before any change. Last recorded at the end of 3.0.1: 
 | Program | Baseline | After 01 | After 02 | After 03 |
 |---|---|---|---|---|
 | Test_WordAssist | 177 cases / 528 assertions | 184 / 549 | | |
-| Test_PPT | 111 cases / 366 assertions | 114 / 373 | | |
+| Test_PPT | 111 cases / 366 assertions | 114 / 373 | | 114 / 373 |
 
 ## Environment notes
 - Fresh worktrees need git-ignored `Dependencies.local.props` (BoostDir C:\local\boost_1_91_0; WtlDir and FelixTlbDir pointing at the main checkout's `third_party\wtl\Include` and `Felix\Testing`). Test_WordAssist also needs `WordAssist.vcxproj` built once first (generates `AddIn.h`). Python is missing, so `runlog` was not used; commands were run directly.
