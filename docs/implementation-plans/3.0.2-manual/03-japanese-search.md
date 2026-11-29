@@ -34,10 +34,32 @@ Stop and defer to 3.0.3 if, at the end of one working day, checks 1 and 2 do not
 - Final `git status` shows only the new/changed files under `docs/manual/jp`.
 
 ## Completion criteria
-- [ ] Time box respected (start and end recorded in log.md), or deferred with the reason.
-- [ ] `jp/searchindex.js`, `jp/_static/searchtools.js` and the builder committed; four browser checks pass.
-- [ ] Index regenerated after any later Japanese HTML change (note this in the commit message so the next doc edit refreshes it).
-- [ ] One commit; index.md status and hash updated.
+- [x] Time box respected (start and end recorded in log.md), or deferred with the reason.
+- [x] `jp/searchindex.js`, `jp/_static/searchtools.js` and the builder committed; four browser checks pass.
+- [x] Index regenerated after any later Japanese HTML change (note this in the commit message so the next doc edit refreshes it).
+- [x] One commit; index.md status and hash updated.
 
 ## Execution record
-(to be filled in by the implementer)
+Engineer: opus. Started 2026-11-29 14:23, ended 14:27 local (log.md). Not deferred.
+
+Files (all new, UTF-8 without BOM; the two scripts are CRLF like their English counterparts, the generated index is LF like `en/searchindex.js`):
+- `docs/manual/jp/_static/searchtools.js`: the English Sphinx search module with the Porter stemmer replaced by `JaTokenizer`. Text is NFKC-normalised and lower-cased, then split into runs of hiragana/katakana (including ー)/kanji (including 々) and runs of Latin letters/digits. Index terms: every Japanese character, every overlapping bigram, every Latin word. A query word needs its bigrams (or the single character) and Latin words, all of them (AND); `-word` excludes. Pages whose title has every term are listed first. ES5 only; `String.prototype.normalize` is used when present. The Japanese UI messages are defined in the file (`SearchMessages`) because `translations.js` has no search strings. The `_sources` excerpt fetch was dropped: the Japanese `search.html` says `HAS_SOURCE: true` but there are no `_sources`, and in the English code a failed fetch stops the list after the first result. Results show titles only. `search.html` is unchanged.
+- `docs/manual/jp/_static/build-search-index.cjs`: the English builder, with terms taken from `JaTokenizer.terms` loaded out of searchtools.js, so index and query tokenisation cannot drift.
+- `docs/manual/jp/searchindex.js`: generated; 33 pages, 4485 terms, 103 KB.
+
+Verification (runlog not used, Python is absent; commands run directly):
+- `node docs/manual/jp/_static/build-search-index.cjs`: exit 0, "Indexed 33 Japanese manual pages." A second run is byte-identical (`cmp`).
+- The indexed set equals every jp page with the current layout (has a sidebar) minus genindex and search: 33 = 33, `diff` empty. Legacy flat pages (`3_2_11.html` etc.) are not linked from index.html and are not indexed, as in English.
+- Local static server (Node `http` on 127.0.0.1:8765 serving `docs/`, stopped afterwards): HTTP 200 for `/manual/jp/_static/searchtools.js`, `/manual/jp/searchindex.js`, `/manual/jp/search.html`.
+- Browser (built-in pane), over HTTP:
+  1. `用語集`: "検索が完了しました。条件に一致するページが 16 件見つかりました。", first result "3.2.12. TM・用語集を管理する" (memwindow/manage.html). PASS.
+  2. `メモリ`: 29 pages, first "3.2.6. 翻訳メモリの開き方" (memwindow/open-memory.html). PASS.
+  3. `存在しない語句`: heading "検索結果", 0 items, "検索条件に一致するページは見つかりませんでした。キーワードが正しく入力されているか確認してください。" PASS.
+  4. Clicking "3.2.6. 翻訳メモリの開き方" opened `memwindow/open-memory.html?highlight=メモリ` (h1 "3.2.6. 翻訳メモリの開き方", 9 highlighted matches). PASS.
+  - Extra queries: `Felix` 30; full-width `ＦＥＬＩＸ` 30 (NFKC); `用語集 -Excel` 9; single kanji `表` 28; `グロサリ　ウィンドウ` (full-width space) 12, "3.2.10. 新しいグロサリ ウィンドウを開く" first; `memory` 3. The sidebar search box on memwindow/manage.html (`簡易検索`) goes to `../search.html`: 3 results, "3.2.3. 簡易検索" first.
+  - Console: no script errors. The only errors are 404s for `_static/bgtop.png` and `_static/file.png`, images referenced by agogo.css that were never in jp/_static (pre-existing, out of scope).
+- English regression: `/manual/en/search.html?q=glossary` gives "Search finished, found 46 page(s) matching the search query." No English file changed.
+
+Deviations: none from the chosen approach. Known limitation: bigram AND matching can return pages that contain every bigram of a long query but not the whole phrase; ranking polish is out of scope.
+
+For later doc edits: after any change to the Japanese manual HTML, rerun `node docs/manual/jp/_static/build-search-index.cjs` and commit the regenerated `docs/manual/jp/searchindex.js`.

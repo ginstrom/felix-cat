@@ -24,7 +24,7 @@ Purpose: correct the nine manual statements in issue #42 (English and Japanese),
 |---|---|---|---|---|---|
 | 01 | [01-english-text-edits.md](01-english-text-edits.md) | #42 items 1-3, 5-9 and the #20 wording on the English manual and English in-app help; English search index regenerated | none | S-M, easy | done (1be0c26) |
 | 02 | [02-japanese-text-edits.md](02-japanese-text-edits.md) | The same corrections on the Japanese counterparts, plus item 4 (Japanese manual title) | 01 (shared wording); Q1 for item 4 | M, moderate (Japanese, encoding care) | done (3ae549b) |
-| 03 | [03-japanese-search.md](03-japanese-search.md) | #18 stretch: `jp/searchindex.js` and a Japanese-aware `jp/_static/searchtools.js`, browser-checked. Time box: one day | 02 (the index must reflect the final Japanese HTML) | L, hard (time-boxed) | pending (stretch) |
+| 03 | [03-japanese-search.md](03-japanese-search.md) | #18 stretch: `jp/searchindex.js` and a Japanese-aware `jp/_static/searchtools.js`, browser-checked. Time box: one day | 02 (the index must reflect the final Japanese HTML) | L, hard (time-boxed) | done (see git log: "3.0.2 manual: Japanese manual search (#18)") |
 
 ## Execution order
 01, 02, 03 sequentially. 01 and 02 edit disjoint files, but 02 reuses the wording chosen in 01 for items 5-9, so run 01 first. 03 comes last because it indexes the final Japanese HTML. Steps 01 and 02 are the committed deliverable; if 03 hits its deferral criterion, mark it `deferred to 3.0.3` and ship 01-02 alone.
