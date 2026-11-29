@@ -10,6 +10,8 @@ To be measured by step 01 before any change. Last recorded at the end of 3.0.1: 
 | Test_WordAssist | 177 cases / 528 assertions | 184 / 549 | | |
 | Test_PPT | 111 cases / 366 assertions | 114 / 373 | | |
 
+After 02 (kept out of the table to avoid a merge conflict with step 03): Test_WordAssist 184 / 549, unchanged (step 02 adds no unit tests; its call sites are COM-only). WordAssist Debug|x64 builds; Office registration of the Debug DLL needs an Administrator prompt.
+
 ## Environment notes
 - Fresh worktrees need git-ignored `Dependencies.local.props` (BoostDir C:\local\boost_1_91_0; WtlDir and FelixTlbDir pointing at the main checkout's `third_party\wtl\Include` and `Felix\Testing`). Test_WordAssist also needs `WordAssist.vcxproj` built once first (generates `AddIn.h`). Python is missing, so `runlog` was not used; commands were run directly.
 

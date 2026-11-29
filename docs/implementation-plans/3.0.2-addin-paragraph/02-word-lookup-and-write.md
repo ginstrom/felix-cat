@@ -33,10 +33,25 @@ Test_WordAssist\Test_WordAssist\x64\Debug\Test_WordAssist.exe --report_level=sho
 Expected: WordAssist builds (exit 0); Test_WordAssist passes with step 01's total. The changed call sites need Word, so no unit test covers them: record "live check deferred to QA (step 04)". If WordAssist's post-build re-registers the add-in, note it (QA needs the Debug build registered). Use `runlog` if it works; else record commands and exit codes.
 
 ## Completion criteria
-- [ ] C2 applied at the six Word call sites; Set and Correct skip an empty trimmed text.
-- [ ] C3 in `write_translation`, before `word_writer` is constructed.
-- [ ] WordAssist builds `Debug|x64`; Test_WordAssist passes; totals in log.md.
-- [ ] Encoding of `WordController.cpp` unchanged (`git diff` shows only intended lines).
-- [ ] One commit; index row updated; which shrink call was used noted for QA.
+- [x] C2 applied at the six Word call sites; Set and Correct skip an empty trimmed text.
+- [x] C3 in `write_translation`, before `word_writer` is constructed.
+- [x] WordAssist builds `Debug|x64`; Test_WordAssist passes; totals in log.md.
+- [x] Encoding of `WordController.cpp` unchanged (`git diff` shows only intended lines).
+- [x] One commit; index row updated; which shrink call was used noted for QA.
 
 ## Execution record
+Engineer, 2026-11-29, worktree `.claude/worktrees/3.0.2-addin-para`, branch `fix/3.0.2-addin-paragraph`.
+
+**Changes** (`WordAssist/WordAssist/WordController.cpp` only; `WordController.h` unchanged):
+- C2: `OnLookupAction` (auto `Query`, `LookupDeferred`, fallback `fresh_app->Query`) and `OnLookupTransAction` (`LookupTrans`, `LookupTransDeferred`) now pass `get_concordance_query(as_plaintext)`. `OnSetAction` and the non-history branch of `OnCorrectAction` compute it once and skip `app->Trans = ...` / `app->CorrectTrans(...)` when it is empty. The translation-history branches are unchanged (out of scope). Doc comment on `get_concordance_query` says it serves lookups, Set and Correct; no rename.
+- C3: new file-static `exclude_boundary_marks( MSWord::SelectionPtr )`, called at the top of `write_translation` before the selection is re-read and `word_writer` is constructed. **Shrink call used: `sel->End = sel->End - 1` and `sel->Start = sel->Start + 1` (property puts), not `MoveEnd`.** Each loop also stops if Word does not move the boundary (guard against an endless loop if Word snaps a selection in a table). If QA finds a trailing end-of-cell mark is still overwritten, the fallback is `sel->MoveEnd(wdCharacter, -1)` in the same loop.
+- Not changed: the `OnGetAction` / `OnRestoreAction` start read before `write_translation`; exclusions as listed above.
+
+**Verification** (Python missing, so no `runlog`; run directly from the worktree root in PowerShell):
+- Baseline before changes: `Test_WordAssist.exe --report_level=short` exit 0, 184 cases / 549 assertions passed.
+- `MSBuild WordAssist\WordAssist\WordAssist.vcxproj /p:Configuration=Debug /p:Platform=x64 /m /v:minimal /nologo`: exit 0, no compiler warnings. Post-build "Performing registration" printed `warning FELIXREG: Could not register WordAssist.dll with Office` (needs an Administrator prompt). QA must register this worktree's Debug `WordAssist.dll` as administrator before step 04.
+- `MSBuild Test_WordAssist\Test_WordAssist\Test_WordAssist.vcxproj` (same flags): exit 0. `Test_WordAssist.exe --report_level=short`: exit 0, 184 / 549 passed (unchanged; the test program does not compile `WordController.cpp`).
+- Encoding: `WordController.cpp` still has no BOM, CRLF line endings, and no bytes above 0x7F; `git diff` shows only the intended hunks.
+- No unit test covers the changed call sites (COM `Selection`, no fakes): **live check deferred to QA (step 04)**. Budgets: none used beyond local builds.
+
+**For step 04:** check Look up (100%), Get (¶ kept), Set / Correct on a mark-only selection (nothing sent), and a selected table cell (end-of-cell mark kept, no endless loop or hang).
