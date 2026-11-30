@@ -10,9 +10,14 @@
 
   -List prints every <section>/<name> = value. -Set takes 'section/name=value'
   items (for example properties_memory/min_score=70). It refuses while any
-  felix process runs (another session's Felix shares this profile). It saves
-  all the changes or none, reads the file back, and only then prints the old
-  and new values. The previous file is first copied to
+  felix process runs (another session's Felix shares this profile). It writes
+  all the changes to one new file, checks that file exactly, and then replaces
+  the old file with it. If anything fails before the replace, the old file isn't
+  changed. It then reads the replaced file back, and prints the changes only if
+  that check passes too. If that check fails, something else, such as Felix, may
+  have just written the file. The script doesn't put the old copy back; its
+  error names the copy. Check both files, and whether Felix is running, before
+  doing anything else. The previous file is first copied to
   %LOCALAPPDATA%\FelixQA\prefs-before\ (not into prefs, which
   Restore-FelixPrefs.ps1 checks). -PrefsFile points at a copy for a dry run.
 

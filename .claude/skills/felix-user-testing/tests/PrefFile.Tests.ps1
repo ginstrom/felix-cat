@@ -147,8 +147,56 @@ Describe 'Set-FelixPref' {
                 }
             }
             $out = New-Object Collections.ArrayList
-            { Invoke-Set $p @('properties_memory/min_score=70') | ForEach-Object { [void]$out.Add($_) } } | Should Throw "isn't what was written"
+            $bytes = [Convert]::ToBase64String([IO.File]::ReadAllBytes($p.File))
+            $message = ''
+            try { Invoke-Set $p @('properties_memory/min_score=70') | ForEach-Object { [void]$out.Add($_) } } catch { $message = "$_" }
             $out.Count | Should Be 0
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes($p.File)) | Should BeExactly $bytes
+            $message | Should Match 'was not changed'
+            @(Get-ChildItem -LiteralPath "$($p.Root)\prefs").Count | Should Be 1
+        }
+    }
+    foreach ($case in 'only whitespace outside the values differs', 'the new file is cut short') {
+        It "leaves the file unchanged when $case" {
+            Use-PrefFile { param($p)
+                $p.Fake.Before = if ($case -like 'the new*') {
+                    { param($f, $n, $op) if ($n -eq 2) { $new = [IO.Directory]::GetFiles("$($f.Root)\prefs", '*.new-*')[0]; [IO.File]::WriteAllText($new, '<properties>') } }
+                } else {
+                    { param($f, $n, $op) if ($n -eq 2) { $new = [IO.Directory]::GetFiles("$($f.Root)\prefs", '*.new-*')[0]; [IO.File]::AppendAllText($new, " `n") } }
+                }
+                $out = New-Object Collections.ArrayList
+                $message = ''
+                try { Invoke-Set $p @('properties_memory/min_score=70') | ForEach-Object { [void]$out.Add($_) } } catch { $message = "$_" }
+                $out.Count | Should Be 0
+                [IO.File]::ReadAllText($p.File) | Should BeExactly $Xml
+                $message | Should Match 'was not changed'
+            }
+        }
+    }
+    foreach ($text in '<properties><by_felix/></properties>', 'not XML') {
+        It "reports a file that changes after the replace, and leaves it alone ($text)" {
+            Use-PrefFile { param($p)
+                # Something else writes the file just before it is read back.
+                # This function hides the real one while this test runs.
+                $real = (Get-Command Read-PrefXml).ScriptBlock
+                $reads = @{ Count = 0 }
+                function Read-PrefXml([string]$File) {
+                    if ([string]::Equals($File, $p.File, 'OrdinalIgnoreCase')) { $reads.Count++; if ($reads.Count -eq 2) { [IO.File]::WriteAllText($File, $text) } }
+                    & $real $File
+                }
+                $out = New-Object Collections.ArrayList
+                $message = ''
+                try { Invoke-Set $p @('properties_memory/min_score=70') | ForEach-Object { [void]$out.Add($_) } } catch { $message = "$_" }
+                $reads.Count | Should Be 2
+                $out.Count | Should Be 0
+                [IO.File]::ReadAllText($p.File) | Should BeExactly $text
+                $message | Should Match 'was replaced, but it now differs'
+                $message | Should Match '[Cc]heck'
+                $kept = @([IO.Directory]::GetFiles($p.Keep))
+                $kept.Count | Should Be 1
+                $message.Contains($kept[0]) | Should Be $true
+                [IO.File]::ReadAllText($kept[0]) | Should BeExactly $Xml
+            }
         }
     }
     $private = [ordered]@{
