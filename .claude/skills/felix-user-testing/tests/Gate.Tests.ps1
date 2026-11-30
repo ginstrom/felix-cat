@@ -117,7 +117,13 @@ Describe 'First use gate script check' {
     $blocks = @([regex]::Matches($Guide, '(?ms)^```powershell\n(.*?)^```') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -cmatch 'git' -and $_ -cmatch 'Part 1 commit' })
     $code = if ($blocks.Count -eq 1) { $blocks[0] } else { '' }
 
-    # Only these commands, no .NET or method calls, and no registry.
+    # These two checks guard against accidents in the guide's block. They aren't
+    # a security boundary. They don't cover type casts, changed definitions of
+    # allowed commands, the values of variables, or what Git itself does, such
+    # as its filters.
+    #
+    # Only these commands, with no .NET or method calls, registry, redirections
+    # or increments. Assignments only to simple local variables.
     function Test-SafeBlock([string]$Text) {
         $errors = $null
         $ast = [Management.Automation.Language.Parser]::ParseInput($Text, [ref]$null, [ref]$errors)
@@ -126,20 +132,47 @@ Describe 'First use gate script check' {
             $name = $c.GetCommandName()
             if (-not $name) { if ($c.CommandElements[0] -is [Management.Automation.Language.ScriptBlockExpressionAst]) { continue }; return $false }
             if ($name -cnotin 'git', 'Invoke-Git', 'Test-Path', 'ForEach-Object') { return $false }
+            # ForEach-Object takes only one script block. A member name could call a method.
+            if ($name -ceq 'ForEach-Object' -and ($c.CommandElements.Count -ne 2 -or $c.CommandElements[1] -isnot [Management.Automation.Language.ScriptBlockExpressionAst])) { return $false }
         }
-        @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.InvokeMemberExpressionAst] }, $true)).Count -eq 0
+        foreach ($a in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] }, $true)) {
+            if ($a.Left -isnot [Management.Automation.Language.VariableExpressionAst] -or -not $a.Left.VariablePath.IsUnqualified) { return $false }
+        }
+        @($ast.FindAll({ param($n)
+                    $n -is [Management.Automation.Language.InvokeMemberExpressionAst] -or $n -is [Management.Automation.Language.RedirectionAst] -or
+                    ($n -is [Management.Automation.Language.UnaryExpressionAst] -and "$($n.TokenKind)" -cmatch 'PlusPlus|MinusMinus')
+                }, $true)).Count -eq 0
     }
-    # Git is called only once, inside Invoke-Git, and each use of Invoke-Git
-    # starts with a subcommand that only reads.
+    # Git is called only once, inside Invoke-Git, exactly as below. Each use of
+    # Invoke-Git has one argument: an array, or an array that ends in '--' plus
+    # $paths. The array starts with a subcommand that only reads. After that, it
+    # can hold only $commit, $path and the exact options that the block needs.
     function Test-ReadOnlyGit([string]$Text) {
         $ast = [Management.Automation.Language.Parser]::ParseInput($Text, [ref]$null, [ref]$null)
         $commands = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] }, $true))
         $git = @($commands | Where-Object { $_.GetCommandName() -ceq 'git' })
         $uses = @($commands | Where-Object { $_.GetCommandName() -ceq 'Invoke-Git' })
-        if ($git.Count -ne 1 -or $git[0].Extent.Text -cne '& git --no-optional-locks @GitArgs' -or -not $uses.Count) { return $false }
+        if ($git.Count -ne 1 -or $git[0].Extent.Text -cne '& git --no-optional-locks --no-replace-objects -c core.fsmonitor=false @GitArgs' -or -not $uses.Count) { return $false }
+        $options = '--', '--is-inside-work-tree', '--show-prefix', '-v', '--porcelain', '--untracked-files=all', '-t', '--quiet', '--no-ext-diff', '--no-textconv'
         foreach ($use in $uses) {
-            $first = $use.CommandElements[1].Find({ param($n) $n -is [Management.Automation.Language.StringConstantExpressionAst] }, $true)
-            if (-not $first -or $first.Value -cnotin 'rev-parse', 'ls-files', 'status', 'cat-file', 'diff') { return $false }
+            if ($use.CommandElements.Count -ne 2) { return $false }
+            $arg = $use.CommandElements[1]; $addsPaths = $false
+            if ($arg -is [Management.Automation.Language.ParenExpressionAst]) {
+                $sum = $arg.Pipeline.PipelineElements[0].Expression
+                if ($sum -isnot [Management.Automation.Language.BinaryExpressionAst] -or $sum.Right.Extent.Text -cne '$paths') { return $false }
+                $arg = $sum.Left; $addsPaths = $true
+            }
+            if ($arg -isnot [Management.Automation.Language.ArrayExpressionAst] -or $arg.SubExpression.Statements.Count -ne 1) { return $false }
+            $list = $arg.SubExpression.Statements[0].PipelineElements[0].Expression
+            if ($list -isnot [Management.Automation.Language.ArrayLiteralAst]) { return $false }
+            $items = @($list.Elements)
+            if ($items[0] -isnot [Management.Automation.Language.StringConstantExpressionAst] -or
+                $items[0].Value -cnotin 'rev-parse', 'ls-files', 'status', 'cat-file', 'diff') { return $false }
+            foreach ($item in $items | Select-Object -Skip 1) {
+                $known = if ($item -is [Management.Automation.Language.StringConstantExpressionAst]) { $item.Value -cin $options } else { $item.Extent.Text -cin '$commit', '$path' }
+                if (-not $known) { return $false }
+            }
+            if ($addsPaths -and $items[-1].Extent.Text -cne "'--'") { return $false }
         }
         $true
     }
@@ -153,6 +186,45 @@ Describe 'First use gate script check' {
             @('try {', 'try { [IO.File]::Delete(''x'');'), @('try {', 'try { Get-Item HKCU:\Software;'), @('try {', 'try { git gc;')) {
             $code.Contains($change[0]) | Should Be $true
             $text = $code.Replace($change[0], $change[1])
+            ((Test-SafeBlock $text) -and (Test-ReadOnlyGit $text)) | Should Be $false
+        }
+    }
+    $call = "@('cat-file', '-t', `$commit)"
+    $gaps = [ordered]@{
+        'a redirection to a file' = 'try {', 'try { ''x'' > out.txt;'
+        'a redirected command' = 'Test-Path -LiteralPath $path)', 'Test-Path -LiteralPath $path 2> out.txt)'
+        'a property assignment' = 'try {', 'try { $paths.Length = 1;'
+        'an index assignment' = 'try {', 'try { $paths[0] = ''x'';'
+        'a property increment' = 'try {', 'try { $paths.Length++;'
+        'an environment variable' = 'try {', 'try { $env:PATH = ''x'';'
+        'a global variable' = 'try {', 'try { $global:x = 1;'
+        'a function assignment' = 'try {', 'try { $function:x = ''y'';'
+        'ForEach-Object with a member name' = 'try {', 'try { ''x'' | ForEach-Object Delete;'
+        'ForEach-Object -MemberName' = 'try {', 'try { ''x'' | ForEach-Object -MemberName Delete;'
+        'ForEach-Object with two script blocks' = 'try {', 'try { ''x'' | ForEach-Object { 1 } { 2 };'
+        '--output' = "'--quiet'", "'--output=out.txt'"
+        '--output and a file name' = "'--quiet'", "'--output', 'out.txt'"
+        'an option that runs other programs' = "'--no-ext-diff'", "'--ext-diff'"
+        'a variable before the subcommand' = $call, "@(`$commit, 'cat-file', '-t')"
+        'built text before the subcommand' = $call, "@(`"-c`$commit`", 'cat-file', '-t')"
+        'another array before the subcommand' = $call, "(@(`$commit) + @('cat-file', '-t'))"
+        'an extra argument' = $call, "$call 'x'"
+        'paths that aren''t after --' = "'--porcelain', '--untracked-files=all', '--')", "'--porcelain', '--untracked-files=all')"
+        # These were refused before this list was added.
+        'a variable instead of an array' = $call, '$paths'
+        'an option before the subcommand' = $call, "@('-c', 'x=y', 'cat-file')"
+        'a changed git call' = '& git ', '& git -c x=y '
+        'replace refs allowed' = ' --no-replace-objects', ''
+        'file monitor hooks allowed' = ' -c core.fsmonitor=false', ''
+    }
+    foreach ($name in $gaps.Keys) {
+        $find, $put = $gaps[$name]
+        It "would refuse to run a block with $name" {
+            $code.Contains($find) | Should Be $true
+            $text = $code.Replace($find, $put)
+            $errors = $null
+            $null = [Management.Automation.Language.Parser]::ParseInput($text, [ref]$null, [ref]$errors)
+            @($errors).Count | Should Be 0
             ((Test-SafeBlock $text) -and (Test-ReadOnlyGit $text)) | Should Be $false
         }
     }
@@ -346,6 +418,35 @@ Describe 'First use gate script check' {
             Assert-Check (Invoke-ScriptCheck $r.Path @("'$($r.Head)'", "'$($r.Older)'")) 'FAILED'
             Assert-Check (Invoke-ScriptCheck $r.Path @("'$($r.Older)'", "'$($r.Head)'")) 'FAILED'
             Assert-Check (Invoke-ScriptCheck $r.Path @("'$($r.Older)'")) 'FAILED'
+        }
+    }
+    It 'fails when a replace ref makes an old commit look like the current one' {
+        Use-GitSandbox { param($root)
+            $r = New-SkillRepo $root
+            $null = Invoke-TestGit $r.Path @('replace', $r.Older, $r.Head)
+            # The setup works: without the option, Git sees no difference.
+            $null = Invoke-TestGit $r.Path @('diff', '--quiet', $r.Older, '--', $base)
+            Assert-Check (Invoke-ScriptCheck $r.Path @("'$($r.Head)'", "'$($r.Older)'")) 'FAILED'
+        }
+    }
+    It 'fails when a file monitor hook hides a change, and doesn''t run the hook' {
+        Use-GitSandbox { param($root)
+            $r = New-SkillRepo $root
+            # Harmless: it says that nothing has changed, and writes a marker in
+            # this sandbox repository's own .git folder.
+            [IO.File]::WriteAllText("$($r.Path)\.git\qa-hook", "#!/bin/sh`nprintf x >> .git/qa-hook-ran`nprintf 'token\0'`n")
+            $null = Invoke-TestGit $r.Path @('config', 'core.fsmonitor', './.git/qa-hook')
+            $null = Invoke-TestGit $r.Path @('config', 'core.fsmonitorHookVersion', '2')
+            $null = Invoke-TestGit $r.Path @('update-index', '--fsmonitor')
+            $null = Invoke-TestGit $r.Path @('status')
+            $null = Invoke-TestGit $r.Path @('update-index', '--fsmonitor-valid', "$base/lib/A.ps1")
+            Write-TestFile "$($r.Scripts)\lib\A.ps1" '# changed, but hidden by the hook'
+            # The setup works: the hook ran, and Git sees no change.
+            $marker = "$($r.Path)\.git\qa-hook-ran"
+            if (@(Invoke-TestGit $r.Path @('status', '--porcelain', '--', $base)).Count -or -not [IO.File]::Exists($marker)) { throw 'The hook did not hide the change.' }
+            [IO.File]::Delete($marker)
+            Assert-Check (Invoke-ScriptCheck $r.Path @("'$($r.Head)'", "'$($r.Head)'")) 'FAILED'
+            [IO.File]::Exists($marker) | Should Be $false
         }
     }
     It 'fails when a variable points Git at another repository' {
