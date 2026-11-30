@@ -170,14 +170,19 @@ Describe 'Limits on registry changes' {
     foreach ($key in 'HKCU', 'HKCU\Software', $SuiteKey, "$SuiteKey\", "$FelixKey\", "$FelixKey\Recent", "$SuiteKey\FelixX", "$SuiteKey\Felix$Zwj", "$SuiteKey\Other",
         "$SuiteKey\FelixWordInterface\PROPERTIES", "$SuiteKey\Sub\XInterface", "$SuiteKey\Interfaces", "$SuiteKey\X${Zwj}Interface$Zwj", "HKLM\Software\AssistantSuite\Felix", '', "$FelixKey`n", "$SuiteKey\a`"Interface") {
         It "refuses to delete '$($key -replace '[^ -~]', '?')'" {
-            $fake = $null
             { Assert-DeletableKey $key } | Should Throw
         }
     }
     It 'exports only AssistantSuite and Felix' {
-        Assert-ExportableKey $SuiteKey
-        Assert-ExportableKey $FelixKey
-        foreach ($key in 'HKCU', 'HKCU\Software', "$FelixKey\Recent", "$SuiteKey\FelixWordInterface", "$SuiteKey$Zwj", '') { { Assert-ExportableKey $key } | Should Throw }
+        $root = New-Sandbox
+        try {
+            $dir = "$root\felix-verify-" + 'a' * 32
+            [void][IO.Directory]::CreateDirectory($dir)
+            foreach ($key in $SuiteKey, $FelixKey) { Assert-ExportableKey $key "$dir\a.reg" "$root\Felix" }
+            foreach ($key in 'HKCU', 'HKCU\Software', "$FelixKey\Recent", "$SuiteKey\FelixWordInterface", "$SuiteKey$Zwj", '') {
+                { Assert-ExportableKey $key "$dir\a.reg" "$root\Felix" } | Should Throw 'Refusing to export registry key'
+            }
+        } finally { Remove-Sandbox $root }
     }
     It 'imports only a full path to a valid AssistantSuite export' {
         $root = New-Sandbox
@@ -207,6 +212,178 @@ Describe 'Restore: a live key that can''t be deleted' {
             $r.Text | Should Match 'Nothing was changed'
             (Get-Changes $p).Count | Should Be 0
             Assert-Same (Get-State $p) $b
+        }
+    }
+}
+
+Describe 'Rollback when registry steps fail' {
+    $three = 'FelixExcelInterface', 'FelixWordInterface', 'Felix'   # in the order they are deleted
+
+    # With -Always, the hook applies from the start. Otherwise the html swap
+    # fails, and the hook applies only in the rollback. With -Leftover, each key
+    # in the backup has a value that isn't in state B, so a key the rollback
+    # can't delete keeps that value.
+    function Test-Rollback([string]$Hook, [string]$Expect, [switch]$Always, [switch]$Leftover) {
+        Use-Profile { param($p)
+            $p.Fake.Keys["$Suite\FelixExcelInterface"] = New-FakeKeys
+            if ($Leftover) { foreach ($name in $three) { $p.Fake.Keys["$Suite\$name"]['OnlyInA'] = '"A"' } }
+            Invoke-Backup $p
+            Set-StateB $p
+            foreach ($name in $three) { $p.Fake.Keys["$Suite\$name"].Remove('OnlyInA') }
+            $b = Get-State $p
+            $before = New-FakeKeys
+            foreach ($key in $p.Fake.Keys.Keys) { $before[$key] = New-FakeKeys $p.Fake.Keys[$key] }
+
+            $code = 'param($f, $n, $op, $items) '
+            if ($Always) { $code += $Hook }
+            else {
+                $code += 'if ($op -eq "MoveFolder" -and $items[0] -like "*\new\html") { throw "simulated failure" }; '
+                $code += 'if (@($f.Calls -like "MoveFolder*\new\html*").Count) { ' + $Hook + ' }'
+            }
+            $p.Fake.Before = [scriptblock]::Create($code)
+            $r = Invoke-Restore $p
+            $r.Ok | Should Be $false
+            $r.Text | Should Not Match 'OUTSIDE SANDBOX'
+            foreach ($part in 'prefs', 'html') { $r.Text | Should Match "(?m)^${part}: put back" }
+
+            # Every key and value of state B is live again.
+            foreach ($key in $before.Keys) {
+                if (-not $p.Fake.Keys.Contains($key)) { throw "key is missing: $key" }
+                foreach ($v in $before[$key].Keys) {
+                    if (-not $p.Fake.Keys[$key].Contains($v) -or -not (Test-SameText $p.Fake.Keys[$key][$v] $before[$key][$v])) { throw "value is missing or wrong: $key $v" }
+                }
+            }
+            # A failed delete must stop the restore before its own import.
+            if ($Always) { @($p.Fake.Calls | Where-Object { $_ -like 'ImportFile*' -and $_ -notlike '*before.reg' }).Count | Should Be 0 }
+
+            $same = [string]::Equals((Get-State $p), $b, 'Ordinal')
+            if ($Expect -ceq 'put back') {
+                $same | Should Be $true
+                $r.Text | Should Match '(?m)^registry: put back'
+            } else {
+                $r.Text | Should Not Match '(?m)^registry: put back'
+                $r.Text | Should Match '(?m)^registry: NOT put back.*before\.reg'
+                if ($Expect) { $r.Text | Should Match $Expect }
+            }
+        }
+    }
+
+    foreach ($name in $three) {
+        foreach ($how in "throw 'exit 5'", "throw 'access denied'") {
+            $hook = "if (`$op -eq 'DeleteKey' -and `$items[0] -like '*\$name') { $how }"
+            $shown = if ($name -eq 'Felix') { 'Suite\\Felix\b' } else { $name }
+            It "puts everything back when $name can never be deleted ($how)" { Test-Rollback $hook 'put back' -Always }
+            It "brings back every value, and reports the leftover, when the rollback can't delete $name ($how)" { Test-Rollback $hook $shown -Leftover }
+            It "says 'put back' when the rollback can't delete $name ($how) but nothing is left over" { Test-Rollback $hook 'put back' }
+        }
+    }
+    It 'brings back every value when the rollback can''t delete any key' { Test-Rollback "if (`$op -eq 'DeleteKey') { throw 'exit 5' }" 'reg delete of .*FelixWordInterface failed \(5\).*Suite\\Felix failed \(5\)' -Leftover }
+    It 'brings back every value when listing the keys throws' { Test-Rollback "if (`$op -eq 'ListSubKeys') { throw 'no listing' }" 'no listing' -Leftover }
+    It 'puts everything back when listing the keys throws but nothing is left over' { Test-Rollback "if (`$op -eq 'ListSubKeys') { throw 'no listing' }" 'put back' }
+    It 'still deletes a key when checking that it exists throws' { Test-Rollback "if (`$op -eq 'TestKey' -and `$items[0] -ne '$Suite') { throw 'no check' }" 'put back' -Leftover }
+    It 'still imports, but doesn''t say put back, when nothing can be checked' { Test-Rollback "if (`$op -eq 'TestKey') { throw 'no check' }" 'no check' -Leftover }
+    It 'brings back every value when a key with a name that can''t be deleted appears' {
+        Test-Rollback "`$f.Keys['$Suite\a`"Interface'] = New-FakeKeys" 'Refusing to delete' -Leftover
+    }
+}
+
+Describe 'Limits on the export file' {
+    $name = 'Felix-qa-restore-20300102-030405-a1b2c3d4'
+    function Use-ExportFolder([scriptblock]$Body) {
+        $root = New-Sandbox
+        try { [void][IO.Directory]::CreateDirectory("$root\$name\old"); & $Body $root } finally { Remove-Sandbox $root }
+    }
+    foreach ($folder in $name, ('felix-verify-' + 'a' * 32), 'prefs-backup.partial-a1b2c3d4') {
+        It "allows a new or existing .reg file in $folder" {
+            Use-ExportFolder { param($root)
+                [void][IO.Directory]::CreateDirectory("$root\$folder")
+                Assert-ExportableKey $SuiteKey "$root\$folder\check-1.reg" "$root\Felix"
+                [IO.File]::WriteAllText("$root\$folder\check-1.reg", 'x')
+                Assert-ExportableKey $SuiteKey "$root\$folder\check-1.reg" "$root\Felix"
+            }
+        }
+    }
+    It 'refuses any other file' {
+        Use-ExportFolder { param($root)
+            $dir = "$root\$name"
+            [void][IO.Directory]::CreateDirectory("$dir\folder.reg")
+            [void][IO.Directory]::CreateDirectory("$root\prefs-backup")
+            foreach ($file in '', 'a.reg', '\a.reg', 'C:a.reg', "$dir\a.txt", "$dir\a", "$dir\a.reg$([char]0x200D)", "$root\a.reg", "$root\prefs-backup\a.reg", "$root\none\a.reg",
+                "$dir\old\a.reg", "$dir\old\..\a.reg", "$dir\folder.reg", "$dir\.reg") {
+                { Assert-ExportableKey $SuiteKey $file "$root\Felix" } | Should Throw
+            }
+        }
+    }
+    It 'refuses links, and files in, under or above the live folder' {
+        Use-ExportFolder { param($root)
+            $dir = "$root\$name"
+            $link = "$root\prefs-backup.partial-a1b2c3d4"
+            $fileLink = "$dir\link.reg"
+            [void](New-Item -ItemType Junction -Path $link -Value $dir)
+            [void](New-Item -ItemType Junction -Path $fileLink -Value "$dir\old")
+            try {
+                foreach ($file in "$link\a.reg", $fileLink) { { Assert-ExportableKey $SuiteKey $file "$root\Felix" } | Should Throw }
+            } finally { [IO.Directory]::Delete($link); [IO.Directory]::Delete($fileLink) }
+            foreach ($live in $dir, "$dir\old", $dir.ToUpperInvariant(), '', 'Felix') { { Assert-ExportableKey $SuiteKey "$dir\a.reg" $live } | Should Throw }
+            { Assert-ExportableKey $SuiteKey "$dir\a.reg" $root } | Should Throw
+        }
+    }
+    It 'lets the second rollback attempt export again' {
+        Use-Profile { param($p)
+            Invoke-Backup $p
+            Set-StateB $p
+            $b = Get-State $p
+            # The swap fails, and then the first rollback import fails.
+            $p.Fake.Before = { param($f, $n, $op, $items)
+                if ($op -eq 'MoveFolder' -and $items[0] -like '*\new\html') { throw 'simulated failure' }
+                if ($op -eq 'ImportFile' -and @($f.Calls -like 'ImportFile*before.reg').Count -eq 1) { throw 'exit 5' }
+            }
+            $r = Invoke-Restore $p
+            $r.Text | Should Match 'registry: put back'
+            Assert-Same (Get-State $p) $b
+            foreach ($i in 1, 2) { @($p.Fake.Calls -like "ExportKey*check-$i.reg").Count | Should Be 2 }
+        }
+    }
+}
+
+Describe 'CopyTree' {
+    It 'refuses a destination that exists, and changes nothing' {
+        $root = New-Sandbox
+        try {
+            $fake = [FakeQASystem]::new($root)
+            Write-TestFile "$root\from\a.txt" 'a'
+            Write-TestFile "$root\to\b.txt" 'b'
+            Write-TestFile "$root\file" 'file'
+            foreach ($to in "$root\to", "$root\file") { { $fake.CopyTree("$root\from", $to) } | Should Throw 'already exists' }
+            @([IO.Directory]::GetFileSystemEntries("$root\to")).Count | Should Be 1
+            [IO.File]::ReadAllText("$root\file") | Should BeExactly 'file'
+            $fake.CopyTree("$root\from", "$root\new")
+            [IO.File]::ReadAllText("$root\new\a.txt") | Should BeExactly 'a'
+        } finally { Remove-Sandbox $root }
+    }
+}
+
+Describe 'Verify: cleanup that fails' {
+    foreach ($case in 'match', 'mismatch', 'error') {
+        It "keeps the result and names the leftover folder ($case)" {
+            Use-Profile { param($p)
+                Invoke-Backup $p
+                if ($case -eq 'mismatch') { Set-StateB $p }
+                $export = if ($case -eq 'error') { "if (`$op -eq 'ExportKey') { throw 'exit 5' }; " }
+                $p.Fake.Before = [scriptblock]::Create("param(`$f, `$n, `$op) ${export}if (`$op -eq 'RemoveTree') { throw 'cleanup failed' }")
+                $r = Invoke-Restore $p -Verify
+                $r.Ok | Should Be ($case -eq 'match')
+                switch ($case) {
+                    'match' { $r.Text | Should Match '(?m)^OK:' }
+                    'mismatch' { $r.Text | Should Match '(?m)^MISMATCH' }
+                    'error' { $r.Text | Should Match 'reg export of .* failed \(5\)' }
+                }
+                $left = @([IO.Directory]::GetDirectories($p.Temp))
+                $left.Count | Should Be 1
+                $note = @($r.Text -split "`n" | Where-Object { $_ -match '^NOTE' }) -join ' '
+                $note.Contains($left[0]) | Should Be $true
+                $note | Should Match 'private registry export'
+            }
         }
     }
 }
@@ -280,7 +457,7 @@ Describe 'Finding processes' {
 Describe 'The real system layer (read from source, never loaded)' {
     $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\lib\LiveSystem.ps1", [ref]$null, [ref]$null)
     $type = $ast.Find({ param($n) $n -is [Management.Automation.Language.TypeDefinitionAst] }, $true)
-    $first = @{ ExportKey = 'Assert-ExportableKey $Key'; DeleteKey = 'Assert-DeletableKey $Key'; ImportFile = 'Assert-ImportableFile $File'; RemoveTree = 'Assert-RemovableFolder $Path $this.LiveRoot' }
+    $first = @{ ExportKey = 'Assert-ExportableKey $Key $File $this.LiveRoot'; CopyTree = 'Assert-NewPath $To'; DeleteKey = 'Assert-DeletableKey $Key'; ImportFile = 'Assert-ImportableFile $File'; RemoveTree = 'Assert-RemovableFolder $Path $this.LiveRoot' }
     foreach ($name in $first.Keys) {
         It "$name checks its arguments before anything else" {
             $m = $type.Members | Where-Object { $_.Name -eq $name }

@@ -1,5 +1,5 @@
 # Test helpers: the one fake of LiveQASystem (scripts/lib/LiveSystem.ps1), the
-# sandbox folders, and the guards that keep every test away from live state.
+# sandbox folders, and the guards that help keep tests away from live state.
 
 . "$PSScriptRoot\..\scripts\lib\SafetyChecks.ps1"
 
@@ -33,7 +33,12 @@ function Remove-Sandbox([string]$Root) {
     Remove-Item -LiteralPath $Root -Recurse -Force
 }
 
-# If a test ever gets past its fake, fail instead of touching the machine.
+# A second line of defense, if a test gets past its fake. In this runspace
+# only, calling one of these commands by its plain name fails. This doesn't
+# block full paths (C:\...\reg.exe), module-qualified names, .NET calls
+# (Process.Start, the Registry classes), COM objects, or anything in another
+# process or runspace. The main protection is that tests never load
+# LiveSystem.ps1 or run a script that uses it.
 function Install-LiveGuards {
     foreach ($name in $GuardedCommands) {
         Set-Item "function:global:$name" ([scriptblock]::Create("throw 'LIVE CALL BLOCKED: $name'"))
@@ -80,6 +85,16 @@ function Split-RegText([string]$Text) {
         $i++
     }
     , $out
+}
+
+# Whether any file or runspace in this process has defined the real layer's
+# class. A PowerShell class is visible only in its own scope, so '-as [type]'
+# can miss one. This looks in every assembly made at run time.
+function Test-LiveLayerLoaded {
+    foreach ($a in [AppDomain]::CurrentDomain.GetAssemblies()) {
+        if ($a.IsDynamic -and $a.GetType('LiveQASystem', $false)) { return $true }
+    }
+    $false
 }
 
 class FakeQASystem {
@@ -199,7 +214,7 @@ class FakeQASystem {
     }
     [int] ExportKey([string]$Key, [string]$File) {
         $this.CheckKey($Key); $this.Check($File)
-        Assert-ExportableKey $Key
+        Assert-ExportableKey $Key $File $this.LiveRoot
         return $this.Reg('ExportKey', @($Key, $File))
     }
     [int] DeleteKey([string]$Key) {
@@ -214,6 +229,7 @@ class FakeQASystem {
     }
     [void] CopyTree([string]$From, [string]$To) {
         $this.Check($From); $this.Check($To)
+        Assert-NewPath $To
         $n = $this.Start('CopyTree', @($From, $To))
         Copy-Item -LiteralPath $From -Destination $To -Recurse -Force -ErrorAction Stop
         $this.Finish($n, 'CopyTree', @($From, $To))

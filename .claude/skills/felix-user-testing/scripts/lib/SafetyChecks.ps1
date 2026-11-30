@@ -83,8 +83,31 @@ function Compare-RegKeys($Expected, $Actual) {
     }
 }
 
-# The next four limit what the real system layer can do, whatever its caller asks.
-function Assert-ExportableKey([string]$Key) {
+# The next five checks limit what the real system layer does, whatever its
+# caller asks:
+# - ExportKey: the AssistantSuite or Felix key, to a .reg file directly inside
+#   a folder that these scripts create (Assert-ScriptFolder).
+# - DeleteKey: the Felix key, or a direct *Interface child of AssistantSuite.
+# - ImportFile: an existing .reg file with keys only at or under AssistantSuite.
+#   The file can be in any folder, and it can write any key there, even one
+#   outside the restore's scope. The restore compares those keys first.
+# - CopyTree: the destination must not exist. Its paths have no other limits.
+# - RemoveTree: only a folder that these scripts create (Assert-RemovableFolder).
+# MoveFolder has no path limits of its own: it can rename any folder, but can't
+# move it to another volume or over an existing one. Checks happen just before
+# each step, so they can't catch a change made in between. For links, they check
+# only the named folder and, for an export, its file: not parent folders, what
+# a folder contains, or hard links.
+function Assert-ExportableKey([string]$Key, [string]$File, [string]$LiveRoot) {
+    # An existing file is allowed, because reg export replaces it (a rollback exports again).
+    if (-not (Test-FullPath $File) -or -not (Test-SameText $File ([IO.Path]::GetFullPath($File))) -or
+        $File -cnotmatch '\\[^\\]+\.[Rr][Ee][Gg]\z' -or [IO.Directory]::Exists($File)) {
+        throw "Refusing to export to '$File': it isn't a plain full path to a .reg file."
+    }
+    Assert-ScriptFolder ([IO.Path]::GetDirectoryName($File)) $LiveRoot 'export to a file in'
+    if ([IO.File]::Exists($File) -and ([IO.File]::GetAttributes($File) -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Refusing to export to '$File': it is a link."
+    }
     if (-not (Test-SameName $Key $SuiteKey) -and -not (Test-SameName $Key $FelixKey)) { throw "Refusing to export registry key '$Key'." }
 }
 
@@ -104,21 +127,28 @@ function Assert-ImportableFile([string]$File) {
     [void](Read-RegFile $File $SuiteKey)
 }
 
-# Only a folder that these scripts create: a restore's safety folder, -Verify's
-# work folder, or an unfinished backup. It can't be the live Felix folder, or
-# inside or above it.
-function Assert-RemovableFolder([string]$Path, [string]$LiveRoot) {
-    if (-not (Test-FullPath $LiveRoot)) { throw "Refusing to remove '$Path': the live folder '$LiveRoot' isn't a full path." }
-    if (-not (Test-FullPath $Path) -or -not (Test-SameText $Path ([IO.Path]::GetFullPath($Path)))) { throw "Refusing to remove '$Path': it isn't a plain full path." }
+# A folder that these scripts create: a restore's safety folder, -Verify's
+# work folder, or an unfinished backup. It can't be a link, the live Felix
+# folder, or inside or above that folder. $Action is for the error text.
+function Assert-ScriptFolder([string]$Path, [string]$LiveRoot, [string]$Action) {
+    if (-not (Test-FullPath $LiveRoot)) { throw "Refusing to $Action '$Path': the live folder '$LiveRoot' isn't a full path." }
+    if (-not (Test-FullPath $Path) -or -not (Test-SameText $Path ([IO.Path]::GetFullPath($Path)))) { throw "Refusing to $Action '$Path': it isn't a plain full path." }
     $name = [IO.Path]::GetFileName($Path)
-    if ($name -cnotmatch '\A(?:Felix-qa-restore-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}|felix-verify-[0-9a-f]{32}|.+\.partial-[0-9a-f]{8})\z') { throw "Refusing to remove '$Path': these scripts don't create folders with that name." }
+    if ($name -cnotmatch '\A(?:Felix-qa-restore-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}|felix-verify-[0-9a-f]{32}|.+\.partial-[0-9a-f]{8})\z') { throw "Refusing to $Action '$Path': these scripts don't create folders with that name." }
     $dir = New-Object IO.DirectoryInfo $Path
-    if (-not $dir.Exists) { throw "Refusing to remove '$Path': it isn't an existing folder." }
-    if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing to remove '$Path': it is a link." }
+    if (-not $dir.Exists) { throw "Refusing to $Action '$Path': it isn't an existing folder." }
+    if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing to $Action '$Path': it is a link." }
     $live = [IO.Path]::GetFullPath($LiveRoot).TrimEnd('\')
     if ("$Path\".StartsWith("$live\", [StringComparison]::OrdinalIgnoreCase) -or "$live\".StartsWith("$Path\", [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Refusing to remove '$Path': it overlaps the live Felix folder."
+        throw "Refusing to $Action '$Path': it overlaps the live Felix folder."
     }
+}
+
+function Assert-RemovableFolder([string]$Path, [string]$LiveRoot) { Assert-ScriptFolder $Path $LiveRoot 'remove' }
+
+# Copy-Item would copy into an existing folder, or replace a file.
+function Assert-NewPath([string]$Path) {
+    if ([IO.File]::Exists($Path) -or [IO.Directory]::Exists($Path)) { throw "Refusing to copy to '$Path': it already exists." }
 }
 
 # The processes with one of these names, from a list of every process. Windows

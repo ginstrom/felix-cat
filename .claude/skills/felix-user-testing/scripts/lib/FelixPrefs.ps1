@@ -98,7 +98,7 @@ function Read-FelixPrefsBackup([string]$BackupDir) {
         $count = [int]$Matches[1]
         for ($i = 0; $i -lt 4; $i++) {
             if ($lines[$i + 1] -cnotmatch "\A# $([regex]::Escape($parts[$i])) (present|absent)\z") { throw "Bad line in '$manifest': $($lines[$i + 1])" }
-            $has[$parts[$i]] = $Matches[1] -eq 'present'
+            $has[$parts[$i]] = Test-SameText $Matches[1] 'present'
         }
         $lines = @($lines | Select-Object -Skip 5 | Select-Object -SkipLast 1)
         if ($lines.Count -ne $count) { throw "'$manifest' should list $count files but lists $($lines.Count)." }
@@ -116,7 +116,7 @@ function Read-FelixPrefsBackup([string]$BackupDir) {
     }
     if (-not $new) {
         foreach ($part in $parts) {
-            $has[$part] = @($listed.Keys | Where-Object { ($_ -split '\\')[0] -eq $part }).Count -gt 0
+            $has[$part] = @($listed.Keys | Where-Object { Test-SameName $_.Split('\')[0] $part }).Count -gt 0
             if (-not $has[$part]) { throw "This backup is in the older format and has no $part, which may have been lost. It can't be restored safely." }
         }
     }
@@ -140,7 +140,7 @@ function Read-FelixPrefsBackup([string]$BackupDir) {
     $diff = @(Compare-RegKeys $felix $inSuite)
     if ($diff) { throw "felix.reg and assistantsuite.reg don't agree: $($diff -join ', ')" }
 
-    [pscustomobject]@{ Has = $has; Folders = $folders; Keys = $keys; FileCount = @($listed.Keys | Where-Object { $_ -notin $RegFiles }).Count }
+    [pscustomobject]@{ Has = $has; Folders = $folders; Keys = $keys; FileCount = @($listed.Keys | Where-Object { $_.Contains('\') }).Count }
 }
 
 function New-FelixPrefsBackup {
@@ -211,7 +211,9 @@ function Get-KeysToDelete($System) {
 }
 
 # Delete the Felix and *Interface keys, then import a file ('' if there were no keys).
-# The import only merges, so the deletion is what removes extra values.
+# The import only merges, so the deletion is what removes extra values. A
+# failed delete stops it before the import. Only the restore uses this, not its
+# rollback.
 function Set-FelixKeys($System, [string]$File) {
     foreach ($key in @(Get-KeysToDelete $System)) {
         if (-not $System.TestKey($key)) { continue }
@@ -221,6 +223,28 @@ function Set-FelixKeys($System, [string]$File) {
     if ($File) {
         $code = $System.ImportFile($File)
         if ($code) { throw "reg import of '$File' failed ($code)." }
+    }
+}
+
+# The rollback's version: no failure stops a later step. It always tries the
+# import, because that's what brings the previous keys and values back.
+# Returns the problems. Only a comparison afterwards can show that it worked.
+function Reset-FelixKeys($System, [string]$File) {
+    $children = @()
+    try { $children = @($System.ListSubKeys($SuiteKey)) } catch { "couldn't list the keys under ${SuiteKey}: $_" }
+    foreach ($key in @($children | Where-Object { Test-InterfaceName $_ } | ForEach-Object { "$SuiteKey\$_" }) + $FelixKey) {
+        # If the check fails, still try to delete the key.
+        try { if (-not $System.TestKey($key)) { continue } } catch { }
+        try {
+            $code = $System.DeleteKey($key)
+            if ($code) { "reg delete of $key failed ($code)" }
+        } catch { "couldn't delete ${key}: $_" }
+    }
+    if ($File) {
+        try {
+            $code = $System.ImportFile($File)
+            if ($code) { "reg import of '$File' failed ($code)" }
+        } catch { "couldn't import '${File}': $_" }
     }
 }
 
@@ -249,21 +273,22 @@ function Undo-FelixRestore($System, [string]$LiveRoot, [string]$Safety, $Folders
         else { "${sub}: NOT put back or not checked ($problem). Compare $live with the folders in $Safety" }
     }
 
-    $problem = ''
+    # Only a comparison that finds no difference counts as put back.
+    $same = $false; $problems = @()
     foreach ($try in 1, 2) {
+        $now = Join-Path $Safety "check-$try.reg"
+        try { $same = @(Compare-RegKeys $Keys (Export-LiveKeys $System $now)).Count -eq 0 } catch { $same = $false }
+        if ($same) { break }
+        $problems = @(Reset-FelixKeys $System $KeysFile)
         try {
-            $now = Join-Path $Safety "check-$try.reg"
-            $same = $false
-            try { $same = -not @(Compare-RegKeys $Keys (Export-LiveKeys $System $now)) } catch { }
-            if (-not $same) {
-                Set-FelixKeys $System $KeysFile
-                $problem = @(Compare-RegKeys $Keys (Export-LiveKeys $System $now)) -join ', '
-            } else { $problem = '' }
-        } catch { $problem = "$_" }
-        if (-not $problem) { break }
+            $diff = @(Compare-RegKeys $Keys (Export-LiveKeys $System $now))
+            $same = $diff.Count -eq 0
+            if (-not $same) { $problems += "these keys differ: $($diff -join ', ')" }
+        } catch { $problems += "couldn't compare the keys: $_" }
+        if ($same) { break }
     }
-    if (-not $problem) { 'registry: put back' }
-    else { "registry: NOT put back or not checked ($problem). " + $(if ($KeysFile) { "The previous keys are in $KeysFile" } else { 'There were no keys before.' }) }
+    if ($same) { 'registry: put back' }
+    else { "registry: NOT put back or not checked ($($problems -join '; ')). " + $(if ($KeysFile) { "The previous keys are in $KeysFile" } else { 'There were no keys before.' }) }
 }
 
 # Restore a backup, or only compare it with the live profile (-Verify).
@@ -283,8 +308,15 @@ function Restore-FelixPrefsBackup {
     if ($Verify) {
         $work = Join-Path (Resolve-QAPath $TempRoot) ('felix-verify-' + [guid]::NewGuid().ToString('N'))
         [void][IO.Directory]::CreateDirectory($work)
+        $failure = $null
         try { $diff = @(Compare-LiveWithBackup $System $LiveRoot $backup (Join-Path $work 'live.reg')) }
-        finally { $System.RemoveTree($work) }
+        catch { $failure = $_ }
+        finally {
+            # A failed cleanup must not hide the result above.
+            try { $System.RemoveTree($work) } catch { }
+            if ([IO.Directory]::Exists($work)) { $notes += "NOTE: couldn't remove '$work'. It can hold a private registry export: don't share it, and tell the user." }
+        }
+        if ($failure) { return [pscustomobject]@{ Ok = $false; Lines = @("FAILED: $failure") + $notes } }
         if ($diff) { return [pscustomobject]@{ Ok = $false; Lines = @($diff | ForEach-Object { "MISMATCH $_" }) + $notes } }
         return [pscustomobject]@{ Ok = $true; Lines = @($match) + $notes }
     }

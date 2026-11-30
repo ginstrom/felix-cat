@@ -388,14 +388,11 @@ Describe 'Restore: a failure at every step' {
             Assert-Same (Get-State $p) $b
         }
     }
-    foreach ($n in 1) {
-        It "fails -Verify when the registry export fails" {
-            Use-Profile { param($p)
-                Invoke-Backup $p
-                $p.Fake.Calls.Clear()
-                $p.Fake.Before = [scriptblock]::Create("param(`$f, `$n, `$op) if (`$op -eq 'ExportKey' -and @(`$f.Calls -like 'ExportKey*').Count -eq $n) { throw 'exit 1' }")
-                (Invoke-Restore $p -Verify).Ok | Should Be $false
-            }
+    It "fails -Verify when the registry export fails" {
+        Use-Profile { param($p)
+            Invoke-Backup $p
+            $p.Fake.Before = { param($f, $n, $op) if ($op -eq 'ExportKey') { throw 'exit 1' } }
+            (Invoke-Restore $p -Verify).Ok | Should Be $false
         }
     }
 }
@@ -422,7 +419,6 @@ Describe 'Backup' {
     }
     It 'fails when a live file changes during the copy' {
         Use-Profile { param($p)
-            $live = $p.Live
             $p.Fake.After = { param($f, $n, $op, $items) if ($op -eq 'CopyTree' -and $items[0] -like '*Felix\prefs') { [IO.File]::WriteAllText("$($items[0])\felix_prefs.fprefx", 'changed') } }
             { Invoke-Backup $p } | Should Throw
             [IO.Directory]::Exists($p.Backup) | Should Be $false
