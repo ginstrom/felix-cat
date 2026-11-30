@@ -17,15 +17,7 @@ param(
     [string]$LogFile = (Join-Path $env:TEMP 'felix-qa-dialogs.txt'),
     [int]$X = 400, [int]$Y = 400
 )
-$s = $PSScriptRoot
+. "$PSScriptRoot\lib\FelixWindows.ps1"
 Start-Sleep -Milliseconds 1500
-$l = powershell -NoProfile -ExecutionPolicy Bypass -File "$s\Set-QAWindow.ps1" -ProcessId $ProcessId -List
-$l
-foreach ($row in $l) {
-  if ($row -match "^(\d+)\s+'(Microsoft Visual C\+\+ Runtime Library|ERROR|Felix|Exception)'") {
-    $t = powershell -NoProfile -ExecutionPolicy Bypass -File "$s\Move-QADialog.ps1" -H $matches[1] -X $X -Y $Y
-    "MOVED $($matches[2]): " + (($t | Select-String 'atl|\.h|\.cpp|Line|Expression|rror|xception') -join ' ; ')
-    Add-Content $LogFile ("[$(Get-Date -Format HH:mm:ss)] " + ($t -join ' ; ')) -Encoding utf8
-  }
-}
+Invoke-AssertionSweep -ProcessId $ProcessId -LogFile $LogFile -X $X -Y $Y -ListScript "$PSScriptRoot\Set-QAWindow.ps1" -MoveScript "$PSScriptRoot\Move-QADialog.ps1"
 exit 0

@@ -38,6 +38,13 @@ class FakeQASystem {
     [Collections.Specialized.OrderedDictionary]$Keys = [ordered]@{}   # key -> ordered value name -> raw text
     [object[]]$Processes = @()                      # objects with Name, Id, StartTime, Path
     [Collections.Generic.List[string]]$Calls = @()
+    [object[]]$ProcessesAfterStart                  # what runs once PowerPoint or a program starts
+    [bool]$PowerPointVisible = $false
+    [int]$OpenPresentations = 0
+    [Collections.ArrayList]$ComObjects = @()        # every COM object handed out
+    [Collections.ArrayList]$ComReleased = @()
+    [scriptblock]$Titles = { @() }                  # called as (fake, process ID)
+    [bool]$Exited = $false
     # Called as (fake, call number, operation, arguments) around each operation.
     # Throw to simulate a failure. For reg operations, 'exit N' as the message
     # simulates that exit code.
@@ -162,4 +169,64 @@ class FakeQASystem {
         Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
         $this.Finish($n, 'RemoveTree', @($Path))
     }
+    [object] CreatePowerPoint() {
+        $n = $this.Start('CreatePowerPoint', @())
+        if ($null -ne $this.ProcessesAfterStart) { $this.Processes = $this.ProcessesAfterStart }
+        $app = New-FakeCom $this 'Application'
+        $this.Finish($n, 'CreatePowerPoint', @())
+        return $app
+    }
+    [void] ReleaseCom([object]$Object) {
+        $n = $this.Start('ReleaseCom', @($Object.Kind))
+        [void]$this.ComReleased.Add($Object)
+        $this.Finish($n, 'ReleaseCom', @($Object.Kind))
+    }
+    [object] StartProgram([string]$Exe, [string]$File) {
+        $this.Check($Exe); $this.Check($File)
+        $n = $this.Start('StartProgram', @($Exe, $File))
+        if ($null -ne $this.ProcessesAfterStart) { $this.Processes = $this.ProcessesAfterStart }
+        $this.Finish($n, 'StartProgram', @($Exe, $File))
+        return [pscustomobject]@{ Name = 'felix'; Id = 4321 }
+    }
+    [bool] HasExited([object]$Process) { return $this.Exited }
+    [void] StopStarted([object]$Process) {
+        if ($Process.Id -ne 4321) { throw "OUTSIDE SANDBOX: asked to stop process $($Process.Id)." }
+        $n = $this.Start('StopStarted', @($Process.Id))
+        $this.Exited = $true
+        $this.Finish($n, 'StopStarted', @($Process.Id))
+    }
+    [string[]] GetWindowTitles([int]$ProcessId) {
+        $n = $this.Start('GetWindowTitles', @($ProcessId))
+        return @(& $this.Titles $this $ProcessId)
+    }
+    [void] Wait([int]$Milliseconds) {
+        $n = $this.Start('Wait', @($Milliseconds))
+        $this.Finish($n, 'Wait', @($Milliseconds))
+        if (@($this.Calls -like 'Wait*').Count -gt 500) { throw 'The test waited too long.' }
+    }
+}
+
+# A fake PowerPoint object. Like real COM, each property or call that returns
+# an object hands out a new one, and each must be released.
+function New-FakeCom([object]$System, [string]$Kind) {
+    $children = @{
+        Application = 'Presentations'; Presentation = 'SlideMaster', 'Slides'; SlideMaster = 'CustomLayouts'
+        Slide = 'Shapes'; Shape = 'TextFrame'; TextFrame = 'TextRange'; TextRange = 'Font'
+    }
+    $methods = @{
+        Application = @{ Quit = '' }; Presentations = @{ Add = 'Presentation' }; Presentation = @{ SaveAs = ''; Close = '' }
+        CustomLayouts = @{ Item = 'Layout' }; Slides = @{ AddSlide = 'Slide' }
+        Shapes = @{ AddTextbox = 'Shape'; Range = 'ShapeRange' }; ShapeRange = @{ Group = 'Group' }
+    }
+    $o = New-Object psobject -Property @{ System = $System; Kind = $Kind; Name = "n$($System.ComObjects.Count)"; Text = ''; Size = 0; Saved = 0; Visible = [int]$System.PowerPointVisible; Count = $System.OpenPresentations }
+    foreach ($c in $children[$Kind]) { $o | Add-Member ScriptProperty $c ([scriptblock]::Create("New-FakeCom `$this.System '$c'")) }
+    if ($methods[$Kind]) {
+        foreach ($m in $methods[$Kind].Keys) {
+            $result = $methods[$Kind][$m]
+            $save = if ($m -eq 'SaveAs') { "Assert-SandboxPath `$args[0] `$this.System.Root; [IO.File]::WriteAllText(`$args[0], 'deck');" }
+            $o | Add-Member ScriptMethod $m ([scriptblock]::Create("`$n = `$this.System.Start('$Kind.$m', `$args); $save `$this.System.Finish(`$n, '$Kind.$m', `$args); if ('$result') { New-FakeCom `$this.System '$result' }"))
+        }
+    }
+    [void]$System.ComObjects.Add($o)
+    $o
 }

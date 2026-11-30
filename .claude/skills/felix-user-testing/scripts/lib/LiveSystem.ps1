@@ -34,4 +34,33 @@ class LiveQASystem {
     # A rename. Directory.Move refuses to cross volumes, so it never half-copies.
     [void] MoveFolder([string]$From, [string]$To) { [IO.Directory]::Move($From, $To) }
     [void] RemoveTree([string]$Path) { Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop }
+
+    [object] CreatePowerPoint() { return (New-Object -ComObject PowerPoint.Application) }
+    [void] ReleaseCom([object]$Object) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($Object) }
+
+    # StartProgram's result keeps a handle to its process, so HasExited and
+    # StopStarted can't act on another process that reuses its ID.
+    [object] StartProgram([string]$Exe, [string]$File) { return (Start-Process -FilePath $Exe -ArgumentList ('"' + $File + '"') -PassThru) }
+    [bool] HasExited([object]$Process) { $Process.Refresh(); return $Process.HasExited }
+    [void] StopStarted([object]$Process) { $Process.Kill() }
+    [string[]] GetWindowTitles([int]$ProcessId) { return (Get-QAWindowTitle $ProcessId) }
+    [void] Wait([int]$Milliseconds) { Start-Sleep -Milliseconds $Milliseconds }
+}
+
+# The titles of a process's visible top-level windows. Read-only.
+function Get-QAWindowTitle([int]$ProcessId) {
+    if (-not ('QATitles' -as [type])) {
+        Add-Type @"
+using System; using System.Text; using System.Runtime.InteropServices; using System.Collections.Generic;
+public class QATitles {
+  public delegate bool P(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(P p, IntPtr l);
+  [DllImport("user32.dll")] public static extern int GetWindowThreadProcessId(IntPtr h, out int p);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  public static List<string> Of(int pid){ var o=new List<string>(); EnumWindows((h,l)=>{int p; GetWindowThreadProcessId(h,out p); if(p==pid && IsWindowVisible(h)){ var s=new StringBuilder(512); GetWindowText(h,s,512); if(s.Length>0) o.Add(s.ToString()); } return true;}, IntPtr.Zero); return o; }
+}
+"@
+    }
+    [QATitles]::Of($ProcessId)
 }
