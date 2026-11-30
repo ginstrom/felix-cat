@@ -9,17 +9,28 @@
   live in HKCU\Software\AssistantSuite\Felix instead.
 
   -List prints every <section>/<name> = value. -Set takes 'section/name=value'
-  items (for example properties_memory/min_score=70). It refuses while any
-  felix process runs (another session's Felix shares this profile). It writes
-  all the changes to one new file, checks that file exactly, and then replaces
-  the old file with it. If anything fails before the replace, the old file isn't
-  changed. It then reads the replaced file back, and prints the changes only if
-  that check passes too. If that check fails, something else, such as Felix, may
-  have just written the file. The script doesn't put the old copy back; its
-  error names the copy. Check both files, and whether Felix is running, before
-  doing anything else. The previous file is first copied to
-  %LOCALAPPDATA%\FelixQA\prefs-before\ (not into prefs, which
-  Restore-FelixPrefs.ps1 checks). -PrefsFile points at a copy for a dry run.
+  items (for example properties_memory/min_score=70). -Set always refuses while
+  any felix process runs, whatever -PrefsFile is, because a path can't show
+  whether a file is the live one. -List doesn't need Felix closed. For a dry
+  run, give a copy as -PrefsFile. Felix must be closed for that too.
+
+  -Set first copies the file to %LOCALAPPDATA%\FelixQA\prefs-before\ (not into
+  prefs, which Restore-FelixPrefs.ps1 checks). It writes all the changes to one
+  new file. Just before that replaces the old file, it checks the new file, the
+  copy and the old file. Then it reads the result back, and prints the changes
+  only if every check passes. After a failure, it puts nothing back. Its error
+  says whether the file was not changed, has changed, is missing or can't be
+  read, or was replaced and now differs. It also names the copy, and any new
+  file still there. If the file is missing or can't be read, don't start
+  Felix, and tell the user. If it has changed, check both files, and whether
+  Felix is running, before doing anything else.
+
+  If -Set is interrupted, look for felix_prefs.fprefx.new-* next to the file.
+  If the preferences file itself is missing, that new file may be needed: tell
+  the user, and don't delete it. It can hold credentials, so keep it private.
+
+  Saving can change the XML declaration and how some characters are written,
+  but not the values. Felix's handling of the result hasn't been tested.
 
   Values keep their commas and outer spaces. One string can hold several items,
   separated by a comma followed by the next section/name=, so a value can't
@@ -50,12 +61,11 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\SafetyChecks.ps1"
 . "$PSScriptRoot\lib\LiveSystem.ps1"
 . "$PSScriptRoot\lib\PrefFile.ps1"
-$live = Join-Path $env:LOCALAPPDATA 'Felix\prefs\felix_prefs.fprefx'
-$file = if ($PrefsFile) { Resolve-QAPath $PrefsFile } else { $live }
+$file = if ($PrefsFile) { Resolve-QAPath $PrefsFile } else { Join-Path $env:LOCALAPPDATA 'Felix\prefs\felix_prefs.fprefx' }
 if (-not (Test-Path -LiteralPath $file)) { throw "$file not found; Felix writes it at its first exit." }
 
 if ($List -or -not $Set) { Get-FelixPref -PrefsFile $file }
 if ($Set) {
-    Set-FelixPref -System ([LiveQASystem]::new((Join-Path $env:LOCALAPPDATA 'Felix'))) -PrefsFile $file -LivePrefsFile $live -KeepDir (Join-Path $env:LOCALAPPDATA 'FelixQA\prefs-before') -Set $Set
+    Set-FelixPref -System ([LiveQASystem]::new((Join-Path $env:LOCALAPPDATA 'Felix'))) -PrefsFile $file -KeepDir (Join-Path $env:LOCALAPPDATA 'FelixQA\prefs-before') -Set $Set
 }
 exit 0

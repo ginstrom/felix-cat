@@ -33,7 +33,7 @@ function Use-PrefFile([scriptblock]$Body) {
 }
 function Invoke-Set($p, [string[]]$Items, $File = $p.File) {
     foreach ($path in $p.File, $p.Keep) { Assert-SandboxPath $path $p.Root }
-    Set-FelixPref -System $p.Fake -PrefsFile $File -LivePrefsFile $p.File -KeepDir $p.Keep -Set $Items
+    Set-FelixPref -System $p.Fake -PrefsFile $File -KeepDir $p.Keep -Set $Items
 }
 function Get-Value($p, [string]$Path) { $d = New-Object Xml.XmlDocument; $d.PreserveWhitespace = $true; $d.Load($p.File); $d.SelectSingleNode("/properties/$Path").InnerText }
 
@@ -122,7 +122,7 @@ Describe 'Set-FelixPref' {
             [Convert]::ToBase64String([IO.File]::ReadAllBytes($p.File)) | Should Be ([Convert]::ToBase64String($bytes))
         }
     }
-    It 'uses the PowerShell location for a relative path, and still sees that it is the live file' {
+    It 'uses the PowerShell location for a relative path' {
         Use-PrefFile { param($p)
             $cwd = [Environment]::CurrentDirectory
             [void][IO.Directory]::CreateDirectory("$($p.Root)\other")
@@ -236,6 +236,158 @@ Describe 'Set-FelixPref' {
                 $message | Should Not BeNullOrEmpty
                 $message | Should Not Match 'SECRET'
             }
+        }
+    }
+    foreach ($when in 1, 2) {
+        It "refuses while Felix runs, whatever the path looks like (check $when)" {
+            Use-PrefFile { param($p)
+                $link = "$($p.Root)\alias"
+                [void](New-Item -ItemType Junction -Path $link -Value "$($p.Root)\prefs")
+                try {
+                    $p.Fake.Before = [scriptblock]::Create("param(`$f, `$n, `$op) if (`$n -eq $when) { `$f.Processes = @([pscustomobject]@{ Name = 'felix'; Id = 45 }) }")
+                    $message = ''
+                    try { Invoke-Set $p @('properties_memory/min_score=70') "$link\felix_prefs.fprefx" } catch { $message = "$_" }
+                    $message | Should Match 'running.*45'
+                    [IO.File]::ReadAllText($p.File) | Should BeExactly $Xml
+                } finally { [IO.Directory]::Delete($link) }
+            }
+        }
+    }
+
+    # Run Set-FelixPref on a file with private values. $Before and $After are
+    # hooks, and $Locks holds any files they lock. Returns the output, the
+    # error, the kept copies and any new file still there.
+    function Invoke-PrivateSet($p, $Before, $After) {
+        [IO.File]::WriteAllText($p.File, $Xml.Replace('Old Name', 'SECRET-OLD'))
+        $p.Fake.Before = $Before
+        $p.Fake.After = $After
+        $global:Locks = New-Object Collections.ArrayList
+        $out = New-Object Collections.ArrayList
+        $message = ''
+        try {
+            try { Invoke-Set $p @('properties_general/user_name=SECRET-NEW', 'properties_memory/min_score=70') | ForEach-Object { [void]$out.Add($_) } } catch { $message = "$_" }
+        } finally { foreach ($l in $global:Locks) { $l.Dispose() } }
+        if ("$message $($out -join ' ')" -match 'SECRET') { throw 'a private value was printed' }
+        [pscustomobject]@{
+            Output = $out -join "`n"; Error = $message; Kept = @([IO.Directory]::GetFiles($p.Keep)); New = @([IO.Directory]::GetFiles("$($p.Root)\prefs", '*.new-*'))
+        }
+    }
+    # A full path to a real file. Without this, part of a path could pass.
+    function Assert-Named([string]$Text, [string]$Path) {
+        if (-not (Test-FullPath $Path) -or -not [IO.File]::Exists($Path)) { throw "not a full path to a file: $Path" }
+        if (-not $Text.Contains($Path)) { throw "the text does not name $Path" }
+    }
+    function Assert-KeptCopy($p, $r) {
+        $r.Kept.Count | Should Be 1
+        Assert-Named $r.Error $r.Kept[0]
+        [IO.File]::ReadAllText($r.Kept[0]) | Should BeExactly $Xml.Replace('Old Name', 'SECRET-OLD')
+    }
+    It 'reports an unchanged file when the replace fails' {
+        Use-PrefFile { param($p)
+            $r = Invoke-PrivateSet $p { param($f, $n, $op) if ($op -eq 'ReplaceFile') { throw 'replace failed' } }
+            $r.Output | Should Be ''
+            $r.Error | Should Match 'replace failed'
+            $r.Error | Should Match 'was not changed'
+            Assert-KeptCopy $p $r
+            $r.New.Count | Should Be 0
+        }
+    }
+    It 'keeps the new file when the replace fails and the file is missing' {
+        Use-PrefFile { param($p)
+            $r = Invoke-PrivateSet $p { param($f, $n, $op, $items) if ($op -eq 'ReplaceFile') { [IO.File]::Delete($items[1]); throw 'replace failed' } }
+            $r.Output | Should Be ''
+            $r.Error | Should Match 'replace failed'
+            $r.Error | Should Match 'MISSING'
+            $r.Error | Should Match "Don't start Felix"
+            $r.Error | Should Match 'tell the user'
+            $r.Error | Should Not Match 'was not changed'
+            [IO.File]::Exists($p.File) | Should Be $false
+            Assert-KeptCopy $p $r
+            $r.New.Count | Should Be 1
+            Assert-Named $r.Error $r.New[0]
+            $r.Error | Should Match 'private'
+        }
+    }
+    foreach ($case in 'before', 'after') {
+        It "reports a changed file, and leaves it alone, when the replace fails $case it takes effect" {
+            Use-PrefFile { param($p)
+                $r = if ($case -eq 'before') { Invoke-PrivateSet $p { param($f, $n, $op, $items) if ($op -eq 'ReplaceFile') { [IO.File]::WriteAllText($items[1], 'by someone else'); throw 'replace failed' } } }
+                else { Invoke-PrivateSet $p $null { param($f, $n, $op) if ($op -eq 'ReplaceFile') { throw 'replace failed' } } }
+                $r.Output | Should Be ''
+                $r.Error | Should Match 'replace failed'
+                $r.Error | Should Match 'has changed'
+                $r.Error | Should Not Match 'was not changed'
+                if ($case -eq 'before') { [IO.File]::ReadAllText($p.File) | Should BeExactly 'by someone else'; $r.New.Count | Should Be 1; Assert-Named $r.Error $r.New[0] }
+                else { Get-Value $p 'properties_memory/min_score' | Should Be '70' }
+                Assert-KeptCopy $p $r
+            }
+        }
+    }
+    It 'keeps the new file when the replace fails and the file can''t be read' {
+        Use-PrefFile { param($p)
+            $r = Invoke-PrivateSet $p { param($f, $n, $op, $items)
+                if ($op -eq 'ReplaceFile') { [void]$global:Locks.Add((New-Object IO.FileStream($items[1], 'Open', 'Read', 'None'))); throw 'replace failed' }
+            }
+            $r.Error | Should Match 'replace failed'
+            $r.Error | Should Match "couldn't be read"
+            $r.Error | Should Not Match 'was not changed'
+            Assert-KeptCopy $p $r
+            $r.New.Count | Should Be 1
+            Assert-Named $r.Error $r.New[0]
+        }
+    }
+    # A lock that allows reading but not deleting.
+    $lock = '[void]$global:Locks.Add((New-Object IO.FileStream($new, "Open", "Read", "Read")));'
+    It 'keeps the replace error when the new file is locked and can''t be removed' {
+        Use-PrefFile { param($p)
+            $r = Invoke-PrivateSet $p ([scriptblock]::Create("param(`$f, `$n, `$op, `$items) if (`$op -eq 'ReplaceFile') { `$new = `$items[0]; $lock throw 'replace failed' }"))
+            $r.Error | Should Match 'replace failed'
+            $r.Error | Should Match 'was not changed'
+            $r.New.Count | Should Be 1
+            Assert-Named $r.Error $r.New[0]
+            Assert-KeptCopy $p $r
+        }
+    }
+    It 'keeps an earlier error when the new file can''t be removed' {
+        Use-PrefFile { param($p)
+            $r = Invoke-PrivateSet $p ([scriptblock]::Create("param(`$f, `$n, `$op) if (`$n -eq 2) { `$new = [IO.Directory]::GetFiles(`"`$(`$f.Root)\prefs`", '*.new-*')[0]; $lock `$f.Processes = @([pscustomobject]@{ Name = 'felix'; Id = 46 }) }"))
+            $r.Error | Should Match 'running.*46'
+            $r.Error | Should Match 'was not changed'
+            $r.New.Count | Should Be 1
+            Assert-Named $r.Error $r.New[0]
+            Assert-KeptCopy $p $r
+        }
+    }
+    It 'keeps a good result when a leftover new file can''t be removed' {
+        Use-PrefFile { param($p)
+            $r = Invoke-PrivateSet $p $null ([scriptblock]::Create("param(`$f, `$n, `$op, `$items) if (`$op -eq 'ReplaceFile') { `$new = `$items[0]; [IO.File]::WriteAllText(`$new, 'x'); $lock }"))
+            $r.Error | Should Be ''
+            $r.Output | Should Match "min_score: '50' -> '70'"
+            $r.Output | Should Match '(?m)^Saved'
+            $r.New.Count | Should Be 1
+            Assert-Named $r.Output $r.New[0]
+        }
+    }
+    It 'doesn''t replace the file when the kept copy is wrong' {
+        Use-PrefFile { param($p)
+            $r = Invoke-PrivateSet $p { param($f, $n, $op) if ($n -eq 2) { [IO.File]::WriteAllText([IO.Directory]::GetFiles("$($f.Root)\keep")[0], 'damaged') } }
+            $r.Output | Should Be ''
+            @($p.Fake.Calls -like 'ReplaceFile*').Count | Should Be 0
+            $r.Error | Should Match 'was not changed'
+            $r.Error | Should Match 'does NOT match'
+            Assert-Named $r.Error $r.Kept[0]
+            Get-Value $p 'properties_memory/min_score' | Should Be '50'
+        }
+    }
+    It 'doesn''t overwrite a change made to the file since it was read' {
+        Use-PrefFile { param($p)
+            $r = Invoke-PrivateSet $p { param($f, $n, $op) if ($n -eq 2) { [IO.File]::WriteAllText("$($f.Root)\prefs\felix_prefs.fprefx", 'by someone else') } }
+            $r.Output | Should Be ''
+            @($p.Fake.Calls -like 'ReplaceFile*').Count | Should Be 0
+            [IO.File]::ReadAllText($p.File) | Should BeExactly 'by someone else'
+            $r.Error | Should Match 'has changed'
+            $r.Error | Should Not Match 'was not changed'
+            Assert-KeptCopy $p $r
         }
     }
     It 'refuses when Felix starts between the check and the save' {
