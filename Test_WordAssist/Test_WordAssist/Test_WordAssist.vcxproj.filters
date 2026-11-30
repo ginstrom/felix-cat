@@ -39,6 +39,12 @@
     <ClCompile Include="..\..\WordAssist\WordAssist\word_boundary_marks_test.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\WordAssist\WordAssist\cell_selection_test.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\WordAssist\WordAssist\translation_commands_test.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\WordAssist\WordAssist\manual_urls_test.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

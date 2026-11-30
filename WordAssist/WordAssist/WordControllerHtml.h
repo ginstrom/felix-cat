@@ -47,7 +47,7 @@ public:
 	}
 
 	_bstr_t get_selection_text( bool as_plaintext );
-	void write_translation(const wstring& text, bool as_plaintext );
+	void write_over_selection(const wstring& text, bool as_plaintext );
 
 	//////////////////////////////////////////////////////////////////////////
 	// these are actually needed by the keyboard listener
