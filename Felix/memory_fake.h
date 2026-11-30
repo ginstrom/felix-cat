@@ -84,7 +84,7 @@ namespace mem_engine
 		  bool perform_search( search_match_container &matches, 
 			  const search_query_params &params ) ;
 		  record_pointer add_by_id(size_t recid, const wstring source, const wstring trans);
-		  void replace(const record_pointer old_rec, record_pointer new_rec);
+		  bool replace(const record_pointer old_rec, record_pointer new_rec);
 
 		  void make_dirty();
 		  void get_gloss_100(search_match_container& matches, 

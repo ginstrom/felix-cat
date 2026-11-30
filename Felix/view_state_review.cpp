@@ -49,7 +49,7 @@ void ViewStateReview::handle_toggle_edit_mode()
 	}
 }
 
-void ViewStateReview::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
+bool ViewStateReview::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
 {
 	memory_pointer mem ;
 	try
@@ -60,6 +60,10 @@ void ViewStateReview::retrieve_edit_record(size_t mem_id, mem_engine::record_poi
 	{
 		logging::log_exception(e) ;
 		mem = m_model->get_first_memory() ;
+	}
+	if (refuse_if_locked(mem))
+	{
+		return false ;
 	}
 	mem_engine::search_match_ptr current_match = m_window_listener->get_item_under_edit() ;
 	if (is_add)
@@ -78,6 +82,7 @@ void ViewStateReview::retrieve_edit_record(size_t mem_id, mem_engine::record_poi
 	m_window_listener->set_review_match(new_rec, mem_id) ;
 	m_window_listener->redo_lookup(current_match, true) ;
 	m_window_listener->user_feedback( IDS_CORRECTED_TRANS ) ;
+	return true ;
 }
 
 void ViewStateReview::show_content()
@@ -134,6 +139,10 @@ void ViewStateReview::delete_match( size_t index )
 	ATLASSERT( index == 0 ) ;
 	memory_pointer mem = m_model->get_first_memory() ;
 
+	if ( refuse_if_locked(mem) )
+	{
+		return ;
+	}
 	if ( ! m_window_listener->check_delete() )
 	{
 		return ;

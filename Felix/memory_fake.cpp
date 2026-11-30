@@ -287,7 +287,10 @@ namespace mem_engine
 				"<memory>\r\n";
 			output_device.write( rec_start ) ;
 
-			m_header.set_count( static_cast< long >( size() ) ) ;
+			{
+				unlocked_for_save unlocked( m_header ) ;
+				m_header.set_count( static_cast< long >( size() ) ) ;
+			}
 			m_header.write_header( &output_device ) ;
 
 			output_device.write( "<records>\r\n" ) ;
@@ -356,10 +359,7 @@ namespace mem_engine
 		{
 			if (recid == rec->get_id())
 			{
-				this->erase(rec) ;
-				rec->set_source(source) ;
-				rec->set_trans(trans) ;
-				this->add_record(rec) ;
+				this->update_record(rec, source, trans) ;
 				return rec ;
 			}
 		}
@@ -371,8 +371,12 @@ namespace mem_engine
 		return rec ;
 	}
 
-	void memory_fake::replace(const record_pointer old_rec, record_pointer new_rec)
+	bool memory_fake::replace(const record_pointer old_rec, record_pointer new_rec)
 	{
+		if ( m_header.is_locked() )
+		{
+			return false ;
+		}
 		this->erase(old_rec) ;
 		// ensure creator and modified-by are set...
 		new_rec->get_creator() ;
@@ -383,6 +387,7 @@ namespace mem_engine
 
 		// memory is now dirty
 		make_dirty();
+		return true ;
 	}
 
 	size_t memory_fake::get_next_id()

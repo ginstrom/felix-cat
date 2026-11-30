@@ -72,6 +72,8 @@ public:
 
 	//! Given a match, retrieves the containing TM
 	mem_engine::memory_pointer get_memory_from_match( mem_engine::search_match_ptr match );
+	//! If `mem` is locked, tells the user and returns true
+	bool refuse_if_locked( mem_engine::memory_pointer mem );
 	//! Removes `match` from TM
 	void erase_from_memory( mem_engine::search_match_ptr match );
 	//! Retrieves a pointer to the HTML view
@@ -90,7 +92,8 @@ public:
 	//! Set view state's content in the HTML window
 	virtual void show_content() = 0 ;
 	//! Puts the edited record in the TM
-	virtual void retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add) = 0 ;
+	//! Returns false, and changes nothing, if the memory is locked
+	virtual bool retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add) = 0 ;
 	//! Gets the current match
 	virtual mem_engine::search_match_ptr get_current_match() = 0 ;
 	//! Deletes the match at `index`

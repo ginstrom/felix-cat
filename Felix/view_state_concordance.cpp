@@ -57,6 +57,11 @@ void ViewStateConcordance::delete_match( size_t index )
 		return ;
 	}
 
+	if ( refuse_if_locked(get_memory_from_match(m_search_matches->at(index))) )
+	{
+		return ;
+	}
+
 	if ( ! m_window_listener->check_delete() )
 	{
 		return ;
@@ -126,7 +131,7 @@ void ViewStateConcordanceMain::handle_toggle_edit_mode()
 	}
 }
 
-void ViewStateConcordanceMain::retrieve_edit_record( size_t mem_id, mem_engine::record_pointer new_rec, bool is_add )
+bool ViewStateConcordanceMain::retrieve_edit_record( size_t mem_id, mem_engine::record_pointer new_rec, bool is_add )
 {
 	memory_pointer mem ;
 	try
@@ -137,6 +142,10 @@ void ViewStateConcordanceMain::retrieve_edit_record( size_t mem_id, mem_engine::
 	{
 		logging::log_exception(e) ;
 		mem = m_model->get_first_memory() ;
+	}
+	if (refuse_if_locked(mem))
+	{
+		return false ;
 	}
 	mem_engine::search_match_ptr current_match = m_window_listener->get_item_under_edit() ;
 	if (is_add)
@@ -155,6 +164,7 @@ void ViewStateConcordanceMain::retrieve_edit_record( size_t mem_id, mem_engine::
 	m_window_listener->set_new_record(new_rec) ;
 	this->redo_concordance() ;
 	m_window_listener->user_feedback( is_add ? IDS_ADDED_TRANSLATION : IDS_UPDATED_ENTRY ) ;
+	return true ;
 }
 
 void ViewStateConcordanceMain::show_content()
@@ -219,7 +229,7 @@ void ViewStateConcordanceGloss::handle_toggle_edit_mode()
 	}
 }
 
-void ViewStateConcordanceGloss::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
+bool ViewStateConcordanceGloss::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
 {
 	memory_pointer mem ;
 	try
@@ -230,6 +240,10 @@ void ViewStateConcordanceGloss::retrieve_edit_record(size_t mem_id, mem_engine::
 	{
 		logging::log_exception(e) ;
 		mem = m_model->get_first_memory() ;
+	}
+	if (refuse_if_locked(mem))
+	{
+		return false ;
 	}
 	mem_engine::search_match_ptr current_match = m_window_listener->get_item_under_edit() ;
 	ATLASSERT( mem_id == current_match->get_memory_id() ) ;
@@ -246,6 +260,7 @@ void ViewStateConcordanceGloss::retrieve_edit_record(size_t mem_id, mem_engine::
 	current_match->set_values_to_record() ;
 	m_window_listener->set_new_record(new_rec) ;
 	m_window_listener->user_feedback( is_add ? IDS_ADDED_TRANSLATION : IDS_UPDATED_ENTRY ) ;
+	return true ;
 }
 
 void ViewStateConcordanceGloss::show_content()

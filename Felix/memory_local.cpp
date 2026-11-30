@@ -328,7 +328,10 @@ namespace mem_engine
 				"<memory>\r\n";
 			output_device.write( rec_start ) ;
 
-			m_header.set_count( static_cast< long >( size() ) ) ;
+			{
+				unlocked_for_save unlocked( m_header ) ;
+				m_header.set_count( static_cast< long >( size() ) ) ;
+			}
 			m_header.write_header( &output_device ) ;
 
 			output_device.write( "<records>\r\n" ) ;
@@ -397,10 +400,7 @@ namespace mem_engine
 		{
 			if (recid == rec->get_id())
 			{
-				this->erase(rec) ;
-				rec->set_source(source) ;
-				rec->set_trans(trans) ;
-				this->add_record(rec) ;
+				this->update_record(rec, source, trans) ;
 				return rec ;
 			}
 		}
@@ -412,8 +412,52 @@ namespace mem_engine
 		return rec ;
 	}
 
-	void memory_local::replace(const record_pointer old_rec, record_pointer new_rec)
+	// Erasing the record and adding it again would give it a new ID, because
+	// erase() doesn't free IDs: a deleted record's ID must not be reused (#75).
+	bool memory_local::update_record( record_pointer record, const wstring source, const wstring trans )
 	{
+		if ( m_header.is_locked() )
+		{
+			return false ;
+		}
+		if ( source.empty() || trans.empty() )
+		{
+			throw except::CBadRecordException( IDS_TRANS_OR_SOURCE_EMPTY ) ;
+		}
+
+		const size_t id = record->get_id() ;
+		auto pos = m_records.find( get_key(record) ) ;
+		const bool is_stored = pos != m_records.end() && id != 0 && pos->second->get_id() == id ;
+		if ( pos != m_records.end() )
+		{
+			m_records.erase( pos ) ;
+		}
+
+		record->set_source( source ) ;
+		record->set_trans( trans ) ;
+		if ( ! is_stored )
+		{
+			add_record( record ) ;
+			return true ;
+		}
+
+		if ( record->get_context_rich().empty() && ! m_default_context.empty() )
+		{
+			record->set_context( m_default_context ) ;
+		}
+		record->set_cmp_maker( &m_cmp_maker ) ;
+		m_records[get_key(record)] = record ;
+		m_ids.insert( id ) ;
+		make_dirty() ;
+		return true ;
+	}
+
+	bool memory_local::replace(const record_pointer old_rec, record_pointer new_rec)
+	{
+		if ( m_header.is_locked() )
+		{
+			return false ;
+		}
 		this->erase(old_rec) ;
 		// ensure creator and modified-by are set...
 		new_rec->get_creator() ;
@@ -424,6 +468,7 @@ namespace mem_engine
 
 		// memory is now dirty
 		make_dirty();
+		return true ;
 	}
 
 	size_t memory_local::get_next_id()

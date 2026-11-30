@@ -173,6 +173,8 @@ public:
 	bool nav_load(const std::vector<string> &tokens) ;
 	bool remove_all(const std::vector<string> &tokens);
 
+	//! If `mem` is locked, shows a message and returns true.
+	bool refuse_if_locked(mem_engine::memory_pointer mem);
 	bool delete_record(const std::vector<string> &tokens);
 	bool edit_record(const std::vector<string> &tokens);
 

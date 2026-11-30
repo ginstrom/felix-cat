@@ -48,6 +48,11 @@ void ViewStateMatch::delete_match( size_t index )
 		return ;
 	}
 
+	if ( refuse_if_locked(get_memory_from_match(m_search_matches->at(index))) )
+	{
+		return ;
+	}
+
 	if ( ! m_window_listener->check_delete() )
 	{
 		return ;
@@ -107,9 +112,13 @@ void ViewStateMatchMain::handle_toggle_edit_mode()
 	}
 }
 
-void ViewStateMatchMain::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
+bool ViewStateMatchMain::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
 {
 	mem_engine::memory_pointer mem = m_model->get_memory_by_id(mem_id) ;
+	if (refuse_if_locked(mem))
+	{
+		return false ;
+	}
 	mem_engine::search_match_ptr current_match = m_window_listener->get_item_under_edit() ;
 	ATLASSERT( mem_id == current_match->get_memory_id() ) ;
 	const mem_engine::record_pointer old_rec = current_match->get_record() ;
@@ -126,6 +135,7 @@ void ViewStateMatchMain::retrieve_edit_record(size_t mem_id, mem_engine::record_
 	m_window_listener->set_new_record(new_rec) ;
 	m_window_listener->redo_lookup(current_match, true) ;
 	m_window_listener->user_feedback(IDS_CORRECTED_TRANS) ;
+	return true ;
 }
 
 void ViewStateMatchMain::show_content()
@@ -255,7 +265,7 @@ void ViewStateMatchGloss::handle_toggle_edit_mode()
 	}
 }
 
-void ViewStateMatchGloss::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
+bool ViewStateMatchGloss::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
 {
 	memory_pointer mem ;
 	try
@@ -266,6 +276,10 @@ void ViewStateMatchGloss::retrieve_edit_record(size_t mem_id, mem_engine::record
 	{
 		logging::log_exception(e) ;
 		mem = m_model->get_first_memory() ;
+	}
+	if (refuse_if_locked(mem))
+	{
+		return false ;
 	}
 	mem_engine::search_match_ptr current_match = m_window_listener->get_item_under_edit() ;
 	if (is_add)
@@ -283,6 +297,7 @@ void ViewStateMatchGloss::retrieve_edit_record(size_t mem_id, mem_engine::record
 	current_match->set_values_to_record() ;
 	m_window_listener->set_new_record(new_rec) ;
 	m_window_listener->user_feedback( is_add ? IDS_ADDED_TRANSLATION : IDS_UPDATED_ENTRY ) ;
+	return true ;
 }
 
 void ViewStateMatchGloss::show_content()

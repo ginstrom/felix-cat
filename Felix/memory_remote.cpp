@@ -228,7 +228,7 @@ namespace mem_engine
 		return true ;
 	}
 
-	void memory_remote::replace( const record_pointer old_rec, record_pointer new_rec )
+	bool memory_remote::replace( const record_pointer old_rec, record_pointer new_rec )
 	{
 		try
 		{
@@ -248,6 +248,7 @@ namespace mem_engine
 			com_e.add_to_message(_T("Error adding record to remote memory")) ;
 			throw com_e ;
 		}
+		return true ;
 	}
 
 

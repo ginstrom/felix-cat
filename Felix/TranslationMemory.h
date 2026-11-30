@@ -290,11 +290,19 @@ public:
 	// Get records with exact match of query to plain source
 	virtual size_t get_perfect_matches(search_match_container &matches, const wstring &query) = 0 ;
 
-	virtual void replace(const record_pointer old_rec, record_pointer new_rec) = 0 ;
+	//! Returns false, and changes nothing, if the memory is locked.
+	virtual bool replace(const record_pointer old_rec, record_pointer new_rec) = 0 ;
+	//! Changes the text of `record`. Returns false, and changes nothing, if the memory is locked.
+	//! Memories that override this keep the record's ID.
+	virtual bool update_record(record_pointer record, const wstring source, const wstring trans) ;
 
 } ;
 
 typedef std::shared_ptr< CTranslationMemory > memory_pointer ;
+
+//! The message to show when a change is refused because `mem` is locked.
+UINT locked_message_id( memory_pointer mem ) ;
+
 typedef std::list< memory_pointer > memory_list ;
 typedef std::list< memory_pointer >::iterator memory_iterator ;
 

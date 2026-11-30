@@ -2620,9 +2620,11 @@ bool MemoryWindowFrame::correct_trans(const wstring trans)
 		{
 			memory_pointer mem = m_model->get_memory_by_id(m_review_match->get_memory_id()) ;
 			record_pointer rec = m_review_match->get_record() ;
-			mem->erase( rec ) ;
-			rec->set_trans( trans ) ;
-			mem->add_record( rec ) ;
+			if (! mem->update_record( rec, rec->get_source_rich(), trans ))
+			{
+				user_feedback( locked_message_id(mem) ) ;
+				return false ;
+			}
 			show_view_content() ;
 			user_feedback( IDS_CORRECTED_TRANS ) ;
 			return true ;
@@ -2640,9 +2642,11 @@ bool MemoryWindowFrame::correct_trans(const wstring trans)
 		{
 			ATLASSERT(m_view_state == &m_view_state_new) ;
 			memory_pointer mem = m_model->get_first_memory() ;
-			mem->erase( m_new_record ) ;
-			m_new_record->set_trans( trans ) ;
-			mem->add_record( m_new_record ) ;
+			if (! mem->update_record( m_new_record, m_new_record->get_source_rich(), trans ))
+			{
+				user_feedback( locked_message_id(mem) ) ;
+				return false ;
+			}
 			show_view_content() ;
 			user_feedback( IDS_CORRECTED_TRANS ) ;
 			return true ;
@@ -2660,12 +2664,13 @@ bool MemoryWindowFrame::correct_trans(const wstring trans)
 		memory_pointer mem = m_model->get_memory_by_id(current->get_memory_id()) ;
 		// the record
 		record_pointer record = current->get_record() ;
-		mem->erase( record ) ;
-
-		record->set_trans( trans ) ;
+		if (! mem->update_record( record, record->get_source_rich(), trans ))
+		{
+			user_feedback( locked_message_id(mem) ) ;
+			return false ;
+		}
 		record->set_refcount( 0 ) ;
 		record->increment_refcount() ;
-		mem->add_record( record ) ;
 
 		current->set_record(record);
 		current->set_values_to_record() ;
@@ -4222,9 +4227,20 @@ void MemoryWindowFrame::remove_match_record( search_match_ptr match )
 void MemoryWindowFrame::view_by_id( size_t recid, wstring source, wstring trans )
 {
 	memory_pointer mem = get_memory_model()->get_memory_by_id(m_review_match->get_memory_id()) ;
-	m_review_match->set_record(mem->add_by_id(recid, source, trans)) ;
+	record_pointer record = mem->add_by_id(recid, source, trans) ;
+	// a locked memory can be looked at, but not changed (#83)
+	const bool is_locked = mem->is_locked() ;
+	if (is_locked && ! mem->record_exists(record))
+	{
+		user_feedback( locked_message_id(mem) ) ;
+		return ;
+	}
+	const bool was_refused = is_locked &&
+		(record->get_source_rich() != source || record->get_trans_rich() != trans) ;
+
+	m_review_match->set_record(record) ;
 	this->set_display_state(TRANS_REVIEW_STATE) ;
-	this->user_feedback(IDS_SHOW_TRANS) ;
+	this->user_feedback(was_refused ? locked_message_id(mem) : IDS_SHOW_TRANS) ;
 
 	m_view_interface.set_text(get_review_content(mem)) ;
 	check_mousewheel() ;
@@ -4250,6 +4266,12 @@ void MemoryWindowFrame::add_by_id( size_t recid, wstring source, wstring trans )
 		logging::log_error("Failed to get review memory") ;
 		logging::log_exception(e) ;
 		user_feedback(IDS_TRANS_REVIEW_FAILED) ;
+		return ;
+	}
+
+	if (mem->is_locked())
+	{
+		user_feedback( locked_message_id(mem) ) ;
 		return ;
 	}
 
@@ -5226,6 +5248,7 @@ long MemoryWindowFrame::get_num_matches()
 
 void MemoryWindowFrame::add_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
 {
+	const DISPLAY_STATE previous_state = get_display_state() ;
 	set_display_state( static_cast< DISPLAY_STATE >( display_state ) ) ;
 	ATLASSERT( get_display_state() == display_state ) ;
 
@@ -5233,9 +5256,14 @@ void MemoryWindowFrame::add_edit_record( mem_engine::record_pointer new_record, 
 
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
 
-	m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
+	if (! m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
 		new_record,
-		true) ;
+		true))
+	{
+		// redrawing the view could replace the message
+		set_display_state( previous_state ) ;
+		return ;
+	}
 
 #ifdef UNIT_TEST
 	return ;
@@ -5246,6 +5274,7 @@ void MemoryWindowFrame::add_edit_record( mem_engine::record_pointer new_record, 
 
 void MemoryWindowFrame::edit_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
 {
+	const DISPLAY_STATE previous_state = get_display_state() ;
 	set_display_state( static_cast< DISPLAY_STATE >( display_state ) ) ;
 	ATLASSERT( get_display_state() == display_state ) ;
 
@@ -5253,9 +5282,14 @@ void MemoryWindowFrame::edit_edit_record( mem_engine::record_pointer new_record,
 
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
 
-	m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
+	if (! m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
 		new_record,
-		false) ;
+		false))
+	{
+		// redrawing the view could replace the message
+		set_display_state( previous_state ) ;
+		return ;
+	}
 
 #ifdef UNIT_TEST
 	return ;

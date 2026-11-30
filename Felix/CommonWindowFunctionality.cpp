@@ -586,6 +586,7 @@ bool CCommonWindowFunctionality::save_memory_as_file(memory_pointer mem, const C
 	mem->set_location( file_name ) ;
 	if ( name_changed )
 	{
+		mem_engine::unlocked_for_save unlocked( *mem->get_memory_info() ) ;
 		mem->set_creator_to_current_user() ;
 	}
 
@@ -596,6 +597,7 @@ bool CCommonWindowFunctionality::save_memory_as_file(memory_pointer mem, const C
 
 	// the write failed: keep the memory's previous name, path and creator
 	mem->set_location( previous_location ) ;
+	mem_engine::unlocked_for_save unlocked( *mem->get_memory_info() ) ;
 	mem->get_memory_info()->set_creator( previous_creator ) ;
 	return false ;
 }

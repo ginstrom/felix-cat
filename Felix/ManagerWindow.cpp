@@ -612,6 +612,17 @@ bool CManagerWindow::nav_qc_browse_page(const std::vector<string> &tokens)
 	return true ;
 }
 
+bool CManagerWindow::refuse_if_locked( mem_engine::memory_pointer mem )
+{
+	if (! mem->is_locked())
+	{
+		return false ;
+	}
+	m_message = R2WSTR(mem_engine::locked_message_id(mem)) ;
+	m_current_state->show_content() ;
+	return true ;
+}
+
 // href="/{$index}/{$memtype}/{$record.num0}/deleterecord" (reversed)
 bool CManagerWindow::delete_record( const std::vector<string> &tokens )
 {
@@ -620,6 +631,10 @@ bool CManagerWindow::delete_record( const std::vector<string> &tokens )
 	memory_pointer mem = get_mem(tokens[2],
 								 boost::lexical_cast<size_t>(tokens[3]));
 
+	if (refuse_if_locked(mem))
+	{
+		return true ;
+	}
 	m_undo = undo_action_ptr(new ActionDeleteEntry(mem, mem->get_record_at(record_number))) ;
 	m_undo->redo() ;
 	string link = "\"/browse/undo_delete\"" ;
@@ -639,6 +654,10 @@ bool CManagerWindow::edit_record( const std::vector<string> &tokens )
 	mem_engine::memory_pointer mem = get_mem(tokens[2],
 											 boost::lexical_cast<size_t>(tokens[3]));
 
+	if (refuse_if_locked(mem))
+	{
+		return true ;
+	}
 	CEditTransRecordDialogModal editdlg ;
 
 	editdlg.set_record(mem->get_record_at(record_number)) ;
@@ -663,6 +682,10 @@ bool CManagerWindow::delete_record_qc( const std::vector<string> &tokens )
 
 	mem_engine::search_match_ptr match = m_qc_matches[record_number] ;
 	mem_engine::memory_pointer mem = m_mem_model->get_memory_by_id(match->get_memory_id()) ;
+	if (refuse_if_locked(mem))
+	{
+		return true ;
+	}
 	m_undo = undo_action_ptr(new ActionDeleteEntry(mem, match->get_record())) ;
 	m_undo->redo() ;
 	string link = "\"/browse/undo_delete\"" ;
@@ -682,6 +705,11 @@ bool CManagerWindow::edit_record_qc( const std::vector<string> &tokens )
 	CEditTransRecordDialogModal editdlg ;
 
 	mem_engine::search_match_ptr match = m_qc_matches[record_number] ;
+	mem_engine::memory_pointer mem = m_mem_model->get_memory_by_id(match->get_memory_id()) ;
+	if (refuse_if_locked(mem))
+	{
+		return true ;
+	}
 	editdlg.set_record(match->get_record()) ;
 	editdlg.set_memory_id(match->get_memory_id()) ;
 

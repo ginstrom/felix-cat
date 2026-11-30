@@ -93,6 +93,16 @@ void ViewState::set_div_content( const wstring div_name, const wstring &div_cont
 	div->set_inner_text(div_content) ;
 }
 
+bool ViewState::refuse_if_locked( mem_engine::memory_pointer mem )
+{
+	if (! mem->is_locked())
+	{
+		return false ;
+	}
+	m_window_listener->user_feedback( mem_engine::locked_message_id(mem) ) ;
+	return true ;
+}
+
 
 void ViewState::erase_from_memory( mem_engine::search_match_ptr match )
 {

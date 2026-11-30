@@ -2381,6 +2381,7 @@ BOOL GlossaryWindowFrame::handle_sw_exception( except::CSWException &e, const CS
 void GlossaryWindowFrame::edit_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
 {
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
+	const DISPLAY_STATE previous_state = get_display_state() ;
 	set_display_state( static_cast< DISPLAY_STATE >( display_state ) ) ;
 	ATLASSERT( get_display_state() == display_state ) ;
 
@@ -2388,9 +2389,14 @@ void GlossaryWindowFrame::edit_edit_record( mem_engine::record_pointer new_recor
 
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
 
-	m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
+	if (! m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
 		new_record,
-		false) ;
+		false))
+	{
+		// redrawing the view could replace the message
+		set_display_state( previous_state ) ;
+		return ;
+	}
 
 #ifdef UNIT_TEST
 	return ;
@@ -2402,6 +2408,7 @@ void GlossaryWindowFrame::edit_edit_record( mem_engine::record_pointer new_recor
 void GlossaryWindowFrame::add_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
 {
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
+	const DISPLAY_STATE previous_state = get_display_state() ;
 	set_display_state( static_cast< DISPLAY_STATE >( display_state ) ) ;
 	ATLASSERT( get_display_state() == display_state ) ;
 
@@ -2409,9 +2416,14 @@ void GlossaryWindowFrame::add_edit_record( mem_engine::record_pointer new_record
 
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
 
-	m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
+	if (! m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
 		new_record,
-		true) ;
+		true))
+	{
+		// redrawing the view could replace the message
+		set_display_state( previous_state ) ;
+		return ;
+	}
 
 #ifdef UNIT_TEST
 	return ;
