@@ -20,6 +20,7 @@
 param([Parameter(Mandatory)][string]$BackupDir)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\QACommon.ps1"
+. "$PSScriptRoot\lib\SafetyChecks.ps1"
 . "$PSScriptRoot\lib\LiveSystem.ps1"
 . "$PSScriptRoot\lib\FelixPrefs.ps1"
-New-FelixPrefsBackup -System ([LiveQASystem]::new()) -LiveRoot (Join-Path $env:LOCALAPPDATA 'Felix') -BackupDir $BackupDir
+New-FelixPrefsBackup -System ([LiveQASystem]::new((Join-Path $env:LOCALAPPDATA 'Felix'))) -LiveRoot (Join-Path $env:LOCALAPPDATA 'Felix') -BackupDir $BackupDir

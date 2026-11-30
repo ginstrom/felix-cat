@@ -26,9 +26,10 @@
 param([Parameter(Mandatory)][string]$BackupDir, [switch]$Verify)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\QACommon.ps1"
+. "$PSScriptRoot\lib\SafetyChecks.ps1"
 . "$PSScriptRoot\lib\LiveSystem.ps1"
 . "$PSScriptRoot\lib\FelixPrefs.ps1"
-$r = Restore-FelixPrefsBackup -System ([LiveQASystem]::new()) -LiveRoot (Join-Path $env:LOCALAPPDATA 'Felix') -BackupDir $BackupDir -TempRoot ([IO.Path]::GetTempPath()) -Verify:$Verify
+$r = Restore-FelixPrefsBackup -System ([LiveQASystem]::new((Join-Path $env:LOCALAPPDATA 'Felix'))) -LiveRoot (Join-Path $env:LOCALAPPDATA 'Felix') -BackupDir $BackupDir -TempRoot ([IO.Path]::GetTempPath()) -Verify:$Verify
 $r.Lines
 if (-not $r.Ok) { exit 1 }
 exit 0

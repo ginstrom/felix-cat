@@ -1,6 +1,8 @@
 # Test helpers: the one fake of LiveQASystem (scripts/lib/LiveSystem.ps1), the
 # sandbox folders, and the guards that keep every test away from live state.
 
+. "$PSScriptRoot\..\scripts\lib\SafetyChecks.ps1"
+
 # The real folder, whatever %LOCALAPPDATA% says. Only compared as text.
 $RealFelixRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Felix'
 
@@ -38,9 +40,54 @@ function Install-LiveGuards {
     }
 }
 
+# An ordered table whose keys ignore letter case but nothing else, like the registry.
+function New-FakeKeys($Values) {
+    $t = New-Object Collections.Specialized.OrderedDictionary ([StringComparer]::OrdinalIgnoreCase)
+    if ($Values) { foreach ($v in $Values.Keys) { $t[$v] = $Values[$v] } }
+    , $t
+}
+
+# UTF-16 with every character kept, even half of a surrogate pair.
+function Write-Utf16([string]$File, [string]$Text) {
+    $bytes = New-Object byte[] (2 + 2 * $Text.Length)
+    $bytes[0] = 0xFF; $bytes[1] = 0xFE
+    [Buffer]::BlockCopy($Text.ToCharArray(), 0, $bytes, 2, 2 * $Text.Length)
+    [IO.File]::WriteAllBytes($File, $bytes)
+}
+function Read-Utf16([string]$File) {
+    $bytes = [IO.File]::ReadAllBytes($File)
+    $chars = New-Object char[] ([int](($bytes.Length - 2) / 2))
+    [Buffer]::BlockCopy($bytes, 2, $chars, 0, 2 * $chars.Length)
+    New-Object string (, $chars)
+}
+
+# Split a .reg file into entries: a key line or a whole value. It's written
+# separately from Read-RegFile, so one mistake can't hide in both.
+function Split-RegText([string]$Text) {
+    $out = New-Object Collections.ArrayList
+    $i = $Text.IndexOf("`n") + 1; $start = $i; $quoted = $false
+    while ($i -lt $Text.Length) {
+        $c = [int]$Text[$i]
+        if ($quoted -and $c -eq 92) { $i += 2; continue }       # an escape: \\ or \"
+        if ($c -eq 34) { $quoted = -not $quoted }
+        if ($c -eq 10 -and -not $quoted) {
+            $entry = $Text.Substring($start, $i - $start).TrimEnd("`r")
+            if (-not $entry.EndsWith("\", "Ordinal")) {          # hex data continues after a \
+                if ($entry.Length) { [void]$out.Add($entry) }
+                $start = $i + 1
+            }
+        }
+        $i++
+    }
+    , $out
+}
+
 class FakeQASystem {
     [string]$Root                                   # every path must be under this
-    [Collections.Specialized.OrderedDictionary]$Keys = [ordered]@{}   # key -> ordered value name -> raw text
+    [string]$LiveRoot                               # the fake live Felix folder
+    # key -> ordered value name -> data, both as raw .reg text. The name is
+    # without its quotes; an empty name is the default value. Use New-FakeKeys.
+    [Collections.Specialized.OrderedDictionary]$Keys = (New-FakeKeys)
     [object[]]$Processes = @()                      # objects with Name, Id, StartTime, Path
     [Collections.Generic.List[string]]$Calls = @()
     [object[]]$ProcessesAfterStart                  # what runs once PowerPoint or a program starts
@@ -92,7 +139,7 @@ class FakeQASystem {
         }
     }
     hidden [string[]] Tree([string]$Key) {
-        return @($this.Keys.Keys | Where-Object { $_ -eq $Key -or $_ -like "$Key\*" } | Sort-Object)
+        return @($this.Keys.Keys | Where-Object { "$_\".StartsWith("$Key\", "OrdinalIgnoreCase") } | Sort-Object)
     }
     hidden [int] DoExport([string]$Key, [string]$File) {
         $names = $this.Tree($Key)
@@ -100,9 +147,12 @@ class FakeQASystem {
         $text = "Windows Registry Editor Version 5.00`r`n"
         foreach ($k in $names) {
             $text += "`r`n[HKEY_CURRENT_USER" + $k.Substring(4) + "]`r`n"
-            foreach ($v in $this.Keys[$k].Keys) { $text += "`"$v`"=" + $this.Keys[$k][$v] + "`r`n" }
+            foreach ($v in $this.Keys[$k].Keys) {
+                $name = if ($v.Length -eq 0) { "@" } else { "`"$v`"" }
+                $text += "$name=" + $this.Keys[$k][$v] + "`r`n"
+            }
         }
-        [IO.File]::WriteAllText($File, $text + "`r`n", [Text.Encoding]::Unicode)
+        Write-Utf16 $File ($text + "`r`n")
         return 0
     }
     hidden [int] DoDelete([string]$Key) {
@@ -114,13 +164,17 @@ class FakeQASystem {
     # Merges, like reg import.
     hidden [int] DoImport([string]$File) {
         if (-not [IO.File]::Exists($File)) { return 1 }
-        $cur = ''
-        foreach ($line in [IO.File]::ReadAllLines($File)) {
-            if ($line -match '^\[HKEY_CURRENT_USER(\\.+)\]$') {
-                $cur = 'HKCU' + $Matches[1]
+        $cur = ""
+        foreach ($entry in (Split-RegText (Read-Utf16 $File))) {
+            if ($entry[0] -eq "[") {
+                if (-not $entry.StartsWith("[HKEY_CURRENT_USER\", "Ordinal")) { throw "The fake can't import: $entry" }
+                $cur = "HKCU" + $entry.Substring(18, $entry.Length - 19)
                 $this.CheckKey($cur)
-                if (-not $this.Keys.Contains($cur)) { $this.Keys[$cur] = [ordered]@{} }
-            } elseif ($line -match '^"([^"]*)"=(.*)$') { $this.Keys[$cur][$Matches[1]] = $Matches[2] }
+                if (-not $this.Keys.Contains($cur)) { $this.Keys[$cur] = New-FakeKeys }
+            } elseif ($entry -cmatch "(?s)\A(?:@|`"((?:[^`"\\]|\\.)*)`")=(.*)\z") {
+                $name = "$($Matches[1])"
+                $this.Keys[$cur][$name] = $Matches[2]
+            } else { throw "The fake can't import: $entry" }
         }
         return 0
     }
@@ -129,7 +183,7 @@ class FakeQASystem {
     [object[]] ListProcesses([string[]]$Names) {
         $n = $this.Start('ListProcesses', $Names)
         $this.Finish($n, 'ListProcesses', $Names)
-        return @($this.Processes | Where-Object { $_.Name -in $Names })
+        return @(Select-ProcessByName (@([pscustomobject]@{ Name = "another"; Id = 1 }) + $this.Processes) $Names)
     }
     [bool] TestKey([string]$Key) {
         $this.CheckKey($Key)
@@ -141,18 +195,21 @@ class FakeQASystem {
         $this.CheckKey($Key)
         $n = $this.Start('ListSubKeys', @($Key))
         $this.Finish($n, 'ListSubKeys', @($Key))
-        return @($this.Tree($Key) | Where-Object { $_ -ne $Key } | ForEach-Object { ($_.Substring($Key.Length + 1) -split '\\')[0] } | Select-Object -Unique)
+        return @($this.Tree($Key) | Where-Object { $_.Length -gt $Key.Length } | ForEach-Object { ($_.Substring($Key.Length + 1) -split '\\')[0] } | Select-Object -Unique)
     }
     [int] ExportKey([string]$Key, [string]$File) {
         $this.CheckKey($Key); $this.Check($File)
+        Assert-ExportableKey $Key
         return $this.Reg('ExportKey', @($Key, $File))
     }
     [int] DeleteKey([string]$Key) {
         $this.CheckKey($Key)
+        Assert-DeletableKey $Key
         return $this.Reg('DeleteKey', @($Key))
     }
     [int] ImportFile([string]$File) {
         $this.Check($File)
+        Assert-ImportableFile $File
         return $this.Reg('ImportFile', @($File))
     }
     [void] CopyTree([string]$From, [string]$To) {
@@ -170,6 +227,7 @@ class FakeQASystem {
     [void] RemoveTree([string]$Path) {
         $this.Check($Path)
         if ([IO.Path]::GetFullPath($Path).TrimEnd('\') -eq $this.Root) { throw "OUTSIDE SANDBOX: refusing to remove the sandbox root." }
+        Assert-RemovableFolder $Path $this.LiveRoot
         $n = $this.Start('RemoveTree', @($Path))
         Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
         $this.Finish($n, 'RemoveTree', @($Path))
@@ -236,3 +294,90 @@ function New-FakeCom([object]$System, [string]$Kind) {
     [void]$System.ComObjects.Add($o)
     $o
 }
+
+# The fake live profile for the backup and restore tests.
+$Suite = 'HKCU\Software\AssistantSuite'
+$Mutating = 'DeleteKey', 'ImportFile', 'MoveFolder', 'RemoveTree', 'CopyTree'
+
+function Write-TestFile([string]$Path, [string]$Text) {
+    [void][IO.Directory]::CreateDirectory((Split-Path $Path))
+    [IO.File]::WriteAllText($Path, $Text)
+}
+
+# The fake live profile in state A. The backup is made from it.
+function New-Profile {
+    $root = New-Sandbox
+    $fake = [FakeQASystem]::new($root)
+    $live = "$root\appdata\Felix"
+    $fake.LiveRoot = $live
+    Write-TestFile "$live\prefs\felix_prefs.fprefx" 'prefs A'
+    Write-TestFile "$live\prefs\rules.frules" 'rules A'
+    Write-TestFile "$live\html\en\start.txt" 'html A'
+    Write-TestFile "$live\logs\felix.log" 'log'
+    $fake.Keys[$Suite] = (New-FakeKeys)
+    $fake.Keys["$Suite\Felix"] = (New-FakeKeys ([ordered]@{ Lang = '"A"' }))
+    $fake.Keys["$Suite\Felix\Recent"] = (New-FakeKeys ([ordered]@{ One = '"A"' }))
+    $fake.Keys["$Suite\FelixWordInterface\PROPERTIES"] = (New-FakeKeys ([ordered]@{ Raise = 'dword:00000001' }))
+    $fake.Keys["$Suite\FelixWordInterface"] = (New-FakeKeys)
+    [void][IO.Directory]::CreateDirectory("$root\tmp")
+    [pscustomobject]@{ Root = $root; Fake = $fake; Live = $live; Backup = "$root\safe\prefs-backup"; Temp = "$root\tmp" }
+}
+
+# State B: what a QA run leaves behind.
+function Set-StateB($p) {
+    Write-TestFile "$($p.Live)\prefs\felix_prefs.fprefx" 'prefs B'
+    Remove-Item -LiteralPath "$($p.Live)\prefs\rules.frules"
+    Write-TestFile "$($p.Live)\html\en\added.txt" 'html B'
+    $p.Fake.Keys["$Suite\Felix"] = (New-FakeKeys ([ordered]@{ Lang = '"B"'; Extra = '"B"' }))
+    $p.Fake.Keys["$Suite\FelixExcelInterface"] = (New-FakeKeys ([ordered]@{ New = '"B"' }))
+    $p.Fake.Keys["$Suite\FelixWordInterface\PROPERTIES"] = (New-FakeKeys ([ordered]@{ Raise = 'dword:00000000' }))
+    $p.Fake.Calls.Clear()
+}
+
+function Get-State($p) {
+    $out = @()
+    foreach ($sub in 'prefs', 'html') {
+        $d = Join-Path $p.Live $sub
+        $out += "$sub exists: $([IO.Directory]::Exists($d))"
+        if ([IO.Directory]::Exists($d)) {
+            foreach ($f in ([IO.Directory]::GetFiles($d, '*', 'AllDirectories') | Sort-Object)) { $out += $f.Substring($p.Live.Length) + '=' + [IO.File]::ReadAllText($f) }
+        }
+    }
+    foreach ($k in ($p.Fake.Keys.Keys | Sort-Object)) {
+        $out += $k
+        foreach ($v in ($p.Fake.Keys[$k].Keys | Sort-Object)) { $out += "  $v=" + $p.Fake.Keys[$k][$v] }
+    }
+    $out -join "`n"
+}
+
+function Invoke-Backup($p, $dir = $p.Backup) { New-FelixPrefsBackup -System $p.Fake -LiveRoot $p.Live -BackupDir $dir }
+
+# Ok is false whether the restore throws or reports a failure.
+function Invoke-Restore($p, [switch]$Verify) {
+    foreach ($path in $p.Live, $p.Backup, $p.Temp) { Assert-SandboxPath $path $p.Root }
+    try {
+        $r = Restore-FelixPrefsBackup -System $p.Fake -LiveRoot $p.Live -BackupDir $p.Backup -TempRoot $p.Temp -Verify:$Verify
+        [pscustomobject]@{ Ok = $r.Ok; Text = ($r.Lines -join "`n") }
+    } catch { [pscustomobject]@{ Ok = $false; Text = "$_" } }
+}
+function Get-Changes($p) { @($p.Fake.Calls | Where-Object { ($_ -split ' ')[0] -in 'DeleteKey', 'ImportFile' -or $_ -match "^(MoveFolder|RemoveTree|CopyTree) .*appdata\\Felix\\" }) }
+function Get-SafetyFolders($p) { @(Get-ChildItem -LiteralPath (Split-Path $p.Live) -Directory | Where-Object Name -ne 'Felix') }
+
+# Run one test body with a profile that is always cleaned up.
+function Use-Profile([scriptblock]$Body) {
+    $p = New-Profile
+    try { & $Body $p } finally { Remove-Sandbox $p.Root }
+}
+function Edit-Manifest($p, [scriptblock]$Edit) {
+    $f = "$($p.Backup)\hashes.txt"
+    $text = (& $Edit ([IO.File]::ReadAllText($f))) -join ''
+    # Keep the file count right, so each case fails for its own reason.
+    $n = [regex]::Matches($text, '(?m)^\S+  .+$').Count
+    [IO.File]::WriteAllText($f, ($text -replace '(?m)^# end \d+', "# end $n"))
+}
+# Add a line to either manifest format.
+function Add-ManifestLine($p, [string]$Line) {
+    Edit-Manifest $p { param($t) if ($t -match '(?m)^# end') { $t -replace '(?m)^# end', "$Line`r`n# end" } else { $t + "$Line`r`n" } }
+}
+# Rewrite the manifest in the format used before the state lines were added.
+function ConvertTo-OldFormat($p) { Edit-Manifest $p { param($t) (($t -split "`r?`n" | Where-Object { $_ -and $_ -notmatch '^#' }) -join "`r`n") + "`r`n" } }

@@ -2,91 +2,6 @@
 . "$PSScriptRoot\..\scripts\lib\QACommon.ps1"
 . "$PSScriptRoot\..\scripts\lib\FelixPrefs.ps1"
 
-$Suite = 'HKCU\Software\AssistantSuite'
-$Mutating = 'DeleteKey', 'ImportFile', 'MoveFolder', 'RemoveTree', 'CopyTree'
-
-function Write-TestFile([string]$Path, [string]$Text) {
-    [void][IO.Directory]::CreateDirectory((Split-Path $Path))
-    [IO.File]::WriteAllText($Path, $Text)
-}
-
-# The fake live profile in state A. The backup is made from it.
-function New-Profile {
-    $root = New-Sandbox
-    $fake = [FakeQASystem]::new($root)
-    $live = "$root\appdata\Felix"
-    Write-TestFile "$live\prefs\felix_prefs.fprefx" 'prefs A'
-    Write-TestFile "$live\prefs\rules.frules" 'rules A'
-    Write-TestFile "$live\html\en\start.txt" 'html A'
-    Write-TestFile "$live\logs\felix.log" 'log'
-    $fake.Keys[$Suite] = [ordered]@{}
-    $fake.Keys["$Suite\Felix"] = [ordered]@{ Lang = '"A"' }
-    $fake.Keys["$Suite\Felix\Recent"] = [ordered]@{ One = '"A"' }
-    $fake.Keys["$Suite\FelixWordInterface\PROPERTIES"] = [ordered]@{ Raise = 'dword:00000001' }
-    $fake.Keys["$Suite\FelixWordInterface"] = [ordered]@{}
-    [void][IO.Directory]::CreateDirectory("$root\tmp")
-    [pscustomobject]@{ Root = $root; Fake = $fake; Live = $live; Backup = "$root\safe\prefs-backup"; Temp = "$root\tmp" }
-}
-
-# State B: what a QA run leaves behind.
-function Set-StateB($p) {
-    Write-TestFile "$($p.Live)\prefs\felix_prefs.fprefx" 'prefs B'
-    Remove-Item -LiteralPath "$($p.Live)\prefs\rules.frules"
-    Write-TestFile "$($p.Live)\html\en\added.txt" 'html B'
-    $p.Fake.Keys["$Suite\Felix"] = [ordered]@{ Lang = '"B"'; Extra = '"B"' }
-    $p.Fake.Keys["$Suite\FelixExcelInterface"] = [ordered]@{ New = '"B"' }
-    $p.Fake.Keys["$Suite\FelixWordInterface\PROPERTIES"] = [ordered]@{ Raise = 'dword:00000000' }
-    $p.Fake.Calls.Clear()
-}
-
-function Get-State($p) {
-    $out = @()
-    foreach ($sub in 'prefs', 'html') {
-        $d = Join-Path $p.Live $sub
-        $out += "$sub exists: $([IO.Directory]::Exists($d))"
-        if ([IO.Directory]::Exists($d)) {
-            foreach ($f in ([IO.Directory]::GetFiles($d, '*', 'AllDirectories') | Sort-Object)) { $out += $f.Substring($p.Live.Length) + '=' + [IO.File]::ReadAllText($f) }
-        }
-    }
-    foreach ($k in ($p.Fake.Keys.Keys | Sort-Object)) {
-        $out += $k
-        foreach ($v in ($p.Fake.Keys[$k].Keys | Sort-Object)) { $out += "  $v=" + $p.Fake.Keys[$k][$v] }
-    }
-    $out -join "`n"
-}
-
-function Invoke-Backup($p, $dir = $p.Backup) { New-FelixPrefsBackup -System $p.Fake -LiveRoot $p.Live -BackupDir $dir }
-
-# Ok is false whether the restore throws or reports a failure.
-function Invoke-Restore($p, [switch]$Verify) {
-    foreach ($path in $p.Live, $p.Backup, $p.Temp) { Assert-SandboxPath $path $p.Root }
-    try {
-        $r = Restore-FelixPrefsBackup -System $p.Fake -LiveRoot $p.Live -BackupDir $p.Backup -TempRoot $p.Temp -Verify:$Verify
-        [pscustomobject]@{ Ok = $r.Ok; Text = ($r.Lines -join "`n") }
-    } catch { [pscustomobject]@{ Ok = $false; Text = "$_" } }
-}
-function Get-Changes($p) { @($p.Fake.Calls | Where-Object { ($_ -split ' ')[0] -in 'DeleteKey', 'ImportFile' -or $_ -match "^(MoveFolder|RemoveTree|CopyTree) .*appdata\\Felix\\" }) }
-function Get-SafetyFolders($p) { @(Get-ChildItem -LiteralPath (Split-Path $p.Live) -Directory | Where-Object Name -ne 'Felix') }
-
-# Run one test body with a profile that is always cleaned up.
-function Use-Profile([scriptblock]$Body) {
-    $p = New-Profile
-    try { & $Body $p } finally { Remove-Sandbox $p.Root }
-}
-function Edit-Manifest($p, [scriptblock]$Edit) {
-    $f = "$($p.Backup)\hashes.txt"
-    $text = (& $Edit ([IO.File]::ReadAllText($f))) -join ''
-    # Keep the file count right, so each case fails for its own reason.
-    $n = [regex]::Matches($text, '(?m)^\S+  .+$').Count
-    [IO.File]::WriteAllText($f, ($text -replace '(?m)^# end \d+', "# end $n"))
-}
-# Add a line to either manifest format.
-function Add-ManifestLine($p, [string]$Line) {
-    Edit-Manifest $p { param($t) if ($t -match '(?m)^# end') { $t -replace '(?m)^# end', "$Line`r`n# end" } else { $t + "$Line`r`n" } }
-}
-# Rewrite the manifest in the format used before the state lines were added.
-function ConvertTo-OldFormat($p) { Edit-Manifest $p { param($t) (($t -split "`r?`n" | Where-Object { $_ -and $_ -notmatch '^#' }) -join "`r`n") + "`r`n" } }
-
 Describe 'Restore: success' {
     It 'puts back every file and key, removes the extra ones and leaves no safety copy' {
         Use-Profile { param($p)
@@ -152,9 +67,9 @@ Describe 'Restore: success' {
         Use-Profile { param($p)
             $p.Fake.Keys.Clear()
             Invoke-Backup $p
-            $p.Fake.Keys[$Suite] = [ordered]@{}
-            $p.Fake.Keys["$Suite\Felix"] = [ordered]@{ Lang = '"B"' }
-            $p.Fake.Keys["$Suite\FelixWordInterface"] = [ordered]@{ X = '"B"' }
+            $p.Fake.Keys[$Suite] = (New-FakeKeys)
+            $p.Fake.Keys["$Suite\Felix"] = (New-FakeKeys ([ordered]@{ Lang = '"B"' }))
+            $p.Fake.Keys["$Suite\FelixWordInterface"] = (New-FakeKeys ([ordered]@{ X = '"B"' }))
             (Invoke-Restore $p).Ok | Should Be $true
             @($p.Fake.Keys.Keys) -join ',' | Should Be $Suite
             (Invoke-Restore $p -Verify).Ok | Should Be $true
@@ -317,7 +232,7 @@ Describe 'Restore: registry data outside its scope' {
         Use-Profile { param($p)
             Invoke-Backup $p
             Set-StateB $p
-            $p.Fake.Keys["$Suite\OtherTool"] = [ordered]@{ Keep = '"me"' }
+            $p.Fake.Keys["$Suite\OtherTool"] = (New-FakeKeys ([ordered]@{ Keep = '"me"' }))
             $b = Get-State $p
             $r = Invoke-Restore $p
             $r.Ok | Should Be $false
@@ -328,7 +243,7 @@ Describe 'Restore: registry data outside its scope' {
     }
     It 'keeps it when it matches the backup' {
         Use-Profile { param($p)
-            $p.Fake.Keys["$Suite\OtherTool"] = [ordered]@{ Keep = '"me"' }
+            $p.Fake.Keys["$Suite\OtherTool"] = (New-FakeKeys ([ordered]@{ Keep = '"me"' }))
             $a = Get-State $p
             Invoke-Backup $p
             Set-StateB $p

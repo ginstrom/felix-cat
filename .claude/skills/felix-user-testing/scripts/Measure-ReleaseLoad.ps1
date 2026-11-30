@@ -25,6 +25,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\QACommon.ps1"
+. "$PSScriptRoot\lib\SafetyChecks.ps1"
 . "$PSScriptRoot\lib\LiveSystem.ps1"
 . "$PSScriptRoot\lib\ReleaseLoad.ps1"
-Measure-ReleaseLoad -System ([LiveQASystem]::new()) -Exe 'C:\Program Files\Felix\Felix.exe' -LogFile (Join-Path $env:LOCALAPPDATA 'Felix\logs\felix.log') -File $File -Expect $Expect -Out $Out -TimeoutSec $TimeoutSec
+Measure-ReleaseLoad -System ([LiveQASystem]::new((Join-Path $env:LOCALAPPDATA 'Felix'))) -Exe 'C:\Program Files\Felix\Felix.exe' -LogFile (Join-Path $env:LOCALAPPDATA 'Felix\logs\felix.log') -File $File -Expect $Expect -Out $Out -TimeoutSec $TimeoutSec

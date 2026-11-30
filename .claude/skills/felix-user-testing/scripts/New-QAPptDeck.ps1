@@ -26,9 +26,10 @@
 param([Parameter(Mandatory)][string]$Out, [Parameter(Mandatory)][string]$Deck)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\QACommon.ps1"
+. "$PSScriptRoot\lib\SafetyChecks.ps1"
 . "$PSScriptRoot\lib\LiveSystem.ps1"
 . "$PSScriptRoot\lib\PptDeck.ps1"
-New-QAPptDeck -System ([LiveQASystem]::new()) -Out $Out -Deck $Deck
+New-QAPptDeck -System ([LiveQASystem]::new((Join-Path $env:LOCALAPPDATA 'Felix'))) -Out $Out -Deck $Deck
 # Release the temporary COM wrappers that PowerShell makes itself.
 [GC]::Collect(); [GC]::WaitForPendingFinalizers()
 exit 0

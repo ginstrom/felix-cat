@@ -1,8 +1,13 @@
 # The real registry, processes and folder moves. Only the script entry points
 # dot-source this file. Tests never load it: they use tests/FakeSystem.ps1,
-# which has the same methods. Dot-source QACommon.ps1 first.
+# which has the same methods. Dot-source QACommon.ps1 and SafetyChecks.ps1
+# first. The checks that limit what it can change are in SafetyChecks.ps1, so
+# the tests cover them through the fake.
 class LiveQASystem {
+    [string]$LiveRoot   # the live Felix folder, which RemoveTree must never touch
     [string]$RegExe = (Join-Path ([Environment]::SystemDirectory) 'reg.exe')
+
+    LiveQASystem([string]$LiveRoot) { $this.LiveRoot = $LiveRoot }
 
     [object[]] ListProcesses([string[]]$Names) {
         return @(Get-Process -Name $Names -ErrorAction SilentlyContinue)
@@ -26,14 +31,26 @@ class LiveQASystem {
     }
 
     # These three return reg.exe's exit code, which the caller must check.
-    [int] ExportKey([string]$Key, [string]$File) { return (Invoke-NativeTool $this.RegExe @('export', $Key, $File, '/y')).ExitCode }
-    [int] DeleteKey([string]$Key) { return (Invoke-NativeTool $this.RegExe @('delete', $Key, '/f')).ExitCode }
-    [int] ImportFile([string]$File) { return (Invoke-NativeTool $this.RegExe @('import', $File)).ExitCode }
+    [int] ExportKey([string]$Key, [string]$File) {
+        Assert-ExportableKey $Key
+        return (Invoke-NativeTool $this.RegExe @('export', $Key, $File, '/y')).ExitCode
+    }
+    [int] DeleteKey([string]$Key) {
+        Assert-DeletableKey $Key
+        return (Invoke-NativeTool $this.RegExe @('delete', $Key, '/f')).ExitCode
+    }
+    [int] ImportFile([string]$File) {
+        Assert-ImportableFile $File
+        return (Invoke-NativeTool $this.RegExe @('import', $File)).ExitCode
+    }
 
     [void] CopyTree([string]$From, [string]$To) { Copy-Item -LiteralPath $From -Destination $To -Recurse -Force -ErrorAction Stop }
     # A rename. Directory.Move refuses to cross volumes, so it never half-copies.
     [void] MoveFolder([string]$From, [string]$To) { [IO.Directory]::Move($From, $To) }
-    [void] RemoveTree([string]$Path) { Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop }
+    [void] RemoveTree([string]$Path) {
+        Assert-RemovableFolder $Path $this.LiveRoot
+        Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
+    }
 
     [object] CreatePowerPoint() { return (New-Object -ComObject PowerPoint.Application) }
     [void] ReleaseCom([object]$Object) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($Object) }

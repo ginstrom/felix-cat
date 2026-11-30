@@ -35,6 +35,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\QACommon.ps1"
+. "$PSScriptRoot\lib\SafetyChecks.ps1"
 . "$PSScriptRoot\lib\LiveSystem.ps1"
 . "$PSScriptRoot\lib\PrefFile.ps1"
 $live = Join-Path $env:LOCALAPPDATA 'Felix\prefs\felix_prefs.fprefx'
@@ -43,6 +44,6 @@ if (-not (Test-Path -LiteralPath $file)) { throw "$file not found; Felix writes 
 
 if ($List -or -not $Set) { Get-FelixPref -PrefsFile $file }
 if ($Set) {
-    Set-FelixPref -System ([LiveQASystem]::new()) -PrefsFile $file -LivePrefsFile $live -KeepDir (Join-Path $env:LOCALAPPDATA 'FelixQA\prefs-before') -Set $Set
+    Set-FelixPref -System ([LiveQASystem]::new((Join-Path $env:LOCALAPPDATA 'Felix'))) -PrefsFile $file -LivePrefsFile $live -KeepDir (Join-Path $env:LOCALAPPDATA 'FelixQA\prefs-before') -Set $Set
 }
 exit 0

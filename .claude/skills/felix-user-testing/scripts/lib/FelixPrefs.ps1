@@ -1,12 +1,10 @@
-# Backup and restore of Felix's preferences. Dot-source QACommon.ps1 and then
-# this file; it does nothing by itself. Every live path and the registry and
+# Backup and restore of Felix's preferences. Dot-source QACommon.ps1,
+# SafetyChecks.ps1 and then this file; it does nothing by itself. Every live path and the registry and
 # process layer (-System, see LiveSystem.ps1) is a required argument, so nothing
 # here can reach the live profile unless the caller passes it.
 #
 # Scope: the prefs and html folders, the Felix key, and the *Interface keys
 # directly under AssistantSuite. Nothing else is deleted or changed.
-$FelixKey = 'HKCU\Software\AssistantSuite\Felix'
-$SuiteKey = 'HKCU\Software\AssistantSuite'
 $PrefsFolders = 'prefs', 'html'
 $RegFiles = 'felix.reg', 'assistantsuite.reg'
 $SafetyPrefix = 'Felix-qa-restore-'
@@ -67,41 +65,6 @@ function Compare-PrefsFolder([string]$Name, $Expected, $Actual) {
     }
     foreach ($f in $Actual.Keys) { if (-not $Expected.ContainsKey($f)) { "extra: $Name\$f" } }
 }
-
-# Read a reg.exe export: key (HKCU\...) -> its text. Throws unless every key is
-# the root key or below it. A deletion line ([-...]) is refused too.
-function Read-RegFile([string]$File, [string]$RootKey) {
-    $bytes = [IO.File]::ReadAllBytes($File)
-    if ($bytes.Length -lt 4 -or $bytes[0] -ne 0xFF -or $bytes[1] -ne 0xFE) { throw "'$File' is empty or is not a registry export." }
-    $lines = [Text.Encoding]::Unicode.GetString($bytes, 2, $bytes.Length - 2) -split "`r?`n"
-    if ($lines[0] -cne 'Windows Registry Editor Version 5.00') { throw "'$File' is not a registry export." }
-    $keys = @{}; $key = $null
-    foreach ($line in $lines[1..($lines.Count - 1)]) {
-        if ($line -match '^\s*\[') {
-            if ($line -notmatch '^\[HKEY_CURRENT_USER(\\.+)\]$') { throw "Unexpected line in '$File': $line" }
-            $key = 'HKCU' + $Matches[1]
-            if (-not "$key\".StartsWith("$RootKey\", 'OrdinalIgnoreCase')) { throw "Unexpected registry key in '$File': $key" }
-            if ($keys.ContainsKey($key)) { throw "Registry key listed twice in '$File': $key" }
-            $keys[$key] = ''
-        } elseif ($line) {
-            if (-not $key) { throw "Unexpected line in '$File': $line" }
-            $keys[$key] += "$line`n"
-        }
-    }
-    if (-not $keys.ContainsKey($RootKey)) { throw "'$File' doesn't contain $RootKey." }
-    $keys
-}
-
-# The keys that differ. An AssistantSuite key with no values counts as missing,
-# because a restore never deletes that key itself.
-function Compare-RegKeys($Expected, $Actual) {
-    foreach ($key in @($Expected.Keys) + @($Actual.Keys | Where-Object { -not $Expected.ContainsKey($_) })) {
-        if ($key -eq $SuiteKey -and -not $Expected[$key] -and -not $Actual[$key]) { continue }
-        if (-not $Expected.ContainsKey($key) -or -not $Actual.ContainsKey($key) -or $Expected[$key] -cne $Actual[$key]) { $key }
-    }
-}
-
-function Test-KeyInScope([string]$Key) { $Key -match '^HKCU\\Software\\AssistantSuite\\(Felix|[^\\]*Interface)(\\|$)' }
 
 # The live AssistantSuite key, exported to a file (no file if the key is missing).
 function Export-LiveKeys($System, [string]$File) {
