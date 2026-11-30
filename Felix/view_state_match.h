@@ -23,6 +23,7 @@ public:
 	void set_search_matches(mem_engine::felix_query *search_matches);
 	int get_edit_record_title();
 	void delete_match(size_t index);
+	std::vector<mem_engine::memory_pointer> get_editable_memories() ;
 
 };
 
@@ -42,6 +43,7 @@ public:
 	mem_engine::search_match_ptr get_current_match();
 	void activate();
 	void handle_toggle_edit_mode();
+	std::vector<mem_engine::memory_pointer> get_editable_memories() ;
 	bool retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add);
 
 };

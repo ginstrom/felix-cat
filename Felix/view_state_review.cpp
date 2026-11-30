@@ -15,6 +15,10 @@ void ViewStateReview::handle_toggle_edit_mode()
 {
 	if ( ! m_view->is_edit_mode() ) // we are entering edit mode
 	{
+		if (refuse_edit_mode())
+		{
+			return ;
+		}
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
 
@@ -24,6 +28,10 @@ void ViewStateReview::handle_toggle_edit_mode()
 	}
 	else
 	{
+		if (discard_edits_if_locked())
+		{
+			return ;
+		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
 		m_view->handle_leave_edit_mode_match( m_model, m_search_matches ) ;
@@ -51,15 +59,11 @@ void ViewStateReview::handle_toggle_edit_mode()
 
 bool ViewStateReview::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
 {
-	memory_pointer mem ;
-	try
+	memory_pointer mem = get_open_memory(mem_id) ;
+	if (! mem)
 	{
-		mem = m_model->get_memory_by_id(mem_id) ;
-	}
-	catch (except::CProgramException &e )
-	{
-		logging::log_exception(e) ;
-		mem = m_model->get_first_memory() ;
+		m_window_listener->user_feedback(IDS_NO_MATCHES) ;
+		return false ;
 	}
 	if (refuse_if_locked(mem))
 	{
@@ -87,10 +91,7 @@ bool ViewStateReview::retrieve_edit_record(size_t mem_id, mem_engine::record_poi
 
 void ViewStateReview::show_content()
 {
-	memory_pointer mem = m_model->get_first_memory() ;
-
-	mem_engine::search_match_ptr match(mem->make_match(m_window_listener->get_review_match()->get_record())) ;
-	match->set_values_to_record() ;
+	mem_engine::search_match_ptr match = make_review_match() ;
 
 	cpptempl::data_map data ;
 	m_search_matches->fill_match_template_params(data, match);
@@ -110,11 +111,28 @@ void ViewStateReview::show_content()
 	m_window_listener->set_bg_color_if_needed() ;
 }
 
-mem_engine::search_match_ptr ViewStateReview::get_current_match()
+// A match for the record in review, in the record's own memory
+mem_engine::search_match_ptr ViewStateReview::make_review_match()
 {
-	search_match_ptr match = this->m_model->get_first_memory()->make_match(this->m_window_listener->get_review_match()->get_record()) ;
+	search_match_ptr review = m_window_listener->get_review_match() ;
+	memory_pointer mem = get_open_memory(review->get_memory_id()) ;
+	search_match_ptr match ;
+	if (mem)
+	{
+		match = mem->make_match(review->get_record()) ;
+	}
+	else
+	{
+		match = search_match_ptr(new search_match(review->get_record())) ;
+		match->set_memory_id(review->get_memory_id()) ;
+	}
 	match->set_values_to_record() ;
 	return match ;
+}
+
+mem_engine::search_match_ptr ViewStateReview::get_current_match()
+{
+	return make_review_match() ;
 }
 
 void ViewStateReview::activate()
@@ -133,11 +151,26 @@ void ViewStateReview::set_current( size_t num )
 	m_search_matches->set_current(num) ;
 }
 
+// Leaving Edit Mode here also writes to the current match, or to all of them.
+std::vector<mem_engine::memory_pointer> ViewStateReview::get_editable_memories()
+{
+	std::vector<mem_engine::memory_pointer> memories ;
+	memories.push_back(get_open_memory(m_window_listener->get_review_match()->get_memory_id())) ;
+	add_match_memories(memories, m_search_matches, m_window_listener->is_single_page()) ;
+	return memories ;
+}
+
 void ViewStateReview::delete_match( size_t index )
 {
 	index ;
 	ATLASSERT( index == 0 ) ;
-	memory_pointer mem = m_model->get_first_memory() ;
+	search_match_ptr review = m_window_listener->get_review_match() ;
+	memory_pointer mem = get_open_memory(review->get_memory_id()) ;
+	if (! mem)
+	{
+		m_window_listener->user_feedback(IDS_NO_MATCHES) ;
+		return ;
+	}
 
 	if ( refuse_if_locked(mem) )
 	{
@@ -147,7 +180,7 @@ void ViewStateReview::delete_match( size_t index )
 	{
 		return ;
 	}
-	mem->erase(m_window_listener->get_review_match()->get_record()) ;
+	mem->erase(review->get_record()) ;
 
 	const wstring feedback = L"<center><h1>" + resource_string_w( IDS_DELETED_ENTRY ) + L"</h1></center>" ;
 	m_view->set_text(feedback) ;

@@ -306,22 +306,22 @@ bool CSearchWindow::OnBeforeNavigate2( _bstr_t burl )
 		}
 		if (tokens[0] == L"undo")
 		{
-			m_undo->undo() ;
-
-			string link = "\"/start/redo\"" ;
-			CStringW msg = system_message_w(IDS_ACTION_REDO_MSG, CString(m_undo->name().c_str()), CString(link.c_str()));
-			m_message = wstring(static_cast<LPCWSTR>(msg)) ;
+			if (! refuse_locked_action(get_action_message(IDS_ACTION_UNDO_MSG, L"\"/start/undo\"")))
+			{
+				m_undo->undo() ;
+				m_message = get_action_message(IDS_ACTION_REDO_MSG, L"\"/start/redo\"") ;
+			}
 
 			show_search_page() ;
 			return true ;
 		}
 		if (tokens[0] == L"redo")
 		{
-			m_undo->redo() ;
-
-			string link = "\"/start/undo\"" ;
-			CStringW msg = system_message_w(IDS_ACTION_UNDO_MSG, CString(m_undo->name().c_str()), CString(link.c_str()));
-			m_message = wstring(static_cast<LPCWSTR>(msg)) ;
+			if (! refuse_locked_action(get_action_message(IDS_ACTION_REDO_MSG, L"\"/start/redo\"")))
+			{
+				m_undo->redo() ;
+				m_message = get_action_message(IDS_ACTION_UNDO_MSG, L"\"/start/undo\"") ;
+			}
 
 			show_search_page() ;
 			return true ;
@@ -607,8 +607,8 @@ void CSearchWindow::handle_editrecord( doc3_wrapper_ptr doc, wstring url )
 	}
 	mem_engine::search_match_ptr match = m_matches[pos] ;
 	// the dialog changes the stored record directly
-	mem_engine::memory_pointer mem = m_controller->get_memory_by_id(match->get_memory_id()) ;
-	if (mem->is_locked())
+	mem_engine::memory_pointer mem = m_controller->get_locked_memory(match->get_memory_id()) ;
+	if (mem)
 	{
 		m_message = R2WSTR(mem_engine::locked_message_id(mem)) ;
 		show_search_results(doc, m_matches) ;
@@ -665,8 +665,8 @@ void CSearchWindow::delete_results( match_vec &matches )
 	wstring locked_message ;
 	FOREACH(search_match_ptr match, matches)
 	{
-		mem_engine::memory_pointer mem = m_controller->get_memory_by_id(match->get_memory_id()) ;
-		if (mem->is_locked())
+		mem_engine::memory_pointer mem = m_controller->get_locked_memory(match->get_memory_id()) ;
+		if (mem)
 		{
 			locked.push_back(match) ;
 			locked_message = R2WSTR(mem_engine::locked_message_id(mem)) ;
@@ -703,7 +703,10 @@ void CSearchWindow::delete_results( match_vec &matches )
 void CSearchWindow::handle_undodelete( doc3_wrapper_ptr doc )
 {
 	SENSE("handle_undodelete") ;
-	m_undo->undo() ;
+	if (! refuse_locked_action(R2WSTR(IDS_DELETED_RECORD_MSG)))
+	{
+		m_undo->undo() ;
+	}
 	retrieve_and_show_matches(doc);
 }
 
@@ -1008,13 +1011,30 @@ void CSearchWindow::perform_replace(doc3_wrapper_ptr doc, record_pointer rec)
 	replacer::do_replace(rec, replace_from, replace_to) ;
 }
 
+wstring CSearchWindow::get_action_message( UINT id, const wstring &link )
+{
+	CStringW msg = system_message_w(id, CString(m_undo->name().c_str()), CString(link.c_str())) ;
+	return wstring(static_cast<LPCWSTR>(msg)) ;
+}
+
+bool CSearchWindow::refuse_locked_action( const wstring &link_message )
+{
+	mem_engine::memory_pointer mem = m_undo->locked_memory() ;
+	if (! mem)
+	{
+		return false ;
+	}
+	m_message = wstring(R2WSTR(mem_engine::locked_message_id(mem))) + L" " + link_message ;
+	return true ;
+}
+
 /*
  The message for a match whose memory is locked, or empty if it isn't locked.
  */
 wstring CSearchWindow::get_locked_message( search_match_ptr match )
 {
-	mem_engine::memory_pointer mem = m_controller->get_memory_by_id(match->get_memory_id()) ;
-	return mem->is_locked() ? wstring(R2WSTR(mem_engine::locked_message_id(mem))) : wstring() ;
+	mem_engine::memory_pointer mem = m_controller->get_locked_memory(match->get_memory_id()) ;
+	return mem ? wstring(R2WSTR(mem_engine::locked_message_id(mem))) : wstring() ;
 }
 
 /*

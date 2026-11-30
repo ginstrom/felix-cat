@@ -17,6 +17,18 @@ public:
 		TRANS_REVIEW_STATE,			  // view translations entry
 	} ;
 	DISPLAY_STATE		m_display_state ;
+	int					m_new_record_memory_id ;	// 0 if not known
+
+	WindowListener() :
+		m_display_state(INIT_DISPLAY_STATE),
+		m_new_record_memory_id(0)
+	{
+	}
+	virtual ~WindowListener() {}
+
+	//! The memory that the new record was added to
+	int get_new_record_memory_id() const { return m_new_record_memory_id ; }
+	void set_new_record_memory_id(int id) { m_new_record_memory_id = id ; }
 
 	// Function name	: get_display_sate
 	DISPLAY_STATE get_display_state()

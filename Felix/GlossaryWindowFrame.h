@@ -324,8 +324,8 @@ public:
 	LRESULT OnUserAdd( LPARAM lParam ) ;
 	LRESULT OnUserPrev( LPARAM lParam ) ;
 
-	void add_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
-	void edit_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
+	bool add_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
+	bool edit_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
 
 	// TOOLS
 	LRESULT on_tools_memory_manager();

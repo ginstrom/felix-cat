@@ -21,6 +21,7 @@ namespace action
 
 		void undo();
 		void redo();
+		mem_engine::memory_pointer locked_memory();
 
 		wstring name();
 

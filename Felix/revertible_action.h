@@ -13,6 +13,10 @@ namespace action
 		mem_engine::memory_pointer m_old ;
 		mem_engine::memory_pointer m_new ;
 
+		//! The memory's own records, each with a copy of how it was before the action
+		typedef std::pair<mem_engine::record_pointer, mem_engine::record_pointer> backup_type ;
+		std::vector<backup_type> m_backups ;
+
 		ActionRevertible(mem_engine::memory_pointer mem) : 
 			m_new(mem),
 			m_old(new mem_engine::memory_local(mem->get_properties()))
@@ -21,6 +25,8 @@ namespace action
 
 		//! Undoes the action by rolling back the TM
 		void undo();
+
+		mem_engine::memory_pointer locked_memory();
 
 		//! Backs up TM so it can be rolled back
 		void back_up_tm(mem_engine::trans_set &records, 

@@ -49,6 +49,18 @@ mem_engine::memory_pointer FelixModelInterface::get_first_memory()
 	return this->get_memories()->get_first_memory() ;
 }
 
+FelixModelInterface::memory_type FelixModelInterface::get_locked_memory( const size_t id )
+{
+	FOREACH(memory_type mem, get_memories()->get_memories())
+	{
+		if (mem->get_id() == id)
+		{
+			return mem->is_locked() ? mem : memory_type() ;
+		}
+	}
+	return memory_type() ;
+}
+
 void FelixModelInterface::clear()
 {
 	this->get_memories()->clear() ;

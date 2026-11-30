@@ -21,6 +21,7 @@ public:
 	int get_edit_record_title();
 	void redo_concordance();
 	void delete_match(size_t index);
+	std::vector<mem_engine::memory_pointer> get_editable_memories() ;
 	mem_engine::search_match_ptr get_current_match();
 };
 

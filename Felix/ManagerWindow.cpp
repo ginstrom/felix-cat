@@ -705,8 +705,8 @@ bool CManagerWindow::edit_record_qc( const std::vector<string> &tokens )
 	CEditTransRecordDialogModal editdlg ;
 
 	mem_engine::search_match_ptr match = m_qc_matches[record_number] ;
-	mem_engine::memory_pointer mem = m_mem_model->get_memory_by_id(match->get_memory_id()) ;
-	if (refuse_if_locked(mem))
+	mem_engine::memory_pointer mem = m_mem_model->get_locked_memory(match->get_memory_id()) ;
+	if (mem && refuse_if_locked(mem))
 	{
 		return true ;
 	}
@@ -1249,6 +1249,10 @@ bool CManagerWindow::perform_action(const std::vector<string> &tokens)
 	string action = tokens[1] ;
 	string memtype = tokens[2] ;
 	string item = tokens[3] ;
+	if (refuse_if_locked(get_mem(memtype, boost::lexical_cast<size_t>(item))))
+	{
+		return true ;
+	}
 	set_undo_action(action, memtype, item);
 	std::vector<string> nav_tokens ;
 	nav_tokens += "redo", memtype, item ;
@@ -1259,6 +1263,10 @@ bool CManagerWindow::perform_action(const std::vector<string> &tokens)
 bool CManagerWindow::undo( const std::vector<string> &tokens )
 {
 	SENSE("undo") ;
+	if (refuse_locked_action(create_undo_msg(tokens)))
+	{
+		return true ;
+	}
 	m_message = create_redo_msg(tokens);
 	m_undo->undo() ;
 	std::vector<string> nav_tokens ;
@@ -1272,6 +1280,10 @@ bool CManagerWindow::undo( const std::vector<string> &tokens )
 bool CManagerWindow::redo(const std::vector<string> &tokens)
 {
 	SENSE("redo") ;
+	if (refuse_locked_action(create_redo_msg(tokens)))
+	{
+		return true ;
+	}
 	m_message = create_undo_msg(tokens) ;
 	m_undo->redo() ;
 	std::vector<string> nav_tokens ;
@@ -1323,25 +1335,43 @@ wstring CManagerWindow::get_message()
 	return message ;
 }
 
+wstring CManagerWindow::get_action_message(UINT id, const string &link) const
+{
+	CStringW msg = system_message_w(id, CString(m_undo->name().c_str()), CString(link.c_str())) ;
+	return wstring(static_cast<LPCWSTR>(msg)) ;
+}
+
+bool CManagerWindow::refuse_locked_action(const wstring &link_message)
+{
+	mem_engine::memory_pointer mem = m_undo->locked_memory() ;
+	if (! mem)
+	{
+		return false ;
+	}
+	m_message = wstring(R2WSTR(mem_engine::locked_message_id(mem))) + L" " + link_message ;
+	m_current_state->show_content() ;
+	return true ;
+}
+
 void CManagerWindow::undo_delete_record()
 {
+	if (refuse_locked_action(get_action_message(IDS_ACTION_UNDO_MSG, "\"/browse/undo_delete\"")))
+	{
+		return ;
+	}
 	m_undo->undo() ;
-	string link = "\"/browse/redo_delete\"" ;
-	CStringW msg = system_message_w(IDS_ACTION_REDO_MSG, 
-		CString(m_undo->name().c_str()), 
-		CString(link.c_str()));
-	m_message = wstring(static_cast<LPCWSTR>(msg)) ;
+	m_message = get_action_message(IDS_ACTION_REDO_MSG, "\"/browse/redo_delete\"") ;
 	m_current_state->show_content() ;
 }
 
 void CManagerWindow::redo_delete_record()
 {
+	if (refuse_locked_action(get_action_message(IDS_ACTION_REDO_MSG, "\"/browse/redo_delete\"")))
+	{
+		return ;
+	}
 	m_undo->redo() ;
-	string link = "\"/browse/undo_delete\"" ;
-	CStringW msg = system_message_w(IDS_ACTION_UNDO_MSG, 
-		CString(m_undo->name().c_str()), 
-		CString(link.c_str()));
-	m_message = wstring(static_cast<LPCWSTR>(msg)) ;
+	m_message = get_action_message(IDS_ACTION_UNDO_MSG, "\"/browse/undo_delete\"") ;
 	m_current_state->show_content() ;
 }
 

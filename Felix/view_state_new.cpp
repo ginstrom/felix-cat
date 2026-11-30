@@ -16,7 +16,12 @@
 
 bool ViewStateNew::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
 {
-	mem_engine::memory_pointer mem = m_model->get_memory_by_id(mem_id) ;
+	mem_engine::memory_pointer mem = get_open_memory(mem_id) ;
+	if (! mem)
+	{
+		m_window_listener->user_feedback(IDS_NO_MATCHES) ;
+		return false ;
+	}
 	if (refuse_if_locked(mem))
 	{
 		return false ;
@@ -32,15 +37,33 @@ bool ViewStateNew::retrieve_edit_record(size_t mem_id, mem_engine::record_pointe
 	}
 
 	m_window_listener->set_new_record(new_rec) ;
+	m_window_listener->set_new_record_memory_id(mem->get_id()) ;
 	m_window_listener->user_feedback( is_add ? IDS_ADDED_TRANSLATION : IDS_UPDATED_ENTRY ) ;
 	return true ;
+}
+
+mem_engine::memory_pointer ViewStateNew::get_new_record_memory()
+{
+	return get_open_memory(m_window_listener->get_new_record_memory_id()) ;
+}
+
+std::vector<mem_engine::memory_pointer> ViewStateNew::get_editable_memories()
+{
+	std::vector<mem_engine::memory_pointer> memories ;
+	memories.push_back(get_new_record_memory()) ;
+	return memories ;
 }
 
 void ViewStateNew::delete_match( size_t index )
 {
 	index ;
 	ATLASSERT( index == 0 ) ;
-	memory_pointer mem = m_model->get_first_memory() ;
+	memory_pointer mem = get_new_record_memory() ;
+	if (! mem)
+	{
+		m_window_listener->user_feedback(IDS_NO_MATCHES) ;
+		return ;
+	}
 
 	if ( refuse_if_locked(mem) )
 	{
@@ -65,6 +88,10 @@ void ViewStateNewMain::handle_toggle_edit_mode()
 {
 	if ( ! m_view->is_edit_mode() ) // we are entering edit mode
 	{
+		if (refuse_edit_mode())
+		{
+			return ;
+		}
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
 
@@ -74,6 +101,10 @@ void ViewStateNewMain::handle_toggle_edit_mode()
 	}
 	else
 	{
+		if (discard_edits_if_locked())
+		{
+			return ;
+		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
 		record_pointer new_rec = m_window_listener->get_new_record() ;
@@ -87,10 +118,15 @@ void ViewStateNewMain::handle_toggle_edit_mode()
 		}
 
 		ATLASSERT ( m_model->empty() == false ) ; 
-		memory_pointer mem = m_model->get_first_memory() ;
+		memory_pointer mem = get_new_record_memory() ;
+		if (! mem)
+		{
+			m_window_listener->user_feedback(IDS_NO_MATCHES) ;
+			return ;
+		}
 		try
 		{
-			m_model->get_memory_by_id(mem->get_id())->erase(new_rec) ;
+			mem->erase(new_rec) ;
 			wstring content ; 
 			content << L"<center><h1>" << resource_string_w( IDS_DELETED_ENTRY ) << L"</h1></center>" ;
 
@@ -163,7 +199,8 @@ mem_engine::search_match_ptr ViewStateNewMain::get_current_match()
 	search_match_ptr match(new search_match(m_window_listener->get_new_record())) ;
 	match->set_values_to_record() ;
 	match->set_base_score(1.0) ;
-	match->set_memory_id(m_model->get_first_mem_id()) ;
+	const int mem_id = m_window_listener->get_new_record_memory_id() ;
+	match->set_memory_id(mem_id ? mem_id : m_model->get_first_mem_id()) ;
 	return match ;
 }
 
@@ -179,6 +216,10 @@ void ViewStateNewGloss::handle_toggle_edit_mode()
 {
 	if ( ! m_view->is_edit_mode() ) // we are entering edit mode
 	{
+		if (refuse_edit_mode())
+		{
+			return ;
+		}
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
 
@@ -188,24 +229,36 @@ void ViewStateNewGloss::handle_toggle_edit_mode()
 	}
 	else
 	{
+		if (discard_edits_if_locked())
+		{
+			return ;
+		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
+		memory_pointer mem = get_new_record_memory() ;
+		if (! mem)
+		{
+			m_view->put_edit_mode(false) ;
+			this->show_content() ;
+			m_window_listener->user_feedback(IDS_NO_MATCHES) ;
+			return ;
+		}
+
 		record_pointer record = m_window_listener->get_new_record() ;
-		if( false == m_view->handle_leave_edit_mode_new_record_glossary(m_model, record) )
+		if( false == m_view->handle_leave_edit_mode_new_record_glossary(mem, record) )
 		{
 			m_view->set_text( R2WSTR( IDS_POST_EDIT_ALL_DELETED ) ) ;
 			m_window_listener->check_mousewheel() ;
 			m_view->set_scroll_pos(0) ;
 			m_window_listener->user_feedback( IDS_DELETED_ENTRY ) ;
 			m_window_listener->set_new_record(record_pointer(new mem_engine::record_local)) ;
+			m_window_listener->set_new_record_memory_id(0) ;	// the blank record isn't in a glossary
 #ifndef UNIT_TEST
 			logging::log_debug("New record: all records deleted") ;
 #endif
 		}
 		else
 		{
-			memory_pointer mem = m_model->get_first_memory() ;
-			
 			if ( !  mem->add_record( m_window_listener->get_new_record() ) )
 			{
 				if ( mem->is_locked() )
@@ -289,7 +342,8 @@ mem_engine::search_match_ptr ViewStateNewGloss::get_current_match()
 	search_match_ptr match(new search_match(m_window_listener->get_new_record())) ;
 	match->set_values_to_record() ;
 	match->set_base_score(1.0) ;
-	match->set_memory_id(m_model->get_first_mem_id()) ;
+	const int mem_id = m_window_listener->get_new_record_memory_id() ;
+	match->set_memory_id(mem_id ? mem_id : m_model->get_first_mem_id()) ;
 	return match ;
 }
 

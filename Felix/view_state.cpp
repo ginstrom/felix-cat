@@ -29,6 +29,10 @@ void ViewState::set_window_listener( WindowListener *listener )
 void ViewState::on_user_edit()
 {
 	search_match_ptr match = this->get_current_match() ;
+	if (refuse_match_if_locked(match))
+	{
+		return ;
+	}
 	m_window_listener->set_item_under_edit(match) ;
 	ATLASSERT( match->get_memory_id() != 0 ) ;
 	m_window_listener->show_edit_dialog( match->get_record(), match->get_memory_id(), get_edit_record_title() ) ;
@@ -101,6 +105,90 @@ bool ViewState::refuse_if_locked( mem_engine::memory_pointer mem )
 	}
 	m_window_listener->user_feedback( mem_engine::locked_message_id(mem) ) ;
 	return true ;
+}
+
+bool ViewState::refuse_match_if_locked( mem_engine::search_match_ptr match )
+{
+	// get_memory_from_match() can use get_first_memory(), which makes a memory if there are none
+	return ! m_model->empty() && refuse_if_locked(get_memory_from_match(match)) ;
+}
+
+mem_engine::memory_pointer ViewState::get_open_memory( size_t id )
+{
+	if (id == 0)
+	{
+		return m_model->get_first_memory() ;
+	}
+	try
+	{
+		return m_model->get_memory_by_id(id) ;
+	}
+	catch (except::CProgramException& e)
+	{
+		logging::log_warn("The record's memory has been closed") ;
+		logging::log_exception(e) ;
+		return mem_engine::memory_pointer() ;
+	}
+}
+
+std::vector<mem_engine::memory_pointer> ViewState::get_editable_memories()
+{
+	return std::vector<mem_engine::memory_pointer>() ;
+}
+
+void ViewState::add_match_memories( std::vector<mem_engine::memory_pointer> &memories,
+	mem_engine::felix_query *matches, bool all )
+{
+	if (! matches || matches->empty())
+	{
+		return ;
+	}
+	if (! all)
+	{
+		memories.push_back(get_memory_from_match(matches->current())) ;
+		return ;
+	}
+	for (size_t i = 0 ; i < matches->size() ; ++i)
+	{
+		memories.push_back(get_memory_from_match(matches->at(i))) ;
+	}
+}
+
+mem_engine::memory_pointer ViewState::get_locked_editable_memory()
+{
+	// looking up the memories can use get_first_memory(), which makes one if there are none
+	if (m_model->empty())
+	{
+		return mem_engine::memory_pointer() ;
+	}
+	const std::vector<mem_engine::memory_pointer> memories = get_editable_memories() ;
+	FOREACH(mem_engine::memory_pointer mem, memories)
+	{
+		if (mem && mem->is_locked())
+		{
+			return mem ;
+		}
+	}
+	return mem_engine::memory_pointer() ;
+}
+
+bool ViewState::refuse_edit_mode()
+{
+	mem_engine::memory_pointer mem = get_locked_editable_memory() ;
+	return mem && refuse_if_locked(mem) ;
+}
+
+bool ViewState::discard_edits_if_locked()
+{
+	mem_engine::memory_pointer mem = get_locked_editable_memory() ;
+	if (! mem)
+	{
+		return false ;
+	}
+	m_view->put_edit_mode(false) ;
+	show_content() ;
+	// last, because show_content() can set the status text
+	return refuse_if_locked(mem) ;
 }
 
 

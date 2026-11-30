@@ -405,8 +405,8 @@ public:
 	LRESULT on_italic(WindowsMessage &message);
 
 
-	void add_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
-	void edit_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
+	bool add_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
+	bool edit_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
 
 	//! Add a record after editing.
 
@@ -459,7 +459,9 @@ private:
 	void do_save( memory_type mem ) ;
 
 public:
-	void add_record_to_memory( record_type record );
+	//! Returns the memory's ID. Save it with m_new_record, once nothing else can fail:
+	//! otherwise the record that's still shown would be linked to the wrong memory.
+	int add_record_to_memory( record_type record );
 	void set_up_window_size();
 	void set_up_ui_state();
 	void init_status_bar();

@@ -175,6 +175,10 @@ public:
 
 	//! If `mem` is locked, shows a message and returns true.
 	bool refuse_if_locked(mem_engine::memory_pointer mem);
+	//! If Undo or Redo would change a locked memory, says so and returns true.
+	//! `link_message` keeps the link on the page, so the user can try again.
+	bool refuse_locked_action(const wstring &link_message);
+	wstring get_action_message(UINT id, const string &link) const;
 	bool delete_record(const std::vector<string> &tokens);
 	bool edit_record(const std::vector<string> &tokens);
 

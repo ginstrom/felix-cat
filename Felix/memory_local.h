@@ -83,6 +83,9 @@ namespace mem_engine
 			  const search_query_params &params ) ;
 		  record_pointer add_by_id(size_t recid, const wstring source, const wstring trans);
 		  bool replace(const record_pointer old_rec, record_pointer new_rec);
+		  record_collection_type::iterator find_stored(record_pointer record);
+		  record_collection_type::iterator find_by_text(const key_type &key);
+		  void store_record(record_pointer record);
 		  bool update_record(record_pointer record, const wstring source, const wstring trans);
 
 		  void make_dirty();

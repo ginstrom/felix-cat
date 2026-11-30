@@ -31,6 +31,19 @@ namespace action
 		}
 	}
 
+	memory_pointer ActionDeleteMatches::locked_memory()
+	{
+		FOREACH(search_match_ptr match, m_matches)
+		{
+			memory_pointer mem = m_controller->get_locked_memory(match->get_memory_id()) ;
+			if (mem)
+			{
+				return mem ;
+			}
+		}
+		return memory_pointer() ;
+	}
+
 	wstring ActionDeleteMatches::name()
 	{
 		return R2WSTR(IDS_ACTION_DELETE_MATCHES) ;

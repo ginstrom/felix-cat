@@ -544,7 +544,6 @@ LRESULT GlossaryWindowFrame::on_edit_replace( )
 
 LRESULT GlossaryWindowFrame::on_add( )
 {
-	m_editor->m_is_add = false ;
 	show_edit_dialog_for_new_entry( IDS_ADD_GLOSS_ENTRY ) ;
 	return 0;
 }
@@ -825,6 +824,7 @@ bool GlossaryWindowFrame::add_record( memory_pointer mem, record_pointer record 
 	}
 	// this is to allow the entry to be edited or deleted
 	m_new_record = record ;
+	set_new_record_memory_id(mem->get_id()) ;
 
 	// remember where we were, we may want to navigate back
 	// remember where we are, makes a difference how we respond to user input
@@ -1021,6 +1021,12 @@ LRESULT GlossaryWindowFrame::on_view_status_bar( )
 LRESULT GlossaryWindowFrame::on_view_edit_mode(WindowsMessage &)
 {
 	SENSE( "on_view_edit_mode" ) ;
+
+	// check before the menu and the Find dialogs change
+	if ( ! m_view_interface.is_edit_mode() && m_view_state->refuse_edit_mode() )
+	{
+		return 0L ;
+	}
 #ifdef UNIT_TEST
 	return 0L ;
 #else
@@ -1154,6 +1160,7 @@ bool GlossaryWindowFrame::clear_memory()
 	m_concordance_matches.clear() ;
 
 	m_new_record = record_pointer(new record_local()) ;
+	set_new_record_memory_id(0) ;	// the blank record isn't in a glossary
 	set_window_title() ;
 	
 	m_view_interface.set_text(R2W(IDS_GLOSSARY_CLEARED)) ;
@@ -2378,7 +2385,7 @@ BOOL GlossaryWindowFrame::handle_sw_exception( except::CSWException &e, const CS
 	return CCommonWindowFunctionality::handle_sw_exception(e, failure_message) ;
 }
 
-void GlossaryWindowFrame::edit_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
+bool GlossaryWindowFrame::edit_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
 {
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
 	const DISPLAY_STATE previous_state = get_display_state() ;
@@ -2395,17 +2402,18 @@ void GlossaryWindowFrame::edit_edit_record( mem_engine::record_pointer new_recor
 	{
 		// redrawing the view could replace the message
 		set_display_state( previous_state ) ;
-		return ;
+		return false ;
 	}
 
 #ifdef UNIT_TEST
-	return ;
+	return true ;
 #else
 	show_view_content() ;
+	return true ;
 #endif
 }
 
-void GlossaryWindowFrame::add_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
+bool GlossaryWindowFrame::add_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
 {
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
 	const DISPLAY_STATE previous_state = get_display_state() ;
@@ -2422,13 +2430,14 @@ void GlossaryWindowFrame::add_edit_record( mem_engine::record_pointer new_record
 	{
 		// redrawing the view could replace the message
 		set_display_state( previous_state ) ;
-		return ;
+		return false ;
 	}
 
 #ifdef UNIT_TEST
-	return ;
+	return true ;
 #else
 	show_view_content() ;
+	return true ;
 #endif
 }
 

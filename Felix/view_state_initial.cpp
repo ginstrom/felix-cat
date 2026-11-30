@@ -30,6 +30,7 @@ bool ViewStateInitial::retrieve_edit_record(size_t mem_id, mem_engine::record_po
 	}
 
 	m_window_listener->set_new_record(new_rec) ;
+	m_window_listener->set_new_record_memory_id(mem->get_id()) ;
 	return true ;
 }
 

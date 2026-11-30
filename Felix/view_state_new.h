@@ -13,6 +13,8 @@ public:
 
 	bool retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add);
 	void delete_match(size_t index);
+	std::vector<mem_engine::memory_pointer> get_editable_memories() ;
+	mem_engine::memory_pointer get_new_record_memory() ;
 };
 
 class ViewStateNewMain : public ViewStateNew

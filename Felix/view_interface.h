@@ -54,7 +54,8 @@ public:
 
 	virtual void handle_leave_edit_mode_match( MemoryControllerType memories, mem_engine::felix_query *matches ) = 0 ;
 	virtual bool handle_leave_edit_mode_concordance_glossary( MemoryControllerType memories, mem_engine::felix_query *matches ) = 0 ;
-	virtual bool handle_leave_edit_mode_new_record_glossary( MemoryControllerType memories, mem_engine::record_pointer &record ) = 0 ;
+	//! `mem` is the memory that holds `record`. The caller adds the record back.
+	virtual bool handle_leave_edit_mode_new_record_glossary( mem_engine::memory_pointer mem, mem_engine::record_pointer &record ) = 0 ;
 
 	virtual bool handle_leave_edit_mode_concordance( MemoryControllerType memories, mem_engine::felix_query *matches ) = 0 ;
 
@@ -159,7 +160,7 @@ public:
 
 	void handle_leave_edit_mode_match( MemoryControllerType memories, mem_engine::felix_query *matches ) ;
 	bool handle_leave_edit_mode_concordance_glossary( MemoryControllerType memories, mem_engine::felix_query *matches ) ;
-	bool handle_leave_edit_mode_new_record_glossary( MemoryControllerType memories, mem_engine::record_pointer &record ) ;
+	bool handle_leave_edit_mode_new_record_glossary( mem_engine::memory_pointer mem, mem_engine::record_pointer &record ) ;
 
 	bool handle_leave_edit_mode_concordance( MemoryControllerType memories, mem_engine::felix_query *matches ) ;
 

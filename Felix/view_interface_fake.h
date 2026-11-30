@@ -120,10 +120,10 @@ public:
 		SENSE("handle_leave_edit_mode_concordance_glossary") ;
 		return true ;
 	}
-	bool handle_leave_edit_mode_new_record_glossary( MemoryControllerType memories, 
+	bool handle_leave_edit_mode_new_record_glossary( mem_engine::memory_pointer mem, 
 													 rec_ptr &record ) 
 	{
-		memories ;
+		mem ;
 		record ;
 		SENSE("handle_leave_edit_mode_new_record_glossary") ;
 		return true ;

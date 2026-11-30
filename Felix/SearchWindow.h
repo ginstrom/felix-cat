@@ -110,6 +110,10 @@ public:
 							wstring replace_template);
 
 	wstring get_locked_message( search_match_ptr match ) ;
+	//! If Undo or Redo would change a locked memory, sets the message and returns true.
+	//! `link_message` keeps the link on the page, so the user can try again.
+	bool refuse_locked_action( const wstring &link_message ) ;
+	wstring get_action_message( UINT id, const wstring &link ) ;
 	bool replace_in_memory( search_match_ptr match,
 				const wstring replace_from, 
 				const wstring replace_to );

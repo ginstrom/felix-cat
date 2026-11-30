@@ -47,7 +47,7 @@ LRESULT CEditTransRecordDialog::OnOK( )
 			return 0 ;
 		}
 
-		notify_calling_window() ;
+		send_record() ;
 	}
 	catch( CException &e )
 	{
@@ -55,8 +55,24 @@ LRESULT CEditTransRecordDialog::OnOK( )
 		throw except::CException ( e ) ;
 	}
 
-	ShowWindow( SW_HIDE ) ;
 	return 0;
+}
+
+void CEditTransRecordDialog::send_record()
+{
+	// if the edit is refused, the user keeps what they typed
+	if (notify_calling_window())
+	{
+		hide_dialog() ;
+	}
+}
+
+void CEditTransRecordDialog::hide_dialog()
+{
+	SENSE("hide_dialog") ;
+#ifndef UNIT_TEST
+	ShowWindow( SW_HIDE ) ;
+#endif
 }
 
 
@@ -121,17 +137,13 @@ void CEditTransRecordDialog::set_new_record( record_type record )
 	m_new_record = record ;
 }
 
-LRESULT CEditTransRecordDialog::notify_calling_window()
+bool CEditTransRecordDialog::notify_calling_window()
 {
 	if (m_is_add)
 	{
-		m_interface->add_edit_record(get_new_record(), m_display_state) ;
+		return m_interface->add_edit_record(get_new_record(), m_display_state) ;
 	}
-	else
-	{
-		m_interface->edit_edit_record(get_new_record(), m_display_state) ;
-	}
-	return 0L ;
+	return m_interface->edit_edit_record(get_new_record(), m_display_state) ;
 }
 
 void CEditTransRecordDialog::set_display_state( LPARAM display_state )

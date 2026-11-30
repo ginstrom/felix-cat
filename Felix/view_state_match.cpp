@@ -31,6 +31,13 @@ void ViewStateMatch::set_current( size_t num )
 	m_search_matches->set_current(num) ;
 }
 
+std::vector<mem_engine::memory_pointer> ViewStateMatch::get_editable_memories()
+{
+	std::vector<mem_engine::memory_pointer> memories ;
+	add_match_memories(memories, m_search_matches, true) ;
+	return memories ;
+}
+
 void ViewStateMatch::delete_match( size_t index )
 {
 	if ( m_search_matches->empty() )
@@ -48,7 +55,7 @@ void ViewStateMatch::delete_match( size_t index )
 		return ;
 	}
 
-	if ( refuse_if_locked(get_memory_from_match(m_search_matches->at(index))) )
+	if ( refuse_match_if_locked(m_search_matches->at(index)) )
 	{
 		return ;
 	}
@@ -76,10 +83,22 @@ ViewStateMatch::ViewStateMatch() : m_search_matches(NULL), m_should_scroll(true)
 //////////////////////////////////////////////////////////////////////////
 // ViewStateMatchMain
 //////////////////////////////////////////////////////////////////////////
+// Only the current match is shown, unless all of them are on one page.
+std::vector<mem_engine::memory_pointer> ViewStateMatchMain::get_editable_memories()
+{
+	std::vector<mem_engine::memory_pointer> memories ;
+	add_match_memories(memories, m_search_matches, m_window_listener->is_single_page()) ;
+	return memories ;
+}
+
 void ViewStateMatchMain::handle_toggle_edit_mode()
 {
 	if ( ! m_view->is_edit_mode() ) // we are entering edit mode
 	{
+		if (refuse_edit_mode())
+		{
+			return ;
+		}
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
 
@@ -89,6 +108,10 @@ void ViewStateMatchMain::handle_toggle_edit_mode()
 	}
 	else
 	{
+		if (discard_edits_if_locked())
+		{
+			return ;
+		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
 		m_view->handle_leave_edit_mode_match( m_model, m_search_matches ) ;
@@ -133,6 +156,7 @@ bool ViewStateMatchMain::retrieve_edit_record(size_t mem_id, mem_engine::record_
 	current_match->set_record(new_rec) ;
 	current_match->set_values_to_record() ;
 	m_window_listener->set_new_record(new_rec) ;
+	m_window_listener->set_new_record_memory_id(mem->get_id()) ;
 	m_window_listener->redo_lookup(current_match, true) ;
 	m_window_listener->user_feedback(IDS_CORRECTED_TRANS) ;
 	return true ;
@@ -241,6 +265,10 @@ void ViewStateMatchGloss::handle_toggle_edit_mode()
 {
 	if ( ! m_view->is_edit_mode() ) // we are entering edit mode
 	{
+		if (refuse_edit_mode())
+		{
+			return ;
+		}
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
 		m_view->handle_enter_edit_mode_new_record() ;
@@ -248,6 +276,10 @@ void ViewStateMatchGloss::handle_toggle_edit_mode()
 	}
 	else
 	{
+		if (discard_edits_if_locked())
+		{
+			return ;
+		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
 		if( false == m_view->handle_leave_edit_mode_concordance_glossary( m_model, m_search_matches ) )
@@ -296,6 +328,7 @@ bool ViewStateMatchGloss::retrieve_edit_record(size_t mem_id, mem_engine::record
 	current_match->set_record(new_rec) ;
 	current_match->set_values_to_record() ;
 	m_window_listener->set_new_record(new_rec) ;
+	m_window_listener->set_new_record_memory_id(mem->get_id()) ;
 	m_window_listener->user_feedback( is_add ? IDS_ADDED_TRANSLATION : IDS_UPDATED_ENTRY ) ;
 	return true ;
 }

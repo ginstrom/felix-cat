@@ -72,8 +72,24 @@ public:
 
 	//! Given a match, retrieves the containing TM
 	mem_engine::memory_pointer get_memory_from_match( mem_engine::search_match_ptr match );
+	//! Gets a memory, or the first one if `id` is 0 (not known). If the memory has
+	//! been closed, returns NULL: another memory mustn't be changed instead.
+	mem_engine::memory_pointer get_open_memory( size_t id );
 	//! If `mem` is locked, tells the user and returns true
 	bool refuse_if_locked( mem_engine::memory_pointer mem );
+	//! The same for a match's memory. If no memories are open, it doesn't open one.
+	bool refuse_match_if_locked( mem_engine::search_match_ptr match );
+	//! The memories whose records Edit Mode could change
+	virtual std::vector<mem_engine::memory_pointer> get_editable_memories() ;
+	//! Adds the memories of the matches: all of them, or only the current one
+	void add_match_memories( std::vector<mem_engine::memory_pointer> &memories,
+		mem_engine::felix_query *matches, bool all );
+	mem_engine::memory_pointer get_locked_editable_memory();
+	//! If Edit Mode could change a locked memory, tells the user and returns true
+	bool refuse_edit_mode();
+	//! If one of those memories has been locked since Edit Mode started, drops the
+	//! edits, leaves Edit Mode, tells the user and returns true
+	bool discard_edits_if_locked();
 	//! Removes `match` from TM
 	void erase_from_memory( mem_engine::search_match_ptr match );
 	//! Retrieves a pointer to the HTML view

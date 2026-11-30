@@ -40,6 +40,13 @@ void ViewStateConcordance::set_current( size_t num )
 	m_search_matches->set_current(num) ;
 }
 
+std::vector<mem_engine::memory_pointer> ViewStateConcordance::get_editable_memories()
+{
+	std::vector<mem_engine::memory_pointer> memories ;
+	add_match_memories(memories, m_search_matches, true) ;
+	return memories ;
+}
+
 void ViewStateConcordance::delete_match( size_t index )
 {
 	if ( m_search_matches->empty() )
@@ -57,7 +64,7 @@ void ViewStateConcordance::delete_match( size_t index )
 		return ;
 	}
 
-	if ( refuse_if_locked(get_memory_from_match(m_search_matches->at(index))) )
+	if ( refuse_match_if_locked(m_search_matches->at(index)) )
 	{
 		return ;
 	}
@@ -104,6 +111,10 @@ void ViewStateConcordanceMain::handle_toggle_edit_mode()
 {
 	if ( ! m_view->is_edit_mode() ) // we are entering edit mode
 	{
+		if (refuse_edit_mode())
+		{
+			return ;
+		}
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
 
@@ -113,6 +124,10 @@ void ViewStateConcordanceMain::handle_toggle_edit_mode()
 	}
 	else
 	{
+		if (discard_edits_if_locked())
+		{
+			return ;
+		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
 		if( false == m_view->handle_leave_edit_mode_concordance( m_model, m_search_matches ) )
@@ -162,6 +177,7 @@ bool ViewStateConcordanceMain::retrieve_edit_record( size_t mem_id, mem_engine::
 	current_match->set_record(new_rec) ;
 	current_match->set_values_to_record() ;
 	m_window_listener->set_new_record(new_rec) ;
+	m_window_listener->set_new_record_memory_id(mem->get_id()) ;
 	this->redo_concordance() ;
 	m_window_listener->user_feedback( is_add ? IDS_ADDED_TRANSLATION : IDS_UPDATED_ENTRY ) ;
 	return true ;
@@ -205,6 +221,10 @@ void ViewStateConcordanceGloss::handle_toggle_edit_mode()
 {
 	if ( ! m_view->is_edit_mode() ) // we are entering edit mode
 	{
+		if (refuse_edit_mode())
+		{
+			return ;
+		}
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
 		m_view->handle_enter_edit_mode_new_record() ;
@@ -212,6 +232,10 @@ void ViewStateConcordanceGloss::handle_toggle_edit_mode()
 	}
 	else
 	{
+		if (discard_edits_if_locked())
+		{
+			return ;
+		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
 		if( false == m_view->handle_leave_edit_mode_concordance_glossary( m_model, m_search_matches ) )
@@ -259,6 +283,7 @@ bool ViewStateConcordanceGloss::retrieve_edit_record(size_t mem_id, mem_engine::
 	current_match->set_record(new_rec) ;
 	current_match->set_values_to_record() ;
 	m_window_listener->set_new_record(new_rec) ;
+	m_window_listener->set_new_record_memory_id(mem->get_id()) ;
 	m_window_listener->user_feedback( is_add ? IDS_ADDED_TRANSLATION : IDS_UPDATED_ENTRY ) ;
 	return true ;
 }

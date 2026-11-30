@@ -289,7 +289,7 @@ void frame_view::handle_enter_edit_mode_concordance_glossary( mem_engine::felix_
 
 
 
-bool frame_view::handle_leave_edit_mode_new_record_glossary( MemoryControllerType memories, record_pointer &record )
+bool frame_view::handle_leave_edit_mode_new_record_glossary( mem_engine::memory_pointer mem, record_pointer &record )
 {
 	if (! m_view.IsWindow())
 	{
@@ -302,7 +302,6 @@ bool frame_view::handle_leave_edit_mode_new_record_glossary( MemoryControllerTyp
 	// get the collection of HTML elements in the doc body
 	html::collection_ptr collection = get_element_collection() ;
 
-	mem_engine::memory_pointer mem = memories->get_first_memory() ;
 	mem->erase( record ) ;
 
 	// the *@!# DHTML will convert our nice relative URLs to absolute ones!
