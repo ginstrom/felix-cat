@@ -23,6 +23,10 @@ public static string Texts(IntPtr p){ var sb=new StringBuilder(); EnumChildWindo
 "@ }
 [MW]::SetProcessDPIAware() | Out-Null
 $dialog=[IntPtr]$H
-[MW]::SetWindowPos($dialog,[IntPtr](-1),$X,$Y,0,0,0x11) | Out-Null
-[MW]::SetWindowPos($dialog,[IntPtr](-2),0,0,0,0,0x13) | Out-Null
+# Winuser.h: insert the window above (or below) all topmost windows, and keep
+# the size, the position or the focus.
+$HWND_TOPMOST = [IntPtr](-1); $HWND_NOTOPMOST = [IntPtr](-2)
+$SWP_NOSIZE = 0x1; $SWP_NOMOVE = 0x2; $SWP_NOACTIVATE = 0x10
+[MW]::SetWindowPos($dialog,$HWND_TOPMOST,$X,$Y,0,0,($SWP_NOSIZE -bor $SWP_NOACTIVATE)) | Out-Null
+[MW]::SetWindowPos($dialog,$HWND_NOTOPMOST,0,0,0,0,($SWP_NOMOVE -bor $SWP_NOSIZE -bor $SWP_NOACTIVATE)) | Out-Null
 [MW]::Texts($dialog)

@@ -10,6 +10,10 @@
 #>
 param([Parameter(Mandatory)][ValidateScript({ $_ -ne 0 })][long]$Handle, [string]$Label)
 $ErrorActionPreference = 'Stop'
+# UI Automation IDs used below: 30003 ControlType, 30005 Name, 30007 AccessKey,
+# 30009 IsKeyboardFocusable, 30011 AutomationId, 30012 ClassName and
+# 30018 LabeledBy. FindAll(4, ...) means TreeScope_Descendants. The $ct table
+# gives the names of the control types (50000 = Button and so on).
 if (-not ('NativeUia' -as [type])) { Add-Type @"
 using System; using System.Runtime.InteropServices; using System.Text;
 [ComImport, Guid("30cbe57d-d9d0-452a-ab13-7ac5ac4825ee"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

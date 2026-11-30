@@ -156,6 +156,26 @@ Describe 'Measure-ReleaseLoad' {
             @($s.Fake.Calls -like 'StopStarted*').Count | Should Be 1
         }
     }
+    It 'keeps the result, and reports the process, when it can''t be stopped' {
+        Use-Sandbox { param($s)
+            $s.Fake.Titles = { 'big.tmx - Felix' }
+            $s.Fake.Before = { param($f, $n, $op) if ($op -eq 'StopStarted') { throw 'access denied' } }
+            $out = (Invoke-Measure $s 'big.tmx') -join "`n"
+            $out | Should Match 'titleMatched: True'
+            $out | Should Match 'NOTE: .*4321.*access denied'
+            [IO.File]::ReadAllText("$($s.Root)\result.txt") | Should Match '4321'
+        }
+    }
+    It 'keeps the first error when the process can''t be stopped either' {
+        Use-Sandbox { param($s)
+            $s.Fake.Titles = { throw 'first failure' }
+            $s.Fake.Before = { param($f, $n, $op) if ($op -eq 'StopStarted') { throw 'access denied' } }
+            $message = ''
+            $WarningPreference = 'SilentlyContinue'
+            try { Invoke-Measure $s 'x' } catch { $message = "$_" }
+            $message | Should Match 'first failure'
+        }
+    }
     It 'makes the inputs of the script mandatory' {
         $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Measure-ReleaseLoad.ps1", [ref]$null, [ref]$null)
         foreach ($name in 'File', 'Expect', 'Out') {
@@ -285,6 +305,28 @@ Describe 'Every script (read from source, never run)' {
             $aware | Should Not BeNullOrEmpty
             $aware -lt (Get-CallOffset 'CopyFromScreen') | Should Be $true
         }
+    }
+    It 'Invoke-VMMouse always disposes of its image, and reports cleanup failures without hiding another error' {
+        $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Invoke-VMMouse.ps1", [ref]$null, [ref]$null)
+        foreach ($text in '.Dispose()', '$probe', '.UnlockMachine()') {
+            $tries = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.TryStatementAst] -and $n.Finally -and $n.Finally.Extent.Text.Contains($text) }, $true))
+            $tries.Count | Should Be 1
+            if ($text -ne '.Dispose()') {
+                $inner = @($tries[0].Finally.FindAll({ param($n) $n -is [Management.Automation.Language.TryStatementAst] -and $n.Body.Extent.Text.Contains($text) }, $true))
+                $inner.Count | Should Be 1
+                $inner[0].CatchClauses[0].Extent.Text | Should Match 'Write-Warning'
+            }
+        }
+        $ast.Extent.Text | Should Not Match 'Remove-Item[^\r\n]*SilentlyContinue'
+    }
+    It 'names the Windows constants in <File>' -TestCases @(@{ File = 'Set-QAWindow.ps1' }, @{ File = 'Move-QADialog.ps1' }) {
+        param($File)
+        $text = [IO.File]::ReadAllText("$ScriptDir\$File")
+        foreach ($n in 'HWND_TOPMOST', 'HWND_NOTOPMOST', 'SWP_NOSIZE', 'SWP_NOMOVE', 'SWP_NOACTIVATE') { $text | Should Match $n }
+    }
+    It 'explains the property IDs in Get-QAUia' {
+        $text = [IO.File]::ReadAllText("$ScriptDir\Get-QAUia.ps1")
+        foreach ($n in '30003 ControlType', '30005 Name', '30007 AccessKey', '30009 IsKeyboardFocusable', '30011 AutomationId', '30012 ClassName', '30018 LabeledBy') { $text | Should Match $n }
     }
     It 'Invoke-VMMouse needs a VM name' {
         $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Invoke-VMMouse.ps1", [ref]$null, [ref]$null)

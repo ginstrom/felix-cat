@@ -51,11 +51,15 @@ function Save-Shot([string]$Path) {
 # Validate coordinates against the guest screen size (from a throwaway screenshot).
 Add-Type -AssemblyName System.Drawing
 $probe = Join-Path ([IO.Path]::GetTempPath()) ("vmmouse-" + [guid]::NewGuid().ToString('N') + '.png')
+$img = $null
 try {
     Save-Shot $probe
     $img = [System.Drawing.Image]::FromFile($probe)
-    $w = $img.Width; $h = $img.Height; $img.Dispose()
-} finally { Remove-Item $probe -ErrorAction SilentlyContinue }
+    $w = $img.Width; $h = $img.Height
+} finally {
+    if ($img) { $img.Dispose() }
+    try { [IO.File]::Delete($probe) } catch { Write-Warning "Couldn't remove the temporary screenshot '$probe': $_" }
+}
 $pts = @(, @($X, $Y)); if ($Action -eq 'Drag') { $pts += , @($ToX, $ToY) }
 foreach ($p in $pts) {
     if ($p[0] -lt 0 -or $p[1] -lt 0 -or $p[0] -ge $w -or $p[1] -ge $h) {
@@ -104,7 +108,7 @@ try {
         }
     }
 } finally {
-    if ($locked) { $session.UnlockMachine() }
+    if ($locked) { try { $session.UnlockMachine() } catch { Write-Warning "Couldn't unlock VM '$VM': $_" } }
 }
 
 if ($Screenshot) {

@@ -61,6 +61,11 @@ public class QASet {
 '@
 }
 [void][QASet]::SetProcessDPIAware()
+# Winuser.h: insert the window above (or below) all topmost windows, and keep
+# the size, the position or the focus.
+$HWND_TOPMOST = [IntPtr](-1); $HWND_NOTOPMOST = [IntPtr](-2)
+$SWP_NOSIZE = 0x1; $SWP_NOMOVE = 0x2; $SWP_NOACTIVATE = 0x10
+$SW_RESTORE = 9
 if (-not $PSBoundParameters.ContainsKey('ProcessId')) {
     if (-not $List) { throw 'Give -ProcessId (it is optional only with -List).' }
     . "$PSScriptRoot\lib\SafetyChecks.ps1"
@@ -73,14 +78,14 @@ foreach ($w in $wins) {
         "{0}`t'{1}'`t{2},{3} {4}x{5}{6}" -f $w.Key, $w.Value, $r.L, $r.T, ($r.Rt - $r.L), ($r.B - $r.T), $(if ([QASet]::IsIconic($w.Key)) { ' (minimized)' } else { '' })
         continue
     }
-    if ([QASet]::IsIconic($w.Key)) { [void][QASet]::ShowWindow($w.Key, 9) }
+    if ([QASet]::IsIconic($w.Key)) { [void][QASet]::ShowWindow($w.Key, $SW_RESTORE) }
     $note = ''
     if ($move) {
         if ($resize) { [void][QASet]::MoveWindow($w.Key, $Left, $Top, $Width, $Height, $true) }
         $r = New-Object QASet+R; [void][QASet]::GetWindowRect($w.Key, [ref]$r)
         if ([math]::Abs($r.L - $Left) -gt 2 -or [math]::Abs($r.T - $Top) -gt 2) {
-            [void][QASet]::SetWindowPos($w.Key, [IntPtr](-1), $Left, $Top, 0, 0, 0x11)
-            [void][QASet]::SetWindowPos($w.Key, [IntPtr](-2), 0, 0, 0, 0, 0x13)
+            [void][QASet]::SetWindowPos($w.Key, $HWND_TOPMOST, $Left, $Top, 0, 0, ($SWP_NOSIZE -bor $SWP_NOACTIVATE))
+            [void][QASet]::SetWindowPos($w.Key, $HWND_NOTOPMOST, 0, 0, 0, 0, ($SWP_NOMOVE -bor $SWP_NOSIZE -bor $SWP_NOACTIVATE))
             [void][QASet]::GetWindowRect($w.Key, [ref]$r)
         }
         $ok = ([math]::Abs($r.L - $Left) -le 2 -and [math]::Abs($r.T - $Top) -le 2)

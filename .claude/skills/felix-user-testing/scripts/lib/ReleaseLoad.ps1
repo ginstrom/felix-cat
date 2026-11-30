@@ -18,7 +18,7 @@ function Measure-ReleaseLoad {
     if ($running) { throw "Felix is already running ($($running.Id -join ', '))." }
 
     $ver = (Get-Item -LiteralPath $Exe).VersionInfo.FileVersion
-    $seen = [ordered]@{}; $matchedAt = $null; $exited = $false
+    $seen = [ordered]@{}; $matchedAt = $null; $exited = $false; $stopProblem = ''
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $p = $System.StartProgram($Exe, $File)
     try {
@@ -34,13 +34,19 @@ function Measure-ReleaseLoad {
         if ([IO.File]::Exists($LogFile)) { Copy-Item -LiteralPath $LogFile -Destination "$Out.felix.log" -ErrorAction Continue }
     } finally {
         # Stops the process started above, and no other.
-        if (-not $System.HasExited($p)) { $System.StopStarted($p) }
+        # A failure here must not hide the result or an earlier error.
+        try { if (-not $System.HasExited($p)) { $System.StopStarted($p) } }
+        catch {
+            $stopProblem = "couldn't stop the Felix this script started (process $($p.Id)). Tell the user: $_"
+            Write-Warning $stopProblem
+        }
     }
     $res = [ordered]@{
         exe = $Exe; version = $ver; file = $File; expected = $Expect; titleMatched = $null -ne $matchedAt; seconds = $matchedAt
         timeout = $TimeoutSec; exited = $exited; windows = @($seen.Keys | ForEach-Object { "$_ @ $($seen[$_])s" }) -join '; '
     }
     $lines = @($res.Keys | ForEach-Object { "${_}: $($res[$_])" })
+    if ($stopProblem) { $lines += "NOTE: $stopProblem" }
     $lines | Out-File -LiteralPath $Out -Encoding utf8
     $lines
 }
