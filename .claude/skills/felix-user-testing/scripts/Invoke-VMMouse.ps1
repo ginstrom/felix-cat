@@ -1,0 +1,112 @@
+<#
+.SYNOPSIS
+  Send absolute mouse input to the running VirtualBox VM through the COM API.
+.DESCRIPTION
+  VBoxManage has no mouse command, so this locks the VM (shared) and calls
+  IMouse.PutMouseEventAbsolute. -X/-Y are guest pixels as seen in an image from
+  `VBoxManage controlvm <vm> screenshotpng` (top-left pixel is 0,0 in the image).
+  -Screenshot <path> saves a PNG after the action (and a short settle delay).
+  -Delta for Scroll: positive scrolls up, negative down (sign convention to be
+  confirmed on a live VM; flip the sign if the page moves the wrong way).
+.EXAMPLE
+  Invoke-VMMouse.ps1 -X 640 -Y 400 -Action Click -Screenshot C:\temp\after.png
+  Invoke-VMMouse.ps1 -X 100 -Y 100 -Action Drag -ToX 300 -ToY 220
+  Invoke-VMMouse.ps1 -X 640 -Y 400 -Action Scroll -Delta -3
+#>
+param(
+    [string]$VM = 'FelixTest',
+    [Parameter(Mandatory)][int]$X,
+    [Parameter(Mandatory)][int]$Y,
+    [ValidateSet('Move', 'Click', 'DoubleClick', 'RightClick', 'Drag', 'Scroll')]
+    [string]$Action = 'Click',
+    [int]$ToX, [int]$ToY,
+    [int]$Delta = 0,
+    [string]$Screenshot
+)
+$ErrorActionPreference = 'Stop'
+
+if ($Action -eq 'Drag' -and (-not $PSBoundParameters.ContainsKey('ToX') -or -not $PSBoundParameters.ContainsKey('ToY'))) {
+    throw 'Drag needs -ToX and -ToY.'
+}
+if ($Action -eq 'Scroll' -and $Delta -eq 0) { throw 'Scroll needs a non-zero -Delta.' }
+
+$vbox = Get-Command VBoxManage.exe -ErrorAction SilentlyContinue
+$vboxPath = if ($vbox) { $vbox.Source } else { Join-Path $env:ProgramFiles 'Oracle\VirtualBox\VBoxManage.exe' }
+if (-not (Test-Path $vboxPath)) { throw "VBoxManage.exe not found ($vboxPath)." }
+
+$info = & $vboxPath showvminfo $VM --machinereadable 2>&1
+if ($LASTEXITCODE -ne 0) { throw "VM '$VM' not found: $info" }
+if (-not ($info -match '^VMState="running"')) { throw "VM '$VM' is not running." }
+
+function Save-Shot([string]$Path) {
+    $dir = Split-Path -Parent ([IO.Path]::GetFullPath($Path))
+    if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
+    & $vboxPath controlvm $VM screenshotpng ([IO.Path]::GetFullPath($Path)) | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "screenshotpng failed for '$VM'." }
+}
+
+# Validate coordinates against the guest screen size (from a throwaway screenshot).
+Add-Type -AssemblyName System.Drawing
+$probe = Join-Path ([IO.Path]::GetTempPath()) ("vmmouse-" + [guid]::NewGuid().ToString('N') + '.png')
+try {
+    Save-Shot $probe
+    $img = [System.Drawing.Image]::FromFile($probe)
+    $w = $img.Width; $h = $img.Height; $img.Dispose()
+} finally { Remove-Item $probe -ErrorAction SilentlyContinue }
+$pts = @(, @($X, $Y)); if ($Action -eq 'Drag') { $pts += , @($ToX, $ToY) }
+foreach ($p in $pts) {
+    if ($p[0] -lt 0 -or $p[1] -lt 0 -or $p[0] -ge $w -or $p[1] -ge $h) {
+        throw "Point ($($p[0]),$($p[1])) is outside the guest screen ${w}x${h}."
+    }
+}
+
+$session = $null; $locked = $false
+try {
+    $vb = New-Object -ComObject VirtualBox.VirtualBox
+    $machine = $vb.FindMachine($VM)
+    $session = New-Object -ComObject VirtualBox.Session
+    $machine.LockMachine($session, 1)   # 1 = shared lock
+    $locked = $true
+    $mouse = $session.Console.Mouse
+    if (-not $mouse.AbsoluteSupported) {
+        throw "Absolute mouse is not supported in '$VM' (needs Guest Additions or a USB tablet pointing device)."
+    }
+    # API coordinates are 1-based guest pixels; image coordinates are 0-based.
+    function Pos([int]$px, [int]$py, [int]$dz, [int]$buttons) {
+        $mouse.PutMouseEventAbsolute($px + 1, $py + 1, $dz, 0, $buttons)
+    }
+    function Press([int]$button) { Pos $X $Y 0 $button; Start-Sleep -Milliseconds 60; Pos $X $Y 0 0 }
+
+    Pos $X $Y 0 0            # move first so the guest registers hover
+    Start-Sleep -Milliseconds 60
+    switch ($Action) {
+        'Move'        { }
+        'Click'       { Press 1 }
+        'RightClick'  { Press 2 }
+        'DoubleClick' { Press 1; Start-Sleep -Milliseconds 80; Press 1 }
+        'Drag' {
+            Pos $X $Y 0 1; Start-Sleep -Milliseconds 100
+            $steps = 8
+            for ($i = 1; $i -le $steps; $i++) {
+                Pos ([int]($X + ($ToX - $X) * $i / $steps)) ([int]($Y + ($ToY - $Y) * $i / $steps)) 0 1
+                Start-Sleep -Milliseconds 30
+            }
+            Start-Sleep -Milliseconds 60
+            Pos $ToX $ToY 0 0
+        }
+        'Scroll' {
+            # VirtualBox dz: positive = wheel down, so negate our "positive = up" Delta.
+            $n = [Math]::Abs($Delta); $dz = if ($Delta -gt 0) { -1 } else { 1 }
+            for ($i = 0; $i -lt $n; $i++) { Pos $X $Y $dz 0; Start-Sleep -Milliseconds 60 }
+        }
+    }
+} finally {
+    if ($locked) { $session.UnlockMachine() }
+}
+
+if ($Screenshot) {
+    Start-Sleep -Milliseconds 400
+    Save-Shot $Screenshot
+    Write-Output "Screenshot: $([IO.Path]::GetFullPath($Screenshot))"
+}
+Write-Output "$Action at ($X,$Y) done on '$VM' (guest ${w}x${h})."
