@@ -17,6 +17,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\lib\QACommon.ps1"
+$OutputPath = Resolve-QAPath $OutputPath
 Add-Type -AssemblyName System.Drawing
 if (-not ('QAWin' -as [type])) {
     Add-Type @'
@@ -26,7 +28,7 @@ public class QAWin {
   [DllImport("user32.dll")] public static extern bool EnumWindows(P p, IntPtr l);
   [DllImport("user32.dll")] public static extern int GetWindowThreadProcessId(IntPtr h, out int p);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
-  [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; }

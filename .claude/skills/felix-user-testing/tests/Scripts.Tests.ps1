@@ -1,0 +1,314 @@
+. "$PSScriptRoot\FakeSystem.ps1"
+$ScriptDir = (Resolve-Path "$PSScriptRoot\..\scripts").Path
+. "$ScriptDir\lib\QACommon.ps1"
+. "$ScriptDir\lib\PptDeck.ps1"
+. "$ScriptDir\lib\ReleaseLoad.ps1"
+. "$ScriptDir\lib\FelixWindows.ps1"
+
+function Use-Sandbox([scriptblock]$Body) {
+    $root = New-Sandbox
+    try { & $Body ([pscustomobject]@{ Root = $root; Fake = [FakeQASystem]::new($root) }) } finally { Remove-Sandbox $root }
+}
+$Ppt = [pscustomobject]@{ Name = 'powerpnt'; Id = 77 }
+
+Describe 'New-QAPptDeck' {
+    $deck = 'One.|@10,20:Two.||G:Left.|G:Right.'
+
+    It 'saves the deck, closes it, releases every COM object and never calls Quit' {
+        Use-Sandbox { param($s)
+            $s.Fake.ProcessesAfterStart = @($Ppt)
+            $s.Fake.After = { param($f, $n, $op) if ($op -eq 'Presentation.Close') { $f.Processes = @() } }
+            $out = New-QAPptDeck -System $s.Fake -Out "$($s.Root)\deck.pptx" -Deck $deck
+            $out -join ' ' | Should Match 'saved'
+            [IO.File]::Exists("$($s.Root)\deck.pptx") | Should Be $true
+            $calls = $s.Fake.Calls -join "`n"
+            $calls | Should Match 'Presentation.Close'
+            $calls | Should Match 'ShapeRange.Group'
+            $calls | Should Not Match 'Application.Quit'
+            foreach ($o in $s.Fake.ComObjects) { if (-not $s.Fake.ComReleased.Contains($o)) { throw "not released: $($o.Kind)" } }
+        }
+    }
+    It 'refuses while PowerPoint runs, before any COM call' {
+        Use-Sandbox { param($s)
+            $s.Fake.Processes = @($Ppt)
+            { New-QAPptDeck -System $s.Fake -Out "$($s.Root)\deck.pptx" -Deck $deck } | Should Throw '77'
+            @($s.Fake.Calls -like 'CreatePowerPoint*').Count | Should Be 0
+        }
+    }
+    $badPaths = [ordered]@{
+        'a relative path' = { param($s) 'deck.pptx' }; 'a drive-relative path' = { param($s) 'C:deck.pptx' }
+        'a root-relative path' = { param($s) '\deck.pptx' }
+        'another extension' = { param($s) "$($s.Root)\deck.pdf" }; 'a missing folder' = { param($s) "$($s.Root)\none\deck.pptx" }
+        'an existing file' = { param($s) [IO.File]::WriteAllText("$($s.Root)\old.pptx", 'old'); "$($s.Root)\old.pptx" }
+    }
+    foreach ($name in $badPaths.Keys) {
+        $make = $badPaths[$name]
+        It "refuses $name, before any COM call" {
+            Use-Sandbox { param($s)
+                $path = & $make $s
+                { New-QAPptDeck -System $s.Fake -Out $path -Deck $deck } | Should Throw
+                @($s.Fake.Calls -like 'CreatePowerPoint*').Count | Should Be 0
+            }
+        }
+    }
+    foreach ($case in 'visible', 'open', 'two', 'none') {
+        It "adds no presentation if it may have attached to another PowerPoint ($case)" {
+            Use-Sandbox { param($s)
+                $s.Fake.ProcessesAfterStart = @($Ppt)
+                switch ($case) {
+                    'visible' { $s.Fake.PowerPointVisible = $true }
+                    'open' { $s.Fake.OpenPresentations = 1 }
+                    'two' { $s.Fake.ProcessesAfterStart = @($Ppt, [pscustomobject]@{ Name = 'powerpnt'; Id = 78 }) }
+                    'none' { $s.Fake.ProcessesAfterStart = @() }
+                }
+                { New-QAPptDeck -System $s.Fake -Out "$($s.Root)\deck.pptx" -Deck $deck } | Should Throw 'may belong'
+                $calls = $s.Fake.Calls -join "`n"
+                $calls | Should Not Match 'Presentations.Add|Close|Quit'
+                foreach ($o in $s.Fake.ComObjects) { if (-not $s.Fake.ComReleased.Contains($o)) { throw "not released: $($o.Kind)" } }
+            }
+        }
+    }
+    foreach ($op in 'Slides.AddSlide', 'Shapes.AddTextbox', 'ShapeRange.Group', 'Presentation.SaveAs', 'Presentation.Close') {
+        It "closes its presentation and releases everything when $op fails" {
+            Use-Sandbox { param($s)
+                $s.Fake.ProcessesAfterStart = @($Ppt)
+                $s.Fake.Before = [scriptblock]::Create("param(`$f, `$n, `$o) if (`$o -eq '$op') { throw 'simulated failure' }")
+                { New-QAPptDeck -System $s.Fake -Out "$($s.Root)\deck.pptx" -Deck $deck } | Should Throw 'simulated failure'
+                $calls = $s.Fake.Calls -join "`n"
+                $calls | Should Match 'Presentation.Close'
+                $calls | Should Not Match 'Application.Quit'
+                foreach ($o in $s.Fake.ComObjects) { if (-not $s.Fake.ComReleased.Contains($o)) { throw "not released: $($o.Kind)" } }
+            }
+        }
+    }
+    It 'reports a PowerPoint that stays open, and leaves it alone' {
+        Use-Sandbox { param($s)
+            $s.Fake.ProcessesAfterStart = @($Ppt)
+            $out = New-QAPptDeck -System $s.Fake -Out "$($s.Root)\deck.pptx" -Deck $deck
+            $out -join ' ' | Should Match 'still running.*77'
+            $s.Fake.Calls -join "`n" | Should Not Match 'Application.Quit|StopStarted'
+        }
+    }
+}
+
+Describe 'Measure-ReleaseLoad' {
+    function Invoke-Measure($s, [string]$Expect, [hashtable]$With = @{}) {
+        foreach ($f in 'felix.exe', 'big.tmx') { if (-not [IO.File]::Exists("$($s.Root)\$f")) { [IO.File]::WriteAllText("$($s.Root)\$f", 'x') } }
+        $a = @{ System = $s.Fake; Exe = "$($s.Root)\felix.exe"; LogFile = "$($s.Root)\felix.log"; File = "$($s.Root)\big.tmx"; Expect = $Expect; Out = "$($s.Root)\result.txt"; TimeoutSec = 1 }
+        foreach ($k in $With.Keys) { $a[$k] = $With[$k] }
+        Measure-ReleaseLoad @a
+    }
+    It 'reports a title that contains the text, and stops only the process it started' {
+        Use-Sandbox { param($s)
+            $s.Fake.Titles = { param($f, $id) if ($id -eq 4321) { 'big.tmx - Felix' } }
+            (Invoke-Measure $s 'big.tmx') -join "`n" | Should Match 'titleMatched: True'
+            @($s.Fake.Calls -like 'StopStarted*') -join ',' | Should Be 'StopStarted 4321'
+            [IO.File]::Exists("$($s.Root)\result.txt") | Should Be $true
+        }
+    }
+    It 'matches brackets and wildcards literally' {
+        Use-Sandbox { param($s)
+            $s.Fake.Titles = { 'Memory - new text' }
+            (Invoke-Measure $s '[New]') -join "`n" | Should Match 'titleMatched: False'
+        }
+        Use-Sandbox { param($s)
+            $s.Fake.Titles = { 'Memory [New]' }
+            (Invoke-Measure $s '[New]') -join "`n" | Should Match 'titleMatched: True'
+        }
+    }
+    foreach ($expect in '', '  ') {
+        It "refuses an empty -Expect ('$expect'), before it starts anything" {
+            Use-Sandbox { param($s)
+                $s.Fake.Titles = { 'Memory' }
+                { Invoke-Measure $s $expect } | Should Throw
+                @($s.Fake.Calls -like 'StartProgram*').Count | Should Be 0
+            }
+        }
+    }
+    $bad = [ordered]@{ File = 'none.tmx'; Exe = 'none.exe'; Out = 'none\result.txt' }
+    foreach ($name in $bad.Keys) {
+        $leaf = $bad[$name]
+        It "checks -$name before it starts anything" {
+            Use-Sandbox { param($s)
+                { Invoke-Measure $s 'x' @{ $name = "$($s.Root)\$leaf" } } | Should Throw
+                @($s.Fake.Calls -like 'StartProgram*').Count | Should Be 0
+            }
+        }
+    }
+    It 'refuses to overwrite a result' {
+        Use-Sandbox { param($s)
+            [IO.File]::WriteAllText("$($s.Root)\result.txt", 'old')
+            { Invoke-Measure $s 'x' } | Should Throw
+            [IO.File]::ReadAllText("$($s.Root)\result.txt") | Should Be 'old'
+        }
+    }
+    It 'refuses while a Felix runs' {
+        Use-Sandbox { param($s)
+            $s.Fake.Processes = @([pscustomobject]@{ Name = 'felix'; Id = 42 })
+            { Invoke-Measure $s 'x' } | Should Throw '42'
+            @($s.Fake.Calls -like 'StartProgram*').Count | Should Be 0
+        }
+    }
+    It 'stops the process it started when reading the titles fails' {
+        Use-Sandbox { param($s)
+            $s.Fake.Titles = { throw 'simulated failure' }
+            { Invoke-Measure $s 'x' } | Should Throw 'simulated failure'
+            @($s.Fake.Calls -like 'StopStarted*').Count | Should Be 1
+        }
+    }
+    It 'makes the inputs of the script mandatory' {
+        $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Measure-ReleaseLoad.ps1", [ref]$null, [ref]$null)
+        foreach ($name in 'File', 'Expect', 'Out') {
+            $p = $ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq $name }
+            ($p.Attributes | ForEach-Object { $_.Extent.Text }) -join ' ' | Should Match 'Mandatory'
+        }
+    }
+}
+
+Describe 'Choosing a Felix process' {
+    $one = [pscustomobject]@{ Name = 'felix'; Id = 10; Path = 'C:\a\felix.exe' }
+    $two = [pscustomobject]@{ Name = 'felix'; Id = 20; Path = 'C:\b\felix.exe' }
+    It 'uses the only one, or the one given' {
+        Select-FelixProcessId 0 @($one) | Should Be 10
+        Select-FelixProcessId 20 @($one, $two) | Should Be 20
+    }
+    It 'asks for -ProcessId when several run, and names them' {
+        { Select-FelixProcessId 0 @($one, $two) } | Should Throw '10 C:\a\felix.exe; 20 C:\b\felix.exe'
+    }
+    It 'says when none runs' { { Select-FelixProcessId 0 @() } | Should Throw 'No Felix process is running' }
+    It 'reads from every process' {
+        (Select-FelixProcessIdsToRead 0 @($one, $two)) -join ',' | Should Be '10,20'
+        (Select-FelixProcessIdsToRead 20 @($one, $two)) -join ',' | Should Be '20'
+        @(Select-FelixProcessIdsToRead 0 @()).Count | Should Be 0
+    }
+    It 'has no process lookup in a default value' {
+        $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Watch-QAAssertions.ps1", [ref]$null, [ref]$null)
+        @($ast.ParamBlock.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Get-Process' }, $true)).Count | Should Be 0
+    }
+}
+
+Describe 'Invoke-AssertionSweep' {
+    It 'keeps non-ASCII window titles and dialog text' {
+        Use-Sandbox { param($s)
+            # Stand-ins for Set-QAWindow.ps1 and Move-QADialog.ps1. They only print.
+            $ja = -join [char[]](0x65E5, 0x672C, 0x8A9E)
+            $bom = New-Object Text.UTF8Encoding($true)
+            [IO.File]::WriteAllText("$($s.Root)\list.ps1", "param([int]`$ProcessId, [switch]`$List) `"1`t'$ja'`"; `"2`t'ERROR'`"; exit 0", $bom)
+            [IO.File]::WriteAllText("$($s.Root)\move.ps1", "param([long]`$H, [int]`$X, [int]`$Y) `"Expression: $ja `$H `$X `$Y`"", $bom)
+            # A console code page without Japanese, as on many PCs.
+            $old = [Console]::OutputEncoding
+            try {
+                [Console]::OutputEncoding = [Text.Encoding]::GetEncoding(437)
+                $out = Invoke-AssertionSweep -ProcessId 5 -LogFile "$($s.Root)\log.txt" -X 400 -Y 300 -ListScript "$($s.Root)\list.ps1" -MoveScript "$($s.Root)\move.ps1"
+            } finally { [Console]::OutputEncoding = $old }
+            $out -join "`n" | Should Match $ja
+            $out -join "`n" | Should Match "MOVED ERROR: Expression: $ja 2 400 300"
+            [IO.File]::ReadAllText("$($s.Root)\log.txt") | Should Match $ja
+        }
+    }
+}
+
+Describe 'Relative paths' {
+    It 'New-QAOfficeFile writes to the PowerShell location' {
+        # This script only writes the file it is given.
+        Use-Sandbox { param($s)
+            [void][IO.Directory]::CreateDirectory("$($s.Root)\here"); [void][IO.Directory]::CreateDirectory("$($s.Root)\process")
+            $cwd = [Environment]::CurrentDirectory
+            Push-Location -LiteralPath "$($s.Root)\here"
+            try {
+                [Environment]::CurrentDirectory = "$($s.Root)\process"
+                & "$ScriptDir\New-QAOfficeFile.ps1" -Path 'a.docx' -Lines @('One.') | Out-Null
+            } finally { Pop-Location; [Environment]::CurrentDirectory = $cwd }
+            [IO.File]::Exists("$($s.Root)\here\a.docx") | Should Be $true
+        }
+    }
+    foreach ($case in @('Capture-QAWindow.ps1', 'OutputPath'), @('Capture-QACrop.ps1', 'OutputPath'), @('Invoke-VMMouse.ps1', 'Screenshot')) {
+        $file, $name = $case
+        It "$file resolves -$name with Resolve-QAPath (read from source)" {
+            $text = [IO.File]::ReadAllText("$ScriptDir\$file")
+            $text | Should Match "\`$$name = Resolve-QAPath \`$$name"
+            $text | Should Not Match 'GetFullPath'
+        }
+    }
+    It 'Resolve-QAPath refuses a registry path' { { Resolve-QAPath 'HKCU:\Software' } | Should Throw 'not a file path' }
+}
+
+Describe 'Every script (read from source, never run)' {
+    foreach ($file in Get-ChildItem -LiteralPath $ScriptDir, $PSScriptRoot -Recurse -File -Filter *.ps1) {
+        $errors = $null
+        $ast = [Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$errors)
+        It "$($file.Name) parses, and has a BOM if it isn't ASCII" {
+            @($errors).Count | Should Be 0
+            $bytes = [IO.File]::ReadAllBytes($file.FullName)
+            if (@($bytes | Where-Object { $_ -gt 127 }).Count) { ($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) | Should Be $true }
+        }
+        if ($file.FullName -notlike "$ScriptDir\*") { continue }
+        It "$($file.Name) doesn't redirect stderr, which can throw under Stop" {
+            @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.RedirectionAst] -and "$($n.FromStream)" -in 'Error', 'All' }, $true)).Count | Should Be 0
+        }
+        It "$($file.Name) doesn't reuse a parameter name with different letter case" {
+            function Get-Scope($Node) { while ($Node -and $Node -isnot [Management.Automation.Language.ScriptBlockAst] -and $Node -isnot [Management.Automation.Language.FunctionDefinitionAst]) { $Node = $Node.Parent }; $Node }
+            $params = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.ParameterAst] }, $true))
+            $bad = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left -is [Management.Automation.Language.VariableExpressionAst] }, $true) | ForEach-Object {
+                    $name = $_.Left.VariablePath.UserPath; $scope = Get-Scope $_.Parent
+                    $same = @($params | Where-Object { (Get-Scope $_.Parent) -eq $scope -or (Get-Scope $_.Parent).Body -eq $scope } | ForEach-Object { $_.Name.VariablePath.UserPath })
+                    if ($name -in $same -and $name -cnotin $same) { $name }
+                })
+            $bad -join ',' | Should Be ''
+        }
+        # Compile the declarations, but never call them, and check how they pass text.
+        $sources = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.StringConstantExpressionAst] -and $n.Value -match 'DllImport' }, $true) | ForEach-Object Value)
+        foreach ($source in $sources) {
+            It "$($file.Name) declares every Windows function that takes text as Unicode" {
+                $n = 'T' + [guid]::NewGuid().ToString('N')
+                $usings = ([regex]::Matches($source, '(?m)\busing [\w.]+;') | ForEach-Object Value) -join ' '
+                $body = [regex]::Replace($source, '\busing [\w.]+;', '')
+                $types = Add-Type -TypeDefinition "$usings namespace $n { $body }" -PassThru
+                $checked = 0
+                foreach ($m in $types | ForEach-Object { $_.GetMethods('Public,NonPublic,Static,DeclaredOnly') }) {
+                    $import = [Runtime.InteropServices.DllImportAttribute]([Attribute]::GetCustomAttribute($m, [Runtime.InteropServices.DllImportAttribute]))
+                    if (-not $import) { continue }
+                    $checked++
+                    if (@($m.GetParameters() | Where-Object { $_.ParameterType -in [string], [Text.StringBuilder] }).Count -and $import.CharSet -ne 'Unicode') { throw "$($m.Name) uses $($import.CharSet)" }
+                }
+                $checked -gt 0 | Should Be $true
+            }
+        }
+    }
+    foreach ($name in 'Capture-QACrop.ps1', 'Capture-QAWindow.ps1') {
+        It "$name becomes DPI-aware before it copies the screen" {
+            $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\$name", [ref]$null, [ref]$null)
+            function Get-CallOffset([string]$Method) {
+                $ast.FindAll({ param($n) $n -is [Management.Automation.Language.InvokeMemberExpressionAst] -and "$($n.Member)" -eq $Method }.GetNewClosure(), $true) | Select-Object -First 1 | ForEach-Object { $_.Extent.StartOffset }
+            }
+            $aware = Get-CallOffset 'SetProcessDPIAware'
+            $aware | Should Not BeNullOrEmpty
+            $aware -lt (Get-CallOffset 'CopyFromScreen') | Should Be $true
+        }
+    }
+    It 'Invoke-VMMouse needs a VM name' {
+        $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Invoke-VMMouse.ps1", [ref]$null, [ref]$null)
+        $p = $ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'VM' }
+        $p.DefaultValue | Should Be $null
+        ($p.Attributes | ForEach-Object { $_.Extent.Text }) -join ' ' | Should Match 'Mandatory'
+    }
+}
+
+Describe 'Test-ComServerPid' {
+    # Load only this function: the rest of the script declares COM functions.
+    $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Get-ComServerPid.ps1", [ref]$null, [ref]$null)
+    $f = $ast.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Test-ComServerPid' }, $true)
+    It 'exists' { $f | Should Not BeNullOrEmpty }
+    if ($f) { . ([scriptblock]::Create($f.Extent.Text)) }
+    It 'accepts only an exact match' {
+        Test-ComServerPid 1234 1234 | Should Be $true
+        Test-ComServerPid 1234 1236 | Should Be $false
+    }
+    It 'fails for an unknown ID, or one that may not fit in 16 bits' {
+        Test-ComServerPid -1 1234 | Should Be $false
+        Test-ComServerPid 0 0 | Should Be $false
+        Test-ComServerPid 4464 70000 | Should Be $false
+        Test-ComServerPid 65535 65535 | Should Be $false
+        Test-ComServerPid 65535 70000 | Should Be $false
+    }
+}

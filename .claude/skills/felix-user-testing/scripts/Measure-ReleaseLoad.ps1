@@ -1,8 +1,28 @@
-param([string]$File, [string]$Expect, [int]$TimeoutSec = 900, [string]$Out)
-# Decision 5: time a large load in the installed Release Felix, unattended.
-# Launches C:\Program Files\Felix\Felix.exe with $File on the command line, polls the
-# process's top-level window titles (no input, no COM) until one contains $Expect,
-# records any other window that appears (a prompt would make the run invalid), then stops Felix.
+<#
+.SYNOPSIS
+  Time a large file load in the installed Release Felix, unattended.
+.DESCRIPTION
+  Starts Felix with -File on its command line and reads its window titles, with
+  no input and no COM, until one contains -Expect. Then it stops the process it
+  started, and no other. Run it with no Felix running and no unsaved work.
+
+  -Expect is plain text: brackets and * have no special meaning, and case is
+  ignored. It can't be blank. Choose text that isn't in a title before the load
+  ends. A title match doesn't prove that the load finished: check Felix's log
+  (<Out>.felix.log) or the status bar too. A .ftm load from the command line
+  leaves the title as 'Memory [New]', so use the status bar for those. Check the
+  listed windows too: if a prompt appeared, the run isn't valid.
+
+  -File must exist. -Out must be a new file in an existing folder.
+.EXAMPLE
+  Measure-ReleaseLoad.ps1 -File <scratch folder>\big.tmx -Expect 'big.tmx' -Out <scratch folder>\result.txt
+#>
+param(
+    [Parameter(Mandatory)][string]$File,
+    [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$Expect,
+    [Parameter(Mandatory)][string]$Out,
+    [ValidateRange(1, 86400)][int]$TimeoutSec = 900
+)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\QACommon.ps1"
 . "$PSScriptRoot\lib\LiveSystem.ps1"

@@ -201,6 +201,7 @@ class FakeQASystem {
     }
     [void] Wait([int]$Milliseconds) {
         $n = $this.Start('Wait', @($Milliseconds))
+        Start-Sleep -Milliseconds 20
         $this.Finish($n, 'Wait', @($Milliseconds))
         if (@($this.Calls -like 'Wait*').Count -gt 500) { throw 'The test waited too long.' }
     }

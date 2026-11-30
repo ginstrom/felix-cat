@@ -574,7 +574,10 @@ Describe 'Invoke-NativeTool' {
             $tool = "$root\fake tool.cmd"
             [IO.File]::WriteAllText($tool, "@echo out %~1`r`n@echo ERROR: not found 1>&2`r`n@exit /b 7`r`n")
             $ErrorActionPreference = 'Stop'
-            Invoke-NativeTool $tool @('delete', 'some key') | Should Be 7
+            $r = Invoke-NativeTool $tool @('delete', 'some key')
+            $r.ExitCode | Should Be 7
+            $r.Output.Trim() | Should Be 'out delete'
+            $r.Error | Should Match 'not found'
         } finally { Remove-Sandbox $root }
     }
 }

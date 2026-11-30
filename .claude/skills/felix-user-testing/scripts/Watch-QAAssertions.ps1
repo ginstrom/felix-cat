@@ -5,19 +5,26 @@
 .DESCRIPTION
   Run it after any action that may raise a Debug assertion. Boxes titled
   'Microsoft Visual C++ Runtime Library', 'ERROR', 'Felix' or 'Exception' are moved
-  to physical (400,400) with Move-QADialog.ps1, so Ignore and OK sit at fixed
-  screenshot coordinates, and their text is appended to -LogFile. Prints the window
+  to the physical point -X,-Y with Move-QADialog.ps1, so Ignore and OK sit at
+  the same screenshot coordinates each time, and their text is appended to -LogFile. Prints the window
   list and one MOVED line per box. Choose Ignore (never Abort) by computer use.
-  Promoted from session 22's asrt.ps1.
+
+  With one Felix running, -ProcessId is optional. With several, give it: the
+  script won't choose, because another session may own the others. With none,
+  it stops with an error.
 .EXAMPLE
-  Watch-QAAssertions.ps1 -LogFile $env:TEMP\felix-qa-s24\dialogs.txt
+  Watch-QAAssertions.ps1 -LogFile $env:TEMP\felix-qa-s<NN>\dialogs.txt
 #>
 param(
-    [int]$ProcessId = (Get-Process felix).Id,
+    [int]$ProcessId = 0,
     [string]$LogFile = (Join-Path $env:TEMP 'felix-qa-dialogs.txt'),
     [int]$X = 400, [int]$Y = 400
 )
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\lib\QACommon.ps1"
 . "$PSScriptRoot\lib\FelixWindows.ps1"
+$LogFile = Resolve-QAPath $LogFile
+$ProcessId = Select-FelixProcessId $ProcessId @(Get-Process felix -ErrorAction SilentlyContinue)
 Start-Sleep -Milliseconds 1500
 Invoke-AssertionSweep -ProcessId $ProcessId -LogFile $LogFile -X $X -Y $Y -ListScript "$PSScriptRoot\Set-QAWindow.ps1" -MoveScript "$PSScriptRoot\Move-QADialog.ps1"
 exit 0

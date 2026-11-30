@@ -1,22 +1,43 @@
 # Time a file load in a Felix build. Dot-source QACommon.ps1 and then this
 # file; it does nothing by itself. Every path and -System is a required argument.
 function Measure-ReleaseLoad {
-    param($System, [string]$Exe, [string]$LogFile, [string]$File, [string]$Expect, [string]$Out, [int]$TimeoutSec)
+    param([Parameter(Mandatory)]$System, [Parameter(Mandatory)][string]$Exe, [Parameter(Mandatory)][string]$LogFile,
+        [Parameter(Mandatory)][string]$File, [Parameter(Mandatory)][string]$Expect, [Parameter(Mandatory)][string]$Out,
+        [Parameter(Mandatory)][ValidateRange(1, 86400)][int]$TimeoutSec)
     $ErrorActionPreference = 'Stop'
-    if ($System.ListProcesses(@('felix'))) { "ABORT: a Felix is already running" | Out-File -Encoding utf8 $Out; return }
-    $ver = (Get-Item $Exe).VersionInfo.FileVersion
+    if (-not $Expect.Trim()) { throw "-Expect can't be blank: it would match every title." }
+    $File = Resolve-QAPath $File
+    $Out = Resolve-QAPath $Out
+    foreach ($path in $Exe, $File) { if (-not [IO.File]::Exists($path)) { throw "'$path' doesn't exist." } }
+    if (-not [IO.Directory]::Exists((Split-Path -Parent $Out))) { throw "The folder for '$Out' doesn't exist." }
+    foreach ($path in $Out, "$Out.felix.log") { if (Test-Path -LiteralPath $path) { throw "'$path' exists; use a new name." } }
+    $running = @($System.ListProcesses(@('felix')))
+    if ($running) { throw "Felix is already running ($($running.Id -join ', '))." }
+
+    $ver = (Get-Item -LiteralPath $Exe).VersionInfo.FileVersion
+    $seen = [ordered]@{}; $matchedAt = $null; $exited = $false
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $p = $System.StartProgram($Exe, $File)
-    $seen = @{}; $done = $false; $doneAt = $null
-    while ($sw.Elapsed.TotalSeconds -lt $TimeoutSec) {
-        $System.Wait(1000)
-        if ($System.HasExited($p)) { break }
-        foreach ($t in $System.GetWindowTitles($p.Id)) { if (-not $seen.ContainsKey($t)) { $seen[$t] = [int]$sw.Elapsed.TotalSeconds } ; if ($t -like "*$Expect*") { $done = $true } }
-        if ($done) { $doneAt = $sw.Elapsed.TotalSeconds; break }
+    try {
+        while ($null -eq $matchedAt -and $sw.Elapsed.TotalSeconds -lt $TimeoutSec) {
+            $System.Wait(1000)
+            if ($System.HasExited($p)) { $exited = $true; break }
+            foreach ($t in $System.GetWindowTitles($p.Id)) {
+                if (-not $seen.Contains($t)) { $seen[$t] = [int]$sw.Elapsed.TotalSeconds }
+                # Plain text, so brackets and * aren't wildcards.
+                if ($t.IndexOf($Expect, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $matchedAt = $sw.Elapsed.TotalSeconds }
+            }
+        }
+        if ([IO.File]::Exists($LogFile)) { Copy-Item -LiteralPath $LogFile -Destination "$Out.felix.log" -ErrorAction Continue }
+    } finally {
+        # Stops the process started above, and no other.
+        if (-not $System.HasExited($p)) { $System.StopStarted($p) }
     }
-    $res = [ordered]@{ exe = $Exe; version = $ver; file = $File; done = $done; seconds = $doneAt; timeout = $TimeoutSec; exited = $System.HasExited($p); windows = ($seen.GetEnumerator() | ForEach-Object { "$($_.Key) @ $($_.Value)s" }) -join '; ' }
-    Copy-Item $LogFile ($Out + '.felix.log') -ErrorAction SilentlyContinue
-    if (-not $System.HasExited($p)) { $System.StopStarted($p) }
-    $res.GetEnumerator() | ForEach-Object { "$($_.Key): $($_.Value)" } | Out-File -Encoding utf8 $Out
-    Get-Content $Out
+    $res = [ordered]@{
+        exe = $Exe; version = $ver; file = $File; expected = $Expect; titleMatched = $null -ne $matchedAt; seconds = $matchedAt
+        timeout = $TimeoutSec; exited = $exited; windows = @($seen.Keys | ForEach-Object { "$_ @ $($seen[$_])s" }) -join '; '
+    }
+    $lines = @($res.Keys | ForEach-Object { "${_}: $($res[$_])" })
+    $lines | Out-File -LiteralPath $Out -Encoding utf8
+    $lines
 }

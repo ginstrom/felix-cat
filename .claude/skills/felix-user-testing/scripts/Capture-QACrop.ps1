@@ -13,10 +13,17 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-# Resolve against the PowerShell location (.NET's current directory can differ) and create the folder.
-$OutputPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
+. "$PSScriptRoot\lib\QACommon.ps1"
+$OutputPath = Resolve-QAPath $OutputPath
 $dir = Split-Path -Parent $OutputPath
 if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
+# Without this, Windows scales the coordinates and the crop is in the wrong
+# place on a scaled display. It must be set before anything uses the screen,
+# so run this script in a new process (powershell -File).
+if (-not ('QACrop' -as [type])) {
+    Add-Type 'using System.Runtime.InteropServices; public class QACrop { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }'
+}
+[void][QACrop]::SetProcessDPIAware()
 Add-Type -AssemblyName System.Drawing
 $bitmap = [System.Drawing.Bitmap]::new($Width, $Height)
 try {

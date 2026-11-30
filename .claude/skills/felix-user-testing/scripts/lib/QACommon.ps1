@@ -11,7 +11,7 @@ function Resolve-QAPath([Parameter(Mandatory)][string]$Path) {
     $full
 }
 
-# Run a console program and return its exit code. It doesn't use PowerShell's
+# Run a console program. Returns ExitCode, Output and Error. It doesn't use PowerShell's
 # own redirection: in Windows PowerShell 5.1, '2>$null' with
 # $ErrorActionPreference = 'Stop' throws as soon as the program writes to stderr.
 function Invoke-NativeTool([Parameter(Mandatory)][string]$Exe, [string[]]$Arguments) {
@@ -26,9 +26,8 @@ function Invoke-NativeTool([Parameter(Mandatory)][string]$Exe, [string[]]$Argume
     $p = [Diagnostics.Process]::Start($info)
     try {
         $err = $p.StandardError.ReadToEndAsync()
-        [void]$p.StandardOutput.ReadToEnd()
+        $text = $p.StandardOutput.ReadToEnd()
         $p.WaitForExit()
-        [void]$err.Result
-        $p.ExitCode
+        [pscustomobject]@{ ExitCode = $p.ExitCode; Output = $text; Error = $err.Result }
     } finally { $p.Dispose() }
 }

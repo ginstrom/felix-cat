@@ -26,9 +26,9 @@ class LiveQASystem {
     }
 
     # These three return reg.exe's exit code, which the caller must check.
-    [int] ExportKey([string]$Key, [string]$File) { return (Invoke-NativeTool $this.RegExe @('export', $Key, $File, '/y')) }
-    [int] DeleteKey([string]$Key) { return (Invoke-NativeTool $this.RegExe @('delete', $Key, '/f')) }
-    [int] ImportFile([string]$File) { return (Invoke-NativeTool $this.RegExe @('import', $File)) }
+    [int] ExportKey([string]$Key, [string]$File) { return (Invoke-NativeTool $this.RegExe @('export', $Key, $File, '/y')).ExitCode }
+    [int] DeleteKey([string]$Key) { return (Invoke-NativeTool $this.RegExe @('delete', $Key, '/f')).ExitCode }
+    [int] ImportFile([string]$File) { return (Invoke-NativeTool $this.RegExe @('import', $File)).ExitCode }
 
     [void] CopyTree([string]$From, [string]$To) { Copy-Item -LiteralPath $From -Destination $To -Recurse -Force -ErrorAction Stop }
     # A rename. Directory.Move refuses to cross volumes, so it never half-copies.
@@ -38,9 +38,13 @@ class LiveQASystem {
     [object] CreatePowerPoint() { return (New-Object -ComObject PowerPoint.Application) }
     [void] ReleaseCom([object]$Object) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($Object) }
 
-    # StartProgram's result keeps a handle to its process, so HasExited and
+    # Process.Start's result keeps a handle to its process, so HasExited and
     # StopStarted can't act on another process that reuses its ID.
-    [object] StartProgram([string]$Exe, [string]$File) { return (Start-Process -FilePath $Exe -ArgumentList ('"' + $File + '"') -PassThru) }
+    [object] StartProgram([string]$Exe, [string]$File) {
+        $info = New-Object Diagnostics.ProcessStartInfo $Exe, ('"' + $File + '"')
+        $info.UseShellExecute = $false
+        return [Diagnostics.Process]::Start($info)
+    }
     [bool] HasExited([object]$Process) { $Process.Refresh(); return $Process.HasExited }
     [void] StopStarted([object]$Process) { $Process.Kill() }
     [string[]] GetWindowTitles([int]$ProcessId) { return (Get-QAWindowTitle $ProcessId) }

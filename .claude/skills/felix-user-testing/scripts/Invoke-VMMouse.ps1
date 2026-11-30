@@ -1,20 +1,21 @@
 <#
 .SYNOPSIS
-  Send absolute mouse input to the running VirtualBox VM through the COM API.
+  Send absolute mouse input to a running VirtualBox VM through the COM API.
 .DESCRIPTION
   VBoxManage has no mouse command, so this locks the VM (shared) and calls
   IMouse.PutMouseEventAbsolute. -X/-Y are guest pixels as seen in an image from
   `VBoxManage controlvm <vm> screenshotpng` (top-left pixel is 0,0 in the image).
   -Screenshot <path> saves a PNG after the action (and a short settle delay).
-  -Delta for Scroll: positive scrolls up, negative down (sign convention to be
-  confirmed on a live VM; flip the sign if the page moves the wrong way).
+  -Delta for Scroll: positive is meant to scroll up and negative down. That
+  hasn't been confirmed on a running VM: check the page, and use the other
+  sign if it moves the wrong way.
 .EXAMPLE
-  Invoke-VMMouse.ps1 -X 640 -Y 400 -Action Click -Screenshot C:\temp\after.png
-  Invoke-VMMouse.ps1 -X 100 -Y 100 -Action Drag -ToX 300 -ToY 220
-  Invoke-VMMouse.ps1 -X 640 -Y 400 -Action Scroll -Delta -3
+  Invoke-VMMouse.ps1 -VM <vm name> -X 640 -Y 400 -Action Click -Screenshot <scratch folder>\after.png
+  Invoke-VMMouse.ps1 -VM <vm name> -X 100 -Y 100 -Action Drag -ToX 300 -ToY 220
+  Invoke-VMMouse.ps1 -VM <vm name> -X 640 -Y 400 -Action Scroll -Delta -3
 #>
 param(
-    [string]$VM = 'FelixTest',
+    [Parameter(Mandatory)][string]$VM,
     [Parameter(Mandatory)][int]$X,
     [Parameter(Mandatory)][int]$Y,
     [ValidateSet('Move', 'Click', 'DoubleClick', 'RightClick', 'Drag', 'Scroll')]
@@ -24,6 +25,8 @@ param(
     [string]$Screenshot
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\lib\QACommon.ps1"
+if ($Screenshot) { $Screenshot = Resolve-QAPath $Screenshot }
 
 if ($Action -eq 'Drag' -and (-not $PSBoundParameters.ContainsKey('ToX') -or -not $PSBoundParameters.ContainsKey('ToY'))) {
     throw 'Drag needs -ToX and -ToY.'
@@ -34,15 +37,15 @@ $vbox = Get-Command VBoxManage.exe -ErrorAction SilentlyContinue
 $vboxPath = if ($vbox) { $vbox.Source } else { Join-Path $env:ProgramFiles 'Oracle\VirtualBox\VBoxManage.exe' }
 if (-not (Test-Path $vboxPath)) { throw "VBoxManage.exe not found ($vboxPath)." }
 
-$info = & $vboxPath showvminfo $VM --machinereadable 2>&1
-if ($LASTEXITCODE -ne 0) { throw "VM '$VM' not found: $info" }
-if (-not ($info -match '^VMState="running"')) { throw "VM '$VM' is not running." }
+$info = Invoke-NativeTool $vboxPath @('showvminfo', $VM, '--machinereadable')
+if ($info.ExitCode -ne 0) { throw "Couldn't read the state of VM '$VM': $($info.Error.Trim())" }
+if ($info.Output -notmatch '(?m)^VMState="running"') { throw "VM '$VM' is not running." }
 
 function Save-Shot([string]$Path) {
-    $dir = Split-Path -Parent ([IO.Path]::GetFullPath($Path))
-    if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
-    & $vboxPath controlvm $VM screenshotpng ([IO.Path]::GetFullPath($Path)) | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "screenshotpng failed for '$VM'." }
+    $dir = Split-Path -Parent $Path
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
+    $shot = Invoke-NativeTool $vboxPath @('controlvm', $VM, 'screenshotpng', $Path)
+    if ($shot.ExitCode -ne 0) { throw "screenshotpng failed for '$VM': $($shot.Error.Trim())" }
 }
 
 # Validate coordinates against the guest screen size (from a throwaway screenshot).
@@ -107,6 +110,6 @@ try {
 if ($Screenshot) {
     Start-Sleep -Milliseconds 400
     Save-Shot $Screenshot
-    Write-Output "Screenshot: $([IO.Path]::GetFullPath($Screenshot))"
+    Write-Output "Screenshot: $Screenshot"
 }
 Write-Output "$Action at ($X,$Y) done on '$VM' (guest ${w}x${h})."

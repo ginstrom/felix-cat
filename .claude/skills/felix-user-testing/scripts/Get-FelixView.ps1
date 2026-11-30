@@ -8,13 +8,16 @@
   not change focus. Works while a modal dialog is open (the dialog is listed
   by title only). Use -Html to print the view's markup instead of its text
   (for example to see <SPAN class=nomatch> markup).
+  It reads every Felix process, or only -ProcessId, and prints each one's ID
+  and path first.
 .EXAMPLE
   Get-FelixView.ps1
   Get-FelixView.ps1 -Title 'Memory*' -Max 10
   Exit code: 0 after reading the windows, 1 when no Felix is running.
 #>
-param([string]$Title = '*', [int]$Max = 40, [switch]$Html)
+param([string]$Title = '*', [int]$Max = 40, [switch]$Html, [int]$ProcessId = 0)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\lib\FelixWindows.ps1"
 if (-not ('FelixView' -as [type])) {
 Add-Type @'
 using System; using System.Text; using System.Runtime.InteropServices; using System.Collections.Generic;
@@ -38,8 +41,11 @@ public class FelixView {
 '@
 }
 Add-Type -AssemblyName UIAutomationClient
-$p = Get-Process felix -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $p) { 'No Felix process is running.'; exit 1 }
+$ids = @(Select-FelixProcessIdsToRead $ProcessId @(Get-Process felix -ErrorAction SilentlyContinue))
+$found = @($ids | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+if (-not $found) { 'No Felix process is running.'; exit 1 }
+foreach ($p in $found) {
+"PROCESS $($p.Id) $($p.Path)"
 foreach ($top in [FelixView]::Tops($p.Id)) {
     $t = [FelixView]::Text($top); if ($t -notlike $Title) { continue }
     "WINDOW '$t'"
@@ -52,5 +58,6 @@ foreach ($top in [FelixView]::Tops($p.Id)) {
             (("$txt" -replace "`r", '') -split "`n" | Where-Object { $_.Trim() } | Select-Object -First $Max) | ForEach-Object { "    | $_" }
         }
     }
+}
 }
 exit 0

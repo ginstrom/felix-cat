@@ -27,10 +27,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-if ($LinesFile) { $Lines = Get-Content -Encoding utf8 $LinesFile }
+. "$PSScriptRoot\lib\QACommon.ps1"
+if ($LinesFile) { $Lines = Get-Content -Encoding utf8 -LiteralPath $LinesFile }
 if (-not $Lines) { throw 'Give -Lines or -LinesFile.' }
-$Path = [IO.Path]::GetFullPath($Path)
-if (Test-Path $Path) { throw "$Path exists; use a new name (keep an untouched copy of every fixture)." }
+$Path = Resolve-QAPath $Path
+if (Test-Path -LiteralPath $Path) { throw "$Path exists; use a new name (keep an untouched copy of every fixture)." }
 function ConvertTo-QAXml([string]$s) { [Security.SecurityElement]::Escape($s) }
 $rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="{0}"/></Relationships>'
 
