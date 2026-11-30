@@ -6,24 +6,60 @@ Felix keeps settings in `HKCU\Software\AssistantSuite\Felix` and `%LOCALAPPDATA%
 
 Every Felix on the machine shares this profile, including another session's build and `Felix\Testing\Felix.exe` unit-test runs. Such a Felix rewrites `felix_prefs.fprefx` at exit, can add templates to `html` and overwrites `felix.log` at start, so copy `felix.log` into the case's evidence when a case ends.
 
-1. Confirm no Felix is running (`Get-Process felix`). Before the first launch of the run, back up to a new folder inside the session scratch folder `%TEMP%\felix-qa-s<NN>\` (outside the repository; `<NN>` is the session number):
+1. **Back up before any Debug build or first launch.** The Debug build copies its own templates into `%LOCALAPPDATA%\Felix\html`, so a backup made after it can't bring the user's templates back. Close Felix, Word, Excel and PowerPoint; the script refuses to run while any of them is open. If one isn't yours, ask the user to close it. Back up to a new folder for the session (`<NN>` is the session number):
 
    ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/felix-user-testing/scripts/Backup-FelixPrefs.ps1 -BackupDir $env:TEMP\felix-qa-s<NN>\prefs-backup
+   powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/felix-user-testing/scripts/Backup-FelixPrefs.ps1 -BackupDir $env:LOCALAPPDATA\FelixQA\s<NN>\prefs-backup
    ```
 
-   It exports the `Felix` registry key and the whole `HKCU\Software\AssistantSuite` key (`assistantsuite.reg`, which holds the add-in preference keys `FelixWordInterface`, `FelixExcelInterface`, …), copies `prefs` and `html`, and writes `hashes.txt`. It never changes the live profile. Its file count includes the two `.reg` exports (125 = 123 prefs and html files + 2); `Restore-FelixPrefs.ps1` counts only the 123 files and compares the exports separately. An add-in key that did not exist before (the Excel one is created the first time its preferences dialog is closed with OK) is deleted by the restore.
+   This folder is private to the Windows account and isn't a temporary folder. Don't put the backup in `%TEMP%` (cleanup tools empty it), in the repository, or in `%LOCALAPPDATA%\Felix` (the Felix 2.0 uninstaller deletes it). **Keep the backup until a restore from it has been verified.** Never make a new backup to replace it during the run: it would hold the run's changes.
+
+   The backup holds the `Felix` key (`felix.reg`), the whole `HKCU\Software\AssistantSuite` key (`assistantsuite.reg`, which includes the add-in keys `FelixWordInterface`, `FelixExcelInterface`, …), `prefs`, `html` and `hashes.txt`. `hashes.txt` records whether each part existed and lists a hash for every file. The script changes nothing in the live profile. It gives the folder its final name only after checking it, so a failed backup never looks complete.
 2. Run the cases. Revert preference changes you can undo as you go, but don't rely on that.
-3. At the end, close your test Office hosts as in [Opening and closing Office safely](#opening-and-closing-office-safely), stop Felix, check that no Office host or other Felix is running (another session's would rewrite the files at its exit), then restore and verify:
+3. At the end, close your test Office hosts as in [Opening and closing Office safely](#opening-and-closing-office-safely) and your Felix as in [Closing Felix at the end](#closing-felix-at-the-end). Check that no other Felix or Office app is running, then restore **the same backup from step 1**. The restore compares its result with the backup:
 
    ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/felix-user-testing/scripts/Restore-FelixPrefs.ps1 -BackupDir $env:TEMP\felix-qa-s<NN>\prefs-backup
+   powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/felix-user-testing/scripts/Restore-FelixPrefs.ps1 -BackupDir $env:LOCALAPPDATA\FelixQA\s<NN>\prefs-backup
    ```
 
-   It refuses to run while Felix is open (it doesn't check for Office hosts, so make sure they have closed normally first: the add-ins rewrite their keys at exit), deletes the live `AssistantSuite\*Interface` keys and re-imports the AssistantSuite export, deletes and re-imports the `Felix` key, replaces `prefs` and `html`, then checks that both registry exports hash the same as the backup and every file matches by hash (extra or missing files fail). Exit code 1 means a mismatch; report it.
-4. `-Verify` alone compares the live profile with the backup without changing anything. Use it mid-run to see what a case changed.
+   Exit code 0 means everything matches. Exit code 1 means it failed or something differs: report all of its output, and don't delete any folder it names.
+4. `-Verify` compares the live profile with the backup and changes nothing in it. Use it mid-run to see what a case changed, and once more after the restore.
 
-The scripts don't touch COM registration, Office settings or the installed Felix. Record the backup folder in the run log, and record the verified result.
+The scripts don't touch COM registration, Office settings or the installed Felix. Record the backup folder and the verified result in the run log.
+
+### How the restore works
+
+- **Scope.** It replaces `prefs` and `html`. In the registry it deletes only the `Felix` key and the `*Interface` keys directly under `HKCU\Software\AssistantSuite`, and then imports `assistantsuite.reg`. An import only adds and overwrites values, so deleting the keys first is what removes values added during the run. If any other AssistantSuite data differs from the backup, the restore stops before changing anything. Empty subfolders aren't recorded.
+- **Checks first.** It stops before changing anything if:
+  - `hashes.txt` is missing, empty, cut short or malformed, or has an unsafe or repeated path.
+  - A listed file is missing or changed, or there is a file that isn't listed.
+  - A `.reg` file is empty or has unexpected keys, or the two don't agree.
+  - Felix, Word, Excel or PowerPoint is running. It checks again just before the changes.
+- **Missing parts.** It removes a live folder or key that the backup doesn't have only if `hashes.txt` records it as absent. Backups in the older format don't record that, so a lost folder can't be told from one that never existed. They are accepted only with all four parts: both `.reg` files, `prefs` and `html`.
+- **Swap and rollback.** It copies the backup to `%LOCALAPPDATA%\Felix-qa-restore-<time>-<id>`, next to the live folder, and checks the copy. It also exports the current keys there (`before.reg`) and checks that export. Then it changes the registry and swaps each folder by renaming it. The previous folders stay in `old` until the result has been checked against the backup. If anything fails, it puts the previous keys and folders back, checks them, and prints `put back` or `NOT put back` for each part. It deletes the safety folder only after a successful restore.
+- **If it was interrupted** (a power loss, or PowerShell was closed), nothing is put back automatically. Look for a `Felix-qa-restore-*` folder. The steps aren't a single transaction, so keys or a folder can be missing from the live profile at that point. Don't start Felix or make a backup, and don't delete anything; tell the user. The session's backup is still complete, so with the user's agreement, run the restore again and then `-Verify`. The safety folder has what was live before: `before.reg`, plus any folders already moved to `old`. While a safety folder exists, `Backup-FelixPrefs.ps1` refuses to run. Ask the user before deleting one.
+- **Remaining risks.** A Felix or Office app can still start after the last check and before the changes finish. If one is running when the restore finishes, it reports a failure and keeps the safety folder, but it can't detect one that has already closed. Run `-Verify` again to catch that.
+
+## Closing Felix at the end
+
+Close only a Felix that this session started. When you start one, save its process ID, start time and path:
+
+```powershell
+$p = Start-Process -FilePath <full path to Felix.exe> -PassThru
+$p | Select-Object Id, Path, @{ n = 'Start'; e = { $_.StartTime.ToString('o') } } | ConvertTo-Json | Set-Content <scratch folder>\felix-process.json
+```
+
+If COM or an add-in started it, save the same three values straight away, and only if no Felix was running just before.
+
+At the end, check all three values. A process ID alone isn't enough, because Windows reuses them:
+
+```powershell
+$mine = Get-Content -Raw <scratch folder>\felix-process.json | ConvertFrom-Json
+$p = Get-Process -Id $mine.Id -ErrorAction SilentlyContinue
+$p -and $p.Path -eq $mine.Path -and $p.StartTime.ToString('o') -eq "$($mine.Start)"
+```
+
+Only if this prints `True`, close that window with **File > Exit**. Choose No only for unsaved scratch data. A hidden Felix that COM started exits by itself after you release your COM objects. If any check fails, or Felix stays open, leave it running and report it. Never create or attach to `Felix.App` just to call `Quit()`. Before restoring the preferences, check that no Felix is running; if another session's Felix is, don't restore, and report it.
 
 ## Opening and closing Office safely
 
@@ -158,7 +194,7 @@ Verified in session 16 (2026-11-30) against the 3.0.2 Debug Win32 build.
 
 - **Bitness doesn't matter.** Felix.App is a Win32 local server (CLSID only under `WOW6432Node`). Both 64-bit and 32-bit Windows PowerShell 5.1 create it, and the C++ sample worked as x64 and x86. Both attach to the same running Felix.
 - **Which Felix.** `New-Object -ComObject Felix.App` attaches to a running Felix whatever its path, or starts the registered one (`register-felix.ps1 -Status`) with `-Embedding`. Check `Get-Process felix | select Id,Path` before and after. Every COM start logs `Failed to register COM server` `0x80070005`; ignore it.
-- **Lifetime.** A COM-started Felix is hidden. If it is never made visible, it exits by itself a few seconds after the last client releases. After `Visible = $true` it stays running until `Quit()`. `Quit()` closes it in 1-3 s without save prompts (unsaved scratch data is lost). End a run with `$f = New-Object -ComObject Felix.App; $f.Quit()`, then confirm `Get-Process felix` is empty.
+- **Lifetime.** A COM-started Felix is hidden. If it is never made visible, it exits by itself a few seconds after the last client releases. After `Visible = $true` it stays running until `Quit()`. `Quit()` closes it in 1-3 s without save prompts (unsaved scratch data is lost). Don't end a run with `New-Object Felix.App` and `Quit()`: it can close another session's Felix and lose its unsaved data, or start a new Felix. See [Closing Felix at the end](#closing-felix-at-the-end).
 - **One call per PowerShell process.** Each PowerShell tool call is a new process, so the COM objects go away when it ends; Felix keeps its state between calls. Release explicitly in long scripts: `[Runtime.InteropServices.Marshal]::FinalReleaseComObject($o)`.
 - **Translating VBA.** Methods need parentheses and commas (`$f.AddMemoryEntry("s","t","c")`, `$f.Lookup("q")`); properties assign directly (`$f.Trans = "x"`); `For Each r In mem.Records` becomes `foreach ($r in $mem.Records)`; parameterized properties are called like methods (`$f.GlossMatch(1)`, `$app2.Memories.Item(1)`). Collections are 1-based; `Item(0)` gives `0x80070057` and `Item(Count+1)` `0x80004005`.
 - **Calls that block on a dialog.** `DeleteMemEntry` (Delete Record Yes/No), `LoadMemory`/`LoadGlossary` while something is loaded (Merge dialog), `App.Save` when a memory has no file (Save As dialog, after the call returns) and `Memory.Save` on a never-saved memory (Debug assertions). The script waits until the dialog is answered. Prefer `App2.Memories.Load(path)` / `App2.Glossaries.Load(path)` (no prompt) and `Memory.SaveAs(path)`. Run a call that may prompt in a separate process (`Start-Process powershell -File ... -RedirectStandardOutput ...`) and check `Set-QAWindow.ps1 -List` for a new dialog; move it clear of other windows with `Set-QAWindow.ps1 -Title '<dialog>'` and answer it with a computer-use click.

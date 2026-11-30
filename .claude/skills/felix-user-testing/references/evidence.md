@@ -1,6 +1,6 @@
 # Felix QA evidence and fixtures
 
-Keep one folder per case under the run's `evidence` folder. Store a cropped PNG, a redacted log copy, and synthetic test input when available. Inspect the crop for user names, recent files and unrelated windows before sharing. Keep the original user templates and pre-existing logs in a private temporary directory outside the repository.
+Keep one folder per case under the run's `evidence` folder. Store a cropped PNG, a redacted log copy, and synthetic test input when available. Inspect the crop for user names, recent files and unrelated windows before sharing. Keep the user's original templates only in the session's backup ([procedure](environment.md#preference-backup-and-restore)), and any earlier logs in a private folder outside the repository and `%TEMP%`.
 
 For a screenshot, bring the test window fully on screen, identify a crop that contains only the test surface, and run [Capture-QACrop.ps1](../scripts/Capture-QACrop.ps1) with its measured screen bounds (it creates the output folder). PowerShell screen capture availability depends on the interactive desktop session.
 
