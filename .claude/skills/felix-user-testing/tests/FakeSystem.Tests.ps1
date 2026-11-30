@@ -33,10 +33,26 @@ Describe 'Test safety' {
             $out = powershell -NoProfile -ExecutionPolicy Bypass -Command ". '$helper'; try { Remove-Sandbox (New-Sandbox); 'MADE' } catch { 'REFUSED' }"
             "$out" | Should Be 'REFUSED'
         }
-        It 'never loads the live adapter' {
-            ('LiveQASystem' -as [type]) | Should Be $null
+        It 'starts without the real layer (the runner checks again at the end)' {
+            Test-LiveLayerLoaded | Should Be $false
         }
     } finally { Remove-Sandbox $sandbox }
+
+    foreach ($case in 'no class', 'a dummy class') {
+        It "the runner $(if ($case -eq 'no class') { 'passes' } else { 'fails' }) after a test file defines $case" {
+            # The dummy only shares the real class's name. The real file is never loaded.
+            $root = New-Sandbox
+            try {
+                $class = if ($case -eq 'a dummy class') { 'class LiveQASystem { [int]$Dummy }' } else { '' }
+                [IO.File]::WriteAllText("$root\Dummy.Tests.ps1", "$class`r`nDescribe 'Dummy' { It 'passes' { 1 | Should Be 1 } }`r`n")
+                $out = powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\Invoke-SkillTests.ps1" -TestFolder $root
+                $code = $LASTEXITCODE
+                "$out" | Should Match 'TOTAL 1  PASSED 1  FAILED 0'
+                if ($case -eq 'no class') { $code | Should Be 0 }
+                else { $code | Should Be 1; "$out" | Should Match 'LiveQASystem was loaded' }
+            } finally { Remove-Sandbox $root }
+        }
+    }
 
     It 'has the same methods in the fake and the live adapter (read from source)' {
         function Get-Signature([string]$File, [string]$Class) {
