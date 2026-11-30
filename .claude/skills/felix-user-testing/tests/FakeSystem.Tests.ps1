@@ -1,0 +1,44 @@
+. "$PSScriptRoot\FakeSystem.ps1"
+
+Describe 'Test safety' {
+    $sandbox = New-Sandbox
+    try {
+        It 'refuses the live Felix folder and everything in it' {
+            { Assert-SandboxPath $RealFelixRoot (Split-Path $RealFelixRoot) } | Should Throw 'live Felix folder'
+            { Assert-SandboxPath "$RealFelixRoot\prefs" (Split-Path $RealFelixRoot) } | Should Throw 'live Felix folder'
+            { Assert-SandboxPath "$sandbox\..\..\Felix" $sandbox } | Should Throw 'OUTSIDE SANDBOX'
+        }
+        It 'refuses relative paths and paths outside the sandbox' {
+            $fake = [FakeQASystem]::new($sandbox)
+            { $fake.MoveFolder('prefs', "$sandbox\x") } | Should Throw 'OUTSIDE SANDBOX'
+            { $fake.RemoveTree('C:\somewhere-else') } | Should Throw 'OUTSIDE SANDBOX'
+            { $fake.RemoveTree($sandbox) } | Should Throw 'OUTSIDE SANDBOX'
+            { [FakeQASystem]::new($RealFelixRoot) } | Should Throw 'OUTSIDE SANDBOX'
+        }
+        It 'refuses registry keys other than AssistantSuite' {
+            $fake = [FakeQASystem]::new($sandbox)
+            { $fake.DeleteKey('HKCU\Software') } | Should Throw 'OUTSIDE SANDBOX'
+            { $fake.TestKey('HKCU\Software\AssistantSuiteOther') } | Should Throw 'OUTSIDE SANDBOX'
+        }
+        It 'blocks live commands in this process' {
+            { Get-Process felix } | Should Throw 'LIVE CALL BLOCKED'
+            { reg.exe } | Should Throw 'LIVE CALL BLOCKED'
+        }
+        It 'never loads the live adapter' {
+            ('LiveQASystem' -as [type]) | Should Be $null
+        }
+    } finally { Remove-Sandbox $sandbox }
+
+    It 'has the same methods in the fake and the live adapter (read from source)' {
+        function Get-Signature([string]$File, [string]$Class) {
+            $ast = [Management.Automation.Language.Parser]::ParseFile($File, [ref]$null, [ref]$null)
+            $type = $ast.Find({ param($n) $n -is [Management.Automation.Language.TypeDefinitionAst] -and $n.Name -eq $Class }, $true)
+            @($type.Members | Where-Object { $_ -is [Management.Automation.Language.FunctionMemberAst] -and -not $_.IsHidden -and -not $_.IsConstructor } |
+                ForEach-Object { '{0} {1}({2})' -f $_.ReturnType.TypeName.Name, $_.Name, (($_.Parameters | ForEach-Object { $_.StaticType.Name }) -join ',') } | Sort-Object)
+        }
+        $live = Get-Signature "$PSScriptRoot\..\scripts\lib\LiveSystem.ps1" 'LiveQASystem'
+        $fake = Get-Signature "$PSScriptRoot\FakeSystem.ps1" 'FakeQASystem'
+        $live.Count -gt 5 | Should Be $true
+        ($fake -join "`n") | Should Be ($live -join "`n")
+    }
+}
