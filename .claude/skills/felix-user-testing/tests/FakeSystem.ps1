@@ -4,6 +4,8 @@
 # The real folder, whatever %LOCALAPPDATA% says. Only compared as text.
 $RealFelixRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Felix'
 
+$GuardedCommands = 'Get-Process', 'Start-Process', 'Stop-Process', 'Get-CimInstance', 'Get-WmiObject', 'reg', 'reg.exe'
+
 function Assert-SandboxPath([string]$Path, [string]$Root) {
     if (-not [IO.Path]::IsPathRooted($Path)) { throw "OUTSIDE SANDBOX: '$Path' is relative." }
     $full = [IO.Path]::GetFullPath($Path)
@@ -13,6 +15,9 @@ function Assert-SandboxPath([string]$Path, [string]$Root) {
 
 # A new folder under the system temp folder. Remove it with Remove-Sandbox.
 function New-Sandbox {
+    foreach ($name in $GuardedCommands) {
+        if ("$((Get-Command $name -ErrorAction SilentlyContinue).Definition)" -notmatch 'LIVE CALL BLOCKED') { throw 'Run the tests with Invoke-SkillTests.ps1: the live-call guards are missing.' }
+    }
     $temp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
     $root = Join-Path $temp ('skilltests-' + [guid]::NewGuid().ToString('N'))
     Assert-SandboxPath $root $temp
@@ -28,7 +33,7 @@ function Remove-Sandbox([string]$Root) {
 
 # If a test ever gets past its fake, fail instead of touching the machine.
 function Install-LiveGuards {
-    foreach ($name in 'Get-Process', 'Start-Process', 'Stop-Process', 'Get-CimInstance', 'Get-WmiObject', 'reg', 'reg.exe') {
+    foreach ($name in $GuardedCommands) {
         Set-Item "function:global:$name" ([scriptblock]::Create("throw 'LIVE CALL BLOCKED: $name'"))
     }
 }

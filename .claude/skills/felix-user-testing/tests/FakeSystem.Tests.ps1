@@ -20,9 +20,18 @@ Describe 'Test safety' {
             { $fake.DeleteKey('HKCU\Software') } | Should Throw 'OUTSIDE SANDBOX'
             { $fake.TestKey('HKCU\Software\AssistantSuiteOther') } | Should Throw 'OUTSIDE SANDBOX'
         }
-        It 'blocks live commands in this process' {
-            { Get-Process felix } | Should Throw 'LIVE CALL BLOCKED'
-            { reg.exe } | Should Throw 'LIVE CALL BLOCKED'
+        It 'blocks live commands in this process (looked up, never called)' {
+            foreach ($name in $GuardedCommands) {
+                $c = Get-Command $name
+                "$($c.CommandType)" | Should Be 'Function'
+                "$($c.Definition)" | Should Match 'LIVE CALL BLOCKED'
+            }
+        }
+        It 'makes no sandbox in a process without the guards' {
+            # A new process that only defines the helpers and asks for a sandbox.
+            $helper = "$PSScriptRoot\FakeSystem.ps1"
+            $out = powershell -NoProfile -ExecutionPolicy Bypass -Command ". '$helper'; try { Remove-Sandbox (New-Sandbox); 'MADE' } catch { 'REFUSED' }"
+            "$out" | Should Be 'REFUSED'
         }
         It 'never loads the live adapter' {
             ('LiveQASystem' -as [type]) | Should Be $null
