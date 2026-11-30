@@ -6,19 +6,19 @@
 - **Slug:** release-3.0.2
 - **Approved design:** [docs/release-3.0.2-plan.md](../release-3.0.2-plan.md) (scope and decisions approved 2026-11-29). It stands in for a design per workstream; no separate design gate.
 - **Done before this run:** A (PR #53) and B (PR #58), both merged into `main` (8b33385).
-- **Phase:** release QA. All workstreams merged into `main` (da52aba): F #59, C #60, E #61, G #62, no-beeps #67, D #68. Release branch has the version bump and notes. **Next:** release PR + CI installer; live QA on this PC (install over 3.0.1; Office #51, manager/save items, status text, Release 10k glossary import); clean-VM installer QA; record in docs/release-3.0.2-verification.md; tag v3.0.2, publish, close issues, relabel #28.
+- **Phase:** released. v3.0.2 (tag on `main` 4723453) was published as the latest release on 2026-11-29. Merged: F #59, C #60, E #61, G #62, no-beeps #67, D #68, release #69. The run's worktrees were removed on 2026-11-30; the branches remain. **Next:** nothing left in this run. The QA gaps and follow-ups are in [docs/release-3.0.2-verification.md](../release-3.0.2-verification.md), corrected after the release. P1, the missed PowerPoint check for the #51 Set fix, passed on 2026-11-30 in a Debug build of the `v3.0.2` commit.
 - **Status thread:** Slack `recursive_slack` tools are not available in this session; this State is the status. Push notifications are used.
 
 ### Workstreams
 
 | WS | Branch / worktree (`.claude/worktrees/…`) | Plan | Planner | Engineer / reviewer | State |
 |---|---|---|---|---|---|
-| C #51 | `fix/3.0.2-addin-paragraph` / `3.0.2-addin-para` | `docs/implementation-plans/3.0.2-addin-paragraph/` | opus | sonnet 01, opus 02-03 / sonnet 01, opus 02-03 + overall | merged (PR #60); live Office QA pending |
-| D #27 #19 #36 #31 #32 | `fix/3.0.2-import-save` / `3.0.2-import-save` | `docs/implementation-plans/3.0.2-import-save/` | opus | sonnet, opus 03 and 05 / sonnet, opus 03 + overall | merged (PR #68); live QA pending |
-| E #30 #37 #41 | `fix/3.0.2-managers-ui` / `3.0.2-managers-ui` | `docs/implementation-plans/3.0.2-managers-ui/` | sonnet | sonnet / sonnet, opus overall | merged (PR #61); live QA pending |
+| C #51 | `fix/3.0.2-addin-paragraph` / `3.0.2-addin-para` | `docs/implementation-plans/3.0.2-addin-paragraph/` | opus | sonnet 01, opus 02-03 / sonnet 01, opus 02-03 + overall | released (PR #60); live QA partial |
+| D #27 #19 #36 #31 #32 | `fix/3.0.2-import-save` / `3.0.2-import-save` | `docs/implementation-plans/3.0.2-import-save/` | opus | sonnet, opus 03 and 05 / sonnet, opus 03 + overall | released (PR #68); live QA partial |
+| E #30 #37 #41 | `fix/3.0.2-managers-ui` / `3.0.2-managers-ui` | `docs/implementation-plans/3.0.2-managers-ui/` | sonnet | sonnet / sonnet, opus overall | released (PR #61); live QA partial |
 | F #42 #20 #18 | `docs/3.0.2-manual` / `3.0.2-docs` | `docs/implementation-plans/3.0.2-manual/` | sonnet | sonnet 01-02, opus 03 / sonnet, opus overall | merged (PR #59) |
 | G #28 | `investigate/3.0.2-perf` / `3.0.2-perf` | — (investigation) | — | opus investigator / sonnet | merged (PR #62); Debug-only, fixes to 3.0.3 |
-| Release | `release/3.0.2` / `3.0.2-release` | release steps in the plan | — | sonnet | bump + notes done; PR and QA next |
+| Release | `release/3.0.2` / `3.0.2-release` | release steps in the plan | — | sonnet | released (PR #69, tag v3.0.2) |
 | Beeps | `fix/3.0.2-no-beeps` / `3.0.2-no-beeps` | — | — | sonnet / sonnet | merged (PR #67) |
 
 ### Coordination rules
@@ -45,6 +45,7 @@
 | Push each clean workstream branch and open a ready-for-review PR with Auto-fix | user, 2026-11-29 | ask per PR | Same as PR #53/#58 |
 | Orchestrator merges each PR once CI passes and internal review is clean | user, 2026-11-29 | user merges | User's choice |
 | Tag v3.0.2 and publish the GitHub Release if clean-VM QA finds no new P1/P2, then close fixed issues | user, 2026-11-29 | ask with QA results first | User's choice |
+| Tagged and published with the QA gaps listed in the verification doc. Not all of them were brought to the user before the tag, and the first version of that doc overstated the results; corrected 2026-11-30 | orchestrator | report the gaps before tagging | Mistake: "no new P1/P2 found" was treated as enough, without checking the other exit criteria |
 | Computer use allowed for live Word/PowerPoint (#51) and VirtualBox VM QA | user, 2026-11-29 | skip / user does it | User's choice |
 | Live checks for C/D/E run in one host pass on merged `main` before the release build, not per PR | orchestrator | per-PR live QA | One desktop, computer use can't run in parallel; defects get follow-up PRs before the tag |
 | Attribution trailers dropped from commits/PRs from 2026-11-29 mid-run | system instruction | — | Harness instruction change |
