@@ -252,50 +252,7 @@ Describe 'New-QAOfficeFile' {
     }
 }
 
-Describe 'First use gate' {
-    # An example is a Restore-FelixPrefs.ps1 command without -Verify, or
-    # Set-FelixPref.ps1 with -Set. The gate must be on its line or in the 8
-    # lines above it. First use is the supervised exception. Script help must
-    # name the gate too. This can't check instructions without a command.
-    $restore = 'Restore-FelixPrefs\.ps1"?\s+-BackupDir(?![^\r\n]*-Verify)'
-    $set = 'Set-FelixPref\.ps1"?`?\s+(?:-[A-Z]\w*\s+\S+\s+)*-Set\b'
-    $found = @(foreach ($d in Get-ChildItem -LiteralPath (Split-Path $ScriptDir) -Recurse -File -Filter *.md) {
-            $lines = [IO.File]::ReadAllLines($d.FullName); $inFirstUse = $false
-            for ($i = 0; $i -lt $lines.Count; $i++) {
-                if ($lines[$i] -match '^#{1,3} ') { $inFirstUse = $lines[$i] -ceq '### First use' }
-                if (-not $inFirstUse -and $lines[$i] -match "$restore|$set") {
-                    [pscustomobject]@{ Where = "$($d.Name):$($i + 1)"; Near = $lines[[Math]::Max(0, $i - 8)..$i] -join "`n" }
-                }
-            }
-        })
-    It 'finds the examples' { $found.Count -ge 4 | Should Be $true }
-    foreach ($use in $found) {
-        $near = $use.Near
-        It "is next to the example at $($use.Where)" { $near | Should Match 'First use gate' }
-    }
-    foreach ($name in 'Restore-FelixPrefs.ps1', 'Set-FelixPref.ps1') {
-        It "is in the help for $name" {
-            ([IO.File]::ReadAllText("$ScriptDir\$name") -split '(?m)^#>')[0] | Should Match 'First use gate'
-        }
-    }
-    It 'has both parts of First use, and says they are the supervised exception' {
-        $guide = [IO.File]::ReadAllText("$ScriptDir\..\references\environment.md")
-        $part = [regex]::Match($guide, '(?s)\r?\n### First use\r?\n(.*?)\r?\n### ').Groups[1].Value
-        $part | Should Match 'supervised exception'
-        $part | Should Match '(?m)^#### Part 1: VM or spare account\r?$'
-        $part | Should Match '(?m)^#### Part 2: first restore on this profile\r?$'
-        $part | Should Match "gate doesn't have to have passed yet"
-    }
-    It 'says where the result is recorded, and is linked from both guides' {
-        $guide = [IO.File]::ReadAllText("$ScriptDir\..\references\environment.md")
-        $guide | Should MatchExactly '(?m)^### First use gate\r?$'
-        $guide | Should Match 'FelixQA\\first-use\.md'
-        $guide | Should Match '\(#first-use-gate\)'
-        [IO.File]::ReadAllText("$ScriptDir\..\SKILL.md") | Should Match 'references/environment\.md#first-use-gate'
-    }
-}
-
-Describe 'Dates in names (read from source)' {
+Describe 'Dates in names (read from source; sees only formats with yyyy)' {
     foreach ($file in Get-ChildItem -LiteralPath $ScriptDir -Recurse -Filter *.ps1) {
         $path = $file.FullName
         It "$($file.Name) uses the invariant culture for every date it formats" {

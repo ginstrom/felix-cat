@@ -8,7 +8,7 @@ Felix keeps settings in `HKCU\Software\AssistantSuite\Felix` and `%LOCALAPPDATA%
 
 Every Felix on the machine shares this profile, including another session's build and `Felix\Testing\Felix.exe` unit-test runs. Such a Felix rewrites `felix_prefs.fprefx` at exit, can add templates to `html` and overwrites `felix.log` at start, so copy `felix.log` into the case's evidence when a case ends.
 
-1. **Back up before any Debug build or first launch.** The Debug build copies its own templates into `%LOCALAPPDATA%\Felix\html`, so a backup made after it can't bring the user's templates back. Close Felix, Word, Excel and PowerPoint; the script refuses to run while any of them is open. If one isn't yours, ask the user to close it. Back up to a new folder for the session (`<NN>` is the session number):
+1. **Back up before any Debug build or first launch.** First check the [First use gate](#first-use-gate) and the [pending restores](#pending-restores), which can stop the run before this step. The Debug build copies its own templates into `%LOCALAPPDATA%\Felix\html`, so a backup made after it can't bring the user's templates back. Close Felix, Word, Excel and PowerPoint; the script refuses to run while any of them is open. If one isn't yours, ask the user to close it. Back up to a new folder for the session (`<NN>` is the session number):
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/felix-user-testing/scripts/Backup-FelixPrefs.ps1 -BackupDir $env:LOCALAPPDATA\FelixQA\s<NN>\prefs-backup
@@ -22,7 +22,7 @@ Every Felix on the machine shares this profile, including another session's buil
 
    **The backup is private.** `felix_prefs.fprefx` can hold saved credentials and the user's name. So can session backups, unfinished backups (`<BackupDir>.partial-*`), a restore's safety folder, the copies that `Set-FelixPref.ps1` leaves in `%LOCALAPPDATA%\FelixQA\prefs-before\`, the first-use record, and any leftover `felix_prefs.fprefx.new-*` next to the preferences file. A leftover `%TEMP%\felix-verify-*` folder can hold a registry export. Never share or commit any of them, or copy them into evidence. They're needed until a restore has been verified. After that, ask the user before deleting them; nothing deletes backups or `prefs-before` copies automatically.
 2. Run the cases. Revert preference changes you can undo as you go, but don't rely on that.
-3. At the end, close your test Office hosts as in [Opening and closing Office safely](#opening-and-closing-office-safely) and your Felix as in [Closing Felix at the end](#closing-felix-at-the-end). Check that no other Felix or Office app is running. **Check the [First use gate](#first-use-gate). If it hasn't passed, don't run the command below:** run only `-Verify` (step 4), report the differences, keep the backup, and record it as a pending restore. If the gate has passed, and no older restore is pending, restore **the same backup from step 1**. If an older one is pending, ask the user first. Run the restore in the foreground, with a timeout of at least 10 minutes. If PowerShell is killed, for example by an agent tool's timeout, nothing is put back. The restore compares its result with the backup:
+3. At the end, close your test Office hosts as in [Opening and closing Office safely](#opening-and-closing-office-safely) and your Felix as in [Closing Felix at the end](#closing-felix-at-the-end). Check that no other Felix or Office app is running. **Check the [First use gate](#first-use-gate). If it hasn't passed, don't run the command below:** run only `-Verify` (step 4), report the differences, keep the backup, and record it as a [pending restore](#pending-restores). If the gate has passed, and no older restore is pending, restore **the same backup from step 1**. If an older one is pending, the user chooses what to restore, if anything, even if they let the run continue. Anything not restored stays pending. Run the restore in the foreground, with a timeout of at least 10 minutes. If PowerShell is killed, for example by an agent tool's timeout, nothing is put back. The restore compares its result with the backup:
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/felix-user-testing/scripts/Restore-FelixPrefs.ps1 -BackupDir $env:LOCALAPPDATA\FelixQA\s<NN>\prefs-backup
@@ -35,26 +35,54 @@ The scripts don't touch COM registration, Office settings or the installed Felix
 
 ### First use gate
 
-**Until this gate has passed, don't run a full restore** (`Restore-FelixPrefs.ps1` without `-Verify`) **or `Set-FelixPref.ps1 -Set` on the live preferences file**, even if another step says to. There are only two exceptions, and the user must supervise every step of both:
+**Until the First use gate has passed, don't run a full restore** (`Restore-FelixPrefs.ps1` without `-Verify`) **or `Set-FelixPref.ps1 -Set` on the live preferences file**, even if another step says to. **The scripts don't enforce this gate:** if you start a full restore or `-Set`, it runs. There are only two exceptions, and the user must supervise every step of both:
 
 - The [First use](#first-use) steps. They include the first full restore on the user's own profile (Part 2), which needs a confirmed Part 1.
 - Recovery after a restore was interrupted ([how](#how-the-restore-works)).
 
-**Always allowed:** `Backup-FelixPrefs.ps1`, `-Verify` and `-List`. With Felix closed, you can also use `-Set -PrefsFile <copy>` on a copy, but never on the live file under another path.
+**Allowed before it passes,** unless a [pending restore](#pending-restores) stops the run: `Backup-FelixPrefs.ps1`, `-Verify` and `-List`. With Felix closed, you can also use `-Set -PrefsFile <copy>` on a copy, but never on the live file under another path.
 
 **Until the gate has passed:**
 
-- **At the end of a run,** close Office and Felix as in step 3 above, and run only `-Verify`. Report the differences, and keep the backup. Record its full path in the run log and on the morning list as a **pending restore**. Leave the full restore to a run that the user supervises. Until the gate has passed, that run must be Part 2, after Part 1.
-- **To change a setting,** use Felix. Don't edit `felix_prefs.fprefx` or Felix's registry values another way.
-- **At the start of a run,** look for pending restores in the log and on the morning list. The oldest pending backup holds the settings from before those runs. A new session's backup includes the changes that those runs made, so **it can't replace the older one**. Keep them all, and ask the user before changing anything else. Restoring an old backup also undoes any changes the user has made since, so the user chooses which one to restore, if any.
+- **At the end of a run,** close Office and Felix as in step 3 above, and run only `-Verify`. Report the differences, keep the backup, and record it as a [pending restore](#pending-restores). Its full restore must wait for Part 2, after Part 1.
+- **To change a setting,** use Felix. Don't edit `felix_prefs.fprefx` or Felix's registry values another way. Before editing any other file in `prefs` or `html`, follow [Hand edits](#hand-edits).
 - **Before a Debug build,** tell the user that it changes their Felix templates, and that those changes stay until a supervised restore. Ask before building.
+
+**These change live `prefs` or `html` directly:** any Felix, including one started by COM or an add-in; `Felix\Testing\Felix.exe` and its unit tests (both folders); a Debug build (`html`); installing or uninstalling Felix; hand edits; `Set-FelixPref.ps1` (with `-Set`); and a full restore, its rollback and its recovery.
+
+#### Pending restores
+
+These rules apply even after the gate has passed.
+
+- **What counts:** a backup is pending until its run log records one of these:
+  - After the gate passed: a restore from it, with both commands reporting OK.
+  - The user's confirmation of Part 2, or of another supervised restore from it.
+  - The user's statement that it no longer needs restoring.
+- **Where it's recorded:** for each pending backup, put its full path, date and any differences found in the run log and on the morning list. Carry these entries forward to each new log and list. Record each outcome above in both places too.
+- **At the start of a run,** check every earlier run log and morning list you can find, and list the `prefs-backup` folders in `%LOCALAPPDATA%\FelixQA`. Each worktree has its own logs, so a log may be missing. **If a backup has no recorded outcome, treat it as pending.**
+- **If there's a `%LOCALAPPDATA%\Felix-qa-restore-*` folder,** a restore failed, was interrupted or wasn't cleaned up. Even with the user's OK, stop before any change, don't start Felix, and tell the user (see "If it was interrupted" [below](#how-the-restore-works)).
+- **If any is pending,** tell the user which ones. Continue only after they know about every one and say to. They can give their OK in advance for this run (for example, in the run prompt) if it names each one. Otherwise, do only read-only work, and stop before any change. Don't even make a backup.
+- **If the run continues,** keep every older backup, make this session's own backup as usual, and record them all. The new backup includes changes made by earlier runs, so **it can't replace an older one**. The oldest usually holds the settings from before those runs. Restoring an old backup also undoes any changes the user has made since, so the user chooses which one to restore, if any.
+- **After each supervised restore,** the backup used stays pending until the user confirms the result. Ask whether each other one still needs restoring, and record each answer. Until they answer, it stays pending. After any other restore, every older one also stays pending.
+- **Never delete a backup, or mark it as replaced, automatically.**
+
+#### Hand edits
+
+Until the gate has passed, ask the user before editing any file in live `prefs` or `html` by hand. Never edit `felix_prefs.fprefx` by hand. For each file:
+
+1. **Before the edit:** close Felix. Run `-Verify` with this session's backup (also in step 4), and note whether this file is already in its differences. Save an exact private copy in a new folder, `%LOCALAPPDATA%\FelixQA\s<NN>\hand-edits\<name>`, and check that its SHA-256 matches. If the file doesn't exist, record that instead. Never overwrite a saved copy.
+2. **Edit the file with Felix closed.** The only exception is a template `.txt` file that Felix rereads each time: you can edit it while Felix is open.
+3. **After the test:** close Felix. Unless the user says otherwise, put back that exact file. If it didn't exist before, remove only the file that the test created.
+4. **Check it:** if it existed before, its SHA-256 must match the saved copy. Otherwise, it must not exist. Run `-Verify`. This file must not be in its differences unless it was in step 1, and then it must be listed the same way. If you can't confirm all of this, report it and leave the rest to a supervised restore.
+
+#### Passing the gate
 
 **Passed** means that all of these are true:
 
 1. Every step of [Part 1](#part-1-vm-or-spare-account) passed in a disposable VM or a spare Windows account.
-2. [Part 2](#part-2-first-restore-on-this-profile), the supervised first full restore on **this** Windows profile, also passed.
+2. [Part 2](#part-2-first-restore-on-this-profile), the supervised first full restore on **this** Windows profile, also passed. If any restore was pending, it restored a backup that the user chose from those. A new backup doesn't count unless the user first said that each pending backup no longer needs restoring.
 3. The user has confirmed both results. Only the user can.
-4. The record is complete, and the checks below show no changes.
+4. The record is complete, and both checks below pass.
 
 **The record** is `%LOCALAPPDATA%\FelixQA\first-use.md`, in the Windows profile where the agent runs. It's private and must be kept. It's outside the repository and outside `%LOCALAPPDATA%\Felix`, so a later session can find it. Never commit or share it. Its format, with one value after each colon:
 
@@ -66,35 +94,80 @@ Windows DisplayVersion, CurrentBuild and UBR:
 Skill commit (full hash):
 Results of steps 1 to 7 (passed or failed, one by one):
 Confirmed by the user (date):
-Windows differs from this profile's (no, or yes and the user agreed on <date>):
 
 Part 2: first restore on this profile
+Windows differs from Part 1's (not compared yet, no, or yes and the user agreed on <date>):
 Date:
 Windows DisplayVersion, CurrentBuild and UBR:
 Skill commit (full hash):
+Pending restores at the start (full paths and the user's decision on each, or none):
 Backup used (full path):
 Results of steps 1 to 5 (passed or failed, one by one):
 Confirmed by the user (date):
 ```
 
+- **Skill commit:** run `git rev-parse HEAD` in the root of the worktree whose scripts you used (for a VM copy without Git, the worktree it came from). Record the full hash.
 - **Agents must not create or change the record until the user has confirmed exactly what it will say.** Show the user the text first. Never infer a result, and never fill in the user's confirmation for them.
-- **The VM or spare account has a different profile,** so files saved there aren't in this one, and a record there doesn't pass the gate here. After Part 1, the user gives the Part 1 results to the agent on this profile, or copies the Part 1 text over. Copy only that text: never registry exports, backups or other private output. Once the user confirms it, add it to this profile's record, with Part 2 marked `not done`.
+- **The VM or spare account has a different profile,** so files saved there aren't in this one, and a record there doesn't pass the gate here. After Part 1, the user gives the Part 1 results to the agent on this profile, or copies the Part 1 text over. Copy only that text: never registry exports, backups or other private output. Once the user confirms it, add it to this profile's record. In Part 2, put `not compared yet` on the "Windows differs" line and `not done` on every other line. Compare the versions at the start of Part 2, and fill in that line then, once the user has confirmed the text. If Part 1 is ever repeated, reset Part 2 in the same way.
 - **If the record is missing, unclear, incomplete, unconfirmed or shows a failure, the gate hasn't passed.** Don't guess, and don't use a run log, a chat message or another profile's record instead.
 
-**Check it** at the start of each run, and again before any full restore or `-Set` on the live file. Read the whole record. Then run this in the repository folder, with the two commits from the record. It only reads:
+**Check it** at the start of each run, and again before any full restore or `-Set` on the live file. Read the whole record. Open Windows PowerShell 5.1 **in the root of the worktree whose scripts you will run**, and run those scripts only from that window and folder. Both checks only read.
+
+1. **Script check.** Change only the `$commits` line, using hashes from the record, and paste the whole block. For the gate, keep both commits (they can be the same). Before Part 2, use only `@('<Part 1 commit>')`.
 
 ```powershell
-$paths = 'Backup-FelixPrefs.ps1', 'Restore-FelixPrefs.ps1', 'Set-FelixPref.ps1', 'lib' | ForEach-Object { ".claude/skills/felix-user-testing/scripts/$_" }
-git status --porcelain --untracked-files=all -- $paths
-"status: exit code $LASTEXITCODE"
-git diff --quiet '<Part 1 commit>' -- $paths
-"Part 1: exit code $LASTEXITCODE"
-git diff --quiet '<Part 2 commit>' -- $paths
-"Part 2: exit code $LASTEXITCODE"
-Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' | Select-Object -Property DisplayVersion, CurrentBuild, UBR
+& {
+    $commits = @('<Part 1 commit>', '<Part 2 commit>')
+    $ErrorActionPreference = 'Stop'
+    function Invoke-Git([string[]]$GitArgs) {
+        $out = @(& git --no-optional-locks @GitArgs)
+        if ($LASTEXITCODE -ne 0) { throw "git $($GitArgs -join ' ') returned exit code $LASTEXITCODE" }
+        $out
+    }
+    try {
+        foreach ($name in 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE') {
+            if (Test-Path -LiteralPath "Env:$name") { throw "$name is set" }
+        }
+        # At the root, the second answer (the folder's path in the worktree) is empty.
+        if (-not (Test-Path -LiteralPath '.git') -or (@(Invoke-Git @('rev-parse', '--is-inside-work-tree', '--show-prefix')) -join '') -cne 'true') {
+            throw 'this folder is not the root of a worktree'
+        }
+        $paths = @('Backup-FelixPrefs.ps1', 'Restore-FelixPrefs.ps1', 'Set-FelixPref.ps1', 'lib' | ForEach-Object { ".claude/skills/felix-user-testing/scripts/$_" })
+        foreach ($path in $paths) {
+            if (-not (Test-Path -LiteralPath $path)) { throw "missing: $path" }
+            # H is a normal tracked file. Other letters can hide changes.
+            $tracked = @(Invoke-Git @('ls-files', '-v', '--', $path))
+            if ($tracked.Count -eq 0 -or @($tracked -cnotmatch '\AH ').Count -ne 0) { throw "not tracked normally: $path" }
+        }
+        if (@(Invoke-Git (@('status', '--porcelain', '--untracked-files=all', '--') + $paths)).Count -ne 0) { throw 'the scripts have changes that are not committed' }
+        if ($commits.Count -eq 0) { throw 'no commits were given' }
+        foreach ($commit in $commits) {
+            if ($commit -cnotmatch '\A[0-9a-fA-F]{40}\z') { throw "not a full commit hash: '$commit'" }
+            if ((@(Invoke-Git @('cat-file', '-t', $commit)) -join '') -cne 'commit') { throw "not a commit: $commit" }
+            # Exit code 1 means that the scripts differ from this commit.
+            $null = Invoke-Git (@('diff', '--quiet', '--no-ext-diff', '--no-textconv', $commit, '--') + $paths)
+        }
+        "SCRIPT CHECK PASSED, commits checked: $($commits.Count)"
+    } catch { "SCRIPT CHECK FAILED: $_" }
+}
 ```
 
-`git status` must list no files, and all three exit codes must be 0. A commit that Git can't find fails this check. `DisplayVersion` and `CurrentBuild` must match Part 2. `UBR` is recorded too, but a change only in `UBR` (a monthly update) is allowed. **If the scripts, their `lib` files or the Windows version have changed, treat the gate as not passed and ask the user.** It stays that way until the user has confirmed the results of the parts they want repeated, those are in the record, and these checks pass.
+   It must print only this line: `SCRIPT CHECK PASSED, commits checked: 2` for the gate, or `SCRIPT CHECK PASSED, commits checked: 1` before Part 2. **Anything else means this check hasn't passed.** That includes an error, extra text, a different number or no result.
+
+2. **Windows check.** Run this separately:
+
+```powershell
+Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop | Select-Object -Property DisplayVersion, CurrentBuild, UBR
+```
+
+   It must print `DisplayVersion` and `CurrentBuild`, and neither can be blank. For the gate, each must exactly match Part 2 of the record. Compare them one at a time. `UBR` is recorded too, but a change only in `UBR` (a monthly update) is allowed. **An error, a missing value or a difference means this check hasn't passed.**
+
+The gate needs both checks to pass. If either doesn't, or the scripts or the Windows version have changed, the gate hasn't passed. Ask the user:
+
+- **If the three scripts or `lib` changed,** repeat both parts, because both recorded commits must match the scripts in use.
+- **If only `DisplayVersion` or `CurrentBuild` changed,** ask which parts to repeat. Part 2 must at least be repeated and recorded on this Windows version. If Part 1 isn't repeated, record any difference and the user's agreement in Part 2's "Windows differs" line.
+
+The gate stays closed until the user has confirmed the new results, they're in the record, and both checks pass.
 
 ### First use
 
@@ -228,17 +301,26 @@ When every step has passed, ask the user to confirm the results. Then record Par
 This is the only full restore allowed on the user's own profile before the gate passes. Before you start:
 
 - Part 1 must be recorded in **this** profile's record, with every step passed and confirmed by the user. Part 2 must still be needed. The gate doesn't have to have passed yet.
-- Run the gate's check without its two Part 2 lines. `git status` must list no files, and both exit codes must be 0, so Part 2 uses the scripts that passed Part 1.
-- Compare the Windows `DisplayVersion` and `CurrentBuild` with Part 1's. If either is different, ask the user whether to go on, and record their answer in Part 1. Don't go on without it.
+- Run the gate's script check with only Part 1's commit. It must print only `SCRIPT CHECK PASSED, commits checked: 1`. Run Part 2 in that same window and folder.
+- Run the gate's Windows check, but compare `DisplayVersion` and `CurrentBuild` with Part 1's. Neither can be blank. If either is different, go on only if the user agrees. Then fill in the "Windows differs" line, once the user has confirmed the text.
+- Find every [pending restore](#pending-restores), and tell the user about each one.
 - Close Felix and Office. The user must be present until Part 2 ends.
 
-1. **Choose the backup with the user.** If any restore is pending, the user chooses which backup to use. The oldest one holds the settings from before those runs. Don't make a new backup for this. If no restore is pending, make a new backup as in step 1 of the procedure above. Check that all four parts are present and that `-Verify` reports OK. Then start Felix, change one setting, and close Felix. Set the path in Windows PowerShell 5.1, in the repository folder:
+1. **Choose the backup with the user.** Follow only one of these:
+
+   a. **If any restore is pending,** the user chooses which of those backups to use. Don't make a new backup to use instead, and don't change a setting. Earlier changes are still live, so don't expect `-Verify` to report OK. Read that backup's `hashes.txt`. If its first line is `# felix-prefs-backup 2`, the next four lines must say that `felix.reg`, `assistantsuite.reg`, `prefs` and `html` are `present`. If any part is absent, stop and ask the user. An older-format backup has no such lines. The script accepts one only if it lists both `.reg` files and at least one file each in `prefs` and `html`. `-Verify` checks this in step 2; if it stops with an error, don't use that backup. Set the path below, and go to step 2.
+
+      **If the user doesn't choose one, stop Part 2.** A new backup can't make the gate pass while any restore is pending. Use (b) only if the user explicitly says, for each pending backup, that it no longer needs restoring, and each answer is recorded (see [Pending restores](#pending-restores)). Don't delete any of them.
+
+   b. **If none is pending,** make a new backup as in step 1 of the procedure above, and check that all four parts are present. Set the path below, and run step 2's command. Here it must report OK. Then start Felix, change one setting, close Felix, and go to step 2.
+
+   For either case, set the path:
 
    ```powershell
    $scripts = (Resolve-Path -LiteralPath '.claude\skills\felix-user-testing\scripts' -ErrorAction Stop).Path
    $backup = '<full path of the chosen prefs-backup folder>'
    ```
-2. **Compare.** It must report `MISMATCH` lines and no `FAILED` line. Show all the differences to the user, and go on only if they agree that the restore can undo every one. If there are no differences, there's nothing to test: stop and ask the user.
+2. **Compare.** It must report `MISMATCH` lines and no `FAILED` line or other error. Show all the differences to the user, and go on only if they agree that the restore can undo every one. If there are no differences, there's nothing to test: stop and ask the user.
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Restore-FelixPrefs.ps1" -BackupDir $backup -Verify
@@ -252,7 +334,7 @@ This is the only full restore allowed on the user's own profile before the gate 
 4. **Verify.** Run the command from step 2 again. It must report OK.
 5. **Check Felix.** Start it. The user checks that their settings and templates are right. Then close it.
 
-Show the user the results, and ask them to confirm Part 2. Then complete the record. The gate passes only when all four of its conditions are met. Keep the backup you used, and any others, until the user says which can be removed. If a step failed, the gate hasn't passed. If the restore was interrupted, the user must supervise every step of the recovery (see "If it was interrupted" below).
+Show the user the results, and ask them to confirm Part 2. Until they confirm, the backup you used stays pending, and so does every other pending one. Once they confirm, record its outcome and complete the first-use record. Ask whether each other pending backup still needs restoring, and record each answer as in [Pending restores](#pending-restores). Never remove a backup without the user's say-so. The gate passes only when all four of its conditions are met. If a step failed or was interrupted, the gate hasn't passed. The user must supervise every step of the recovery (see "If it was interrupted" below). Then repeat Part 2 from the beginning; the recovery doesn't count as a pass.
 
 ### How the restore works
 
@@ -266,7 +348,7 @@ Show the user the results, and ask them to confirm Part 2. Then complete the rec
 - **Missing parts.** It removes a live folder or key that the backup doesn't have only if `hashes.txt` records it as absent. Backups in the older format don't record that, so a lost folder can't be told from one that never existed. They are accepted only with all four parts: both `.reg` files, `prefs` and `html`.
 - **Swap and rollback.** It copies the backup to `%LOCALAPPDATA%\Felix-qa-restore-<time>-<id>`, next to the live folder, and checks the copy. It also exports the current keys there (`before.reg`) and checks that export. Then it changes the registry and swaps each folder by renaming it. The previous folders stay in `old` until the result has been checked against the backup. If anything fails, it puts the previous keys and folders back, checks them, and prints `put back` or `NOT put back` for each part. If a delete fails during the restore itself, it stops before the import. Just before its first delete, the restore checks that the backup's registry file still holds exactly the keys it read earlier. If it doesn't, the restore changes no keys. Before each rollback attempt, it checks `before.reg` against the recorded keys in the same way. If the file is missing, damaged or different, that attempt deletes and imports nothing. The report says whether `before.reg` matched when last checked; don't use one that didn't. If it matches, the rollback continues after any error: it tries every delete it can find, then always tries the import, which brings back the previous keys and values if it works. A key that couldn't be deleted can keep extra values. It prints `registry: put back` only if a final comparison finds no difference; otherwise it lists the problems. It also saves that report as `result.txt` in the safety folder. If nothing live was changed, or the restore succeeded, it deletes the safety folder; otherwise it keeps it.
 - **Ctrl+C.** This has been tested only with the fake, in a separate runspace. Before the changes start, it only cleans up. During the changes, it puts the previous state back, checks it, writes `result.txt`, and prints the report if PowerShell still can. After a successful check, Ctrl+C while it removes the safety folder leaves the restored state, but may leave the folder. A second Ctrl+C during a rollback can leave it unfinished, and nothing finishes it later. In the tests, every previous file was still in the live or safety folder, and the previous keys were live or in an intact `before.reg`. In each case, don't press Ctrl+C again. Wait for it to finish, then look for a `Felix-qa-restore-*` folder, read `result.txt` if there is one, run `-Verify`, and tell the user. A mismatch is expected if the previous state was put back.
-- **If it was interrupted** (a power loss, or PowerShell was closed or killed, including by an agent tool's timeout), nothing is put back automatically. Look for a `Felix-qa-restore-*` folder. The steps aren't a single transaction, so keys or a folder can be missing from the live profile at that point. Don't start Felix or make a backup, and don't delete anything; tell the user. The session's backup is still complete, but don't run the restore again unless the user is supervising, **even if the [First use gate](#first-use-gate) has passed**. Run `-Verify` after it. The safety folder has what was live before: `before.reg`, plus any folders already moved to `old`. While a safety folder exists, `Backup-FelixPrefs.ps1` refuses to run. Ask the user before deleting one.
+- **If it was interrupted** (a power loss, or PowerShell was closed or killed, including by an agent tool's timeout), nothing is put back automatically. Look for a `Felix-qa-restore-*` folder. The steps aren't a single transaction, so keys or a folder can be missing from the live profile at that point. Don't start Felix or make a backup, and don't delete anything; tell the user. The backup being restored is still complete and still pending, but don't run the restore again unless the user is supervising, **even if the [First use gate](#first-use-gate) has passed**. Run `-Verify` after it. The safety folder has what was live before: `before.reg`, plus any folders already moved to `old`. While a safety folder exists, `Backup-FelixPrefs.ps1` refuses to run. Ask the user before deleting one.
 - **What the checks limit.** Some of these checks use a folder's **name pattern**: `Felix-qa-restore-*`, `felix-verify-*` and `*.partial-*`, each with an exact date or ID format. A matching name doesn't show who created the folder, or which run it belongs to. Exports: only the AssistantSuite or `Felix` key, to a `.reg` file directly inside a folder with a matching name that doesn't overlap the live folder. Deletes: only `Felix` and direct `*Interface` keys. Imports: any existing `.reg` file with keys only at or under AssistantSuite. The checks don't limit its folder, and it can write keys there that are outside the restore's scope, so the restore compares those keys first. Copies: the destination must not exist, but there are no other path limits. Renames: no path limits, but they can't move a folder to another volume or over an existing one. Replacing a file: no path limits. Folder removal: only a folder with a matching name that doesn't overlap the live folder. The checks don't look for links in parent folders or inside a folder, or for hard links, and they can't catch a change made just after they run. A backup also stops if its new folder turns out to be inside the live folder under another path. A restore stops if there is a `hashes.txt` anywhere in the live folder, because a backup may be there.
 - **Line breaks in registry values are refused.** The scripts refuse any registry export with a line break inside a quoted value or its name. It isn't known how `reg import` reads one, and a line inside it could be taken for a key. This stops a backup, `-Verify` and a restore, whether the line break is in the backup or the live registry; an import checks its file for one too. The error names the file, line and registry key, but never the value or its name. Only hex data can continue on another line. Some line breaks might be stored as hex data instead; those are allowed. If one appears during a rollback, the keys can't be compared, so it prints `NOT put back or not checked`. Ask the user before changing such a value.
 - **Remaining risks.** A Felix or Office app can still start after the last check and before the changes finish. If one is running when the restore finishes, it reports a failure and keeps the safety folder, but it can't detect one that has already closed. Run `-Verify` again to catch that.
@@ -304,7 +386,7 @@ These rules apply to every Office step here. If the run brief has newer rules, f
 - **Closing Word:** close your documents unsaved and check that no other documents or Protected View windows are open. If `NormalTemplate.Saved` is False, leave Word open with none of your documents in it, and report. If it's True, release every COM object, close Word with its X button (`CloseMainWindow`), and check the Normal.dotm hash after it exits. If the hash differs, report it and don't restore anything.
 - **"Document Recovery task pane contains some recovered files" prompt:** the default, `No, remove the files`, can delete the user's work. Select `Yes, I want to view these files later`, zoom in to check, then click OK. If you can't confirm the choice, leave the prompt open and report. Do the same for similar Excel and PowerPoint prompts: keep the files.
 - **Closing Excel or PowerPoint:** close your files unsaved, release every COM object, then use the X button. If the app stays open, stop and report.
-- **If an Office app is still open at the end,** don't restore the Felix preferences: the restore re-imports the add-in keys. Run only `-Verify` and report what differs. After the app has closed, restore only if the [First use gate](#first-use-gate) has passed. Otherwise, record a pending restore.
+- **If an Office app is still open at the end,** don't restore the Felix preferences: the restore re-imports the add-in keys. Run only `-Verify` and report what differs. Record a [pending restore](#pending-restores). Once the app has closed, follow step 3 of [Preference backup and restore](#preference-backup-and-restore), which checks the [First use gate](#first-use-gate).
 
 ## Large inputs
 
@@ -341,8 +423,8 @@ The Debug build is far slower than Release. Observed: a 100-record memory took a
 - Excel: Add-ins > Felix > Add Glossary registers the two-column table starting at the active cell into the MAIN glossary's top row.
 - A Felix modal (Edit Record) does not block Word: lookups run behind it, so close dialogs before comparing views.
 - File > Exit moves down as Recent Files grows (11 entries): zoom the menu before clicking. An unsaved scratch memory asks `Save File?`; choose No.
-- Felix re-reads template `.txt` files on every render and the `jp` or `en` folder follows the UI language, but it reads `style.css` and `felix_rules.frules` only at startup. Restart after editing either.
-- The Rule Manager is blocked by GitHub #14 (`0x800401F3`). A hand-written `prefs\felix_rules.frules` (`<rules><rule><name/><source/><target/><sample/><enabled>1</enabled></rule></rules>`) exercises rule placement without it.
+- Felix re-reads template `.txt` files on every render and the `jp` or `en` folder follows the UI language, but it reads `style.css` and `felix_rules.frules` only at startup. Follow [Hand edits](#hand-edits) for any of these files. Close Felix before editing `style.css` or `felix_rules.frules`, and restart it afterwards.
+- The Rule Manager is blocked by GitHub #14 (`0x800401F3`). A hand-written `prefs\felix_rules.frules` (`<rules><rule><name/><source/><target/><sample/><enabled>1</enabled></rule></rules>`) exercises rule placement without it. Follow [Hand edits](#hand-edits).
 - **Word by COM for setup and reading.** `$w = [Runtime.InteropServices.Marshal]::GetActiveObject('Word.Application')` attaches to the running Word without starting one. Read `$w.Selection.Text`/`Start`/`End` and `$w.ActiveDocument.Paragraphs(n).Range.Text` after each add-in command instead of zooming; set the caret or a selection with `$d.Range(a,b).Select()` and enter a translation with `Range.Text` (non-ASCII included) instead of dragging or typing. `$w.Documents.Item('<name>').Activate()` switches documents. Save with `$d.Save()`. Never `Quit()`. `Application.Activate()` from a script does not bring Word to the front (foreground lock): click a blank part of the page, then set the selection by COM again. Don't click the document name in the title bar: it opens a panel with an **Upload** button (if it opens, click a blank part of the page to close it).
 - **Word menu clicks.** After a Felix dialog closes or Felix took focus, the first click on the Felix menu button is often dropped and a tiny empty popup appears under it: click a blank part of the page (not the document name), then the menu, and zoom before choosing an item. The Custom Toolbar buttons are more reliable; left to right they are Look up Current Selection, Look up Next, Get Translation, Get And Next, Set As Translation, Set And Next, then the mode button (Review Mode uses the same order for its commands). In the Translation Mode menu, the items from top to bottom are Auto Translate Selection, Translate to Fuzzy, Get, Get And Next, Set As, Set And Next, Look up Current, Look up Next, Extend, Find Concordance, Add to Glossary, Delete, Next, Previous, Get Glossary Entry, Save Memory, Switch mode and Preferences. The Review menu has two more rows at the top. Zoom in to read the item positions in each session and mode.
 - **Dialogs that open out of reach.** Add-in and Felix dialogs (`Delete Record`, `ERROR`, Debug assertions, Felix Preferences, Save Memory) open centred on Word and can land under another app's always-on-top window or behind Word. `Set-QAWindow.ps1 -Left/-Top` uses `SetWindowPos` if the window isn't already there. It uses `MoveWindow` first only if `-Width` and `-Height` are also given (`MoveWindow` didn't move a `Delete Record` box). It prints whether the move worked; `Move-QADialog.ps1 -H <handle> -X -Y` does the same and prints the box text. The recipe: with a DPI-aware process, `SetWindowPos(h, HWND_TOPMOST, x, y, 0, 0, SWP_NOSIZE|SWP_NOACTIVATE)` then `SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE)` moves it into view and above Word. List the Word process's windows too (`Set-QAWindow.ps1 -ProcessId <winword> -List`): the add-in's dialogs belong to Word, not Felix.
@@ -356,7 +438,7 @@ The Debug build is far slower than Release. Observed: a 100-record memory took a
 - **Typing 100 in Minimum fuzzy score** can leave 10. To set 100, type 99, click the up arrow and zoom before clicking OK.
 - **Window order.** To check raising behaviour, walk `GetTopWindow(0)`/`GetWindow(h, GW_HWNDNEXT)` over visible windows and print the Felix and Word titles in order.
 - **Office VBA** needs the Developer tab (it can be hidden, and showing it is an application-wide Word option: ask first) or Alt+F11, so the VBA cases are BLOCKED unless keys work.
-- Dump instrumentation is quicker than reading the shipped markup: prepend one line of `{$var}` values (and `{% for record in records %}...{% endfor %}` for collections) to the template under test, restore from the backup copy afterwards.
+- Dump instrumentation is quicker than reading the shipped markup: prepend one line of `{$var}` values (and `{% for record in records %}...{% endfor %}` for collections) to the template under test. Follow [Hand edits](#hand-edits), and afterwards put back only that one file. This isn't a full restore.
 
 ## Excel cases
 

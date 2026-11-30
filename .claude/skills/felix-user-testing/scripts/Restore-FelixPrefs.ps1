@@ -6,7 +6,8 @@
   references/environment.md ("First use gate") has passed. Until then, run only
   -Verify, report the differences and keep the backup. The only exceptions are
   the First use steps and recovery after a restore was interrupted, with the
-  user supervising every step. -Verify is always allowed.
+  user supervising every step. -Verify is allowed. This script doesn't enforce
+  the gate: without -Verify, it runs the full restore.
 
   Both modes check the whole backup first and stop if anything is wrong.
 

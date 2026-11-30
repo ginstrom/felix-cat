@@ -12,7 +12,7 @@
   references/environment.md ("First use gate") has passed. Until then, change
   settings in Felix. -Set is allowed on a copy (-PrefsFile) with Felix closed,
   and in the First use steps, with the user supervising every one. -List is
-  always allowed.
+  allowed. This script doesn't enforce the gate: if you use -Set, it runs.
 
   -List prints every <section>/<name> = value. -Set takes 'section/name=value'
   items (for example properties_memory/min_score=70). -Set always refuses while
