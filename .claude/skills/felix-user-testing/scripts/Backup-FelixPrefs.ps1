@@ -10,7 +10,9 @@
 
   Close Felix, Word, Excel and PowerPoint first; it refuses to run otherwise.
   It builds and checks the backup in a '<BackupDir>.partial-*' folder and then
-  renames it, so a failed backup never looks complete. -BackupDir must not
+  renames it, so a failed backup never looks complete. If it's killed, that
+  folder can be left behind. It's private, like a backup. It refuses registry
+  values with line breaks (references/environment.md, "How the restore works"). -BackupDir must not
   exist. Use a private folder that cleanup tools leave alone: not %TEMP%, not
   the repository, and not %LOCALAPPDATA%\Felix, which the Felix 2.0 uninstaller
   deletes. Keep it until a restore from it has been verified. It can hold

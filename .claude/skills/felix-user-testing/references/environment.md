@@ -2,6 +2,8 @@
 
 ## Preference backup and restore
 
+Run every `powershell` command block here in Windows PowerShell 5.1, not Git Bash. Bash changes `$` and `\` before PowerShell sees them.
+
 Felix keeps settings in `HKCU\Software\AssistantSuite\Felix` and `%LOCALAPPDATA%\Felix\prefs` (five files) and `\html` (templates). Cases that change preferences (load-previous flags, UI language, Memory Manager choice, glossary options, zoom) must not leak into the next session or the user's profile.
 
 Every Felix on the machine shares this profile, including another session's build and `Felix\Testing\Felix.exe` unit-test runs. Such a Felix rewrites `felix_prefs.fprefx` at exit, can add templates to `html` and overwrites `felix.log` at start, so copy `felix.log` into the case's evidence when a case ends.
@@ -18,9 +20,9 @@ Every Felix on the machine shares this profile, including another session's buil
 
    **Check the present/absent line it prints after every backup.** If a part that should exist is absent, stop and ask the user before doing anything else. If Felix has been used on this Windows account, expect all four parts (`felix.reg`, `assistantsuite.reg`, `prefs` and `html`). A backup treats an absent part as correct, so restoring it would remove that part if the run creates it. Restoring a backup with all four parts absent can leave an empty `AssistantSuite` key and an empty `%LOCALAPPDATA%\Felix` folder. They hold no settings, and `-Verify` accepts them.
 
-   **The backup is private.** `felix_prefs.fprefx` can hold saved credentials and the user's name. So can session backups, a restore's safety folder, and the copies that `Set-FelixPref.ps1 -Set` leaves in `%LOCALAPPDATA%\FelixQA\prefs-before\`. Never share or commit any of them, or copy them into evidence. They're needed until a restore has been verified. After that, ask the user before deleting them; nothing deletes backups or `prefs-before` copies automatically.
+   **The backup is private.** `felix_prefs.fprefx` can hold saved credentials and the user's name. So can session backups, unfinished backups (`<BackupDir>.partial-*`), a restore's safety folder, the copies that `Set-FelixPref.ps1 -Set` leaves in `%LOCALAPPDATA%\FelixQA\prefs-before\`, and any leftover `felix_prefs.fprefx.new-*` next to the preferences file. A leftover `%TEMP%\felix-verify-*` folder can hold a registry export. Never share or commit any of them, or copy them into evidence. They're needed until a restore has been verified. After that, ask the user before deleting them; nothing deletes backups or `prefs-before` copies automatically.
 2. Run the cases. Revert preference changes you can undo as you go, but don't rely on that.
-3. At the end, close your test Office hosts as in [Opening and closing Office safely](#opening-and-closing-office-safely) and your Felix as in [Closing Felix at the end](#closing-felix-at-the-end). Check that no other Felix or Office app is running, then restore **the same backup from step 1**. The restore compares its result with the backup:
+3. At the end, close your test Office hosts as in [Opening and closing Office safely](#opening-and-closing-office-safely) and your Felix as in [Closing Felix at the end](#closing-felix-at-the-end). Check that no other Felix or Office app is running, then restore **the same backup from step 1**. Run the restore in the foreground, with a timeout of at least 10 minutes. If PowerShell is killed, for example by an agent tool's timeout, nothing is put back. The restore compares its result with the backup:
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/felix-user-testing/scripts/Restore-FelixPrefs.ps1 -BackupDir $env:LOCALAPPDATA\FelixQA\s<NN>\prefs-backup
@@ -33,47 +35,139 @@ The scripts don't touch COM registration, Office settings or the installed Felix
 
 ### First use
 
-**These scripts haven't been run against a real profile.** The tests use a fake registry, so they can't check real reg.exe exports and imports, registry access, process lists, Office or windows. Before anyone runs a full restore on a real profile, test it under supervision in a disposable VM or a spare Windows account where Felix has been used:
+**These scripts haven't been run against a real profile.** The tests use a fake registry, so they can't check real reg.exe exports and imports, registry access, process lists, Office or windows. Test them first, with the user supervising, **only in a disposable VM or a spare Windows account** where Felix has been used. **Never run steps 5 to 7 on a real profile.** If anything fails or the output isn't as expected, **stop**. Keep every backup and safety folder, don't retry, and report all of the output. It can be private, so check it before sharing.
 
-1. Close Felix and Office, and run `Backup-FelixPrefs.ps1`. Check that all four parts are present, then run `-Verify`. Don't continue unless both succeed.
-2. Start Felix, change a setting, and close Felix. Run `-Verify` and check that it reports the change.
-3. Run the full restore, and then `-Verify`. This checks that a real export matches the backup after a real import. If it doesn't, the restore should put the previous state back: keep the safety folder and report all of the output.
-4. Start Felix and check that its settings are back. Close Felix.
-5. Test line breaks in a registry value. **Do this only in the disposable VM or spare account, never on a real profile.** Felix and Office must be closed throughout. Run the commands for this step in one PowerShell window, with a new backup folder (`s<NN>-lines` below). **If anything fails or the output isn't as expected, stop.** Keep the backup and any safety folder, and report all of the output. Don't retry, and don't restore a real profile.
-   1. Add the test value. It has `\r\n` and `\n` line breaks, a blank line, and a line that looks like a key:
+Run all the commands in one Windows PowerShell 5.1 window, in the repository folder. Use another window only where step 7 says to. Set these first, and use a new session number:
+
+```powershell
+$scripts = (Resolve-Path -LiteralPath '.claude\skills\felix-user-testing\scripts' -ErrorAction Stop).Path
+$qa = Join-Path $env:LOCALAPPDATA 'FelixQA\s<NN>'
+$key = 'HKCU:\Software\AssistantSuite\Felix'
+```
+
+1. Close Felix and Office. Make a backup, check that all four parts are present, and verify it. `-Verify` must report OK:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Backup-FelixPrefs.ps1" -BackupDir "$qa\prefs-backup"
+   powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Restore-FelixPrefs.ps1" -BackupDir "$qa\prefs-backup" -Verify
+   ```
+2. Start Felix, change a setting in Preferences, and close Felix. Run the `-Verify` command again. It must report a mismatch.
+3. Run the full restore, and then `-Verify`. Both must report OK. This checks that a real export matches the backup after a real import:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Restore-FelixPrefs.ps1" -BackupDir "$qa\prefs-backup"
+   powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Restore-FelixPrefs.ps1" -BackupDir "$qa\prefs-backup" -Verify
+   ```
+4. Start Felix, check that its settings are back, and close it.
+5. **Check that a line break in a registry value is refused** (VM or spare account only). Felix and Office must be closed.
+   1. Add a value with a line break, and try to back up to a new folder:
 
       ```powershell
-      $key = 'HKCU:\Software\AssistantSuite\Felix'
-      $text = "one`r`n`r`ntwo`n[HKEY_CURRENT_USER\Software\QATest]`r`nthree"
-      New-ItemProperty -LiteralPath $key -Name QALineBreakTest -PropertyType String -Value $text -ErrorAction Stop | Out-Null
+      New-ItemProperty -LiteralPath $key -Name QALineBreakTest -PropertyType String -Value "one`r`ntwo" -ErrorAction Stop | Out-Null
+      powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Backup-FelixPrefs.ps1" -BackupDir "$qa-lines\prefs-backup"
+      "exit code $LASTEXITCODE"
+      Test-Path -LiteralPath "$qa-lines\prefs-backup"
+      Get-ChildItem -LiteralPath "$qa-lines" -Force
       ```
-   2. Run `Backup-FelixPrefs.ps1 -BackupDir $env:LOCALAPPDATA\FelixQA\s<NN>-lines\prefs-backup`, and check that all four parts are present. Then run `Restore-FelixPrefs.ps1 -BackupDir $env:LOCALAPPDATA\FelixQA\s<NN>-lines\prefs-backup -Verify`. It must report OK.
-   3. Change the value with `Set-ItemProperty -LiteralPath $key -Name QALineBreakTest -Value 'changed' -ErrorAction Stop`. Run the same `-Verify` command. It must report a mismatch.
-   4. Run `Restore-FelixPrefs.ps1 -BackupDir $env:LOCALAPPDATA\FelixQA\s<NN>-lines\prefs-backup`, and then the same command with `-Verify`. Both must report OK. Then check the value itself. This must print `True`:
+
+      The backup must fail with an exit code other than 0. Its error must name a `.reg` file, a line and the `Felix` key, but not `QALineBreakTest`, `one` or `two`. `Test-Path` must print `False`, and the folder must be empty, with no `.partial-*` folder. If it isn't empty, don't share what's there. Otherwise, go on to step 2 even if the backup unexpectedly worked, so that the test value is removed. Then stop.
+   2. Remove the value, and check that it's gone. This must print `True`:
 
       ```powershell
-      [string]::Equals((Get-ItemPropertyValue -LiteralPath $key -Name QALineBreakTest -ErrorAction Stop), $text, 'Ordinal')
+      Remove-ItemProperty -LiteralPath $key -Name QALineBreakTest -ErrorAction Stop
+      (Get-Item -LiteralPath $key -ErrorAction Stop).GetValueNames() -notcontains 'QALineBreakTest'
       ```
-   5. Check that the key-like line didn't create a key. `Test-Path HKCU:\Software\QATest` must print `False`.
-   6. Remove the value with `Remove-ItemProperty -LiteralPath $key -Name QALineBreakTest -ErrorAction Stop`.
+6. **Check that Felix accepts a file saved by `Set-FelixPref.ps1`** (VM or spare account only).
+   1. With Felix closed, list the values. Note `properties_memory/min_score` and another setting that you can see in Preferences. Choose a valid score that isn't the current one (71 below):
+
+      ```powershell
+      powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Set-FelixPref.ps1" -List
+      powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Set-FelixPref.ps1" -Set 'properties_memory/min_score=71'
+      powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Set-FelixPref.ps1" -List
+      ```
+
+      `-Set` must report the change and print no NOTE. The last list must show 71 and the same other value as before. The copy that `-Set` names must be in `FelixQA\prefs-before`. Don't share it.
+   2. Start Felix. In Preferences, check that Minimum Match Score is 71 and the other setting hasn't changed. Choose Cancel, then close Felix normally. Run `-List` again: both values must still be right. Felix has now read the new file and written it out again.
+   3. Run the restore command from step 3, and then `-Verify`. Both must report OK.
+7. **Check a real rollback** (VM or spare account only). Do this last: it leaves a safety folder, and Backup refuses to run while one exists. Felix and Office must be closed except where the steps say to start Felix.
+   1. Make a backup in a new folder. All four parts must be present, and `-Verify` must report OK:
+
+      ```powershell
+      powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Backup-FelixPrefs.ps1" -BackupDir "$qa-rollback\prefs-backup"
+      powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Restore-FelixPrefs.ps1" -BackupDir "$qa-rollback\prefs-backup" -Verify
+      ```
+   2. Start Felix, change a setting in Preferences and move its window, then close Felix. Moving the window changes its saved position in the registry. Run the `-Verify` command again. It must report a mismatch for both a registry key and a `prefs` file. Otherwise this can't test both kinds of rollback, so stop.
+   3. Record the state before the restore, without using these scripts. The record is private:
+
+      ```powershell
+      $record = "$qa-rollback\record"
+      New-Item -ItemType Directory -Path $record -ErrorAction Stop | Out-Null
+      function Save-QAState([string]$Name) {
+          $live = Join-Path $env:LOCALAPPDATA 'Felix'
+          Get-ChildItem -LiteralPath "$live\prefs", "$live\html" -Recurse -File -Force -ErrorAction Stop |
+              Get-FileHash -Algorithm SHA256 -ErrorAction Stop | Sort-Object -Property Path |
+              ForEach-Object { "$($_.Hash)  $($_.Path)" } | Set-Content -LiteralPath "$record\$Name.txt" -Encoding UTF8 -ErrorAction Stop
+          & "$env:SystemRoot\System32\reg.exe" export 'HKCU\Software\AssistantSuite' "$record\$Name.reg"
+          if ($LASTEXITCODE -ne 0) { throw "reg export failed ($LASTEXITCODE)" }
+      }
+      Save-QAState 'before'
+      ```
+   4. In a **second** PowerShell window, open one `html` file. Other programs can still read it, but can't rename its folder. It must print `True`. Leave that window open:
+
+      ```powershell
+      $file = Get-ChildItem -LiteralPath "$env:LOCALAPPDATA\Felix\html" -Recurse -File -ErrorAction Stop | Select-Object -First 1
+      $handle = New-Object IO.FileStream($file.FullName, 'Open', 'Read', 'Read') -ErrorAction Stop
+      $handle.CanRead
+      ```
+   5. In the **first** window, run the full restore in the foreground, and print its exit code:
+
+      ```powershell
+      powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Restore-FelixPrefs.ps1" -BackupDir "$qa-rollback\prefs-backup"
+      "exit code $LASTEXITCODE"
+      ```
+
+      It must print `FAILED`, exit with 1, and print three lines that start with `prefs: put back`, `html: put back` and `registry: put back`. The registry line must say that `before.reg` **matched** the recorded keys. It must also name the safety folder. Whatever happens, go on to step 6 to close the handle.
+   6. In the second window, close the handle, then close that window:
+
+      ```powershell
+      $handle.Dispose()
+      ```
+
+      If step 5's output wasn't as expected, stop now.
+   7. In the first window, check the state against the record. This doesn't rely on the scripts' report. Both lines must print `True`:
+
+      ```powershell
+      Save-QAState 'after'
+      foreach ($type in 'txt', 'reg') {
+          $before = Get-FileHash -LiteralPath "$record\before.$type" -Algorithm SHA256 -ErrorAction Stop
+          $after = Get-FileHash -LiteralPath "$record\after.$type" -Algorithm SHA256 -ErrorAction Stop
+          $before.Hash -eq $after.Hash
+      }
+      ```
+   8. Now restore the same backup with nothing open, and then run `-Verify`. Both must report OK. A restore can run while a safety folder exists; both commands also print a NOTE naming the folder from step 5:
+
+      ```powershell
+      powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Restore-FelixPrefs.ps1" -BackupDir "$qa-rollback\prefs-backup"
+      powershell -NoProfile -ExecutionPolicy Bypass -File "$scripts\Restore-FelixPrefs.ps1" -BackupDir "$qa-rollback\prefs-backup" -Verify
+      ```
+   9. Start Felix, check its settings, and close it. **Keep the safety folder from step 5, the record and the backups.** Show the user the safety folder's full path and the results, and ask before removing anything. Never remove it automatically or with a wildcard. If the user agrees, remove only that exact folder. Backup will then run again.
 
 If every step passes, the user should supervise the first full restore on their own profile too, again only after `Backup-FelixPrefs.ps1` and `-Verify` succeed there.
-
 ### How the restore works
 
 - **Scope.** It replaces `prefs` and `html`. In the registry it deletes only the `Felix` key and the `*Interface` keys directly under `HKCU\Software\AssistantSuite`, and then imports `assistantsuite.reg`. An import only adds and overwrites values, so deleting the keys first is what removes values added during the run. If any other AssistantSuite data differs from the backup, the restore stops before changing anything. Empty subfolders aren't recorded.
 - **Checks first.** It stops before changing anything if:
   - `hashes.txt` is missing, empty, cut short or malformed, or has an unsafe or repeated path.
   - A listed file is missing or changed, or there is a file that isn't listed.
-  - A `.reg` file is empty or cut short, deletes something, has an unexpected key or a format the scripts don't know, or the two files don't agree. Text inside a quoted value is only data, even if it looks like a key. Comparisons are exact, including zero-width characters; only the letter case of names is ignored.
+  - A `.reg` file is empty or cut short, deletes something, has an unexpected key or a format the scripts don't know, or the two files don't agree. Line breaks inside a quoted value or its name are refused. Comparisons are exact, including zero-width characters; only the letter case of names is ignored.
   - A live `*Interface` key has a name that can't be deleted safely.
   - Felix, Word, Excel or PowerPoint is running. It checks again just before the changes.
 - **Missing parts.** It removes a live folder or key that the backup doesn't have only if `hashes.txt` records it as absent. Backups in the older format don't record that, so a lost folder can't be told from one that never existed. They are accepted only with all four parts: both `.reg` files, `prefs` and `html`.
-- **Swap and rollback.** It copies the backup to `%LOCALAPPDATA%\Felix-qa-restore-<time>-<id>`, next to the live folder, and checks the copy. It also exports the current keys there (`before.reg`) and checks that export. Then it changes the registry and swaps each folder by renaming it. The previous folders stay in `old` until the result has been checked against the backup. If anything fails, it puts the previous keys and folders back, checks them, and prints `put back` or `NOT put back` for each part. If a delete fails during the restore itself, it stops before the import. During a rollback, it continues after any error: it tries every delete it can find, then always tries to import `before.reg`, which brings back the previous keys and values if the import works. A key that couldn't be deleted can keep extra values. It prints `registry: put back` only if a final comparison finds no difference; otherwise it lists the problems. It also saves that report as `result.txt` in the safety folder. If nothing live was changed, or the restore succeeded, it deletes the safety folder; otherwise it keeps it.
-- **Ctrl+C.** This has been tested only with the fake, in a separate runspace. Before the changes start, it only cleans up. During the changes, it puts the previous state back, checks it, writes `result.txt`, and prints the report if PowerShell still can. After a successful check, Ctrl+C while it removes the safety folder leaves the restored state, but may leave the folder. In each case, don't press Ctrl+C again. Wait for it to finish, then look for a `Felix-qa-restore-*` folder, read `result.txt` if there is one, run `-Verify`, and tell the user. A mismatch is expected if the previous state was put back.
-- **If it was interrupted** (a power loss, or PowerShell was closed), nothing is put back automatically. Look for a `Felix-qa-restore-*` folder. The steps aren't a single transaction, so keys or a folder can be missing from the live profile at that point. Don't start Felix or make a backup, and don't delete anything; tell the user. The session's backup is still complete, so with the user's agreement, run the restore again and then `-Verify`. The safety folder has what was live before: `before.reg`, plus any folders already moved to `old`. While a safety folder exists, `Backup-FelixPrefs.ps1` refuses to run. Ask the user before deleting one.
-- **What the checks limit.** Exports: only the AssistantSuite or `Felix` key, to a `.reg` file directly inside a folder these scripts create, never one that overlaps the live folder. Deletes: only `Felix` and direct `*Interface` keys. Imports: any existing `.reg` file with keys only at or under AssistantSuite. The checks don't limit its folder, and it can write keys there that are outside the restore's scope, so the restore compares those keys first. Copies: the destination must not exist, but there are no other path limits. Renames: no path limits, but they can't move a folder to another volume or over an existing one. Folder removal: only folders these scripts create. The checks don't look for links in parent folders or inside a folder, or for hard links, and they can't catch a change made just after they run.
-- **Line breaks in registry values aren't proven.** We don't know how `reg import` handles a line break inside a quoted string. The fake keeps them, but a real import may not. If it doesn't, the restore's comparison should fail. The rollback uses the same kind of import, so it may not bring that value back either. `before.reg` would still hold the exported text. Test this first, as in [First use](#first-use). Until that passes on the same Windows version, don't restore a real profile whose AssistantSuite values contain line breaks.
+- **Swap and rollback.** It copies the backup to `%LOCALAPPDATA%\Felix-qa-restore-<time>-<id>`, next to the live folder, and checks the copy. It also exports the current keys there (`before.reg`) and checks that export. Then it changes the registry and swaps each folder by renaming it. The previous folders stay in `old` until the result has been checked against the backup. If anything fails, it puts the previous keys and folders back, checks them, and prints `put back` or `NOT put back` for each part. If a delete fails during the restore itself, it stops before the import. Just before its first delete, the restore checks that the backup's registry file still holds exactly the keys it read earlier. If it doesn't, the restore changes no keys. Before each rollback attempt, it checks `before.reg` against the recorded keys in the same way. If the file is missing, damaged or different, that attempt deletes and imports nothing. The report says whether `before.reg` matched when last checked; don't use one that didn't. If it matches, the rollback continues after any error: it tries every delete it can find, then always tries the import, which brings back the previous keys and values if it works. A key that couldn't be deleted can keep extra values. It prints `registry: put back` only if a final comparison finds no difference; otherwise it lists the problems. It also saves that report as `result.txt` in the safety folder. If nothing live was changed, or the restore succeeded, it deletes the safety folder; otherwise it keeps it.
+- **Ctrl+C.** This has been tested only with the fake, in a separate runspace. Before the changes start, it only cleans up. During the changes, it puts the previous state back, checks it, writes `result.txt`, and prints the report if PowerShell still can. After a successful check, Ctrl+C while it removes the safety folder leaves the restored state, but may leave the folder. A second Ctrl+C during a rollback can leave it unfinished, and nothing finishes it later. In the tests, every previous file was still in the live or safety folder, and the previous keys were live or in an intact `before.reg`. In each case, don't press Ctrl+C again. Wait for it to finish, then look for a `Felix-qa-restore-*` folder, read `result.txt` if there is one, run `-Verify`, and tell the user. A mismatch is expected if the previous state was put back.
+- **If it was interrupted** (a power loss, or PowerShell was closed or killed, including by an agent tool's timeout), nothing is put back automatically. Look for a `Felix-qa-restore-*` folder. The steps aren't a single transaction, so keys or a folder can be missing from the live profile at that point. Don't start Felix or make a backup, and don't delete anything; tell the user. The session's backup is still complete, so with the user's agreement, run the restore again and then `-Verify`. The safety folder has what was live before: `before.reg`, plus any folders already moved to `old`. While a safety folder exists, `Backup-FelixPrefs.ps1` refuses to run. Ask the user before deleting one.
+- **What the checks limit.** Some of these checks use a folder's **name pattern**: `Felix-qa-restore-*`, `felix-verify-*` and `*.partial-*`, each with an exact date or ID format. A matching name doesn't show who created the folder, or which run it belongs to. Exports: only the AssistantSuite or `Felix` key, to a `.reg` file directly inside a folder with a matching name that doesn't overlap the live folder. Deletes: only `Felix` and direct `*Interface` keys. Imports: any existing `.reg` file with keys only at or under AssistantSuite. The checks don't limit its folder, and it can write keys there that are outside the restore's scope, so the restore compares those keys first. Copies: the destination must not exist, but there are no other path limits. Renames: no path limits, but they can't move a folder to another volume or over an existing one. Replacing a file: no path limits. Folder removal: only a folder with a matching name that doesn't overlap the live folder. The checks don't look for links in parent folders or inside a folder, or for hard links, and they can't catch a change made just after they run. A backup also stops if its new folder turns out to be inside the live folder under another path. A restore stops if there is a `hashes.txt` anywhere in the live folder, because a backup may be there.
+- **Line breaks in registry values are refused.** The scripts refuse any registry export with a line break inside a quoted value or its name. It isn't known how `reg import` reads one, and a line inside it could be taken for a key. This stops a backup, `-Verify` and a restore, whether the line break is in the backup or the live registry; an import checks its file for one too. The error names the file, line and registry key, but never the value or its name. Only hex data can continue on another line. Some line breaks might be stored as hex data instead; those are allowed. If one appears during a rollback, the keys can't be compared, so it prints `NOT put back or not checked`. Ask the user before changing such a value.
 - **Remaining risks.** A Felix or Office app can still start after the last check and before the changes finish. If one is running when the restore finishes, it reports a failure and keeps the safety folder, but it can't detect one that has already closed. Run `-Verify` again to catch that.
 
 ## Closing Felix at the end
@@ -209,7 +303,7 @@ Keep the GUI for the behavior under test. Do setup and most verification by scri
 - **Short `type` strings.** Up to 16 characters went as keystrokes; 17 or more went through the clipboard. Split a long command into two `type` calls (`reliability` then `-gte:5`). In file dialogs, `%TEMP%\...` is expanded in the File name box. The dialog reopens in the last folder, which can be the user's own, so type the full path.
 - **Win32 text boxes.** To replace a File name, click at its end, wait 1 s, Shift+click at its start, zoom to confirm the selection, then `type`; after changing the type list the first attempt is often lost. Language combo boxes: open, wait 2 s, scroll, wait 2 s, zoom, then click the item (the list repaints late).
 - **Save As names.** A triple-click may not select the suggested name, so typing can add your path to the end of it. Use click at the end and Shift+click at the start, check that the whole name is selected, and check the full path before Save.
-- **Set-FelixPref.ps1.** It writes all the changes to one new file, checks it exactly and then replaces the old file. If anything fails before the replace, the old file isn't changed. It then reads the file back, and prints the changes only if that check passes too, so shortening its output can't lose a change. If the error says the file **was replaced but now differs**, something else, such as Felix, may have just written it, and the old copy isn't put back. Check the file, the copy named in the error, and whether Felix is running, before doing anything else. It keeps the previous file in `%LOCALAPPDATA%\FelixQA\prefs-before\`, which is private (see [Preference backup and restore](#preference-backup-and-restore)). Neither `-List` nor `-Set` prints the value of `user_name` or anything under `credentials`, but other values, such as file paths, can also be private: check the output before sharing it. Change lists (such as `qc_glosses`) in Felix. If it can't read the file as UTF-8 (a non-ASCII `user_name` can cause this), change the settings in Felix. Check every changed value with `-List` before launching Felix.
+- **Set-FelixPref.ps1.** `-Set` always needs Felix closed, even for a dry run on a copy (`-PrefsFile`), because a path can't show whether a file is the live one. `-List` doesn't. `-Set` writes all the changes to one new file. Just before that replaces the old file, it checks the new file, the kept copy and the old file. It then reads the result back, and prints the changes only if every check passes, so shortening its output can't lose a change. After a failure, it puts nothing back. It says whether the file **was not changed** (only if its bytes match what was first read), **has changed**, **is MISSING**, **couldn't be read**, or **was replaced, but it now differs**. It names the kept copy in `%LOCALAPPDATA%\FelixQA\prefs-before\`, and any `felix_prefs.fprefx.new-*` still there. Both are private (see [Preference backup and restore](#preference-backup-and-restore)). If the file is missing or couldn't be read, don't start Felix or delete anything, and tell the user: the new file may be needed. If it has changed, check it, the copy, and whether Felix is running, before doing anything else. If `-Set` was interrupted, look for a `.new-*` file and check that the preferences file is still there. Saving can change the XML declaration and how some characters are written, but not the values. That Felix reads the result is checked only in [First use](#first-use). Neither `-List` nor `-Set` prints the value of `user_name` or anything under `credentials`, but other values, such as file paths, can also be private: check the output before sharing it. Change lists (such as `qc_glosses`) in Felix. If it can't read the file as UTF-8 (a non-ASCII `user_name` can cause this), change the settings in Felix. Check every changed value with `-List` before launching Felix.
 - **Desktop shell in front.** If clicks are refused because the desktop shell is in front, stop and check the front window and for new input (`GetLastInputInfo`). Your own clicks and screenshots can count as input, so the idle time alone doesn't show whether the user is there. If nothing suggests the user is there, bring your own window forward with `Set-QAWindow.ps1`. Don't ask for File Explorer access or use `open_application` (it can start a second Felix). If Windows' "not responding" window covers Felix, File > Exit can't be reached: follow the run brief.
 - **Tab-separated import timing.** These imports leave the title as `MAIN Glossary [New]`. Use the status bar text `Loaded N records` as the end point, and test the watcher first (one Release 3.0.2 run took 8.61 s for 10,000 ASCII rows).
 - **Clipboard tests.** Read `GetClipboardSequenceNumber` just before and after each Cut or Paste, and compare the result with a script that prints only yes or no. Don't take a screenshot after Paste until that check passes, in case the user copied something in the meantime.
@@ -252,5 +346,5 @@ Use the VirtualBox VM that the user names. `<vm>` is its name and `<share>` is t
 - **UAC in the guest.** Before you start anything that elevates, tell the user what it will run and get their approval for that elevation. This applies only to the test VM; on the host, agents never elevate. If the prompt asks for a password, stop: the user must enter it. Otherwise wait for the prompt, which can take several seconds, take a screenshot, check that it names the approved program, and find Yes in that screenshot. Don't reuse coordinates.
 - **Old Inno Setup 5 installers (Felix 2.0)** fail from the mapped share (`ShellExecuteEx failed; code 3`) because they relaunch themselves elevated. Copy them to a local folder first.
 - **Blank display:** `screenshotpng` fails with `E_FAIL` after the guest turns its display off; send a Shift scancode (`2a aa`) and retry.
-- **Shut down** with `shutdown /s /t 0` from Win+R; `controlvm acpipowerbutton` was ignored by this guest. Windows may install a pending update first (5+ minutes, "keep your computer on"); poll `showvminfo --machinereadable` for `VMState="poweroff"` and don't power off hard.
+- **Shut down** with `shutdown /s /t 0` from Win+R; `controlvm acpipowerbutton` can be ignored by a guest. Windows may install a pending update first (5+ minutes, "keep your computer on"); poll `showvminfo --machinereadable` for `VMState="poweroff"` and don't power off hard.
 - **Felix.App inside the VM:** save memories with `App2.Memories.Item(1).SaveAs(path)` (1-based), not `App2.ActiveMemory` (#76: an empty object).

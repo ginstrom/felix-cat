@@ -19,6 +19,11 @@
   backup records that it didn't exist. A backup in the older format, without
   those records, must have all four parts.
 
+  Run it in the foreground with a long timeout: if PowerShell is killed,
+  nothing is put back. Before it deletes any keys, it checks that the file it
+  will import still holds the keys it read earlier. A rollback makes the same
+  check with before.reg. It refuses registry values with line breaks.
+
   Exits 1 if anything differs or fails. Doesn't touch COM registration or Office.
 .EXAMPLE
   Restore-FelixPrefs.ps1 -BackupDir $env:LOCALAPPDATA\FelixQA\s01\prefs-backup -Verify
