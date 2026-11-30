@@ -8,8 +8,9 @@
 .EXAMPLE
   Get-QAUia.ps1 -Handle 790850 -Label 'Preferences, Memory page'
 #>
-param([long]$Handle, [string]$Label)
-Add-Type @"
+param([Parameter(Mandatory)][ValidateScript({ $_ -ne 0 })][long]$Handle, [string]$Label)
+$ErrorActionPreference = 'Stop'
+if (-not ('NativeUia' -as [type])) { Add-Type @"
 using System; using System.Runtime.InteropServices; using System.Text;
 [ComImport, Guid("30cbe57d-d9d0-452a-ab13-7ac5ac4825ee"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 public interface IUia {
@@ -40,13 +41,15 @@ public static class NativeUia {
    sb.AppendLine(ct + "|" + nm.Replace("\r"," ").Replace("\n"," ") + "|lab=" + lab + "|" + P(e,30011) + "|" + P(e,30012) + "|key=" + P(e,30007) + "|foc=" + P(e,30009)); }
   return sb.ToString(); }
 }
-"@
+"@ }
 $ct = @{50000='Button';50002='CheckBox';50003='ComboBox';50004='Edit';50005='Hyperlink';50007='ListItem';50008='List';50013='RadioButton';50015='Slider';50016='Spinner';50018='Tab';50019='TabItem';50020='Text';50026='Group';50030='Document';50033='Pane';50032='Window';50011='MenuItem';50021='ToolBar';50037='TitleBar';50014='ScrollBar';50010='MenuBar';50017='StatusBar';50025='Custom';50006='Image';50036='Table'}
 "### $Label"
 foreach ($row in ([NativeUia]::Dump($Handle) -split "`r?`n")) {
   if ($row -notmatch '\|') { if ($row) { $row }; continue }
   $f = $row -split '\|'
-  $t = if ($ct.ContainsKey([int]$f[0])) { $ct[[int]$f[0]] } else { $f[0] }
+  # This isn't a number if the control type couldn't be read (ERR:...).
+  $type = 0; [void][int]::TryParse($f[0], [ref]$type)
+  $t = if ($ct.ContainsKey($type)) { $ct[$type] } else { $f[0] }
   $flag = if (('Button','CheckBox','ComboBox','Edit','RadioButton','List','Spinner','Document','Hyperlink','Slider' -contains $t) -and [string]::IsNullOrWhiteSpace($f[1])) { '  <-- NO NAME' } else { '' }
   "{0,-11} name='{1}' {2} id={3} class={4} {5} {6}{7}" -f $t, $f[1], $f[2], $f[3], $f[4], $f[5], $f[6], $flag
 }

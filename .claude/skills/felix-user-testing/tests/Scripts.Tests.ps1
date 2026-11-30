@@ -314,6 +314,70 @@ Describe 'Guide examples' {
     }
 }
 
+Describe 'Capture examples' {
+    $run = 'powershell -NoProfile -ExecutionPolicy Bypass -File '
+    $found = @(foreach ($d in Get-ChildItem -LiteralPath (Split-Path $ScriptDir) -Recurse -File | Where-Object { $_.Extension -in '.md', '.ps1' -and $_.FullName -notlike "$PSScriptRoot\*" }) {
+            foreach ($line in [IO.File]::ReadAllLines($d.FullName)) {
+                if ($line -match 'Capture-QA(Crop|Window)\.ps1"?\s+-[A-Z]') { [pscustomobject]@{ File = $d.Name; Text = $line } }
+            }
+        })
+    It 'finds them' { $found.Count -ge 3 | Should Be $true }
+    foreach ($use in $found) {
+        $line = $use.Text
+        It "starts a new process ($($use.File)): $($line.Trim())" { $line | Should Match "$([regex]::Escape($run))\S*Capture-QA" }
+    }
+}
+
+Describe 'Set-QAWindow parameters (read from source)' {
+    $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Set-QAWindow.ps1", [ref]$null, [ref]$null)
+    foreach ($name in 'ProcessId', 'Left', 'Top', 'Width', 'Height') {
+        It "-$name has no default, and the script checks whether it was given" {
+            $p = $ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq $name }
+            $p.DefaultValue | Should Be $null
+            $ast.EndBlock.Extent.Text | Should Match "ContainsKey\('$name'\)"
+        }
+    }
+    It 'never treats a number as "not given"' {
+        $bad = @($ast.EndBlock.FindAll({ param($n)
+                    $n -is [Management.Automation.Language.BinaryExpressionAst] -and
+                    $n.Left.Extent.Text -match '^\$(ProcessId|Left|Top|Width|Height)$' -and $n.Right -is [Management.Automation.Language.ConstantExpressionAst]
+                }, $true) | ForEach-Object { $_.Extent.Text })
+        $bad -join '; ' | Should Be ''
+    }
+    It 'reports half of a pair before it uses any window function' {
+        $throws = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.ThrowStatementAst] }, $true))
+        $addType = $ast.Find({ param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Add-Type' }, $true)
+        foreach ($text in '-Left and -Top together', '-Width and -Height together') {
+            $t = @($throws | Where-Object { $_.Extent.Text.Contains($text) })
+            $t.Count | Should Be 1
+            $t[0].Extent.StartOffset -lt $addType.Extent.StartOffset | Should Be $true
+        }
+    }
+    It 'allows negative positions' {
+        foreach ($name in 'Left', 'Top') {
+            $p = $ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq $name }
+            @($p.Attributes | Where-Object { "$($_.TypeName)" -match 'Validate' }).Count | Should Be 0
+        }
+    }
+}
+
+Describe 'Get-QAUia parameters (read from source)' {
+    $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Get-QAUia.ps1", [ref]$null, [ref]$null)
+    It 'needs a handle other than 0, and stops on errors' {
+        $h = $ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'Handle' }
+        ($h.Attributes | ForEach-Object { $_.Extent.Text }) -join ' ' | Should Match 'Mandatory'
+        ($h.Attributes | ForEach-Object { $_.Extent.Text }) -join ' ' | Should Match 'ValidateScript\(\{ \$_ -ne 0 \}\)'
+        $ast.EndBlock.Statements[0].Extent.Text | Should BeExactly "`$ErrorActionPreference = 'Stop'"
+    }
+    It 'adds its type only once' {
+        $add = $ast.Find({ param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Add-Type' }, $true)
+        $n = $add
+        while ($n -and $n -isnot [Management.Automation.Language.IfStatementAst]) { $n = $n.Parent }
+        $n | Should Not BeNullOrEmpty
+        $n.Clauses[0].Item1.Extent.Text | Should Match "'NativeUia' -as \[type\]"
+    }
+}
+
 Describe 'Move-QADialog and Measure-ReleaseLoad parameters (read from source)' {
     It 'Move-QADialog needs a handle other than 0, and stops on errors' {
         $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Move-QADialog.ps1", [ref]$null, [ref]$null)

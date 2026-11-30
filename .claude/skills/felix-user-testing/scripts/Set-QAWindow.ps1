@@ -11,19 +11,29 @@
   window did not land at -Left/-Top (Word and PowerPoint dialogs ignore
   MoveWindow), SetWindowPos topmost-then-not-topmost. The output gives the
   final position and says so when the window refused. A dialog's size cannot
-  be changed.
+  be changed. Give -Left and -Top together; they can be negative, for a display
+  to the left of or above the primary one. To resize as well, give both -Width
+  and -Height.
 .EXAMPLE
   Set-QAWindow.ps1 -List
   Set-QAWindow.ps1 -ProcessId 1234 -List
   Set-QAWindow.ps1 -ProcessId 1234 -Title 'Memory*' -Left 60 -Top 60 -Width 950 -Height 700
 #>
 param(
-    [int]$ProcessId = 0,
+    [ValidateRange(1, 2147483647)][int]$ProcessId,
     [string]$Title = '*',
     [switch]$List,
-    [int]$Left = -1, [int]$Top = -1, [int]$Width = 0, [int]$Height = 0
+    [int]$Left, [int]$Top,
+    [ValidateRange(1, 32767)][int]$Width, [ValidateRange(1, 32767)][int]$Height
 )
 $ErrorActionPreference = 'Stop'
+# Any number can be a real position: a display to the left of or above the
+# primary one has negative coordinates. So check which parameters were given.
+$move = $PSBoundParameters.ContainsKey('Left')
+$resize = $PSBoundParameters.ContainsKey('Width')
+if ($move -ne $PSBoundParameters.ContainsKey('Top')) { throw 'Give -Left and -Top together.' }
+if ($resize -ne $PSBoundParameters.ContainsKey('Height')) { throw 'Give -Width and -Height together.' }
+if ($resize -and -not $move) { throw '-Width and -Height also need -Left and -Top.' }
 if (-not ('QASet' -as [type])) {
     Add-Type @'
 using System; using System.Text; using System.Runtime.InteropServices; using System.Collections.Generic;
@@ -51,7 +61,7 @@ public class QASet {
 '@
 }
 [void][QASet]::SetProcessDPIAware()
-if ($ProcessId -le 0) {
+if (-not $PSBoundParameters.ContainsKey('ProcessId')) {
     if (-not $List) { throw 'Give -ProcessId (it is optional only with -List).' }
     . "$PSScriptRoot\lib\SafetyChecks.ps1"
     $pids = @(Select-ProcessByName @(Get-Process -ErrorAction Stop) 'felix' | ForEach-Object Id)
@@ -65,8 +75,8 @@ foreach ($w in $wins) {
     }
     if ([QASet]::IsIconic($w.Key)) { [void][QASet]::ShowWindow($w.Key, 9) }
     $note = ''
-    if ($Left -ge 0) {
-        if ($Width -gt 0) { [void][QASet]::MoveWindow($w.Key, $Left, $Top, $Width, $Height, $true) }
+    if ($move) {
+        if ($resize) { [void][QASet]::MoveWindow($w.Key, $Left, $Top, $Width, $Height, $true) }
         $r = New-Object QASet+R; [void][QASet]::GetWindowRect($w.Key, [ref]$r)
         if ([math]::Abs($r.L - $Left) -gt 2 -or [math]::Abs($r.T - $Top) -gt 2) {
             [void][QASet]::SetWindowPos($w.Key, [IntPtr](-1), $Left, $Top, 0, 0, 0x11)

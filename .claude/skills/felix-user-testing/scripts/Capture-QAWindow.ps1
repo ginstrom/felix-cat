@@ -7,7 +7,7 @@
   foreground first. Only test windows should be captured; check the PNG for
   unrelated content before using it as evidence.
 .EXAMPLE
-  .claude/skills/felix-user-testing/scripts/Capture-QAWindow.ps1 -Title 'Exception' -OutputPath evidence/MEM-002/blank-translation.png
+  powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/felix-user-testing/scripts/Capture-QAWindow.ps1 -Title 'Exception' -OutputPath evidence/MEM-002/blank-translation.png
 #>
 param(
     [Parameter(Mandatory)][string]$Title,

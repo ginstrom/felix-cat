@@ -5,7 +5,7 @@ Keep one folder per case under the run's `evidence` folder. Store a cropped PNG,
 For a screenshot, bring the test window fully on screen, identify a crop that contains only the test surface, and run [Capture-QACrop.ps1](../scripts/Capture-QACrop.ps1) with its measured screen bounds (it creates the output folder). PowerShell screen capture availability depends on the interactive desktop session.
 
 ```powershell
-.claude/skills/felix-user-testing/scripts/Capture-QACrop.ps1 -OutputPath evidence/MEM-002/attempt-01.png -Left 300 -Top 200 -Width 600 -Height 420
+powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/felix-user-testing/scripts/Capture-QACrop.ps1 -OutputPath evidence/MEM-002/attempt-01.png -Left 300 -Top 200 -Width 600 -Height 420
 ```
 
 To create a memory, start with an empty Felix memory. Add `The blue lantern is on.` → `La lanterne bleue est allumée.` and `Inspect the copper handle.` → `Inspectez la poignée en cuivre.`; save as a new `.ftm`. For Japanese coverage use `青いランタンを点灯してください。` → `Turn on the blue lantern.`.

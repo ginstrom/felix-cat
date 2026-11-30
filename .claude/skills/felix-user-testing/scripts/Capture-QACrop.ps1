@@ -2,7 +2,7 @@
 .SYNOPSIS
   Save a cropped PNG of a screen rectangle (physical pixels). Creates the output folder if missing.
 .EXAMPLE
-  Capture-QACrop.ps1 -OutputPath evidence/MEM-002/attempt-01.png -Left 300 -Top 200 -Width 600 -Height 420
+  powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/felix-user-testing/scripts/Capture-QACrop.ps1 -OutputPath evidence/MEM-002/attempt-01.png -Left 300 -Top 200 -Width 600 -Height 420
 #>
 param(
     [Parameter(Mandatory)][string]$OutputPath,
