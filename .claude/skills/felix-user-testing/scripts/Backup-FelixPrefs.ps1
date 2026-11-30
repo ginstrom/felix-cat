@@ -2,13 +2,20 @@
 .SYNOPSIS
   Back up Felix's per-user preferences before a QA run.
 .DESCRIPTION
-  Exports HKCU\Software\AssistantSuite\Felix and the whole AssistantSuite key
-  (assistantsuite.reg: the add-in keys FelixWordInterface, FelixExcelInterface,
-  ... live there), copies %LOCALAPPDATA%\Felix\prefs and \html, and writes hashes.txt (SHA-256 of every copied file). Read-only
-  against the live profile. Stop Felix first so the files are not mid-write.
-  Restore with Restore-FelixPrefs.ps1 -BackupDir <same folder>.
+  Exports HKCU\Software\AssistantSuite\Felix (felix.reg) and the whole
+  AssistantSuite key (assistantsuite.reg, which includes the add-in keys such
+  as FelixWordInterface), copies %LOCALAPPDATA%\Felix\prefs and \html, and
+  writes hashes.txt: whether each of the four parts existed, and the SHA-256 of
+  every file. It changes nothing in the live profile.
+
+  Close Felix, Word, Excel and PowerPoint first; it refuses to run otherwise.
+  It builds and checks the backup in a '<BackupDir>.partial-*' folder and then
+  renames it, so a failed backup never looks complete. -BackupDir must not
+  exist. Use a private folder that cleanup tools leave alone: not %TEMP%, not
+  the repository, and not %LOCALAPPDATA%\Felix, which the Felix 2.0 uninstaller
+  deletes. Keep it until a restore from it has been verified.
 .EXAMPLE
-  Backup-FelixPrefs.ps1 -BackupDir $env:TEMP\felix-prefs-backup
+  Backup-FelixPrefs.ps1 -BackupDir $env:LOCALAPPDATA\FelixQA\s01\prefs-backup
 #>
 param([Parameter(Mandatory)][string]$BackupDir)
 $ErrorActionPreference = 'Stop'

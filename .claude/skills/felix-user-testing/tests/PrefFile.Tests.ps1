@@ -1,0 +1,147 @@
+. "$PSScriptRoot\FakeSystem.ps1"
+. "$PSScriptRoot\..\scripts\lib\QACommon.ps1"
+. "$PSScriptRoot\..\scripts\lib\PrefFile.ps1"
+
+# The shape Felix writes (Felix_properties.cpp): simple values, a free-text
+# user name, and containers with repeated child elements.
+$Xml = @'
+<?xml version="1.0"?>
+<properties>
+	<properties_memory>
+		<min_score>50</min_score>
+		<ignore_case>false</ignore_case>
+	</properties_memory>
+	<properties_general>
+		<user_name>Old Name</user_name>
+	</properties_general>
+	<properties_qc>
+		<qc_glosses>
+			<filename>C:\one.fgloss</filename>
+			<filename>C:\two.fgloss</filename>
+		</qc_glosses>
+	</properties_qc>
+</properties>
+'@
+
+function Use-PrefFile([scriptblock]$Body) {
+    $root = New-Sandbox
+    try {
+        [void][IO.Directory]::CreateDirectory("$root\prefs")
+        [IO.File]::WriteAllText("$root\prefs\felix_prefs.fprefx", $Xml)
+        & $Body ([pscustomobject]@{ Root = $root; File = "$root\prefs\felix_prefs.fprefx"; Keep = "$root\keep"; Fake = [FakeQASystem]::new($root) })
+    } finally { Remove-Sandbox $root }
+}
+function Invoke-Set($p, [string[]]$Items, $File = $p.File) {
+    foreach ($path in $p.File, $p.Keep) { Assert-SandboxPath $path $p.Root }
+    Set-FelixPref -System $p.Fake -PrefsFile $File -LivePrefsFile $p.File -KeepDir $p.Keep -Set $Items
+}
+function Get-Value($p, [string]$Path) { $d = New-Object Xml.XmlDocument; $d.PreserveWhitespace = $true; $d.Load($p.File); $d.SelectSingleNode("/properties/$Path").InnerText }
+
+Describe 'Set-FelixPref' {
+    It 'changes the values, keeps a copy and reports after saving' {
+        Use-PrefFile { param($p)
+            $out = Invoke-Set $p @('properties_memory/min_score=70', 'properties_memory/ignore_case=true')
+            ($out -join "`n") | Should Match "min_score: '50' -> '70'"
+            Get-Value $p 'properties_memory/min_score' | Should Be '70'
+            Get-Value $p 'properties_memory/ignore_case' | Should Be 'true'
+            @(Get-ChildItem -LiteralPath $p.Keep).Count | Should Be 1
+            @(Get-ChildItem -LiteralPath "$($p.Root)\prefs").Count | Should Be 1
+        }
+    }
+    It 'saves even if the output pipe stops after the first line' {
+        Use-PrefFile { param($p)
+            Invoke-Set $p @('properties_memory/min_score=70', 'properties_memory/ignore_case=true') | Select-Object -First 1 | Out-Null
+            Get-Value $p 'properties_memory/min_score' | Should Be '70'
+            Get-Value $p 'properties_memory/ignore_case' | Should Be 'true'
+        }
+    }
+    It 'prints no change when the save fails, and leaves the file alone' {
+        Use-PrefFile { param($p)
+            $out = New-Object Collections.ArrayList
+            (Get-Item -LiteralPath $p.File).IsReadOnly = $true
+            try { { Invoke-Set $p @('properties_memory/min_score=70') | ForEach-Object { [void]$out.Add($_) } } | Should Throw }
+            finally { (Get-Item -LiteralPath $p.File).IsReadOnly = $false }
+            $out.Count | Should Be 0
+            [IO.File]::ReadAllText($p.File) | Should Be $Xml
+            @(Get-ChildItem -LiteralPath "$($p.Root)\prefs").Count | Should Be 1
+        }
+    }
+    It 'saves and prints nothing if any item is invalid' {
+        Use-PrefFile { param($p)
+            $out = New-Object Collections.ArrayList
+            { Invoke-Set $p @('properties_memory/min_score=70', 'properties_memory/nope=1') | ForEach-Object { [void]$out.Add($_) } } | Should Throw 'nope'
+            $out.Count | Should Be 0
+            [IO.File]::ReadAllText($p.File) | Should Be $Xml
+        }
+    }
+    It 'accepts several items in one string, as powershell -File passes them' {
+        Use-PrefFile { param($p)
+            Invoke-Set $p @('properties_memory/min_score=70,properties_memory/ignore_case=true')
+            Get-Value $p 'properties_memory/min_score' | Should Be '70'
+            Get-Value $p 'properties_memory/ignore_case' | Should Be 'true'
+        }
+    }
+    It 'keeps commas and outer spaces in a value' {
+        Use-PrefFile { param($p)
+            Invoke-Set $p @('properties_general/user_name= Smith, Ann ')
+            Get-Value $p 'properties_general/user_name' | Should Be ' Smith, Ann '
+            Invoke-Set $p @('properties_general/user_name=A, B, properties_memory/min_score=71')
+            Get-Value $p 'properties_general/user_name' | Should Be 'A, B'
+            Get-Value $p 'properties_memory/min_score' | Should Be '71'
+        }
+    }
+    It "keeps another value's outer spaces when it changes one value" {
+        Use-PrefFile { param($p)
+            [IO.File]::WriteAllText($p.File, $Xml.Replace('Old Name', '  Old  Name '))
+            Invoke-Set $p @('properties_memory/min_score=70')
+            Get-Value $p 'properties_general/user_name' | Should Be '  Old  Name '
+        }
+    }
+    foreach ($item in 'properties_qc/qc_glosses=x', 'properties_qc/qc_glosses/filename=x', 'properties_memory/*=x', 'properties_memory/min_score[1]=x') {
+        It "refuses a container or a path: $item" {
+            Use-PrefFile { param($p)
+                { Invoke-Set $p @($item) } | Should Throw
+                [IO.File]::ReadAllText($p.File) | Should Be $Xml
+            }
+        }
+    }
+    It 'refuses a name that appears twice' {
+        Use-PrefFile { param($p)
+            $twice = $Xml.Replace('<min_score>50</min_score>', '<min_score>50</min_score><min_score>60</min_score>')
+            [IO.File]::WriteAllText($p.File, $twice)
+            { Invoke-Set $p @('properties_memory/min_score=70') } | Should Throw
+            [IO.File]::ReadAllText($p.File) | Should Be $twice
+        }
+    }
+    It 'refuses a file that is not valid UTF-8, which it would damage' {
+        # Felix writes user_name in the Windows code page (CW2A).
+        Use-PrefFile { param($p)
+            $bytes = [Text.Encoding]::GetEncoding(1252).GetBytes($Xml.Replace('Old Name', "Ren$([char]0xE9)e"))
+            [IO.File]::WriteAllBytes($p.File, $bytes)
+            { Invoke-Set $p @('properties_memory/min_score=70') } | Should Throw
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes($p.File)) | Should Be ([Convert]::ToBase64String($bytes))
+        }
+    }
+    It 'uses the PowerShell location for a relative path, and still sees that it is the live file' {
+        Use-PrefFile { param($p)
+            $cwd = [Environment]::CurrentDirectory
+            [void][IO.Directory]::CreateDirectory("$($p.Root)\other")
+            Push-Location -LiteralPath $p.Root
+            try {
+                [Environment]::CurrentDirectory = "$($p.Root)\other"
+                $p.Fake.Processes = @([pscustomobject]@{ Name = 'felix'; Id = 42 })
+                { Invoke-Set $p @('properties_memory/min_score=70') 'prefs\felix_prefs.fprefx' } | Should Throw 'running'
+                $p.Fake.Processes = @()
+                Invoke-Set $p @('properties_memory/min_score=70') 'prefs\felix_prefs.fprefx'
+            } finally { Pop-Location; [Environment]::CurrentDirectory = $cwd }
+            Get-Value $p 'properties_memory/min_score' | Should Be '70'
+        }
+    }
+    It 'refuses when Felix starts between the check and the save' {
+        Use-PrefFile { param($p)
+            $p.Fake.Before = { param($f, $n, $op) if ($n -eq 2) { $f.Processes = @([pscustomobject]@{ Name = 'felix'; Id = 44 }) } }
+            { Invoke-Set $p @('properties_memory/min_score=70') } | Should Throw 'running'
+            [IO.File]::ReadAllText($p.File) | Should Be $Xml
+        }
+    }
+}

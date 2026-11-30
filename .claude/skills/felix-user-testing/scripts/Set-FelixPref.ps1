@@ -10,10 +10,19 @@
 
   -List prints every <section>/<name> = value. -Set takes 'section/name=value'
   items (for example properties_memory/min_score=70). It refuses while any
-  felix process runs (another session's Felix shares this profile),
-  copies the file to
-  %TEMP%\felix-qa-prefs-before\ first (not into prefs, which Restore-FelixPrefs
-  checks), and prints old and new values. -PrefsFile points at a copy for a dry run. Unknown names are refused rather than added.
+  felix process runs (another session's Felix shares this profile). It saves
+  all the changes or none, reads the file back, and only then prints the old
+  and new values. The previous file is first copied to
+  %LOCALAPPDATA%\FelixQA\prefs-before\ (not into prefs, which
+  Restore-FelixPrefs.ps1 checks). -PrefsFile points at a copy for a dry run.
+
+  Values keep their commas and outer spaces. One string can hold several items,
+  separated by a comma followed by the next section/name=, so a value can't
+  contain that pattern. Felix reads a value of only spaces as empty. Unknown
+  or repeated names, and lists such as properties_qc/qc_glosses, are refused.
+  So is a file that isn't valid UTF-8, which Felix can write when user_name has
+  non-ASCII characters: change those settings in Felix.
+
   Take the prefs backup (Backup-FelixPrefs.ps1) before the first change.
 .EXAMPLE
   Set-FelixPref.ps1 -List
@@ -22,35 +31,18 @@
 param(
     [switch]$List,
     [string[]]$Set,
-    [string]$PrefsFile = (Join-Path $env:LOCALAPPDATA 'Felix\prefs\felix_prefs.fprefx')
+    [string]$PrefsFile
 )
 $ErrorActionPreference = 'Stop'
-$file = $PrefsFile
-if (-not (Test-Path $file)) { throw "$file not found; Felix writes it at its first exit." }
-[xml]$doc = Get-Content -Raw -Encoding utf8 $file
+. "$PSScriptRoot\lib\QACommon.ps1"
+. "$PSScriptRoot\lib\LiveSystem.ps1"
+. "$PSScriptRoot\lib\PrefFile.ps1"
+$live = Join-Path $env:LOCALAPPDATA 'Felix\prefs\felix_prefs.fprefx'
+$file = if ($PrefsFile) { Resolve-QAPath $PrefsFile } else { $live }
+if (-not (Test-Path -LiteralPath $file)) { throw "$file not found; Felix writes it at its first exit." }
 
-if ($List -or -not $Set) {
-    foreach ($sec in $doc.DocumentElement.ChildNodes) {
-        foreach ($n in $sec.ChildNodes) { if ($n.NodeType -eq 'Element' -and -not $n.SelectSingleNode('*')) { '{0}/{1} = {2}' -f $sec.Name, $n.Name, $n.InnerText } }
-    }
-    if (-not $Set) { exit 0 }
+if ($List -or -not $Set) { Get-FelixPref -PrefsFile $file }
+if ($Set) {
+    Set-FelixPref -System ([LiveQASystem]::new()) -PrefsFile $file -LivePrefsFile $live -KeepDir (Join-Path $env:LOCALAPPDATA 'FelixQA\prefs-before') -Set $Set
 }
-
-$live = [IO.Path]::GetFullPath($file) -eq [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Felix\prefs\felix_prefs.fprefx'))
-$running = if ($live) { @(Get-Process felix -ErrorAction SilentlyContinue) } else { @() }
-if ($running) { throw "Felix is running ($(($running | ForEach-Object { "$($_.Id) $($_.Path)" }) -join '; ')); it would overwrite the file at exit. Stop your own Felix; leave another session's alone." }
-
-# -File passes 'a,b' as one string; accept both forms.
-$Set = @($Set | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-foreach ($item in $Set) {
-    if ($item -notmatch '^([^/=]+)/([^=]+)=(.*)$') { throw "Bad item '$item'; use section/name=value." }
-    $node = $doc.DocumentElement.SelectSingleNode("$($Matches[1])/$($Matches[2])")
-    if (-not $node) { throw "No $($Matches[1])/$($Matches[2]) in $file (see -List)." }
-    "{0}/{1}: '{2}' -> '{3}'" -f $Matches[1], $Matches[2], $node.InnerText, $Matches[3]
-    $node.InnerText = $Matches[3]
-}
-$keep = Join-Path $env:TEMP 'felix-qa-prefs-before'; New-Item -ItemType Directory -Force $keep | Out-Null
-Copy-Item $file (Join-Path $keep ('felix_prefs.fprefx.{0:yyyyMMdd-HHmmss}' -f [datetime]::Now))
-$settings = New-Object Xml.XmlWriterSettings; $settings.Indent = $true; $settings.IndentChars = "`t"; $settings.Encoding = New-Object Text.UTF8Encoding($false)
-$w = [Xml.XmlWriter]::Create($file, $settings); try { $doc.Save($w) } finally { $w.Dispose() }
-"Saved $file. Launch Felix and confirm one value in Tools > Preferences before relying on it."
+exit 0
