@@ -71,6 +71,9 @@ function Set-FelixPref {
             if ($item -notmatch '(?s)^\s*([\w.-]+)/([\w.-]+)=(.*)$') { throw "Item $($number + 1) is not section/name=value." }
             $number++
             $path = "$($Matches[1])/$($Matches[2])"; $value = $Matches[3]
+            foreach ($part in $path.Split('/')) {
+                if ((Test-SameText $part '.') -or (Test-SameText $part '..')) { throw "'$part' in item $number isn't a name; use section/name=value." }
+            }
             $nodes = $doc.DocumentElement.SelectNodes($path)
             if ($nodes.Count -eq 0) { throw "No $path in $file (see -List)." }
             if ($nodes.Count -gt 1) { throw "$path appears $($nodes.Count) times in $file; change it in Felix." }
@@ -79,7 +82,7 @@ function Set-FelixPref {
             $nodes.Item(0).InnerText = $value
         })
 
-    $kept = Join-Path $KeepDir ('felix_prefs.fprefx.{0:yyyyMMdd-HHmmss-fff}' -f [datetime]::Now)
+    $kept = Join-Path $KeepDir ('felix_prefs.fprefx.' + [datetime]::Now.ToString('yyyyMMdd-HHmmss-fff', [Globalization.CultureInfo]::InvariantCulture))
     # In the same folder, because the replace must stay on one volume.
     $temp = "$file.new-" + [guid]::NewGuid().ToString('N')
     $problem = ''; $replaced = $false; $saved = $false; $state = ''; $notes = @()

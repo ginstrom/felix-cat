@@ -43,7 +43,7 @@ function Measure-ReleaseLoad {
     }
     $res = [ordered]@{
         exe = $Exe; version = $ver; file = $File; expected = $Expect; titleMatched = $null -ne $matchedAt; seconds = $matchedAt
-        timeout = $TimeoutSec; exited = $exited; windows = @($seen.Keys | ForEach-Object { "$_ @ $($seen[$_])s" }) -join '; '
+        timeout = $TimeoutSec; exited = $exited; windows = @($seen.get_Keys() | ForEach-Object { "$_ @ $($seen[$_])s" }) -join '; '
     }
     $lines = @($res.Keys | ForEach-Object { "${_}: $($res[$_])" })
     if ($stopProblem) { $lines += "NOTE: $stopProblem" }

@@ -48,7 +48,7 @@ function Install-LiveGuards {
 # An ordered table whose keys ignore letter case but nothing else, like the registry.
 function New-FakeKeys($Values) {
     $t = New-Object Collections.Specialized.OrderedDictionary ([StringComparer]::OrdinalIgnoreCase)
-    if ($Values) { foreach ($v in $Values.Keys) { $t[$v] = $Values[$v] } }
+    if ($Values) { foreach ($v in $Values.get_Keys()) { $t[$v] = $Values[$v] } }
     , $t
 }
 
@@ -156,7 +156,7 @@ class FakeQASystem {
         $text = "Windows Registry Editor Version 5.00`r`n"
         foreach ($k in $names) {
             $text += "`r`n[HKEY_CURRENT_USER" + $k.Substring(4) + "]`r`n"
-            foreach ($v in $this.Keys[$k].Keys) {
+            foreach ($v in $this.Keys[$k].get_Keys()) {
                 $name = if ($v.Length -eq 0) { "@" } else { "`"$v`"" }
                 $text += "$name=" + $this.Keys[$k][$v] + "`r`n"
             }
@@ -311,6 +311,19 @@ function New-FakeCom([object]$System, [string]$Kind) {
     $o
 }
 
+# Run something with a culture that writes the year, month and day in Hebrew letters.
+function Use-HebrewCalendar([scriptblock]$Body) {
+    $thread = [Threading.Thread]::CurrentThread
+    $old = $thread.CurrentCulture
+    try {
+        $hebrew = New-Object Globalization.CultureInfo 'he-IL', $false
+        $hebrew.DateTimeFormat.Calendar = New-Object Globalization.HebrewCalendar
+        $thread.CurrentCulture = $hebrew
+        if ([datetime]::Now.ToString('yyyyMMdd') -cmatch '\A[0-9]+\z') { throw 'The test culture is not in use.' }
+        & $Body
+    } finally { $thread.CurrentCulture = $old }
+}
+
 # The fake live profile for the backup and restore tests.
 $Suite = 'HKCU\Software\AssistantSuite'
 $Mutating = 'DeleteKey', 'ImportFile', 'MoveFolder', 'RemoveTree', 'CopyTree'
@@ -361,7 +374,7 @@ function Get-State($p) {
     }
     foreach ($k in ($p.Fake.Keys.Keys | Sort-Object)) {
         $out += $k
-        foreach ($v in ($p.Fake.Keys[$k].Keys | Sort-Object)) { $out += "  $v=" + $p.Fake.Keys[$k][$v] }
+        foreach ($v in ($p.Fake.Keys[$k].get_Keys() | Sort-Object)) { $out += "  $v=" + $p.Fake.Keys[$k][$v] }
     }
     $out -join "`n"
 }

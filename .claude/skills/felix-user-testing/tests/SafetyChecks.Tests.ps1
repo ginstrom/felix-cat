@@ -519,6 +519,111 @@ Describe 'A backup folder inside the live folder, under another path' {
     }
 }
 
+Describe 'Files with the same name as a table member' {
+    foreach ($name in 'Keys', 'keys', 'Values', 'Count') {
+        It "go through a backup, -Verify, a restore and a rollback, and differences are found: $name" {
+            Use-Profile { param($p)
+                foreach ($sub in 'prefs', 'html') { Write-TestFile "$($p.Live)\$sub\$name" "$sub A" }
+                $a = Get-State $p
+                Invoke-Backup $p
+                [IO.File]::ReadAllText("$($p.Backup)\hashes.txt") | Should MatchExactly "(?m)^[0-9A-F]{64}  prefs\\$name\r?$"
+                (Invoke-Restore $p -Verify).Text | Should Match '^OK'
+
+                foreach ($sub in 'prefs', 'html') {
+                    $f = "$($p.Live)\$sub\$name"
+                    # Changed, missing, and a difference in another file.
+                    [IO.File]::WriteAllText($f, 'changed')
+                    (Invoke-Restore $p -Verify).Text | Should Match "(?m)^MISMATCH differs: $sub\\$name\r?$"
+                    [IO.File]::Delete($f)
+                    (Invoke-Restore $p -Verify).Text | Should Match "(?m)^MISMATCH missing: $sub\\$name\r?$"
+                    [IO.File]::WriteAllText($f, "$sub A")
+                    Write-TestFile "$($p.Live)\$sub\other.txt" 'new'
+                    (Invoke-Restore $p -Verify).Text | Should Match "(?m)^MISMATCH extra: $sub\\other\.txt\r?$"
+                    [IO.File]::Delete("$($p.Live)\$sub\other.txt")
+                }
+                [IO.File]::WriteAllText("$($p.Live)\prefs\rules.frules", 'changed')
+                (Invoke-Restore $p -Verify).Text | Should Match '(?m)^MISMATCH differs: prefs\\rules\.frules'
+
+                Set-StateB $p
+                foreach ($sub in 'prefs', 'html') { [IO.File]::WriteAllText("$($p.Live)\$sub\$name", "$sub B") }
+                $b = Get-State $p
+                $p.Fake.Before = { param($f, $n, $op, $items) if ($op -eq 'MoveFolder' -and $items[0] -like '*\new\html') { throw 'simulated failure' } }
+                $r = Invoke-Restore $p
+                foreach ($part in 'prefs', 'html', 'registry') { $r.Text | Should Match "(?m)^${part}: put back" }
+                Assert-Same (Get-State $p) $b
+                $p.Fake.Before = $null
+                (Invoke-Restore $p).Ok | Should Be $true
+                Assert-Same (Get-State $p) $a
+            }
+        }
+        It "that exist only in the live folder are reported: $name" {
+            Use-Profile { param($p)
+                Invoke-Backup $p
+                foreach ($sub in 'prefs', 'html') { Write-TestFile "$($p.Live)\$sub\$name" 'new' }
+                $r = Invoke-Restore $p -Verify
+                foreach ($sub in 'prefs', 'html') { $r.Text | Should Match "(?m)^MISMATCH extra: $sub\\$name\r?$" }
+            }
+        }
+        It "at the top of the backup are refused by name: $name" {
+            Use-Profile { param($p)
+                Invoke-Backup $p
+                Write-TestFile "$($p.Backup)\$name" 'extra'
+                $p.Fake.Calls.Clear()
+                $r = Invoke-Restore $p
+                $r.Ok | Should Be $false
+                $r.Text | Should Match 'Not listed in'
+                $r.Text.TrimEnd().EndsWith(": $name", 'Ordinal') | Should Be $true
+                (Get-Changes $p).Count | Should Be 0
+            }
+        }
+        It "don't affect registry values with that name: $name" {
+            Use-Profile { param($p)
+                $p.Fake.Keys["$Suite\Felix"][$name] = '"A"'
+                $p.Fake.Keys["$Suite\Felix"]['Other'] = '"A"'
+                Invoke-Backup $p
+                foreach ($v in $name, 'Other', 'Lang') { [IO.File]::ReadAllText("$($p.Backup)\felix.reg") | Should Match "(?m)^`"$v`"=`"A`"" }
+                $p.Fake.Keys["$Suite\Felix"]['Other'] = '"B"'
+                (Invoke-Restore $p -Verify).Ok | Should Be $false
+                (Invoke-Restore $p).Ok | Should Be $true
+                $p.Fake.Keys["$Suite\Felix"][$name] | Should BeExactly '"A"'
+            }
+        }
+    }
+}
+
+Describe 'A culture with another calendar' {
+    $pattern = '\AFelix-qa-restore-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}\z'
+    It 'doesn''t stop a full restore' {
+        Use-Profile { param($p)
+            $a = Get-State $p
+            Use-HebrewCalendar { Invoke-Backup $p }
+            Set-StateB $p
+            $r = Use-HebrewCalendar { Invoke-Restore $p }
+            $r.Text | Should Match '^OK'
+            $r.Text | Should Not Match 'NOTE'
+            Assert-Same (Get-State $p) $a
+            # The safety folder is gone, so get its name from the calls.
+            $removed = @($p.Fake.Calls -like 'RemoveTree *')[-1].Substring(11)
+            (Split-Path -Leaf $removed) | Should MatchExactly $pattern
+            (Get-SafetyFolders $p).Count | Should Be 0
+        }
+    }
+    It 'doesn''t stop a rollback' {
+        Use-Profile { param($p)
+            Invoke-Backup $p
+            Set-StateB $p
+            $b = Get-State $p
+            $p.Fake.Before = { param($f, $n, $op, $items) if ($op -eq 'MoveFolder' -and $items[0] -like '*\new\html') { throw 'simulated failure' } }
+            $r = Use-HebrewCalendar { Invoke-Restore $p }
+            foreach ($part in 'prefs', 'html', 'registry') { $r.Text | Should Match "(?m)^${part}: put back" }
+            Assert-Same (Get-State $p) $b
+            $safety = @(Get-SafetyFolders $p)
+            $safety.Count | Should Be 1
+            $safety[0].Name | Should MatchExactly $pattern
+        }
+    }
+}
+
 Describe 'Limits on the export file' {
     $name = 'Felix-qa-restore-20300102-030405-a1b2c3d4'
     function Use-ExportFolder([scriptblock]$Body) {

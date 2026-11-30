@@ -48,6 +48,38 @@ Describe 'Set-FelixPref' {
             @(Get-ChildItem -LiteralPath "$($p.Root)\prefs").Count | Should Be 1
         }
     }
+    It 'gives the kept copy an ASCII name in any culture' {
+        Use-PrefFile { param($p)
+            Use-HebrewCalendar { Invoke-Set $p @('properties_memory/min_score=70') } | Out-Null
+            Get-Value $p 'properties_memory/min_score' | Should Be '70'
+            $kept = @(Get-ChildItem -LiteralPath $p.Keep)
+            $kept.Count | Should Be 1
+            $kept[0].Name | Should MatchExactly '\Afelix_prefs\.fprefx\.[0-9]{8}-[0-9]{6}-[0-9]{3}\z'
+        }
+    }
+    foreach ($path in './x', 'x/..', '../properties', 'x/.') {
+        It "refuses . or .. as a name, before it writes anything: $path" {
+            Use-PrefFile { param($p)
+                $text = '<properties><x>OLD</x><y>OLD</y></properties>'
+                [IO.File]::WriteAllText($p.File, $text)
+                $message = ''
+                try { Invoke-Set $p @("$path=SECRET") | Out-Null } catch { $message = "$_" }
+                $message | Should Match "isn't a name"
+                $message | Should Not Match 'SECRET'
+                [IO.File]::ReadAllText($p.File) | Should BeExactly $text
+                [IO.Directory]::Exists($p.Keep) | Should Be $false
+                @([IO.Directory]::GetFiles("$($p.Root)\prefs")).Count | Should Be 1
+            }
+        }
+    }
+    It 'accepts names that contain dots' {
+        Use-PrefFile { param($p)
+            [IO.File]::WriteAllText($p.File, '<properties><a.b><c.d>1</c.d><e..f>1</e..f></a.b></properties>')
+            Invoke-Set $p @('a.b/c.d=2', 'a.b/e..f=3') | Out-Null
+            Get-Value $p 'a.b/c.d' | Should Be '2'
+            Get-Value $p 'a.b/e..f' | Should Be '3'
+        }
+    }
     It 'saves even if the output pipe stops after the first line' {
         Use-PrefFile { param($p)
             Invoke-Set $p @('properties_memory/min_score=70', 'properties_memory/ignore_case=true') | Select-Object -First 1 | Out-Null

@@ -11,7 +11,8 @@ $SuiteKey = 'HKCU\Software\AssistantSuite'
 # Text must match exactly. Names (files, registry keys, processes) ignore only letter case.
 function Test-SameText([string]$A, [string]$B) { [string]::Equals($A, $B, [StringComparison]::Ordinal) }
 function Test-SameName([string]$A, [string]$B) { [string]::Equals($A, $B, [StringComparison]::OrdinalIgnoreCase) }
-# A table whose keys are names.
+# A table whose keys are names. Use get_Keys() and get_Count() on it, not .Keys
+# and .Count: those return the entry with that name, if there is one.
 function New-TextTable { New-Object Collections.Hashtable ([StringComparer]::OrdinalIgnoreCase) }
 
 # C:\... or \\server\..., but not C:name, \name or \\?\.
@@ -80,7 +81,7 @@ function Read-RegFile([string]$File, [string]$RootKey) {
 # The keys that differ, from two New-TextTable tables. An AssistantSuite key
 # with no values counts as missing, because a restore never deletes that key.
 function Compare-RegKeys($Expected, $Actual) {
-    foreach ($key in @($Expected.Keys) + @($Actual.Keys | Where-Object { -not $Expected.ContainsKey($_) })) {
+    foreach ($key in @($Expected.get_Keys()) + @($Actual.get_Keys() | Where-Object { -not $Expected.ContainsKey($_) })) {
         if ((Test-SameName $key $SuiteKey) -and -not $Expected[$key] -and -not $Actual[$key]) { continue }
         if (-not $Expected.ContainsKey($key) -or -not $Actual.ContainsKey($key) -or -not (Test-SameText $Expected[$key] $Actual[$key])) { $key }
     }

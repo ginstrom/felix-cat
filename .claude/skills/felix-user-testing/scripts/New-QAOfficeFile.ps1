@@ -69,7 +69,7 @@ switch ([IO.Path]::GetExtension($Path).ToLowerInvariant()) {
             $sheets[$cur] += , $line
         }
         $ct = ''; $wb = ''; $wbr = ''; $n = 0
-        foreach ($name in $sheets.Keys) {
+        foreach ($name in $sheets.get_Keys()) {
             $n++; $rowsXml = ''; $r = 0
             foreach ($row in $sheets[$name]) {
                 $r++; $c = 0; $cells = ''

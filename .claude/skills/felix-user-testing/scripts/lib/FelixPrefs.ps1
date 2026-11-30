@@ -64,11 +64,11 @@ function Get-PrefsFolders([string]$Root) {
 function Compare-PrefsFolder([string]$Name, $Expected, $Actual) {
     if ($null -eq $Expected) { if ($null -ne $Actual) { "folder should not exist: $Name" }; return }
     if ($null -eq $Actual) { "folder is missing: $Name"; return }
-    foreach ($f in $Expected.Keys) {
+    foreach ($f in $Expected.get_Keys()) {
         if (-not $Actual.ContainsKey($f)) { "missing: $Name\$f" }
         elseif (-not (Test-SameName $Actual[$f] $Expected[$f])) { "differs: $Name\$f" }
     }
-    foreach ($f in $Actual.Keys) { if (-not $Expected.ContainsKey($f)) { "extra: $Name\$f" } }
+    foreach ($f in $Actual.get_Keys()) { if (-not $Expected.ContainsKey($f)) { "extra: $Name\$f" } }
 }
 
 # The live AssistantSuite key, exported to a file (no file if the key is missing).
@@ -118,18 +118,18 @@ function Read-FelixPrefsBackup([string]$BackupDir) {
     }
     if (-not $new) {
         foreach ($part in $parts) {
-            $has[$part] = @($listed.Keys | Where-Object { Test-SameName $_.Split('\')[0] $part }).Count -gt 0
+            $has[$part] = @($listed.get_Keys() | Where-Object { Test-SameName $_.Split('\')[0] $part }).Count -gt 0
             if (-not $has[$part]) { throw "This backup is in the older format and has no $part, which may have been lost. It can't be restored safely." }
         }
     }
 
     $actual = Get-FolderFiles $BackupDir
     $actual.Remove('hashes.txt')
-    foreach ($rel in $listed.Keys) {
+    foreach ($rel in $listed.get_Keys()) {
         if (-not $actual.ContainsKey($rel)) { throw "Missing from the backup: $rel" }
         if (-not (Test-SameName $actual[$rel] $listed[$rel])) { throw "Changed in the backup: $rel" }
     }
-    foreach ($rel in $actual.Keys) { if (-not $listed.ContainsKey($rel)) { throw "Not listed in '$manifest': $rel" } }
+    foreach ($rel in $actual.get_Keys()) { if (-not $listed.ContainsKey($rel)) { throw "Not listed in '$manifest': $rel" } }
     foreach ($part in $RegFiles) { if ($has[$part] -ne $listed.ContainsKey($part)) { throw "The backup's record of $part is wrong." } }
     $folders = Get-PrefsFolders $BackupDir
     foreach ($part in $PrefsFolders) { if ($has[$part] -ne ($null -ne $folders[$part])) { throw "The backup's record of the $part folder is wrong." } }
@@ -138,11 +138,11 @@ function Read-FelixPrefsBackup([string]$BackupDir) {
     $felix = if ($has['felix.reg']) { Read-RegFile (Join-Path $BackupDir 'felix.reg') $FelixKey } else { New-TextTable }
     # assistantsuite.reg includes the Felix key, so the two must agree.
     $inSuite = New-TextTable
-    foreach ($key in $keys.Keys) { if ("$key\".StartsWith("$FelixKey\", 'OrdinalIgnoreCase')) { $inSuite[$key] = $keys[$key] } }
+    foreach ($key in $keys.get_Keys()) { if ("$key\".StartsWith("$FelixKey\", 'OrdinalIgnoreCase')) { $inSuite[$key] = $keys[$key] } }
     $diff = @(Compare-RegKeys $felix $inSuite)
     if ($diff) { throw "felix.reg and assistantsuite.reg don't agree: $($diff -join ', ')" }
 
-    [pscustomobject]@{ Has = $has; Folders = $folders; Keys = $keys; FileCount = @($listed.Keys | Where-Object { $_.Contains('\') }).Count }
+    [pscustomobject]@{ Has = $has; Folders = $folders; Keys = $keys; FileCount = @($listed.get_Keys() | Where-Object { $_.Contains('\') }).Count }
 }
 
 function New-FelixPrefsBackup {
@@ -189,8 +189,8 @@ function New-FelixPrefsBackup {
         $files = Get-FolderFiles $partial
         $lines = @('# felix-prefs-backup 2')
         $lines += $RegFiles + $PrefsFolders | ForEach-Object { "# $_ " + $(if ($has[$_]) { 'present' } else { 'absent' }) }
-        $lines += $files.Keys | Sort-Object | ForEach-Object { "$($files[$_])  $_" }
-        $lines += "# end $($files.Count)"
+        $lines += $files.get_Keys() | Sort-Object | ForEach-Object { "$($files[$_])  $_" }
+        $lines += "# end $($files.get_Count())"
         [IO.File]::WriteAllLines((Join-Path $partial 'hashes.txt'), [string[]]$lines)
         $result = Read-FelixPrefsBackup $partial
         Assert-NothingRunning $System
@@ -220,7 +220,7 @@ function Get-KeysToDelete($System) {
 # No file is right only if there were no keys.
 function Get-KeysFileProblem([string]$File, $Keys) {
     if (-not $File) {
-        if ($Keys.Count) { 'there is no file for the recorded keys' }
+        if ($Keys.get_Count()) { 'there is no file for the recorded keys' }
         return
     }
     try {
@@ -354,7 +354,7 @@ function Restore-FelixPrefsBackup {
     Assert-NothingRunning $System
     # Next to the live folder, so every swap is a rename on one volume, but not
     # inside it.
-    $safety = Join-Path (Split-Path $LiveRoot) ($SafetyPrefix + [datetime]::Now.ToString('yyyyMMdd-HHmmss-') + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    $safety = Join-Path (Split-Path $LiveRoot) ($SafetyPrefix + [datetime]::Now.ToString('yyyyMMdd-HHmmss-', [Globalization.CultureInfo]::InvariantCulture) + [guid]::NewGuid().ToString('N').Substring(0, 8))
     $changing = $false; $done = $false; $problem = ''; $late = ''; $report = @()
     $folders = $null; $keys = $null; $keysFile = ''
     try {
@@ -375,7 +375,7 @@ function Restore-FelixPrefsBackup {
         $before = Join-Path $safety 'before.reg'
         $keys = Export-LiveKeys $System $before
         # Not whether the file exists: a lost file must not look like no keys.
-        if ($keys.Count) { $keysFile = $before }
+        if ($keys.get_Count()) { $keysFile = $before }
         $outside = @(Compare-RegKeys $backup.Keys $keys | Where-Object { -not (Test-KeyInScope $_) })
         if ($outside) { throw "These keys are outside the restore's scope but differ from the backup: $($outside -join ', ')." }
         # A key name that can't be deleted would block the rollback too.
