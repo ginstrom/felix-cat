@@ -194,6 +194,23 @@ Describe 'Limits on registry changes' {
     }
 }
 
+Describe 'Restore: a live key that can''t be deleted' {
+    It 'refuses before any change' {
+        Use-Profile { param($p)
+            Invoke-Backup $p
+            Set-StateB $p
+            $p.Fake.Keys["$Suite\a`"Interface"] = (New-FakeKeys)
+            $b = Get-State $p
+            $r = Invoke-Restore $p
+            $r.Ok | Should Be $false
+            $r.Text | Should Match 'Refusing to delete'
+            $r.Text | Should Match 'Nothing was changed'
+            (Get-Changes $p).Count | Should Be 0
+            Assert-Same (Get-State $p) $b
+        }
+    }
+}
+
 Describe 'Limits on folder removal' {
     $id = 'a1b2c3d4'
     $names = "Felix-qa-restore-20300102-030405-$id", ('felix-verify-' + 'a' * 32), "prefs-backup.partial-$id"
