@@ -29,10 +29,10 @@ function Test-KeyInScope([string]$Key) {
 
 # Read a reg.exe export: key (HKCU\...) -> its values, exactly as written.
 # Throws unless every key is the root key or below it, and all of the text is
-# understood. A quoted string can contain line breaks, blank lines, and text that
-# looks like a key or a deletion. It's data only inside the quotes: anywhere
-# else, a deletion ([-key] or "name"=-) is refused. Errors give only a line
-# number, because values can be private.
+# understood. Deletions ([-key] or "name"=-) are refused. So is a line break
+# inside a quoted value or name: it isn't known how reg import reads one, and a
+# line in it could be taken for a key. Only hex data can continue on the next
+# line. Errors never give a value or its name, because those can be private.
 function Read-RegFile([string]$File, [string]$RootKey) {
     $bytes = [IO.File]::ReadAllBytes($File)
     if ($bytes.Length -lt 4 -or $bytes.Length % 2 -or $bytes[0] -ne 0xFF -or $bytes[1] -ne 0xFE) { throw "'$File' is empty or is not a registry export." }
@@ -42,7 +42,7 @@ function Read-RegFile([string]$File, [string]$RootKey) {
     [Buffer]::BlockCopy($bytes, 2, $chars, 0, $bytes.Length - 2)
     $text = New-Object string (, $chars)
 
-    $quoted = '"(?>[^"\\]*(?:\\["\\][^"\\]*)*)"'
+    $quoted = '"(?>[^"\\\r\n]*(?:\\["\\][^"\\\r\n]*)*)"'
     $break = '(?:\\\r?\n *)?'
     $hex = "hex(?:\([0-9a-fA-F]{1,8}\))?:(?>(?:$break[0-9a-fA-F]{2}(?:,$break[0-9a-fA-F]{2})*)?)"
     $blankLine = New-Object regex '\G\r?\n', 'CultureInvariant'
@@ -64,7 +64,10 @@ function Read-RegFile([string]$File, [string]$RootKey) {
                 $keys[$key] = ''
             } else {
                 $m = $valueLine.Match($text, $at)
-                if (-not $m.Success -or -not $key) { throw "Can't read '$File' at line $($text.Substring(0, $at).Split("`n").Length)." }
+                if (-not $m.Success -or -not $key) {
+                    $where = if ($key) { "in registry key $key" } else { 'before any registry key' }
+                    throw "Can't read '$File' at line $($text.Substring(0, $at).Split("`n").Length), $where. There may be a line break inside a value or its name, which isn't supported, or a format that isn't known."
+                }
                 $keys[$key] += $m.Value
             }
         }
@@ -86,13 +89,17 @@ function Compare-RegKeys($Expected, $Actual) {
 # The next five checks limit what the real system layer does, whatever its
 # caller asks:
 # - ExportKey: the AssistantSuite or Felix key, to a .reg file directly inside
-#   a folder that these scripts create (Assert-ScriptFolder).
+#   a folder whose name matches a pattern that these scripts use
+#   (Assert-ScriptFolder).
 # - DeleteKey: the Felix key, or a direct *Interface child of AssistantSuite.
 # - ImportFile: an existing .reg file with keys only at or under AssistantSuite.
 #   The file can be in any folder, and it can write any key there, even one
 #   outside the restore's scope. The restore compares those keys first.
 # - CopyTree: the destination must not exist. Its paths have no other limits.
-# - RemoveTree: only a folder that these scripts create (Assert-RemovableFolder).
+# - RemoveTree: only a folder whose name matches one of those patterns
+#   (Assert-RemovableFolder).
+# The patterns can't show who created a folder, or which run it belongs to.
+# ReplaceFile has no path limits.
 # MoveFolder has no path limits of its own: it can rename any folder, but can't
 # move it to another volume or over an existing one. Checks happen just before
 # each step, so they can't catch a change made in between. For links, they check
@@ -127,14 +134,15 @@ function Assert-ImportableFile([string]$File) {
     [void](Read-RegFile $File $SuiteKey)
 }
 
-# A folder that these scripts create: a restore's safety folder, -Verify's
-# work folder, or an unfinished backup. It can't be a link, the live Felix
+# A folder whose name matches a pattern that these scripts use: a restore's
+# safety folder, -Verify's work folder, or an unfinished backup. Only the name
+# is checked, not who created it. It can't be a link, the live Felix
 # folder, or inside or above that folder. $Action is for the error text.
 function Assert-ScriptFolder([string]$Path, [string]$LiveRoot, [string]$Action) {
     if (-not (Test-FullPath $LiveRoot)) { throw "Refusing to $Action '$Path': the live folder '$LiveRoot' isn't a full path." }
     if (-not (Test-FullPath $Path) -or -not (Test-SameText $Path ([IO.Path]::GetFullPath($Path)))) { throw "Refusing to $Action '$Path': it isn't a plain full path." }
     $name = [IO.Path]::GetFileName($Path)
-    if ($name -cnotmatch '\A(?:Felix-qa-restore-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}|felix-verify-[0-9a-f]{32}|.+\.partial-[0-9a-f]{8})\z') { throw "Refusing to $Action '$Path': these scripts don't create folders with that name." }
+    if ($name -cnotmatch '\A(?:Felix-qa-restore-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}|felix-verify-[0-9a-f]{32}|.+\.partial-[0-9a-f]{8})\z') { throw "Refusing to $Action '$Path': its name doesn't match any pattern that these scripts use." }
     $dir = New-Object IO.DirectoryInfo $Path
     if (-not $dir.Exists) { throw "Refusing to $Action '$Path': it isn't an existing folder." }
     if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing to $Action '$Path': it is a link." }

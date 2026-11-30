@@ -66,23 +66,17 @@ function Read-Utf16([string]$File) {
     New-Object string (, $chars)
 }
 
-# Split a .reg file into entries: a key line or a whole value. It's written
-# separately from Read-RegFile, so one mistake can't hide in both.
+# Split a .reg file into entries: a key line, or a value with any hex lines
+# that continue it. It's written separately from Read-RegFile, so one mistake
+# can't hide in both.
 function Split-RegText([string]$Text) {
     $out = New-Object Collections.ArrayList
-    $i = $Text.IndexOf("`n") + 1; $start = $i; $quoted = $false
-    while ($i -lt $Text.Length) {
-        $c = [int]$Text[$i]
-        if ($quoted -and $c -eq 92) { $i += 2; continue }       # an escape: \\ or \"
-        if ($c -eq 34) { $quoted = -not $quoted }
-        if ($c -eq 10 -and -not $quoted) {
-            $entry = $Text.Substring($start, $i - $start).TrimEnd("`r")
-            if (-not $entry.EndsWith("\", "Ordinal")) {          # hex data continues after a \
-                if ($entry.Length) { [void]$out.Add($entry) }
-                $start = $i + 1
-            }
-        }
-        $i++
+    $entry = ''
+    foreach ($line in $Text.Split("`n") | Select-Object -Skip 1) {
+        $entry += $line
+        if ($line.TrimEnd("`r").EndsWith("\", "Ordinal")) { $entry += "`n"; continue }
+        if ($entry.TrimEnd("`r").Length) { [void]$out.Add($entry.TrimEnd("`r")) }
+        $entry = ''
     }
     , $out
 }
@@ -239,6 +233,12 @@ class FakeQASystem {
         $n = $this.Start('MoveFolder', @($From, $To))
         [IO.Directory]::Move($From, $To)
         $this.Finish($n, 'MoveFolder', @($From, $To))
+    }
+    [void] ReplaceFile([string]$New, [string]$Target) {
+        $this.Check($New); $this.Check($Target)
+        $n = $this.Start('ReplaceFile', @($New, $Target))
+        [IO.File]::Replace($New, $Target, [NullString]::Value)
+        $this.Finish($n, 'ReplaceFile', @($New, $Target))
     }
     [void] RemoveTree([string]$Path) {
         $this.Check($Path)

@@ -53,6 +53,9 @@ class LiveQASystem {
     }
     # A rename with no path limits of its own. Directory.Move refuses to cross volumes, so it never half-copies.
     [void] MoveFolder([string]$From, [string]$To) { [IO.Directory]::Move($From, $To) }
+    # Replaces a file and keeps no copy. Both must be on the same volume. It can
+    # fail partway, so the caller must check what is there.
+    [void] ReplaceFile([string]$New, [string]$Target) { [IO.File]::Replace($New, $Target, [NullString]::Value) }
     [void] RemoveTree([string]$Path) {
         Assert-RemovableFolder $Path $this.LiveRoot
         Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop

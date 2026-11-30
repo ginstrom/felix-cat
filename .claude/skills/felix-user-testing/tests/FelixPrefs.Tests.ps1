@@ -121,8 +121,22 @@ Describe 'Restore: an unusable backup changes nothing' {
             Edit-Manifest $p { param($t) $t -replace "(?m)^[0-9A-F]{64}  $([regex]::Escape($file))", "$h  $file" }
         }.GetNewClosure()
     }
+    # Why each one is refused, so a case can't pass because of some other check.
+    $reasons = @{
+        'no hashes.txt' = 'No hashes\.txt'; 'an empty hashes.txt' = 'is empty'; 'a malformed line' = 'Bad line'; 'a truncated manifest' = 'cut short'
+        'a lost prefs folder' = 'Missing from the backup: prefs'; 'a lost html folder' = 'Missing from the backup: html'
+        'a lost folder and its manifest lines' = 'record of the html folder is wrong'; 'a changed file' = 'Changed in the backup'
+        'an unlisted file' = 'Not listed'; 'an unlisted file at the top' = 'Not listed'; 'a duplicate path' = 'Path listed twice'
+        'a path with ..' = 'Unsafe path'; 'a rooted path' = 'Bad line'; 'an unexpected folder' = 'Bad line'
+        'no felix.reg' = 'Missing from the backup: felix\.reg'; 'no assistantsuite.reg' = 'Missing from the backup: assistantsuite\.reg'
+        'an empty felix.reg' = 'is empty or is not'; 'a felix.reg with another key' = 'Unexpected registry key'
+        'an assistantsuite.reg with a key outside AssistantSuite' = 'Unexpected registry key'
+        'an assistantsuite.reg with a deletion' = "Can't read"; 'an assistantsuite.reg without the Felix key' = "don't agree"
+    }
     foreach ($name in $cases.Keys) {
         $break = $cases[$name]
+        $reason = $reasons[$name]
+        if (-not $reason) { throw "No reason is listed for: $name" }
         It "refuses $name" {
             Use-Profile { param($p)
                 Invoke-Backup $p
@@ -134,10 +148,13 @@ Describe 'Restore: an unusable backup changes nothing' {
                 $r = Invoke-Restore $p
                 $r.Ok | Should Be $false
                 $r.Text | Should Not Match 'OUTSIDE SANDBOX'
+                $r.Text | Should Match $reason
                 Assert-Same (Get-State $p) $b
                 (Get-Changes $p).Count | Should Be 0
                 (Get-SafetyFolders $p).Count | Should Be 0
-                (Invoke-Restore $p -Verify).Ok | Should Be $false
+                $v = Invoke-Restore $p -Verify
+                $v.Ok | Should Be $false
+                $v.Text | Should Match $reason
             }
         }
     }

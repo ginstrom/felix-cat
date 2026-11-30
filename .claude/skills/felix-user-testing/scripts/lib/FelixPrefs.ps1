@@ -14,6 +14,8 @@ function Assert-NothingRunning($System) {
     if ($found) { throw "Felix, Word, Excel and PowerPoint must be closed first. Running: $(($found | ForEach-Object { "$($_.Name) ($($_.Id))" }) -join ', ')." }
 }
 
+# An early check of the path text. A link or another drive letter can get
+# around it, so the backup and the restore also look inside the live folder.
 function Assert-SeparateFolders([string]$LiveRoot, [string]$BackupDir) {
     if ("$BackupDir\".StartsWith("$LiveRoot\", 'OrdinalIgnoreCase') -or "$LiveRoot\".StartsWith("$BackupDir\", 'OrdinalIgnoreCase')) {
         throw "The backup folder '$BackupDir' and the live Felix folder '$LiveRoot' can't be inside each other."
@@ -158,6 +160,10 @@ function New-FelixPrefsBackup {
     $partial = "$BackupDir.partial-" + [guid]::NewGuid().ToString('N').Substring(0, 8)
     try {
         [void][IO.Directory]::CreateDirectory($partial)
+        # Its name is random, so finding it there means that it's the same folder.
+        if ([IO.Directory]::Exists($LiveRoot) -and [IO.Directory]::GetDirectories($LiveRoot, (Split-Path -Leaf $partial), 'AllDirectories').Count) {
+            throw "'$BackupDir' is inside the live Felix folder, under another path."
+        }
         $before = Get-PrefsFolders $LiveRoot
         $has = @{}
         foreach ($export in @('felix.reg', $FelixKey), @('assistantsuite.reg', $SuiteKey)) {
@@ -210,12 +216,29 @@ function Get-KeysToDelete($System) {
     $FelixKey
 }
 
+# Why a file can't be used to set these recorded keys. Nothing if it can.
+# No file is right only if there were no keys.
+function Get-KeysFileProblem([string]$File, $Keys) {
+    if (-not $File) {
+        if ($Keys.Count) { 'there is no file for the recorded keys' }
+        return
+    }
+    try {
+        Assert-ImportableFile $File
+        $diff = @(Compare-RegKeys $Keys (Read-RegFile $File $SuiteKey))
+        if ($diff) { "these keys differ from the recorded ones: $($diff -join ', ')" }
+    } catch { "$_" }
+}
+
 # Delete the Felix and *Interface keys, then import a file ('' if there were no keys).
 # The import only merges, so the deletion is what removes extra values. A
 # failed delete stops it before the import. Only the restore uses this, not its
-# rollback.
-function Set-FelixKeys($System, [string]$File) {
-    foreach ($key in @(Get-KeysToDelete $System)) {
+# rollback. It deletes nothing unless the file still holds exactly these keys.
+function Set-FelixKeys($System, [string]$File, $Keys) {
+    $delete = @(Get-KeysToDelete $System)
+    $bad = Get-KeysFileProblem $File $Keys
+    if ($bad) { throw "Can't import '$File', so no keys were changed: $bad" }
+    foreach ($key in $delete) {
         if (-not $System.TestKey($key)) { continue }
         $code = $System.DeleteKey($key)
         if ($System.TestKey($key)) { throw "reg delete of $key failed ($code)." }
@@ -228,10 +251,13 @@ function Set-FelixKeys($System, [string]$File) {
 
 # The rollback's version: no failure stops a later step. It always tries the
 # import, because that's what brings the previous keys and values back.
-# Returns the problems. Only a comparison afterwards can show that it worked.
-function Reset-FelixKeys($System, [string]$File) {
+# The exception: if the file doesn't hold exactly the recorded keys, it
+# deletes and imports nothing. Returns the problems. Only a comparison afterwards can show that it worked.
+function Reset-FelixKeys($System, [string]$File, $Keys) {
     $children = @()
     try { $children = @($System.ListSubKeys($SuiteKey)) } catch { "couldn't list the keys under ${SuiteKey}: $_" }
+    $bad = Get-KeysFileProblem $File $Keys
+    if ($bad) { return "nothing was deleted or imported, because '$File' can't be used: $bad" }
     foreach ($key in @($children | Where-Object { Test-InterfaceName $_ } | ForEach-Object { "$SuiteKey\$_" }) + $FelixKey) {
         # If the check fails, still try to delete the key.
         try { if (-not $System.TestKey($key)) { continue } } catch { }
@@ -279,7 +305,7 @@ function Undo-FelixRestore($System, [string]$LiveRoot, [string]$Safety, $Folders
         $now = Join-Path $Safety "check-$try.reg"
         try { $same = @(Compare-RegKeys $Keys (Export-LiveKeys $System $now)).Count -eq 0 } catch { $same = $false }
         if ($same) { break }
-        $problems = @(Reset-FelixKeys $System $KeysFile)
+        $problems = @(Reset-FelixKeys $System $KeysFile $Keys)
         try {
             $diff = @(Compare-RegKeys $Keys (Export-LiveKeys $System $now))
             $same = $diff.Count -eq 0
@@ -287,8 +313,12 @@ function Undo-FelixRestore($System, [string]$LiveRoot, [string]$Safety, $Folders
         } catch { $problems += "couldn't compare the keys: $_" }
         if ($same) { break }
     }
-    if ($same) { 'registry: put back' }
-    else { "registry: NOT put back or not checked ($($problems -join '; ')). " + $(if ($KeysFile) { "The previous keys are in $KeysFile" } else { 'There were no keys before.' }) }
+    $bad = Get-KeysFileProblem $KeysFile $Keys
+    $copy = if ($bad) { "$KeysFile does NOT match the keys recorded before the changes ($bad). Don't use it to put them back." }
+    elseif ($KeysFile) { "$KeysFile matched the keys recorded before the changes when last checked." }
+    else { 'There were no keys before.' }
+    if ($same) { "registry: put back. $copy" }
+    else { "registry: NOT put back or not checked ($($problems -join '; ')). $copy" }
 }
 
 # Restore a backup, or only compare it with the live profile (-Verify).
@@ -336,10 +366,16 @@ function Restore-FelixPrefsBackup {
         $staged = Get-PrefsFolders (Join-Path $safety 'new')
         $bad = @(foreach ($sub in $PrefsFolders) { Compare-PrefsFolder $sub $backup.Folders[$sub] $staged[$sub] })
         if ($bad) { throw "The staged copy is wrong: $($bad -join '; ')" }
+        # The swap would take a backup in prefs or html with it, and the cleanup
+        # would then delete it. Felix never creates a file with this name.
+        if ([IO.Directory]::Exists($LiveRoot) -and [IO.Directory]::GetFiles($LiveRoot, 'hashes.txt', 'AllDirectories').Count) {
+            throw "There is a hashes.txt inside the live Felix folder, so a backup may be there. Move it out first."
+        }
         $folders = Get-PrefsFolders $LiveRoot
         $before = Join-Path $safety 'before.reg'
         $keys = Export-LiveKeys $System $before
-        if ([IO.File]::Exists($before)) { $keysFile = $before }
+        # Not whether the file exists: a lost file must not look like no keys.
+        if ($keys.Count) { $keysFile = $before }
         $outside = @(Compare-RegKeys $backup.Keys $keys | Where-Object { -not (Test-KeyInScope $_) })
         if ($outside) { throw "These keys are outside the restore's scope but differ from the backup: $($outside -join ', ')." }
         # A key name that can't be deleted would block the rollback too.
@@ -348,7 +384,7 @@ function Restore-FelixPrefsBackup {
 
         # Change. From here on, any failure is rolled back.
         $changing = $true
-        Set-FelixKeys $System $(if ($backup.Has['assistantsuite.reg']) { Join-Path $BackupDir 'assistantsuite.reg' } else { '' })
+        Set-FelixKeys $System $(if ($backup.Has['assistantsuite.reg']) { Join-Path $BackupDir 'assistantsuite.reg' } else { '' }) $backup.Keys
         [void][IO.Directory]::CreateDirectory($LiveRoot)
         foreach ($sub in $PrefsFolders) {
             $live = Join-Path $LiveRoot $sub
@@ -367,7 +403,7 @@ function Restore-FelixPrefsBackup {
             if ($stopped) { $problem = 'The restore was interrupted.' }
             if ($changing) {
                 $report = @("FAILED: $problem") + @(Undo-FelixRestore $System $LiveRoot $safety $folders $keys $keysFile) +
-                    "The safety copies are in $safety (before.reg: the previous keys, if there were any; old: previous folders not put back). Keep them until the profile has been checked."
+                    "The safety copies are in $safety (before.reg: see the registry line; old: previous folders not put back). Keep them until the profile has been checked."
                 # Ctrl+C stops normal output, so write the report to a file and the screen.
                 try { [IO.File]::WriteAllLines((Join-Path $safety 'result.txt'), [string[]]$report) } catch { $notes += "NOTE: couldn't write result.txt in $safety." }
                 if ($stopped) { foreach ($line in $report + $notes) { Write-Host $line } }

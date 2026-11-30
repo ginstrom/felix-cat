@@ -87,7 +87,6 @@ Describe 'Registry values in every format' {
         'Quotes' = '"say \"hi\" \\"'
         'a]b=c' = '"name with ] and ="'
         'q\"uote\\' = '"name with a quote and a backslash"'
-        'Lines' = "`"one`r`n`r`ntwo`n[HKEY_CURRENT_USER\\Software\\Classes]`r`n[-HKEY_CURRENT_USER\\Software\\AssistantSuite\\Felix]`r`n\`"x\`"=1`r`n`""
         'Number' = 'dword:0000002a'
         'Bytes' = "hex:00,01,\`r`n  02,03"
         'Multi' = "hex(7):\`r`n  61,00,00,00,\`r`n  00,00"
@@ -120,16 +119,6 @@ Describe 'Registry values in every format' {
             Assert-Same (Get-State $p) $b
         }
     }
-    It 'are different if only a blank line or a line ending in a value differs' {
-        foreach ($other in "`"one`r`ntwo`"", "`"one`n`r`ntwo`"") {
-            Use-Profile { param($p)
-                $p.Fake.Keys["$Suite\Felix"]['Lines'] = "`"one`r`n`r`ntwo`""
-                Invoke-Backup $p
-                $p.Fake.Keys["$Suite\Felix"]['Lines'] = $other
-                (Invoke-Restore $p -Verify).Ok | Should Be $false
-            }
-        }
-    }
     $bad = [ordered]@{
         'a deleted key' = "[-HKEY_CURRENT_USER\Software\AssistantSuite\Felix]`r`n"; 'a deleted value' = "`"x`"=-`r`n"; 'a deleted default value' = "@=-`r`n"
         'a key outside the root' = "[HKEY_CURRENT_USER\Software\Classes]`r`n"; 'another hive' = "[HKEY_LOCAL_MACHINE\Software\AssistantSuite]`r`n"
@@ -160,6 +149,96 @@ Describe 'Registry values in every format' {
             Write-Utf16 "$root\none.reg" "$Header`r`n[HKEY_CURRENT_USER\Software\AssistantSuite\Felix]`r`n"
             foreach ($f in 'odd', 'early', 'none') { { Read-RegFile "$root\$f.reg" $SuiteKey } | Should Throw }
         } finally { Remove-Sandbox $root }
+    }
+}
+
+Describe 'Line breaks inside registry values are refused' {
+    # Raw .reg text. Each has SECRET, which must never be printed.
+    $texts = [ordered]@{
+        'CRLF' = 'a', "`"SECRET`r`ntwo`""; 'LF' = 'a', "`"SECRET`ntwo`""; 'CR' = 'a', "`"SECRET`rtwo`""
+        'a blank line' = 'a', "`"SECRET`r`n`r`ntwo`""
+        'a key-like line' = 'a', "`"SECRET`r`n[HKEY_CURRENT_USER\\Software\\Classes]`r`n\`"x\`"=\`"y\`"`r`n`""
+        'a deletion-like line' = 'a', "`"SECRET`r`n[-HKEY_CURRENT_USER\\Software\\AssistantSuite\\Felix]`r`n`""
+        'a line break in the value name' = "SECRET`r`nname", '"x"'
+        'an LF in the value name' = "SECRET`nname", 'dword:00000001'
+    }
+    function Assert-Refused([string]$Text, [string]$File) {
+        $Text | Should Match ([regex]::Escape($File))
+        $Text | Should Match 'line \d+'
+        $Text | Should Match ([regex]::Escape($FelixKey))
+        $Text | Should Match 'line break'
+        $Text | Should Not Match 'SECRET'
+    }
+    foreach ($name in $texts.Keys) {
+        $value, $data = $texts[$name]
+        It "by a backup, which leaves nothing behind: $name" {
+            Use-Profile { param($p)
+                $p.Fake.Keys[$FelixKey][$value] = $data
+                $b = Get-State $p
+                $message = ''
+                try { Invoke-Backup $p } catch { $message = "$_" }
+                Assert-Refused $message '.reg'
+                @([IO.Directory]::GetFileSystemEntries((Split-Path $p.Backup))).Count | Should Be 0
+                Assert-Same (Get-State $p) $b
+            }
+        }
+        It "by -Verify and a restore, when the live registry has one: $name" {
+            Use-Profile { param($p)
+                Invoke-Backup $p
+                Set-StateB $p
+                $p.Fake.Keys[$FelixKey][$value] = $data
+                $b = Get-State $p
+                $r = Invoke-Restore $p -Verify
+                $r.Ok | Should Be $false
+                Assert-Refused $r.Text 'live.reg'
+                $r = Invoke-Restore $p
+                $r.Ok | Should Be $false
+                Assert-Refused $r.Text 'before.reg'
+                $r.Text | Should Match 'Nothing was changed'
+                (Get-Changes $p).Count | Should Be 0
+                (Get-SafetyFolders $p).Count | Should Be 0
+                Assert-Same (Get-State $p) $b
+            }
+        }
+        It "by -Verify, a restore and an import, when the backup has one: $name" {
+            Use-Profile { param($p)
+                Invoke-Backup $p
+                foreach ($file in 'felix.reg', 'assistantsuite.reg') {
+                    $f = "$($p.Backup)\$file"
+                    Write-Utf16 $f ((Read-Utf16 $f).Replace("\AssistantSuite\Felix]`r`n", "\AssistantSuite\Felix]`r`n`"$value`"=$data`r`n"))
+                    $h = (Get-FileHash -LiteralPath $f).Hash
+                    Edit-Manifest $p { param($x) $x -replace "(?m)^[0-9A-F]{64}  $([regex]::Escape($file))", "$h  $file" }
+                }
+                Set-StateB $p
+                $b = Get-State $p
+                foreach ($verify in $true, $false) {
+                    $r = Invoke-Restore $p -Verify:$verify
+                    $r.Ok | Should Be $false
+                    Assert-Refused $r.Text '.reg'
+                }
+                $message = ''
+                try { $p.Fake.ImportFile("$($p.Backup)\assistantsuite.reg") } catch { $message = "$_" }
+                Assert-Refused $message 'assistantsuite.reg'
+                (Get-Changes $p).Count | Should Be 0
+                (Get-SafetyFolders $p).Count | Should Be 0
+                Assert-Same (Get-State $p) $b
+            }
+        }
+        It "in a rollback, which says what it couldn't check: $name" {
+            Use-Profile { param($p)
+                Invoke-Backup $p
+                Set-StateB $p
+                $global:HookData = @{ Value = $value; Data = $data; Key = $FelixKey }
+                $p.Fake.Before = { param($f, $n, $op, $items) if ($op -eq 'MoveFolder' -and $items[0] -like '*\new\html') { throw 'simulated failure' } }
+                # Something writes the value again after each rollback import.
+                $p.Fake.After = { param($f, $n, $op, $items) if ($op -eq 'ImportFile' -and $items[0] -like '*before.reg') { $f.Keys[$global:HookData.Key][$global:HookData.Value] = $global:HookData.Data } }
+                $r = Invoke-Restore $p
+                $r.Ok | Should Be $false
+                $r.Text | Should Not Match '(?m)^registry: put back'
+                $r.Text | Should Match "(?m)^registry: NOT put back.*couldn't compare the keys"
+                Assert-Refused $r.Text 'check-2.reg'
+            }
+        }
     }
 }
 
@@ -284,6 +363,159 @@ Describe 'Rollback when registry steps fail' {
     It 'still imports, but doesn''t say put back, when nothing can be checked' { Test-Rollback "if (`$op -eq 'TestKey') { throw 'no check' }" 'no check' -Leftover }
     It 'brings back every value when a key with a name that can''t be deleted appears' {
         Test-Rollback "`$f.Keys['$Suite\a`"Interface'] = New-FakeKeys" 'Refusing to delete' -Leftover
+    }
+}
+
+Describe 'Registry files that go bad after they were checked' {
+    $damage = [ordered]@{
+        'damaged' = { param($f) [IO.File]::WriteAllText($f, 'not a registry export') }
+        'missing' = { param($f) [IO.File]::Delete($f) }
+        'valid but different' = { param($f) Write-Utf16 $f ((Read-Utf16 $f).Replace('"Lang"=', '"Lang2"=')) }
+        'valid but without a key' = { param($f) Write-Utf16 $f ((Read-Utf16 $f) -replace '(?s)\[[^\]]*\\Recent\][^\[]*', '') }
+    }
+    # A hook runs outside this scope, so keep what it needs in a global.
+    function Set-Hook($p, $Break) { $global:HookData = @{ Break = $Break; Keys = $null; At = 0; Profile = $p } }
+
+    foreach ($name in $damage.Keys) {
+        It "the rollback deletes nothing when before.reg is $name" {
+            Use-Profile { param($p)
+                Invoke-Backup $p
+                Set-StateB $p
+                Set-Hook $p $damage[$name]
+                $p.Fake.Before = { param($f, $n, $op, $items)
+                    if ($op -eq 'MoveFolder' -and $items[0] -like '*\new\html') {
+                        & $global:HookData.Break "$(Split-Path (Split-Path $items[0]))\before.reg"
+                        $global:HookData.Keys = (Get-State $global:HookData.Profile) -replace '(?s)\A.*?(?=HKCU)', ''
+                        $global:HookData.At = $n
+                        throw 'simulated failure'
+                    }
+                }
+                $r = Invoke-Restore $p
+                $r.Ok | Should Be $false
+                $later = @($p.Fake.Calls | Select-Object -Skip $global:HookData.At)
+                @($later -like 'DeleteKey*').Count | Should Be 0
+                @($later -like 'ImportFile*').Count | Should Be 0
+                # The rollback left the keys as they were when the swap failed.
+                Assert-Same ((Get-State $p) -replace '(?s)\A.*?(?=HKCU)', '') $global:HookData.Keys
+                foreach ($part in 'prefs', 'html') { $r.Text | Should Match "(?m)^${part}: put back" }
+                $r.Text | Should Not Match '(?m)^registry: put back'
+                $r.Text | Should Match '(?m)^registry: NOT put back.*nothing was deleted or imported'
+                $r.Text | Should Match 'before\.reg does NOT match'
+                $r.Text | Should Not Match 'before\.reg matched'
+                $r.Text | Should Not Match 'before\.reg: the previous keys'
+            }
+        }
+        It "the restore changes no keys when the backup's file is $name just before the deletes" {
+            Use-Profile { param($p)
+                Invoke-Backup $p
+                Set-StateB $p
+                $b = Get-State $p
+                Set-Hook $p $damage[$name]
+                $p.Fake.Before = { param($f, $n, $op)
+                    # The first listing is the check before the changes. The second is just before the deletes.
+                    if ($op -eq 'ListSubKeys' -and @($f.Calls -like 'ListSubKeys*').Count -eq 2) { & $global:HookData.Break "$($global:HookData.Profile.Backup)\assistantsuite.reg" }
+                }
+                $r = Invoke-Restore $p
+                $r.Ok | Should Be $false
+                @($p.Fake.Calls -like 'DeleteKey*').Count | Should Be 0
+                @($p.Fake.Calls -like 'ImportFile*').Count | Should Be 0
+                Assert-Same (Get-State $p) $b
+                $r.Text | Should Match 'assistantsuite\.reg'
+                $r.Text | Should Match '(?m)^registry: put back.*before\.reg matched'
+            }
+        }
+    }
+    It 'the second attempt checks before.reg again' {
+        Use-Profile { param($p)
+            Invoke-Backup $p
+            Set-StateB $p
+            Set-Hook $p $damage['damaged']
+            $p.Fake.Before = { param($f, $n, $op, $items)
+                if ($op -eq 'MoveFolder' -and $items[0] -like '*\new\html') { throw 'simulated failure' }
+                if ($op -eq 'ImportFile' -and $items[0] -like '*before.reg') { $global:HookData.At = $n; & $global:HookData.Break $items[0]; throw 'exit 5' }
+            }
+            $r = Invoke-Restore $p
+            $later = @($p.Fake.Calls | Select-Object -Skip $global:HookData.At)
+            @($later -like 'DeleteKey*').Count | Should Be 0
+            @($later -like 'ImportFile*').Count | Should Be 0
+            $r.Text | Should Match '(?m)^registry: NOT put back.*nothing was deleted or imported'
+            $r.Text | Should Match 'before\.reg does NOT match'
+        }
+    }
+    It 'doesn''t call before.reg a good copy even when the keys never changed' {
+        Use-Profile { param($p)
+            Invoke-Backup $p
+            Set-StateB $p
+            Set-Hook $p $damage['damaged']
+            $p.Fake.Before = { param($f, $n, $op)
+                if ($op -eq 'ListSubKeys' -and @($f.Calls -like 'ListSubKeys*').Count -eq 2) {
+                    & $global:HookData.Break "$($global:HookData.Profile.Backup)\assistantsuite.reg"
+                    & $global:HookData.Break ([IO.Directory]::GetFiles("$($f.Root)\appdata", 'before.reg', 'AllDirectories')[0])
+                }
+            }
+            $r = Invoke-Restore $p
+            $r.Text | Should Match '(?m)^registry: put back.*before\.reg does NOT match'
+            $r.Text | Should Not Match 'before\.reg matched|before\.reg: the previous keys'
+        }
+    }
+    It 'still deletes the new keys when there were none before' {
+        Use-Profile { param($p)
+            Invoke-Backup $p
+            Set-StateB $p
+            $p.Fake.Keys.Clear()
+            $p.Fake.Before = { param($f, $n, $op, $items) if ($op -eq 'MoveFolder' -and $items[0] -like '*\new\html') { throw 'simulated failure' } }
+            $r = Invoke-Restore $p
+            $r.Text | Should Match '(?m)^registry: put back'
+            @($p.Fake.Keys.Keys) -join ',' | Should Be $Suite
+        }
+    }
+    It 'never takes a missing file name to mean that there were no keys' {
+        Use-Profile { param($p)
+            $keys = New-TextTable; $keys[$SuiteKey] = ''; $keys[$FelixKey] = 'x'
+            $b = Get-State $p
+            (@(Reset-FelixKeys $p.Fake '' $keys) -join '; ') | Should Match 'nothing was deleted or imported'
+            Assert-Same (Get-State $p) $b
+        }
+    }
+}
+
+# Search results: checks that depended only on the text of a path.
+Describe 'A backup folder inside the live folder, under another path' {
+    foreach ($sub in 'prefs', 'html') {
+        It "a restore refuses a backup in $sub, and keeps it" {
+            Use-Profile { param($p)
+                Invoke-Backup $p
+                $inside = "$($p.Live)\$sub\backup"
+                [IO.Directory]::Move($p.Backup, $inside)
+                $link = "$($p.Root)\alias"
+                [void](New-Item -ItemType Junction -Path $link -Value "$($p.Live)\$sub")
+                try {
+                    $p.Backup = "$link\backup"
+                    $p.Fake.Calls.Clear()
+                    $b = Get-State $p
+                    $r = Invoke-Restore $p
+                    $r.Ok | Should Be $false
+                    $r.Text | Should Match 'inside'
+                    (Get-Changes $p).Count | Should Be 0
+                    Assert-Same (Get-State $p) $b
+                    [IO.File]::Exists("$inside\hashes.txt") | Should Be $true
+                } finally { [IO.Directory]::Delete($link) }
+            }
+        }
+        It "a new backup refuses a folder in $sub, before it copies anything" {
+            Use-Profile { param($p)
+                $link = "$($p.Root)\alias"
+                [void](New-Item -ItemType Junction -Path $link -Value "$($p.Live)\$sub")
+                try {
+                    $b = Get-State $p
+                    # Stop before a copy into itself, in case the check is missing.
+                    $p.Fake.Before = { param($f, $n, $op) if ($op -eq 'CopyTree') { throw 'reached the copy' } }
+                    { Invoke-Backup $p "$link\backup" } | Should Throw 'inside'
+                    Assert-Same (Get-State $p) $b
+                    @([IO.Directory]::GetDirectories("$($p.Live)\$sub", 'backup*')).Count | Should Be 0
+                } finally { [IO.Directory]::Delete($link) }
+            }
+        }
     }
 }
 
@@ -427,12 +659,14 @@ Describe 'Limits on folder removal' {
     It 'refuses the live folder, and anything inside or above it, even if the name matches' {
         $root = New-Sandbox
         try {
-            $dir = "$root\$($names[0])"
-            [void][IO.Directory]::CreateDirectory("$dir\Felix\$($names[1])")
+            # Short names, so a long temp path still fits within Windows' limit.
+            $name = "a.partial-$id"
+            $dir = "$root\$name"
+            [void][IO.Directory]::CreateDirectory("$dir\Felix\$name")
             { Assert-RemovableFolder $dir $dir } | Should Throw
             { Assert-RemovableFolder $dir $dir.ToUpperInvariant() } | Should Throw
             { Assert-RemovableFolder $dir "$dir\Felix" } | Should Throw
-            { Assert-RemovableFolder "$dir\Felix\$($names[1])" "$dir\Felix" } | Should Throw
+            { Assert-RemovableFolder "$dir\Felix\$name" "$dir\Felix" } | Should Throw
             foreach ($live in '', 'Felix') { { Assert-RemovableFolder $dir $live } | Should Throw }
         } finally { Remove-Sandbox $root }
     }
@@ -479,7 +713,7 @@ Describe 'The real system layer (read from source, never loaded)' {
     }
 }
 
-Describe 'Files the reviewer checked by hand' {
+Describe 'Locked, hidden and empty files, and a BOM in the manifest' {
     It 'refuses before any change when a live file can''t be read' {
         Use-Profile { param($p)
             Invoke-Backup $p
