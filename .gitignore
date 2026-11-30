@@ -83,5 +83,5 @@ setup/Output/
 # Code-signing settings (certificate details): never commit
 signing.local.json
 
-# Local manual QA evidence
-qa-runs/*/evidence/
+# Local manual QA records (logs, findings and evidence): never commit
+/qa-runs/

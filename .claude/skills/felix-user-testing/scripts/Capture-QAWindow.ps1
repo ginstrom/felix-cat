@@ -63,4 +63,3 @@ try {
     $bmp.Save($OutputPath, [System.Drawing.Imaging.ImageFormat]::Png)
 } finally { $bmp.Dispose() }
 "Saved '$($match.Value)' ${w}x${h} to $OutputPath"
-
