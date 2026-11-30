@@ -176,6 +176,13 @@ Describe 'Measure-ReleaseLoad' {
             $message | Should Match 'first failure'
         }
     }
+    It 'lists every window title, even one that is a table member name' {
+        Use-Sandbox { param($s)
+            $s.Fake.Titles = { 'Keys', 'Values', 'Memory', 'Count', 'big.tmx' }
+            $out = (Invoke-Measure $s 'big.tmx') -join "`n"
+            foreach ($title in 'Keys', 'Values', 'Memory', 'Count', 'big.tmx') { $out | Should Match "$([regex]::Escape($title)) @ \d+s" }
+        }
+    }
     It 'makes the inputs of the script mandatory' {
         $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Measure-ReleaseLoad.ps1", [ref]$null, [ref]$null)
         foreach ($name in 'File', 'Expect', 'Out') {
@@ -224,6 +231,75 @@ Describe 'Invoke-AssertionSweep' {
             $out -join "`n" | Should Match $ja
             $out -join "`n" | Should Match "MOVED ERROR: Expression: $ja 2 400 300"
             [IO.File]::ReadAllText("$($s.Root)\log.txt") | Should Match $ja
+        }
+    }
+}
+
+Describe 'New-QAOfficeFile' {
+    It 'writes every sheet, even one that has the name of a table member' {
+        # This script only writes the file it is given.
+        Use-Sandbox { param($s)
+            & "$ScriptDir\New-QAOfficeFile.ps1" -Path "$($s.Root)\a.xlsx" -Lines @('#sheet Keys', 'one', '#sheet Values', 'two', '#sheet Count', 'three') | Out-Null
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            $zip = [IO.Compression.ZipFile]::OpenRead("$($s.Root)\a.xlsx")
+            try {
+                @($zip.Entries | Where-Object { $_.FullName -like 'xl/worksheets/*' }).Count | Should Be 3
+                $reader = New-Object IO.StreamReader ($zip.GetEntry('xl/workbook.xml').Open())
+                try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            } finally { $zip.Dispose() }
+            foreach ($name in 'Keys', 'Values', 'Count') { $text | Should Match "name=`"$name`"" }
+        }
+    }
+}
+
+Describe 'First use gate' {
+    # An example is a Restore-FelixPrefs.ps1 command without -Verify, or
+    # Set-FelixPref.ps1 with -Set. The gate must be on its line or in the 8
+    # lines above it. First use is the supervised exception. Script help must
+    # name the gate too. This can't check instructions without a command.
+    $restore = 'Restore-FelixPrefs\.ps1"?\s+-BackupDir(?![^\r\n]*-Verify)'
+    $set = 'Set-FelixPref\.ps1"?`?\s+(?:-[A-Z]\w*\s+\S+\s+)*-Set\b'
+    $found = @(foreach ($d in Get-ChildItem -LiteralPath (Split-Path $ScriptDir) -Recurse -File -Filter *.md) {
+            $lines = [IO.File]::ReadAllLines($d.FullName); $inFirstUse = $false
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+                if ($lines[$i] -match '^#{1,3} ') { $inFirstUse = $lines[$i] -ceq '### First use' }
+                if (-not $inFirstUse -and $lines[$i] -match "$restore|$set") {
+                    [pscustomobject]@{ Where = "$($d.Name):$($i + 1)"; Near = $lines[[Math]::Max(0, $i - 8)..$i] -join "`n" }
+                }
+            }
+        })
+    It 'finds the examples' { $found.Count -ge 4 | Should Be $true }
+    foreach ($use in $found) {
+        $near = $use.Near
+        It "is next to the example at $($use.Where)" { $near | Should Match 'First use gate' }
+    }
+    foreach ($name in 'Restore-FelixPrefs.ps1', 'Set-FelixPref.ps1') {
+        It "is in the help for $name" {
+            ([IO.File]::ReadAllText("$ScriptDir\$name") -split '(?m)^#>')[0] | Should Match 'First use gate'
+        }
+    }
+    It 'has both parts of First use, and says they are the supervised exception' {
+        $guide = [IO.File]::ReadAllText("$ScriptDir\..\references\environment.md")
+        $part = [regex]::Match($guide, '(?s)\r?\n### First use\r?\n(.*?)\r?\n### ').Groups[1].Value
+        $part | Should Match 'supervised exception'
+        $part | Should Match '(?m)^#### Part 1: VM or spare account\r?$'
+        $part | Should Match '(?m)^#### Part 2: first restore on this profile\r?$'
+        $part | Should Match "gate doesn't have to have passed yet"
+    }
+    It 'says where the result is recorded, and is linked from both guides' {
+        $guide = [IO.File]::ReadAllText("$ScriptDir\..\references\environment.md")
+        $guide | Should MatchExactly '(?m)^### First use gate\r?$'
+        $guide | Should Match 'FelixQA\\first-use\.md'
+        $guide | Should Match '\(#first-use-gate\)'
+        [IO.File]::ReadAllText("$ScriptDir\..\SKILL.md") | Should Match 'references/environment\.md#first-use-gate'
+    }
+}
+
+Describe 'Dates in names (read from source)' {
+    foreach ($file in Get-ChildItem -LiteralPath $ScriptDir -Recurse -Filter *.ps1) {
+        $path = $file.FullName
+        It "$($file.Name) uses the invariant culture for every date it formats" {
+            foreach ($line in [IO.File]::ReadAllLines($path)) { if ($line -cmatch 'yyyy') { $line | Should Match 'InvariantCulture' } }
         }
     }
 }

@@ -8,6 +8,12 @@
   placement, recent files, the UI language flag and the update-check state
   live in HKCU\Software\AssistantSuite\Felix instead.
 
+  First use gate: don't use -Set on the live file until the gate in
+  references/environment.md ("First use gate") has passed. Until then, change
+  settings in Felix. -Set is allowed on a copy (-PrefsFile) with Felix closed,
+  and in the First use steps, with the user supervising every one. -List is
+  always allowed.
+
   -List prints every <section>/<name> = value. -Set takes 'section/name=value'
   items (for example properties_memory/min_score=70). -Set always refuses while
   any felix process runs, whatever -PrefsFile is, because a path can't show
@@ -46,7 +52,8 @@
   never share or commit them. They're needed until a restore has been verified.
   Nothing deletes them automatically; ask the user before deleting any.
 
-  Take the prefs backup (Backup-FelixPrefs.ps1) before the first change.
+  Take the prefs backup (Backup-FelixPrefs.ps1) before the first change. The
+  -Set example below is only for after the First use gate has passed.
 .EXAMPLE
   Set-FelixPref.ps1 -List
   Set-FelixPref.ps1 -Set 'properties_memory/min_score=70','properties_view/single_screen_matches=true'

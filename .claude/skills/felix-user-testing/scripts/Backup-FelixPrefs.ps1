@@ -15,9 +15,12 @@
   values with line breaks (references/environment.md, "How the restore works"). -BackupDir must not
   exist. Use a private folder that cleanup tools leave alone: not %TEMP%, not
   the repository, and not %LOCALAPPDATA%\Felix, which the Felix 2.0 uninstaller
-  deletes. Keep it until a restore from it has been verified. It can hold
-  credentials and the user's name: never share or commit it, and ask the user
-  before deleting it.
+  deletes. Keep it until a restore from it has been verified (see
+  "First use gate" in references/environment.md: until the gate passes, only a
+  restore supervised by the user counts). A new backup can't replace an older
+  one that is still waiting to be restored. A backup can hold credentials and
+  the user's name: never share or commit it, and ask the user before deleting
+  it.
 
   Check the present/absent line it prints every time. If a part that should
   exist is absent (if Felix has been used on this account, expect all four),

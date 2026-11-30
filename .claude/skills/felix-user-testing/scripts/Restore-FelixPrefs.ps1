@@ -2,6 +2,12 @@
 .SYNOPSIS
   Restore (or just verify) Felix preferences saved by Backup-FelixPrefs.ps1.
 .DESCRIPTION
+  First use gate: don't run this without -Verify until the gate in
+  references/environment.md ("First use gate") has passed. Until then, run only
+  -Verify, report the differences and keep the backup. The only exceptions are
+  the First use steps and recovery after a restore was interrupted, with the
+  user supervising every step. -Verify is always allowed.
+
   Both modes check the whole backup first and stop if anything is wrong.
 
   -Verify compares the live registry keys and the prefs and html files with the

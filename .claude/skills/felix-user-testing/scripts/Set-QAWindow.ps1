@@ -7,10 +7,11 @@
   this restores it. Move test windows clear of always-on-top overlays before
   driving them with computer use.
   -ProcessId is optional only with -List (default: every felix.exe; prints
-  nothing and exits 0 when none run). A move tries MoveWindow, then, if the
-  window did not land at -Left/-Top (Word and PowerPoint dialogs ignore
-  MoveWindow), SetWindowPos topmost-then-not-topmost. The output gives the
-  final position and says so when the window refused. A dialog's size cannot
+  nothing and exits 0 when none run). With -Width and
+  -Height, it uses MoveWindow first. Without them, it doesn't. In either case,
+  if the window isn't at -Left/-Top (Word and PowerPoint dialogs ignore
+  MoveWindow), it uses SetWindowPos, topmost and then not topmost. The output
+  gives the final position and says so when the window refused. A dialog's size cannot
   be changed. Give -Left and -Top together; they can be negative, for a display
   to the left of or above the primary one. To resize as well, give both -Width
   and -Height.
