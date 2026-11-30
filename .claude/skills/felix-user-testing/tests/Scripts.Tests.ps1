@@ -294,6 +294,61 @@ Describe 'Every script (read from source, never run)' {
     }
 }
 
+Describe 'Guide examples' {
+    $docs = Get-ChildItem -LiteralPath (Split-Path $ScriptDir) -Recurse -File | Where-Object { $_.Extension -in '.md', '.ps1' -and $_.FullName -notlike "$PSScriptRoot\*" }
+    # Every use of Set-QAWindow.ps1 with parameters, up to the end of its line or code span.
+    $uses = @(foreach ($d in $docs) {
+            foreach ($m in [regex]::Matches([IO.File]::ReadAllText($d.FullName), 'Set-QAWindow\.ps1"?(\s+-[A-Za-z][^\r\n`]*)')) {
+                # Not a command: the two parameters' names, and the sweep's own arguments.
+                if ($m.Groups[1].Value.Trim() -notmatch '^-Left/-Top$|^-MoveScript') { [pscustomobject]@{ File = $d.Name; Text = $m.Groups[1].Value } }
+            }
+        })
+    It 'finds the Set-QAWindow examples' { $uses.Count -gt 8 | Should Be $true }
+    foreach ($use in $uses) {
+        $text = $use.Text
+        It "Set-QAWindow.ps1$($text -replace '[^ -~]', '?') ($($use.File)) has the parameters it needs" {
+            if ($text -notmatch '(?i)(^|\s)-List\b') {
+                foreach ($name in 'ProcessId', 'Left', 'Top') { $text | Should Match "(^|\s)-$name\s" }
+            }
+        }
+    }
+}
+
+Describe 'Move-QADialog and Measure-ReleaseLoad parameters (read from source)' {
+    It 'Move-QADialog needs a handle other than 0, and stops on errors' {
+        $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Move-QADialog.ps1", [ref]$null, [ref]$null)
+        $h = $ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'H' }
+        ($h.Attributes | ForEach-Object { $_.Extent.Text }) -join ' ' | Should Match 'Mandatory'
+        $check = $h.Attributes | Where-Object { "$($_.TypeName)" -eq 'ValidateScript' }
+        $check | Should Not BeNullOrEmpty
+        # Run only the check itself.
+        $test = [scriptblock]::Create($check.PositionalArguments[0].ScriptBlock.EndBlock.Extent.Text)
+        @(0 | ForEach-Object $test)[0] | Should Be $false
+        @(5 | ForEach-Object $test)[0] | Should Be $true
+        $ast.EndBlock.Statements[0].Extent.Text | Should BeExactly "`$ErrorActionPreference = 'Stop'"
+    }
+    It 'Measure-ReleaseLoad takes -Exe, the installed Felix by default' {
+        $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Measure-ReleaseLoad.ps1", [ref]$null, [ref]$null)
+        $p = $ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'Exe' }
+        "$($p.DefaultValue.Extent.Text)" | Should Match 'Felix\\Felix\.exe'
+        $ast.EndBlock.Extent.Text | Should Match '-Exe \$Exe\b'
+    }
+    foreach ($exe in 'felix.exe', '\felix.exe', 'C:felix.exe', 'ROOT\other.exe', "ROOT\felix$([char]0x200D).exe", 'ROOT\felix.exe\felix.exe') {
+        It "Measure-ReleaseLoad refuses $($exe -replace '[^ -~]', '?') before it starts anything" {
+            Use-Sandbox { param($s)
+                foreach ($f in 'felix.exe', 'other.exe', "felix$([char]0x200D).exe", 'a.tmx') { [IO.File]::WriteAllText("$($s.Root)\$f", 'x') }
+                $message = ''
+                Push-Location -LiteralPath $s.Root
+                try {
+                    Measure-ReleaseLoad -System $s.Fake -Exe $exe.Replace('ROOT', $s.Root) -LogFile "$($s.Root)\felix.log" -File "$($s.Root)\a.tmx" -Expect 'x' -Out "$($s.Root)\r.txt" -TimeoutSec 1
+                } catch { $message = "$_" } finally { Pop-Location }
+                $message | Should Match 'full path to Felix.exe'
+                @($s.Fake.Calls -like 'StartProgram*').Count | Should Be 0
+            }
+        }
+    }
+}
+
 Describe 'Test-ComServerPid' {
     # Load only this function: the rest of the script declares COM functions.
     $ast = [Management.Automation.Language.Parser]::ParseFile("$ScriptDir\Get-ComServerPid.ps1", [ref]$null, [ref]$null)

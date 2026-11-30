@@ -17,6 +17,7 @@
 #>
 param([string]$Title = '*', [int]$Max = 40, [switch]$Html, [int]$ProcessId = 0)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\lib\SafetyChecks.ps1"
 . "$PSScriptRoot\lib\FelixWindows.ps1"
 if (-not ('FelixView' -as [type])) {
 Add-Type @'
@@ -41,8 +42,9 @@ public class FelixView {
 '@
 }
 Add-Type -AssemblyName UIAutomationClient
-$ids = @(Select-FelixProcessIdsToRead $ProcessId @(Get-Process felix -ErrorAction SilentlyContinue))
-$found = @($ids | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+$all = @(Get-Process -ErrorAction Stop)
+$ids = @(Select-FelixProcessIdsToRead $ProcessId @(Select-ProcessByName $all 'felix'))
+$found = @($all | Where-Object { $_.Id -in $ids })
 if (-not $found) { 'No Felix process is running.'; exit 1 }
 foreach ($p in $found) {
 "PROCESS $($p.Id) $($p.Path)"

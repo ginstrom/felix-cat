@@ -137,6 +137,59 @@ Describe 'Set-FelixPref' {
             Get-Value $p 'properties_memory/min_score' | Should Be '70'
         }
     }
+    It 'sees a saved value that differs only by a zero-width joiner' {
+        Use-PrefFile { param($p)
+            # The second process check comes just before the new file replaces the old one.
+            $p.Fake.Before = { param($f, $n, $op)
+                if ($n -eq 2) {
+                    $new = [IO.Directory]::GetFiles("$($f.Root)\prefs", '*.new-*')[0]
+                    [IO.File]::WriteAllText($new, [IO.File]::ReadAllText($new).Replace('Old Name', 'Old' + [char]0x200D + ' Name'))
+                }
+            }
+            $out = New-Object Collections.ArrayList
+            { Invoke-Set $p @('properties_memory/min_score=70') | ForEach-Object { [void]$out.Add($_) } } | Should Throw "isn't what was written"
+            $out.Count | Should Be 0
+        }
+    }
+    $private = [ordered]@{
+        'user_name' = '<properties_general><user_name>SECRET-OLD</user_name></properties_general>', 'properties_general/user_name'
+        'another letter case' = '<Properties_General><USER_Name>SECRET-OLD</USER_Name></Properties_General>', 'Properties_General/USER_Name'
+        'credentials' = '<properties_general><Credentials>SECRET-OLD</Credentials></properties_general>', 'properties_general/Credentials'
+        'a section named credentials' = '<CREDENTIALS><username>SECRET-OLD</username></CREDENTIALS>', 'CREDENTIALS/username'
+    }
+    foreach ($name in $private.Keys) {
+        $section, $path = $private[$name]
+        It "never prints the value of $name" {
+            Use-PrefFile { param($p)
+                [IO.File]::WriteAllText($p.File, "<properties><properties_memory><min_score>50</min_score></properties_memory>$section</properties>")
+                $list = (Get-FelixPref $p.File) -join "`n"
+                $list | Should Match 'min_score = 50'
+                $list | Should Match "$path = \(hidden\)"
+                $list | Should Not Match 'SECRET'
+                $out = (Invoke-Set $p @("$path=SECRET-NEW", 'properties_memory/min_score=70')) -join "`n"
+                $out | Should Match "min_score: '50' -> '70'"
+                $out | Should Match "${path}: changed \(values hidden\)"
+                $out | Should Not Match 'SECRET'
+                Get-Value $p $path | Should BeExactly 'SECRET-NEW'
+            }
+        }
+    }
+    It 'never prints nested credentials' {
+        Use-PrefFile { param($p)
+            [IO.File]::WriteAllText($p.File, '<properties><general><credentials><credential><connection>SECRET</connection><username>SECRET</username></credential></credentials></general><credentials><a><b>SECRET</b></a><c>SECRET</c></credentials></properties>')
+            (Get-FelixPref $p.File) -join "`n" | Should Not Match 'SECRET'
+        }
+    }
+    foreach ($item in 'user_name=SECRET', 'SECRET', 'a/b/user_name=SECRET', 'properties_general/none=SECRET') {
+        It "doesn't print a value in an error ($($item -replace 'SECRET', '...'))" {
+            Use-PrefFile { param($p)
+                $message = ''
+                try { Invoke-Set $p @($item) } catch { $message = "$_" }
+                $message | Should Not BeNullOrEmpty
+                $message | Should Not Match 'SECRET'
+            }
+        }
+    }
     It 'refuses when Felix starts between the check and the save' {
         Use-PrefFile { param($p)
             $p.Fake.Before = { param($f, $n, $op) if ($n -eq 2) { $f.Processes = @([pscustomobject]@{ Name = 'felix'; Id = 44 }) } }

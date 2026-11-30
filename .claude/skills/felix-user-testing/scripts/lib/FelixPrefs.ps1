@@ -29,7 +29,7 @@ function Get-SafetyFolder([string]$LiveRoot) {
 # Every file under a folder: relative path -> SHA-256. Refuses links, which
 # could lead outside the folder. Empty subfolders aren't recorded.
 function Get-FolderFiles([string]$Folder) {
-    $files = @{}
+    $files = New-TextTable
     $todo = New-Object Collections.Stack
     $root = New-Object IO.DirectoryInfo $Folder
     $todo.Push($root)
@@ -39,7 +39,10 @@ function Get-FolderFiles([string]$Folder) {
         foreach ($item in $dir.GetFileSystemInfos()) {
             if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "'$($item.FullName)' is a link; not supported." }
             if ($item -is [IO.DirectoryInfo]) { $todo.Push($item) }
-            else { $files[$item.FullName.Substring($root.FullName.TrimEnd('\').Length + 1)] = (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256 -ErrorAction Stop).Hash }
+            else {
+                # Add throws if two names differ only in letter case.
+                $files.Add($item.FullName.Substring($root.FullName.TrimEnd('\').Length + 1), (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256 -ErrorAction Stop).Hash)
+            }
         }
     }
     $files
@@ -61,14 +64,14 @@ function Compare-PrefsFolder([string]$Name, $Expected, $Actual) {
     if ($null -eq $Actual) { "folder is missing: $Name"; return }
     foreach ($f in $Expected.Keys) {
         if (-not $Actual.ContainsKey($f)) { "missing: $Name\$f" }
-        elseif ($Actual[$f] -ne $Expected[$f]) { "differs: $Name\$f" }
+        elseif (-not (Test-SameName $Actual[$f] $Expected[$f])) { "differs: $Name\$f" }
     }
     foreach ($f in $Actual.Keys) { if (-not $Expected.ContainsKey($f)) { "extra: $Name\$f" } }
 }
 
 # The live AssistantSuite key, exported to a file (no file if the key is missing).
 function Export-LiveKeys($System, [string]$File) {
-    if (-not $System.TestKey($SuiteKey)) { return @{} }
+    if (-not $System.TestKey($SuiteKey)) { return (New-TextTable) }
     $code = $System.ExportKey($SuiteKey, $File)
     if ($code) { throw "reg export of $SuiteKey failed ($code)." }
     Read-RegFile $File $SuiteKey
@@ -89,21 +92,21 @@ function Read-FelixPrefsBackup([string]$BackupDir) {
     $parts = $RegFiles + $PrefsFolders
 
     $has = @{}
-    $new = $lines[0] -eq '# felix-prefs-backup 2'
+    $new = Test-SameText $lines[0] '# felix-prefs-backup 2'
     if ($new) {
-        if ($lines.Count -lt 6 -or $lines[-1] -notmatch '^# end (\d+)$') { throw "'$manifest' is cut short: the backup is incomplete." }
+        if ($lines.Count -lt 6 -or $lines[-1] -cnotmatch '\A# end ([0-9]{1,9})\z') { throw "'$manifest' is cut short: the backup is incomplete." }
         $count = [int]$Matches[1]
         for ($i = 0; $i -lt 4; $i++) {
-            if ($lines[$i + 1] -notmatch "^# $([regex]::Escape($parts[$i])) (present|absent)$") { throw "Bad line in '$manifest': $($lines[$i + 1])" }
+            if ($lines[$i + 1] -cnotmatch "\A# $([regex]::Escape($parts[$i])) (present|absent)\z") { throw "Bad line in '$manifest': $($lines[$i + 1])" }
             $has[$parts[$i]] = $Matches[1] -eq 'present'
         }
         $lines = @($lines | Select-Object -Skip 5 | Select-Object -SkipLast 1)
         if ($lines.Count -ne $count) { throw "'$manifest' should list $count files but lists $($lines.Count)." }
     }
 
-    $listed = @{}
+    $listed = New-TextTable
     foreach ($line in $lines) {
-        if ($line -notmatch '^([0-9A-Fa-f]{64})  (felix\.reg|assistantsuite\.reg|(?:prefs|html)\\.+)$') { throw "Bad line in '$manifest': $line" }
+        if ($line -cnotmatch '\A([0-9A-Fa-f]{64})  (felix\.reg|assistantsuite\.reg|(?:prefs|html)\\.+)\z') { throw "Bad line in '$manifest': $line" }
         $hash, $rel = $Matches[1], $Matches[2]
         foreach ($part in $rel -split '\\') {
             if ($part -match '^$|[<>:"/|?*\x00-\x1f]|[. ]$') { throw "Unsafe path in '$manifest': $rel" }
@@ -122,17 +125,17 @@ function Read-FelixPrefsBackup([string]$BackupDir) {
     $actual.Remove('hashes.txt')
     foreach ($rel in $listed.Keys) {
         if (-not $actual.ContainsKey($rel)) { throw "Missing from the backup: $rel" }
-        if ($actual[$rel] -ne $listed[$rel]) { throw "Changed in the backup: $rel" }
+        if (-not (Test-SameName $actual[$rel] $listed[$rel])) { throw "Changed in the backup: $rel" }
     }
     foreach ($rel in $actual.Keys) { if (-not $listed.ContainsKey($rel)) { throw "Not listed in '$manifest': $rel" } }
     foreach ($part in $RegFiles) { if ($has[$part] -ne $listed.ContainsKey($part)) { throw "The backup's record of $part is wrong." } }
     $folders = Get-PrefsFolders $BackupDir
     foreach ($part in $PrefsFolders) { if ($has[$part] -ne ($null -ne $folders[$part])) { throw "The backup's record of the $part folder is wrong." } }
 
-    $keys = if ($has['assistantsuite.reg']) { Read-RegFile (Join-Path $BackupDir 'assistantsuite.reg') $SuiteKey } else { @{} }
-    $felix = if ($has['felix.reg']) { Read-RegFile (Join-Path $BackupDir 'felix.reg') $FelixKey } else { @{} }
+    $keys = if ($has['assistantsuite.reg']) { Read-RegFile (Join-Path $BackupDir 'assistantsuite.reg') $SuiteKey } else { New-TextTable }
+    $felix = if ($has['felix.reg']) { Read-RegFile (Join-Path $BackupDir 'felix.reg') $FelixKey } else { New-TextTable }
     # assistantsuite.reg includes the Felix key, so the two must agree.
-    $inSuite = @{}
+    $inSuite = New-TextTable
     foreach ($key in $keys.Keys) { if ("$key\".StartsWith("$FelixKey\", 'OrdinalIgnoreCase')) { $inSuite[$key] = $keys[$key] } }
     $diff = @(Compare-RegKeys $felix $inSuite)
     if ($diff) { throw "felix.reg and assistantsuite.reg don't agree: $($diff -join ', ')" }
@@ -201,11 +204,16 @@ function Compare-LiveWithBackup($System, [string]$LiveRoot, $Backup, [string]$Ex
     foreach ($sub in $PrefsFolders) { Compare-PrefsFolder $sub $Backup.Folders[$sub] $live[$sub] }
 }
 
+# The Felix key and the live *Interface keys.
+function Get-KeysToDelete($System) {
+    $System.ListSubKeys($SuiteKey) | Where-Object { Test-InterfaceName $_ } | ForEach-Object { "$SuiteKey\$_" }
+    $FelixKey
+}
+
 # Delete the Felix and *Interface keys, then import a file ('' if there were no keys).
 # The import only merges, so the deletion is what removes extra values.
 function Set-FelixKeys($System, [string]$File) {
-    $keys = @($System.ListSubKeys($SuiteKey) | Where-Object { $_ -like '*Interface' } | ForEach-Object { "$SuiteKey\$_" }) + $FelixKey
-    foreach ($key in $keys) {
+    foreach ($key in @(Get-KeysToDelete $System)) {
         if (-not $System.TestKey($key)) { continue }
         $code = $System.DeleteKey($key)
         if ($System.TestKey($key)) { throw "reg delete of $key failed ($code)." }
@@ -285,7 +293,7 @@ function Restore-FelixPrefsBackup {
     # Next to the live folder, so every swap is a rename on one volume, but not
     # inside it.
     $safety = Join-Path (Split-Path $LiveRoot) ($SafetyPrefix + [datetime]::Now.ToString('yyyyMMdd-HHmmss-') + [guid]::NewGuid().ToString('N').Substring(0, 8))
-    $changing = $false; $done = $false; $problem = 'The restore was interrupted.'; $late = ''; $undo = @()
+    $changing = $false; $done = $false; $problem = ''; $late = ''; $report = @()
     $folders = $null; $keys = $null; $keysFile = ''
     try {
         # Prepare. Nothing live changes here.
@@ -302,6 +310,8 @@ function Restore-FelixPrefsBackup {
         if ([IO.File]::Exists($before)) { $keysFile = $before }
         $outside = @(Compare-RegKeys $backup.Keys $keys | Where-Object { -not (Test-KeyInScope $_) })
         if ($outside) { throw "These keys are outside the restore's scope but differ from the backup: $($outside -join ', ')." }
+        # A key name that can't be deleted would block the rollback too.
+        foreach ($key in @(Get-KeysToDelete $System)) { Assert-DeletableKey $key }
         Assert-NothingRunning $System
 
         # Change. From here on, any failure is rolled back.
@@ -321,7 +331,15 @@ function Restore-FelixPrefsBackup {
     finally {
         # In 'finally', so that Ctrl+C is handled too.
         if (-not $done) {
-            if ($changing) { $undo = @(Undo-FelixRestore $System $LiveRoot $safety $folders $keys $keysFile) }
+            $stopped = -not $problem
+            if ($stopped) { $problem = 'The restore was interrupted.' }
+            if ($changing) {
+                $report = @("FAILED: $problem") + @(Undo-FelixRestore $System $LiveRoot $safety $folders $keys $keysFile) +
+                    "The safety copies are in $safety (before.reg: the previous keys, if there were any; old: previous folders not put back). Keep them until the profile has been checked."
+                # Ctrl+C stops normal output, so write the report to a file and the screen.
+                try { [IO.File]::WriteAllLines((Join-Path $safety 'result.txt'), [string[]]$report) } catch { $notes += "NOTE: couldn't write result.txt in $safety." }
+                if ($stopped) { foreach ($line in $report + $notes) { Write-Host $line } }
+            }
             elseif ([IO.Directory]::Exists($safety)) {
                 try { $System.RemoveTree($safety) } catch { $notes += "NOTE: couldn't remove $safety (it holds only copies)." }
             }
@@ -329,12 +347,7 @@ function Restore-FelixPrefsBackup {
     }
 
     if (-not $done) {
-        $lines = @("FAILED: $problem")
-        if (-not $changing) { $lines += 'Nothing was changed.' }
-        else {
-            $lines += $undo
-            $lines += "The safety copies are in $safety (before.reg: the previous keys, if there were any; old: previous folders not put back). Keep them until the profile has been checked."
-        }
+        $lines = if ($changing) { $report } else { @("FAILED: $problem", 'Nothing was changed.') }
         return [pscustomobject]@{ Ok = $false; Lines = $lines + $notes }
     }
     if ($late) {

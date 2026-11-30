@@ -13,7 +13,14 @@
   renames it, so a failed backup never looks complete. -BackupDir must not
   exist. Use a private folder that cleanup tools leave alone: not %TEMP%, not
   the repository, and not %LOCALAPPDATA%\Felix, which the Felix 2.0 uninstaller
-  deletes. Keep it until a restore from it has been verified.
+  deletes. Keep it until a restore from it has been verified. It can hold
+  credentials and the user's name: never share or commit it, and ask the user
+  before deleting it.
+
+  Check the present/absent line it prints every time. If a part that should
+  exist is absent (if Felix has been used on this account, expect all four),
+  stop and ask the user. Don't run anything else: a restore would remove that
+  part.
 .EXAMPLE
   Backup-FelixPrefs.ps1 -BackupDir $env:LOCALAPPDATA\FelixQA\s01\prefs-backup
 #>

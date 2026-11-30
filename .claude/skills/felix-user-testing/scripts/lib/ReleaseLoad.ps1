@@ -1,5 +1,5 @@
-# Time a file load in a Felix build. Dot-source QACommon.ps1 and then this
-# file; it does nothing by itself. Every path and -System is a required argument.
+# Time a file load in a Felix build. Dot-source QACommon.ps1,
+# SafetyChecks.ps1 and then this file; it does nothing by itself. Every path and -System is a required argument.
 function Measure-ReleaseLoad {
     param([Parameter(Mandatory)]$System, [Parameter(Mandatory)][string]$Exe, [Parameter(Mandatory)][string]$LogFile,
         [Parameter(Mandatory)][string]$File, [Parameter(Mandatory)][string]$Expect, [Parameter(Mandatory)][string]$Out,
@@ -8,7 +8,10 @@ function Measure-ReleaseLoad {
     if (-not $Expect.Trim()) { throw "-Expect can't be blank: it would match every title." }
     $File = Resolve-QAPath $File
     $Out = Resolve-QAPath $Out
-    foreach ($path in $Exe, $File) { if (-not [IO.File]::Exists($path)) { throw "'$path' doesn't exist." } }
+    if (-not (Test-FullPath $Exe) -or -not (Test-SameName ([IO.Path]::GetFileName($Exe)) 'Felix.exe') -or -not [IO.File]::Exists($Exe)) {
+        throw "-Exe must be the full path to Felix.exe, and the file must exist: '$Exe'."
+    }
+    if (-not [IO.File]::Exists($File)) { throw "'$File' doesn't exist." }
     if (-not [IO.Directory]::Exists((Split-Path -Parent $Out))) { throw "The folder for '$Out' doesn't exist." }
     foreach ($path in $Out, "$Out.felix.log") { if (Test-Path -LiteralPath $path) { throw "'$path' exists; use a new name." } }
     $running = @($System.ListProcesses(@('felix')))

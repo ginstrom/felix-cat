@@ -22,9 +22,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\QACommon.ps1"
+. "$PSScriptRoot\lib\SafetyChecks.ps1"
 . "$PSScriptRoot\lib\FelixWindows.ps1"
 $LogFile = Resolve-QAPath $LogFile
-$ProcessId = Select-FelixProcessId $ProcessId @(Get-Process felix -ErrorAction SilentlyContinue)
+$ProcessId = Select-FelixProcessId $ProcessId @(Select-ProcessByName @(Get-Process -ErrorAction Stop) 'felix')
 Start-Sleep -Milliseconds 1500
 Invoke-AssertionSweep -ProcessId $ProcessId -LogFile $LogFile -X $X -Y $Y -ListScript "$PSScriptRoot\Set-QAWindow.ps1" -MoveScript "$PSScriptRoot\Move-QADialog.ps1"
 exit 0

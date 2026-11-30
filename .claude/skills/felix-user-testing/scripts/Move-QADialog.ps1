@@ -10,7 +10,8 @@
 .EXAMPLE
   Move-QADialog.ps1 -H 1049822 -X 400 -Y 400
 #>
-param([long]$H,[int]$X,[int]$Y)
+param([Parameter(Mandatory)][ValidateScript({ $_ -ne 0 })][long]$H,[int]$X,[int]$Y)
+$ErrorActionPreference = 'Stop'
 if (-not ('MW' -as [type])) { Add-Type @"
 using System; using System.Text; using System.Runtime.InteropServices;
 public class MW { [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);

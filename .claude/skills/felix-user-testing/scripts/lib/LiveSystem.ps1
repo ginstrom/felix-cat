@@ -10,11 +10,14 @@ class LiveQASystem {
     LiveQASystem([string]$LiveRoot) { $this.LiveRoot = $LiveRoot }
 
     [object[]] ListProcesses([string[]]$Names) {
-        return @(Get-Process -Name $Names -ErrorAction SilentlyContinue)
+        # Ask for every process, not by name: asking for a name that isn't
+        # running is an error, which would have to be ignored along with
+        # real errors. Any error here stops the caller.
+        return @(Select-ProcessByName @(Get-Process -ErrorAction Stop) $Names)
     }
 
     hidden [object] OpenKey([string]$Key) {
-        if ($Key -notmatch '^HKCU\\Software\\AssistantSuite(\\|$)') { throw "Refusing to read registry key '$Key'." }
+        if (-not "$Key\".StartsWith("HKCU\Software\AssistantSuite\", [StringComparison]::OrdinalIgnoreCase)) { throw "Refusing to read registry key '$Key'." }
         # Null means the key is missing. A key that can't be read throws.
         return [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($Key.Substring(5))
     }

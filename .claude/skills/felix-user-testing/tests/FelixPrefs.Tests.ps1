@@ -11,7 +11,7 @@ Describe 'Restore: success' {
             $r = Invoke-Restore $p
             $r.Text | Should Match 'OK'
             $r.Ok | Should Be $true
-            Get-State $p | Should Be $a
+            Assert-Same (Get-State $p) $a
             (Get-SafetyFolders $p).Count | Should Be 0
             [IO.File]::ReadAllText("$($p.Live)\logs\felix.log") | Should Be 'log'
         }
@@ -25,7 +25,7 @@ Describe 'Restore: success' {
             $r = Invoke-Restore $p -Verify
             $r.Ok | Should Be $false
             $r.Text | Should Match 'MISMATCH'
-            Get-State $p | Should Be $b
+            Assert-Same (Get-State $p) $b
             (Get-Changes $p).Count | Should Be 0
             (Get-ChildItem -LiteralPath $p.Temp).Count | Should Be 0
         }
@@ -37,7 +37,7 @@ Describe 'Restore: success' {
             Set-StateB $p
             foreach ($k in @($p.Fake.Keys.Keys | Where-Object { $_ -like "$Suite\Felix*" })) { $p.Fake.Keys.Remove($k) }
             (Invoke-Restore $p).Ok | Should Be $true
-            Get-State $p | Should Be $a
+            Assert-Same (Get-State $p) $a
         }
     }
     It 'restores into a profile whose Felix folder was deleted' {
@@ -46,7 +46,7 @@ Describe 'Restore: success' {
             Invoke-Backup $p
             Remove-Item -LiteralPath $p.Live -Recurse
             (Invoke-Restore $p).Ok | Should Be $true
-            Get-State $p | Should Be $a
+            Assert-Same (Get-State $p) $a
         }
     }
     foreach ($sub in 'prefs', 'html') {
@@ -58,7 +58,7 @@ Describe 'Restore: success' {
                 Write-TestFile "$($p.Live)\$sub\new.txt" 'made by QA'
                 $r = Invoke-Restore $p
                 $r.Ok | Should Be $true
-                Get-State $p | Should Be $a
+                Assert-Same (Get-State $p) $a
                 [IO.File]::ReadAllText("$($p.Backup)\hashes.txt") | Should Match "# $sub absent"
             }
         }
@@ -134,7 +134,7 @@ Describe 'Restore: an unusable backup changes nothing' {
                 $r = Invoke-Restore $p
                 $r.Ok | Should Be $false
                 $r.Text | Should Not Match 'OUTSIDE SANDBOX'
-                Get-State $p | Should Be $b
+                Assert-Same (Get-State $p) $b
                 (Get-Changes $p).Count | Should Be 0
                 (Get-SafetyFolders $p).Count | Should Be 0
                 (Invoke-Restore $p -Verify).Ok | Should Be $false
@@ -158,7 +158,7 @@ Describe 'Restore: backups in the older format' {
             ConvertTo-OldFormat $p
             Set-StateB $p
             (Invoke-Restore $p).Ok | Should Be $true
-            Get-State $p | Should Be $a
+            Assert-Same (Get-State $p) $a
         }
     }
     foreach ($part in 'prefs', 'html', 'assistantsuite.reg') {
@@ -171,7 +171,7 @@ Describe 'Restore: backups in the older format' {
                 Set-StateB $p
                 $b = Get-State $p
                 (Invoke-Restore $p).Ok | Should Be $false
-                Get-State $p | Should Be $b
+                Assert-Same (Get-State $p) $b
             }
         }
     }
@@ -188,7 +188,7 @@ Describe 'Restore: running processes' {
                 $r = Invoke-Restore $p
                 $r.Ok | Should Be $false
                 $r.Text | Should Match "$name.*42"
-                Get-State $p | Should Be $b
+                Assert-Same (Get-State $p) $b
             }
         }
     }
@@ -203,7 +203,7 @@ Describe 'Restore: running processes' {
             $r = Invoke-Restore $p
             $r.Ok | Should Be $false
             $r.Text | Should Match 'winword.*43'
-            Get-State $p | Should Be $b
+            Assert-Same (Get-State $p) $b
             (Get-Changes $p).Count | Should Be 0
         }
     }
@@ -237,7 +237,7 @@ Describe 'Restore: registry data outside its scope' {
             $r = Invoke-Restore $p
             $r.Ok | Should Be $false
             $r.Text | Should Match 'OtherTool'
-            Get-State $p | Should Be $b
+            Assert-Same (Get-State $p) $b
             (Get-Changes $p).Count | Should Be 0
         }
     }
@@ -248,7 +248,7 @@ Describe 'Restore: registry data outside its scope' {
             Invoke-Backup $p
             Set-StateB $p
             (Invoke-Restore $p).Ok | Should Be $true
-            Get-State $p | Should Be $a
+            Assert-Same (Get-State $p) $a
             @($p.Fake.Calls -like '*DeleteKey*OtherTool*').Count | Should Be 0
         }
     }
@@ -279,9 +279,9 @@ Describe 'Restore: a failure at every step' {
                     $r = Invoke-Restore $p
                     $r.Text | Should Not Match 'OUTSIDE SANDBOX'
                     $now = Get-State $p
-                    if ($r.Ok) { $now | Should Be $a }
+                    if ($r.Ok) { Assert-Same $now $a }
                     else {
-                        $now | Should Be $b
+                        Assert-Same $now $b
                         if ((Get-Changes $p).Count) {
                             $safety = Get-SafetyFolders $p
                             $safety.Count | Should Be 1
@@ -303,6 +303,7 @@ Describe 'Restore: a failure at every step' {
             foreach ($j in @('all') + @(($i + 1)..($i + 22))) {
                 $stop = $false
                 Use-Profile { param($p)
+                    $a = Get-State $p
                     Invoke-Backup $p | Out-Null
                     Set-StateB $p
                     $b = Get-State $p
@@ -312,7 +313,8 @@ Describe 'Restore: a failure at every step' {
                     if ($r.Text -match 'OUTSIDE SANDBOX') { throw $r.Text }
                     $now = Get-State $p
                     if ($j -ne 'all' -and $p.Fake.Calls.Count -lt $j) { Set-Variable stop $true -Scope 2 }
-                    if (-not $r.Ok -and $now -ne $b) {
+                    if ($r.Ok) { Assert-Same $now $a }
+                    elseif (-not [string]::Equals($now, $b, 'Ordinal')) {
                         $safety = Get-SafetyFolders $p
                         if ($safety.Count -ne 1) { throw "calls $i and ${j}: $($safety.Count) safety folders" }
                         if (-not $r.Text.Contains($safety[0].FullName)) { throw "calls $i and ${j}: the report doesn't name the safety folder: $($r.Text)" }
@@ -343,7 +345,7 @@ Describe 'Restore: a failure at every step' {
             $r = Invoke-Restore $p
             $r.Ok | Should Be $false
             $r.Text | Should Match 'felix_prefs.fprefx'
-            Get-State $p | Should Be $b
+            Assert-Same (Get-State $p) $b
         }
     }
     It 'changes nothing when a live folder is a link' {
@@ -369,7 +371,7 @@ Describe 'Restore: a failure at every step' {
             $b = Get-State $p
             $p.Fake.After = { param($f, $n, $op, $items) if ($op -eq 'CopyTree' -and $items[1] -like '*prefs') { [IO.File]::WriteAllText("$($items[1])\felix_prefs.fprefx", 'corrupt') } }
             (Invoke-Restore $p).Ok | Should Be $false
-            Get-State $p | Should Be $b
+            Assert-Same (Get-State $p) $b
             (Get-Changes $p).Count | Should Be 0
         }
     }
@@ -383,7 +385,7 @@ Describe 'Restore: a failure at every step' {
             }
             $r = Invoke-Restore $p
             $r.Ok | Should Be $false
-            Get-State $p | Should Be $b
+            Assert-Same (Get-State $p) $b
         }
     }
     foreach ($n in 1) {

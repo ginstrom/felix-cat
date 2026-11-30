@@ -53,7 +53,8 @@ public class QASet {
 [void][QASet]::SetProcessDPIAware()
 if ($ProcessId -le 0) {
     if (-not $List) { throw 'Give -ProcessId (it is optional only with -List).' }
-    $pids = @(Get-Process felix -ErrorAction SilentlyContinue | ForEach-Object Id)
+    . "$PSScriptRoot\lib\SafetyChecks.ps1"
+    $pids = @(Select-ProcessByName @(Get-Process -ErrorAction Stop) 'felix' | ForEach-Object Id)
 } else { $pids = @($ProcessId) }
 $wins = @($pids | ForEach-Object { [QASet]::Of($_) }) | Where-Object { $_.Value -like $Title }
 foreach ($w in $wins) {

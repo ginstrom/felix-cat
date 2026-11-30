@@ -1,5 +1,5 @@
-# Build a PowerPoint deck by COM. Dot-source QACommon.ps1 and then this file;
-# it does nothing by itself. -System is the process and COM layer.
+# Build a PowerPoint deck by COM. Dot-source QACommon.ps1,
+# SafetyChecks.ps1 and then this file; it does nothing by itself. -System is the process and COM layer.
 
 # It must never use a PowerPoint that something else started. PowerPoint runs as
 # one process, so creating the COM object attaches to it if it's already
@@ -8,9 +8,9 @@
 function New-QAPptDeck {
     param([Parameter(Mandatory)]$System, [Parameter(Mandatory)][string]$Out, [Parameter(Mandatory)][string]$Deck)
     $ErrorActionPreference = 'Stop'
-    if ($Out -notmatch '^([A-Za-z]:\\|\\\\[^\\])') { throw "-Out must be a full path, not '$Out'." }
+    if (-not (Test-FullPath $Out)) { throw "-Out must be a full path, not '$Out'." }
     $Out = [IO.Path]::GetFullPath($Out)
-    if ([IO.Path]::GetExtension($Out) -ne '.pptx') { throw "-Out must end in .pptx: '$Out'." }
+    if (-not (Test-SameName ([IO.Path]::GetExtension($Out)) '.pptx')) { throw "-Out must end in .pptx: '$Out'." }
     if (-not [IO.Directory]::Exists((Split-Path -Parent $Out))) { throw "The folder for '$Out' doesn't exist." }
     if (Test-Path -LiteralPath $Out) { throw "'$Out' exists; use a new name." }
     $running = @($System.ListProcesses(@('powerpnt')))

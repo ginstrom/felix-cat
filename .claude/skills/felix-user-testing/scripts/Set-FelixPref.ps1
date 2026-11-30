@@ -23,6 +23,13 @@
   So is a file that isn't valid UTF-8, which Felix can write when user_name has
   non-ASCII characters: change those settings in Felix.
 
+  -List and -Set never print the value of user_name or anything under
+  credentials. Other values, such as file paths, can also be private, so check
+  the output before sharing it. The copies in prefs-before and the session
+  backups can hold credentials and the user's name: keep them private, and
+  never share or commit them. They're needed until a restore has been verified.
+  Nothing deletes them automatically; ask the user before deleting any.
+
   Take the prefs backup (Backup-FelixPrefs.ps1) before the first change.
 .EXAMPLE
   Set-FelixPref.ps1 -List

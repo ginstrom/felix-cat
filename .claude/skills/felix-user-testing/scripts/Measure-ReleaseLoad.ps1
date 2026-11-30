@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Time a large file load in the installed Release Felix, unattended.
+  Time a large file load in a Release Felix, unattended.
 .DESCRIPTION
   Starts Felix with -File on its command line and reads its window titles, with
   no input and no COM, until one contains -Expect. Then it stops the process it
@@ -13,7 +13,9 @@
   leaves the title as 'Memory [New]', so use the status bar for those. Check the
   listed windows too: if a prompt appeared, the run isn't valid.
 
-  -File must exist. -Out must be a new file in an existing folder.
+  -Exe must be the full path to a file named Felix.exe. The default is the
+  installed Felix. -File must exist. -Out must be a new file in an existing
+  folder.
 .EXAMPLE
   Measure-ReleaseLoad.ps1 -File <scratch folder>\big.tmx -Expect 'big.tmx' -Out <scratch folder>\result.txt
 #>
@@ -21,6 +23,7 @@ param(
     [Parameter(Mandatory)][string]$File,
     [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$Expect,
     [Parameter(Mandatory)][string]$Out,
+    [string]$Exe = (Join-Path $env:ProgramFiles 'Felix\Felix.exe'),
     [ValidateRange(1, 86400)][int]$TimeoutSec = 900
 )
 $ErrorActionPreference = 'Stop'
@@ -28,4 +31,4 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\SafetyChecks.ps1"
 . "$PSScriptRoot\lib\LiveSystem.ps1"
 . "$PSScriptRoot\lib\ReleaseLoad.ps1"
-Measure-ReleaseLoad -System ([LiveQASystem]::new((Join-Path $env:LOCALAPPDATA 'Felix'))) -Exe 'C:\Program Files\Felix\Felix.exe' -LogFile (Join-Path $env:LOCALAPPDATA 'Felix\logs\felix.log') -File $File -Expect $Expect -Out $Out -TimeoutSec $TimeoutSec
+Measure-ReleaseLoad -System ([LiveQASystem]::new((Join-Path $env:LOCALAPPDATA 'Felix'))) -Exe $Exe -LogFile (Join-Path $env:LOCALAPPDATA 'Felix\logs\felix.log') -File $File -Expect $Expect -Out $Out -TimeoutSec $TimeoutSec

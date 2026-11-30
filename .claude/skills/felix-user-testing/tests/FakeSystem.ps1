@@ -110,7 +110,7 @@ class FakeQASystem {
 
     hidden [void] Check([string]$Path) { Assert-SandboxPath $Path $this.Root }
     hidden [void] CheckKey([string]$Key) {
-        if ($Key -notmatch '^HKCU\\Software\\AssistantSuite(\\|$)') { throw "OUTSIDE SANDBOX: registry key '$Key'." }
+        if (-not "$Key\".StartsWith("HKCU\Software\AssistantSuite\", "OrdinalIgnoreCase")) { throw "OUTSIDE SANDBOX: registry key '$Key'." }
     }
     hidden [int] Start([string]$Op, [object[]]$Items) {
         $this.Calls.Add(("$Op " + ($Items -join ' | ')).Trim())
@@ -348,6 +348,12 @@ function Get-State($p) {
         foreach ($v in ($p.Fake.Keys[$k].Keys | Sort-Object)) { $out += "  $v=" + $p.Fake.Keys[$k][$v] }
     }
     $out -join "`n"
+}
+
+# Compare states exactly. Pester's Should Be ignores letter case and
+# zero-width characters.
+function Assert-Same([string]$Actual, [string]$Expected) {
+    if (-not [string]::Equals($Actual, $Expected, 'Ordinal')) { throw "The state is wrong.`nExpected:`n$Expected`nBut was:`n$Actual" }
 }
 
 function Invoke-Backup($p, $dir = $p.Backup) { New-FelixPrefsBackup -System $p.Fake -LiveRoot $p.Live -BackupDir $dir }
