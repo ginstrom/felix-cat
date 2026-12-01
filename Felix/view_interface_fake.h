@@ -14,9 +14,11 @@ public:
 	bool m_is_edit_mode ;
 	rec_ptr m_rec ;
 	wstring m_text ;
+	size_t m_page_id ;
 
 	view_interface_fake() : 
 		m_is_edit_mode(false)
+		, m_page_id(0)
 		, m_rec(new mem_engine::record_local)
 	{
 	}
@@ -42,14 +44,20 @@ public:
 	void navigate(LPCTSTR url)
 	{
 		url ;
+		++m_page_id ;
 		SENSE("navigate") ;
 		SENSE(string2string(wstring(url))) ;
 	}
 	void set_text( const wstring text ) 
 	{
 		m_text = text ;
+		++m_page_id ;
 		SENSE("set_text") ;
 		SENSE(string2string(text)) ;
+	}
+	size_t get_page_id()
+	{
+		return m_page_id ;
 	}
 	void set_scroll_pos( long pos )
 	{

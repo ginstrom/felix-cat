@@ -88,6 +88,8 @@ VISIBLE_TO_TESTS
 	app_props::props_ptr m_props ;
 
 	CMinViewDlg				m_min_view ;
+	//! Something changed in compact view, but the main page wasn't drawn
+	bool					m_is_main_page_old ;
 
 	CCommandBarCtrlXP		m_CmdBar ;
 	CToolBarXP				m_stdToolbar ;
@@ -477,6 +479,8 @@ public:
 
 	void set_module_library( WORD lang_id );
 	void put_visible( int visibility );
+	//! Draws the main page if compact view kept it from being drawn
+	void update_main_page() ;
 	
 	bool load( const CString file_name, const bool check_empty = true ) ;
 

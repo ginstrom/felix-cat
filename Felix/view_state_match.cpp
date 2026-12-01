@@ -90,9 +90,44 @@ std::vector<mem_engine::memory_pointer> ViewStateMatchMain::get_editable_memorie
 	const edit_page page = get_edit_page() ;
 	FOREACH(search_match_ptr match, page.m_matches)
 	{
-		memories.push_back(get_memory_from_match(match)) ;
+		// not get_memory_from_match(): another memory's lock doesn't matter
+		memories.push_back(get_open_memory(match->get_memory_id())) ;
 	}
 	return memories ;
+}
+
+bool ViewStateMatchMain::has_closed_memory()
+{
+	const edit_page page = get_edit_page() ;
+	FOREACH(search_match_ptr match, page.m_matches)
+	{
+		if (! is_memory_open(match->get_memory_id()))
+		{
+			return true ;
+		}
+	}
+	return false ;
+}
+
+// The page can still be used if only the current match or the one-page setting
+// has changed.
+bool ViewStateMatchMain::is_page_out_of_date()
+{
+	if (m_drawn_page_id != m_view->get_page_id())
+	{
+		return true ;
+	}
+	if (! m_is_drawn)
+	{
+		return false ;
+	}
+	const edit_page::match_list &drawn = m_drawn_page.m_matches ;
+	const edit_page::match_list found = make_edit_page(true).m_matches ;
+	if (m_drawn_page.m_has_rows || drawn.empty())
+	{
+		return drawn != found ;
+	}
+	return std::find(found.begin(), found.end(), drawn[0]) == found.end() ;
 }
 
 // Only the current match is shown, unless all of them are on one page.
@@ -203,6 +238,7 @@ void ViewStateMatchMain::show_content()
 	const wstring content = get_view_content();
 
 	m_view->set_text( content ) ;
+	m_drawn_page_id = m_view->get_page_id() ;
 	m_window_listener->check_mousewheel() ;
 
 	m_view->ensure_document_complete() ;

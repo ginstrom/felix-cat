@@ -12,7 +12,10 @@
 
 #include "edit_page.h"
 #include "element_wrapper_fake.h"
+#include "felix_factory.h"
 #include "Felix_properties.h"
+#include "memory_local.h"
+#include "MemoryWindowFrame.h"
 #include "record_local.h"
 #include "view_state_match.h"
 #include "view_state_review.h"
@@ -704,6 +707,722 @@ BOOST_AUTO_TEST_SUITE( TestEditPageFieldBeforeRows )
 		fix.leave() ;
 		BOOST_CHECK_EQUAL("", string2string(fix.recs[0]->get_context_rich())) ;
 		BOOST_CHECK_EQUAL("", string2string(fix.recs[1]->get_context_rich())) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// Another view can draw over the page, and in compact view the main page isn't
+// drawn. Edit Mode must not use a page that's out of date.
+namespace
+{
+	// The match view and review share one page, as they do in the memory window.
+	struct shared_page_fixture : public match_fixture
+	{
+		ViewStateReview review ;
+
+		shared_page_fixture()
+		{
+			review.set_view(&view) ;
+			review.set_window_listener(&listener) ;
+			review.set_model(vso.model) ;
+			review.set_search_matches(&matches) ;
+		}
+		// What a lookup in compact view does: the main page isn't drawn
+		void look_up_undrawn(size_t i)
+		{
+			matches.set_matches(edit_page::match_list(1, found[i])) ;
+		}
+	} ;
+
+	bool said(const WindowListenerFake &listener, int id)
+	{
+		return std::find(listener.m_feedback_int.begin(), listener.m_feedback_int.end(), id)
+			!= listener.m_feedback_int.end() ;
+	}
+
+	// The edits were dropped: nothing changed, and the last message says why.
+	template<class FIXTURE>
+	void check_dropped(FIXTURE &fix, int message)
+	{
+		fix.check_unchanged(0) ;
+		fix.check_unchanged(1) ;
+		fix.check_unchanged(2) ;
+		BOOST_REQUIRE(! fix.listener.m_feedback_int.empty()) ;
+		BOOST_CHECK_EQUAL(message, fix.listener.m_feedback_int.back()) ;
+		BOOST_CHECK(! said(fix.listener, IDS_LEFT_EDIT_MODE)) ;
+	}
+}
+
+BOOST_AUTO_TEST_SUITE( TestEditPageOutOfDate )
+
+	// A match is drawn, then the record in review. Then a lookup in compact view
+	// finds another match, and the main page isn't drawn.
+	void check_review_drawn_over_match(bool is_typed, bool is_short, bool is_first_locked = false)
+	{
+		shared_page_fixture fix ;
+		fix.listener.m_is_short_format = is_short ;
+		fix.recs[2]->set_validated_on() ;
+		fix.recs[2]->set_reliability(5) ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.review.show_content() ;
+		fix.look_up_undrawn(1) ;
+		if (is_first_locked)	// it's not on the new page, so it doesn't matter
+		{
+			fix.mems[0]->set_locked_on() ;
+		}
+
+		fix.enter() ;
+		fix.check_on_page(0, "second source", "second trans") ;
+		if (is_typed)
+		{
+			fix.view.type(L"trans", L"typed") ;
+		}
+		fix.leave() ;
+
+		fix.check_unchanged(0) ;
+		fix.check(1, "second source", is_typed ? "typed" : "second trans") ;
+		fix.check_unchanged(2) ;
+		for (size_t i = 0 ; i < 2 ; ++i)
+		{
+			BOOST_CHECK(! fix.recs[i]->is_validated()) ;
+			BOOST_CHECK_EQUAL(0u, fix.recs[i]->get_reliability()) ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( review_drawn_over_match ) { check_review_drawn_over_match(false, false) ; }
+	BOOST_AUTO_TEST_CASE( review_drawn_over_match_typed ) { check_review_drawn_over_match(true, true) ; }
+	BOOST_AUTO_TEST_CASE( old_match_locked ) { check_review_drawn_over_match(true, true, true) ; }
+
+	BOOST_AUTO_TEST_CASE( locked_match_on_new_page_is_refused )
+	{
+		shared_page_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.review.show_content() ;
+		fix.look_up_undrawn(1) ;
+		fix.mems[1]->set_locked_on() ;
+		BOOST_CHECK(! fix.can_enter()) ;
+		BOOST_CHECK_EQUAL(IDS_MEMORY_LOCKED, fix.listener.m_feedback_int.back()) ;
+	}
+	BOOST_AUTO_TEST_CASE( match_drawn_over_review )
+	{
+		shared_page_fixture fix ;
+		fix.look_up(1) ;
+		fix.review.show_content() ;
+		fix.show() ;
+		BOOST_REQUIRE(! fix.view.m_is_edit_mode) ;
+		fix.review.handle_toggle_edit_mode() ;
+		BOOST_REQUIRE(fix.view.m_is_edit_mode) ;
+		BOOST_CHECK(fix.view.m_text.find(L"Review Translation") != wstring::npos) ;
+		fix.check_on_page(0, "third source", "third trans") ;
+	}
+	BOOST_AUTO_TEST_CASE( never_drawn )
+	{
+		shared_page_fixture fix ;
+		fix.look_up(1) ;
+		fix.view.set_text(L"another view's page") ;
+		fix.enter() ;
+		fix.check_on_page(0, "first source", "first trans") ;
+	}
+
+	BOOST_AUTO_TEST_CASE( new_matches_not_drawn )
+	{
+		shared_page_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.look_up_undrawn(1) ;
+		fix.enter() ;
+		fix.check_on_page(0, "second source", "second trans") ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		fix.check_unchanged(0) ;
+		fix.check(1, "second source", "typed") ;
+	}
+	// Text typed on the old page used to be lost, with no message.
+	BOOST_AUTO_TEST_CASE( no_matches_not_drawn )
+	{
+		shared_page_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.look_up(0) ;
+		fix.enter() ;
+		BOOST_CHECK_EQUAL(0u, fix.view.count(L"trans")) ;
+		BOOST_CHECK_EQUAL(1u, fix.view.count(L"query")) ;
+	}
+	BOOST_AUTO_TEST_CASE( first_matches_not_drawn )
+	{
+		shared_page_fixture fix ;
+		fix.look_up(0) ;
+		fix.show() ;
+		fix.look_up(1) ;
+		fix.enter() ;
+		BOOST_REQUIRE_EQUAL(1u, fix.view.count(L"trans")) ;
+		fix.check_on_page(0, "first source", "first trans") ;
+	}
+	BOOST_AUTO_TEST_CASE( extra_match_not_drawn )
+	{
+		shared_page_fixture fix ;
+		fix.set_all_on_page(true) ;
+		fix.look_up(2) ;
+		fix.show() ;
+		fix.look_up(3) ;
+		fix.enter() ;
+		BOOST_REQUIRE_EQUAL(3u, fix.view.count(L"trans")) ;
+		fix.check_on_page(2, "third source", "third trans") ;
+	}
+	BOOST_AUTO_TEST_CASE( review_record_not_drawn )
+	{
+		review_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.listener.review_match = fix.found[1] ;
+		fix.enter() ;
+		fix.check_on_page(0, "second source", "second trans") ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		fix.check(1, "second source", "typed") ;
+		fix.check_unchanged(2) ;
+	}
+	// Edit Mode fills in the text, but the rest would come from the old record's page.
+	BOOST_AUTO_TEST_CASE( old_review_record_is_not_copied )
+	{
+		review_fixture fix ;
+		fix.listener.m_is_short_format = false ;
+		fix.recs[2]->set_validated_on() ;
+		fix.recs[2]->set_reliability(5) ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.listener.review_match = fix.found[1] ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		fix.check(1, "second source", "typed") ;
+		BOOST_CHECK(! fix.recs[1]->is_validated()) ;
+		BOOST_CHECK_EQUAL(0u, fix.recs[1]->get_reliability()) ;
+		fix.check_unchanged(2) ;
+	}
+
+	// If the page goes out of date during Edit Mode, the edits are dropped.
+	BOOST_AUTO_TEST_CASE( review_drawn_during_edit_mode )
+	{
+		shared_page_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.review.show_content() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		check_dropped(fix, IDS_NO_MATCHES) ;
+		fix.check_on_page(0, "first source", "first trans") ;
+	}
+	BOOST_AUTO_TEST_CASE( match_drawn_during_review_edit_mode )
+	{
+		shared_page_fixture fix ;
+		fix.look_up(1) ;
+		fix.review.show_content() ;
+		fix.review.handle_toggle_edit_mode() ;
+		fix.show() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.review.handle_toggle_edit_mode() ;
+		BOOST_CHECK(! fix.view.m_is_edit_mode) ;
+		check_dropped(fix, IDS_NO_MATCHES) ;
+		fix.check_on_page(0, "third source", "third trans") ;
+	}
+	BOOST_AUTO_TEST_CASE( review_record_changed_during_edit_mode )
+	{
+		review_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.listener.review_match = fix.found[1] ;
+		fix.leave() ;
+		check_dropped(fix, IDS_NO_MATCHES) ;
+		fix.check_on_page(0, "second source", "second trans") ;
+	}
+	BOOST_AUTO_TEST_CASE( new_matches_during_edit_mode )
+	{
+		shared_page_fixture fix ;
+		fix.look_up(1) ;
+		fix.found[0]->set_base_score(0.96) ;	// so the page has the lookup text
+		fix.show() ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.view.type(L"query", L"typed lookup") ;
+		fix.look_up_undrawn(1) ;
+		fix.leave() ;
+		check_dropped(fix, IDS_NO_MATCHES) ;
+		BOOST_CHECK_EQUAL("lookup", string2string(fix.matches.get_query_rich())) ;
+		fix.check_on_page(0, "second source", "second trans") ;
+	}
+	BOOST_AUTO_TEST_CASE( locked_during_edit_mode )
+	{
+		shared_page_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.mems[0]->set_locked_on() ;
+		fix.leave() ;
+		check_dropped(fix, IDS_MEMORY_LOCKED) ;
+	}
+
+	// Normal use: a page that's up to date isn't drawn again.
+	BOOST_AUTO_TEST_CASE( page_up_to_date )
+	{
+		for (int all = 0 ; all < 2 ; ++all)
+		{
+			shared_page_fixture fix ;
+			fix.set_all_on_page(all == 1) ;
+			fix.look_up(2, 1) ;
+			fix.show() ;
+			const size_t page_id = fix.view.get_page_id() ;
+			BOOST_CHECK(! fix.state.is_page_out_of_date()) ;
+			fix.enter() ;
+			BOOST_CHECK_EQUAL(page_id, fix.view.get_page_id()) ;
+			fix.leave() ;
+			BOOST_CHECK(said(fix.listener, IDS_LEFT_EDIT_MODE)) ;
+			BOOST_CHECK(! said(fix.listener, IDS_NO_MATCHES)) ;
+		}
+		review_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		const size_t page_id = fix.view.get_page_id() ;
+		fix.enter() ;
+		BOOST_CHECK_EQUAL(page_id, fix.view.get_page_id()) ;
+		fix.leave() ;
+		BOOST_CHECK(said(fix.listener, IDS_LEFT_EDIT_MODE)) ;
+	}
+	// The memory window draws some review pages itself.
+	BOOST_AUTO_TEST_CASE( review_page_drawn_by_window )
+	{
+		shared_page_fixture fix ;
+		fix.look_up(1) ;
+		fix.review.show_content() ;
+		const wstring page = fix.view.m_text ;
+		fix.show() ;
+		fix.view.set_text(page) ;
+		BOOST_CHECK(fix.review.is_page_out_of_date()) ;
+		fix.review.set_drawn() ;
+		BOOST_CHECK(! fix.review.is_page_out_of_date()) ;
+		BOOST_CHECK(fix.state.is_page_out_of_date()) ;
+	}
+	BOOST_AUTO_TEST_CASE( another_review_record_drawn_by_window )
+	{
+		review_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.listener.review_match = fix.found[1] ;
+		fix.view.set_text(L"the second record") ;
+		fix.state.set_drawn() ;
+		BOOST_CHECK(! fix.state.is_page_out_of_date()) ;
+		fix.listener.review_match = fix.found[0] ;
+		BOOST_CHECK(fix.state.is_page_out_of_date()) ;
+	}
+
+	// These work without a browser, so its pages can be counted.
+	BOOST_AUTO_TEST_CASE( real_view_counts_pages )
+	{
+		frame_view view ;
+		const size_t first = view.get_page_id() ;
+		view.set_text(L"page") ;
+		const size_t second = view.get_page_id() ;
+		view.navigate(_T("page")) ;
+		const size_t third = view.get_page_id() ;
+		view.load_resource(_T("page")) ;
+		const size_t fourth = view.get_page_id() ;
+		BOOST_CHECK(first != second) ;
+		BOOST_CHECK(second != third) ;
+		BOOST_CHECK(third != fourth) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// A record keeps a pointer to settings in its memory, and can outlive it. Each of
+// these can crash, so most are in their own suites.
+namespace
+{
+	// The memory can't be read once it has been destroyed, so using it always fails.
+	void destroy_and_protect(memory_local *mem)
+	{
+		mem->~memory_local() ;
+		DWORD old = 0 ;
+		::VirtualProtect(mem, sizeof(memory_local), PAGE_NOACCESS, &old) ;
+	}
+
+	template<class STATE>
+	struct closing_fixture : public page_fixture<STATE>
+	{
+		// Moves record `i` to a new memory that can be closed
+		explicit closing_fixture(size_t i)
+		{
+			void *where = ::VirtualAlloc(NULL, sizeof(memory_local), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE) ;
+			BOOST_REQUIRE(where != NULL) ;
+			memory_pointer mem(::new (where) memory_local(app_props::get_props()), destroy_and_protect) ;
+			record_pointer rec(new record_local) ;
+			rec->set_source(this->recs[i]->get_source_rich()) ;
+			rec->set_trans(this->recs[i]->get_trans_rich()) ;
+			mem->add_record(rec) ;
+			this->vso.model->insert_memory(mem) ;
+			this->recs[i] = rec ;
+			this->found[i]->set_record(rec) ;
+			this->found[i]->set_values_to_record() ;
+			this->found[i]->set_memory_id(mem->get_id()) ;
+			this->mems[i] = mem ;
+		}
+		void close(size_t i)
+		{
+			const size_t id = this->mems[i]->get_id() ;
+			this->mems[i].reset() ;
+			BOOST_REQUIRE(this->vso.model->remove_memory_by_id(id)) ;
+		}
+		void close_all()
+		{
+			this->mems.clear() ;
+			this->vso.mem.reset() ;
+			this->vso.model->clear() ;
+			BOOST_REQUIRE(this->vso.model->empty()) ;
+		}
+		void check_refused()
+		{
+			this->state.handle_toggle_edit_mode() ;
+			BOOST_CHECK(! this->view.m_is_edit_mode) ;
+			if (! this->view.m_is_edit_mode)
+			{
+				BOOST_REQUIRE_EQUAL(1u, this->listener.m_feedback_int.size()) ;
+				BOOST_CHECK_EQUAL(IDS_NO_MATCHES, this->listener.m_feedback_int[0]) ;
+				return ;
+			}
+			this->view.type(L"trans", L"typed") ;
+			this->state.handle_toggle_edit_mode() ;
+		}
+	} ;
+
+	template<class STATE>
+	void check_closed_before(size_t i, size_t num_matches, size_t current, bool all_on_page)
+	{
+		closing_fixture<STATE> fix(i) ;
+		fix.set_all_on_page(all_on_page) ;
+		fix.look_up(num_matches, current) ;
+		fix.show() ;
+		fix.close(i) ;
+		fix.check_refused() ;
+	}
+	template<class STATE>
+	void check_closed_during(size_t i, size_t num_matches, size_t current, bool all_on_page)
+	{
+		closing_fixture<STATE> fix(i) ;
+		fix.set_all_on_page(all_on_page) ;
+		fix.look_up(num_matches, current) ;
+		fix.show() ;
+		fix.enter() ;
+		for (size_t n = 0 ; n < fix.view.count(L"trans") ; ++n)
+		{
+			fix.view.type(L"trans", L"typed", n) ;
+		}
+		fix.close(i) ;
+		fix.leave() ;
+		check_dropped(fix, IDS_NO_MATCHES) ;
+		BOOST_CHECK_EQUAL(num_matches, fix.matches.size()) ;
+	}
+}
+
+BOOST_AUTO_TEST_SUITE( TestEditPageClosedReviewBefore )
+	BOOST_AUTO_TEST_CASE( refused ) { check_closed_before<ViewStateReview>(2, 1, 0, false) ; }
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_AUTO_TEST_SUITE( TestEditPageClosedReviewDuring )
+	BOOST_AUTO_TEST_CASE( dropped ) { check_closed_during<ViewStateReview>(2, 1, 0, false) ; }
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_AUTO_TEST_SUITE( TestEditPageClosedMatchBefore )
+	BOOST_AUTO_TEST_CASE( refused ) { check_closed_before<ViewStateMatchMain>(1, 2, 1, false) ; }
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_AUTO_TEST_SUITE( TestEditPageClosedMatchDuring )
+	BOOST_AUTO_TEST_CASE( dropped ) { check_closed_during<ViewStateMatchMain>(1, 2, 1, false) ; }
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_AUTO_TEST_SUITE( TestEditPageClosedRowBefore )
+	BOOST_AUTO_TEST_CASE( refused ) { check_closed_before<ViewStateMatchMain>(1, 2, 0, true) ; }
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_AUTO_TEST_SUITE( TestEditPageClosedRowDuring )
+	BOOST_AUTO_TEST_CASE( dropped ) { check_closed_during<ViewStateMatchMain>(1, 2, 0, true) ; }
+BOOST_AUTO_TEST_SUITE_END()
+
+// These don't leave Edit Mode, so they can't crash.
+BOOST_AUTO_TEST_SUITE( TestEditPageClosedMemory )
+
+	// A closed memory is refused, even if the first open one is locked.
+	// It used to be confused with that one, and the message was wrong.
+	template<class STATE>
+	void check_other_memory_locked(size_t i)
+	{
+		closing_fixture<STATE> fix(i) ;
+		fix.look_up(2, 1) ;
+		fix.show() ;
+		fix.close(i) ;
+		fix.vso.model->get_first_memory()->set_locked_on() ;
+		BOOST_CHECK(! fix.can_enter()) ;
+		BOOST_REQUIRE_EQUAL(1u, fix.listener.m_feedback_int.size()) ;
+		BOOST_CHECK_EQUAL(IDS_NO_MATCHES, fix.listener.m_feedback_int[0]) ;
+	}
+	BOOST_AUTO_TEST_CASE( other_memory_locked_match ) { check_other_memory_locked<ViewStateMatchMain>(1) ; }
+	BOOST_AUTO_TEST_CASE( other_memory_locked_review ) { check_other_memory_locked<ViewStateReview>(2) ; }
+
+	// If the memory is closed during Edit Mode, the message is about that too.
+	BOOST_AUTO_TEST_CASE( other_memory_locked_during_edit_mode )
+	{
+		closing_fixture<ViewStateMatchMain> fix(1) ;
+		fix.look_up(2, 1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.close(1) ;
+		fix.vso.model->get_first_memory()->set_locked_on() ;
+		fix.leave() ;
+		check_dropped(fix, IDS_NO_MATCHES) ;
+	}
+
+	// The check must not open a memory.
+	template<class STATE>
+	void check_all_closed(bool is_known)
+	{
+		closing_fixture<STATE> fix(2) ;
+		fix.look_up(1) ;
+		if (! is_known)
+		{
+			fix.found[0]->set_memory_id(0) ;
+			fix.found[2]->set_memory_id(0) ;
+		}
+		fix.show() ;
+		fix.close_all() ;
+		BOOST_CHECK(! fix.can_enter()) ;
+		BOOST_CHECK(fix.vso.model->empty()) ;
+		BOOST_REQUIRE_EQUAL(1u, fix.listener.m_feedback_int.size()) ;
+		BOOST_CHECK_EQUAL(IDS_NO_MATCHES, fix.listener.m_feedback_int[0]) ;
+	}
+	BOOST_AUTO_TEST_CASE( all_closed )
+	{
+		check_all_closed<ViewStateMatchMain>(true) ;
+		check_all_closed<ViewStateMatchMain>(false) ;
+		check_all_closed<ViewStateReview>(true) ;
+		check_all_closed<ViewStateReview>(false) ;
+	}
+
+	// Nor may drawing the page again, when the edits are dropped or the page is old
+	template<class STATE>
+	void check_drawing_opens_nothing(bool is_known, bool is_edit_mode)
+	{
+		closing_fixture<STATE> fix(2) ;
+		fix.look_up(1) ;
+		if (! is_known)
+		{
+			fix.found[0]->set_memory_id(0) ;
+			fix.found[2]->set_memory_id(0) ;
+		}
+		fix.show() ;
+		if (is_edit_mode)
+		{
+			fix.enter() ;
+			fix.view.type(L"trans", L"typed") ;
+		}
+		else
+		{
+			fix.view.set_text(L"another view's page") ;
+		}
+		fix.close_all() ;
+		fix.state.handle_toggle_edit_mode() ;
+		BOOST_CHECK(! fix.view.m_is_edit_mode) ;
+		BOOST_CHECK(fix.vso.model->empty()) ;
+		check_dropped(fix, IDS_NO_MATCHES) ;
+	}
+	BOOST_AUTO_TEST_CASE( drawing_opens_nothing )
+	{
+		for (int i = 0 ; i < 4 ; ++i)
+		{
+			check_drawing_opens_nothing<ViewStateMatchMain>((i & 1) == 0, (i & 2) == 0) ;
+			check_drawing_opens_nothing<ViewStateReview>((i & 1) == 0, (i & 2) == 0) ;
+		}
+	}
+
+	// Normal use: other memories don't matter, or an ID of 0 (not known)
+	BOOST_AUTO_TEST_CASE( hidden_match_closed )
+	{
+		closing_fixture<ViewStateMatchMain> fix(1) ;
+		fix.look_up(2, 0) ;
+		fix.show() ;
+		fix.close(1) ;
+		BOOST_CHECK(fix.can_enter()) ;
+	}
+	BOOST_AUTO_TEST_CASE( match_closed_in_review )
+	{
+		closing_fixture<ViewStateReview> fix(1) ;
+		fix.look_up(2, 1) ;
+		fix.show() ;
+		fix.close(1) ;
+		BOOST_CHECK(fix.can_enter()) ;
+	}
+	BOOST_AUTO_TEST_CASE( unknown_memory )
+	{
+		match_fixture fix ;
+		fix.look_up(1) ;
+		fix.found[0]->set_memory_id(0) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		fix.check(0, "first source", "typed") ;
+	}
+	// With ID 0, the first open memory's lock is checked, as before.
+	BOOST_AUTO_TEST_CASE( unknown_memory_locked )
+	{
+		match_fixture fix ;
+		fix.look_up(1) ;
+		fix.found[0]->set_memory_id(0) ;
+		fix.show() ;
+		fix.vso.model->get_first_memory()->set_locked_on() ;
+		BOOST_CHECK(! fix.can_enter()) ;
+		BOOST_CHECK_EQUAL(IDS_MEMORY_LOCKED, fix.listener.m_feedback_int.back()) ;
+	}
+	BOOST_AUTO_TEST_CASE( no_matches_and_no_memories )
+	{
+		closing_fixture<ViewStateMatchMain> fix(2) ;
+		fix.look_up(0) ;
+		fix.show() ;
+		fix.close_all() ;
+		fix.enter() ;
+		fix.leave() ;
+		BOOST_CHECK(fix.vso.model->empty()) ;
+		BOOST_CHECK(said(fix.listener, IDS_LEFT_EDIT_MODE)) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// Compact view hides the main window, and its page isn't drawn.
+BOOST_AUTO_TEST_SUITE( TestCompactView )
+
+	struct counting_state : public ViewStateInitialMain
+	{
+		int m_drawn ;
+		counting_state() : m_drawn(0) {}
+		void show_content() { ++m_drawn ; }
+	} ;
+
+	// The real restore code, with plain windows instead of the real ones. They have no
+	// size, and the visible one is off the screen.
+	struct compact_fixture
+	{
+		frame_ptr frame ;
+		counting_state state ;
+		HWND main_window ;
+		HWND compact_window ;
+
+		compact_fixture() : frame(make_frame()),
+			main_window(::CreateWindow(_T("STATIC"), _T(""), WS_POPUP, -500, -500, 0, 0, NULL, NULL, NULL, NULL)),
+			compact_window(::CreateWindow(_T("STATIC"), _T(""), WS_POPUP, -500, -500, 0, 0, NULL, NULL, NULL, NULL))
+		{
+			BOOST_REQUIRE(main_window != NULL && compact_window != NULL) ;
+			::ShowWindow(compact_window, SW_SHOWNOACTIVATE) ;
+			frame->m_hWnd = main_window ;
+			frame->m_min_view.m_hWnd = compact_window ;
+			// compact view draws nothing for a concordance, so it doesn't need a browser
+			frame->set_display_state(WindowListener::CONCORDANCE_DISPLAY_STATE) ;
+			frame->m_view_state = &state ;
+		}
+		~compact_fixture()
+		{
+			frame->m_hWnd = NULL ;
+			frame->m_min_view.m_hWnd = NULL ;
+			::DestroyWindow(compact_window) ;
+			::DestroyWindow(main_window) ;
+		}
+		void restore()
+		{
+			WindowsMessage message ;
+			frame->on_user_view_min_end(message) ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( restore_draws_changes )
+	{
+		compact_fixture fix ;
+		fix.frame->show_view_content() ;
+		BOOST_REQUIRE_EQUAL(0, fix.state.m_drawn) ;
+		fix.restore() ;
+		BOOST_CHECK(! ::IsWindowVisible(fix.compact_window)) ;
+		BOOST_CHECK(::IsWindowVisible(fix.main_window)) ;
+		BOOST_CHECK_EQUAL(1, fix.state.m_drawn) ;
+	}
+	// The scroll position, for example, should stay the same.
+	BOOST_AUTO_TEST_CASE( restore_draws_nothing_if_nothing_changed )
+	{
+		compact_fixture fix ;
+		fix.restore() ;
+		BOOST_CHECK(! ::IsWindowVisible(fix.compact_window)) ;
+		BOOST_CHECK_EQUAL(0, fix.state.m_drawn) ;
+	}
+	// Scripts can hide compact view, then show the main window instead.
+	BOOST_AUTO_TEST_CASE( visible_draws_changes )
+	{
+		compact_fixture fix ;
+		fix.frame->show_view_content() ;
+		fix.frame->put_visible(SW_HIDE) ;
+		BOOST_CHECK(! ::IsWindowVisible(fix.compact_window)) ;
+		BOOST_CHECK_EQUAL(0, fix.state.m_drawn) ;
+		fix.frame->put_visible(SW_SHOWNOACTIVATE) ;
+		BOOST_CHECK(::IsWindowVisible(fix.main_window)) ;
+		BOOST_CHECK_EQUAL(1, fix.state.m_drawn) ;
+	}
+	BOOST_AUTO_TEST_CASE( hiding_the_main_window_draws_nothing )
+	{
+		compact_fixture fix ;
+		fix.frame->show_view_content() ;
+		::ShowWindow(fix.compact_window, SW_HIDE) ;
+		fix.frame->put_visible(SW_HIDE) ;
+		BOOST_CHECK_EQUAL(0, fix.state.m_drawn) ;
+	}
+	BOOST_AUTO_TEST_CASE( drawn_only_once )
+	{
+		compact_fixture fix ;
+		fix.frame->show_view_content() ;
+		fix.restore() ;
+		fix.frame->m_glossary_windows.m_glossary_windows.clear() ;	// it has no window
+		fix.frame->put_visible(SW_SHOWNOACTIVATE) ;
+		BOOST_CHECK_EQUAL(1, fix.state.m_drawn) ;
+	}
+
+	// Compact view can change the record being edited (with Correct Translation, for
+	// example). Leaving Edit Mode later would put the old text back.
+	bool leaves_edit_mode(bool is_edit_mode)
+	{
+		frame_ptr frame = make_frame() ;
+		view_interface_fake view ;
+		view.m_is_edit_mode = is_edit_mode ;
+		frame->m_view_state->set_view(&view) ;
+		frame->m_sensing_variable.clear() ;
+		WindowsMessage message ;
+		frame->on_view_min_begin(message) ;
+		const std::vector<string> &calls = frame->m_sensing_variable ;
+		return std::find(calls.begin(), calls.end(), string("on_view_edit_mode")) != calls.end() ;
+	}
+	BOOST_AUTO_TEST_CASE( leaves_edit_mode_first )
+	{
+		BOOST_CHECK(leaves_edit_mode(true)) ;
+		BOOST_CHECK(! leaves_edit_mode(false)) ;
+	}
+
+	// The memory window draws these review pages itself.
+	BOOST_AUTO_TEST_CASE( reviewed_records_are_up_to_date )
+	{
+		frame_ptr frame = make_frame() ;
+		memory_pointer mem = frame->get_model()->add_memory() ;
+		frame->add_by_id(7, L"source", L"trans") ;
+		BOOST_CHECK(! frame->m_view_state_review.is_page_out_of_date()) ;
+		frame->view_by_id(8, L"other source", L"other trans") ;
+		BOOST_CHECK(! frame->m_view_state_review.is_page_out_of_date()) ;
+		frame->m_view_interface.set_text(L"") ;
+		BOOST_CHECK(frame->m_view_state_review.is_page_out_of_date()) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

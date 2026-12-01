@@ -97,6 +97,7 @@ MemoryWindowFrame::MemoryWindowFrame( model_iface_ptr model, app_props::props_pt
 	// other props
 	m_is_active = false ;
 	m_update_check_report = false ;
+	m_is_main_page_old = false ;
 	initialize_values() ;
 	m_editor->m_interface = this ;
 
@@ -1930,9 +1931,11 @@ void MemoryWindowFrame::show_view_content()
 	}
 	if ( m_min_view.IsWindow() && m_min_view.IsWindowVisible() )
 	{
+		m_is_main_page_old = true ;
 		m_min_view.show_content() ;
 		return ;
 	}
+	m_is_main_page_old = false ;
 
 	m_view_state_match.set_gloss_matches(get_glossary_window()->get_current_matches()) ;
 	m_view_state->show_content() ;
@@ -2961,9 +2964,14 @@ LRESULT MemoryWindowFrame::on_user_view_min_end(WindowsMessage &)
 
 	ShowWindow( SW_SHOW ) ;
 
+	// It sent this message while it was still visible, so nothing else would be drawn.
+	if ( m_min_view.IsWindow() )
+	{
+		m_min_view.ShowWindow( SW_HIDE ) ;
+	}
 	m_glossary_windows.put_visibility(SW_SHOW); 
 
-	show_view_content() ;
+	update_main_page() ;
 
 	return 0L ;
 }
@@ -2971,12 +2979,23 @@ LRESULT MemoryWindowFrame::on_user_view_min_end(WindowsMessage &)
 /** View -> Compact View.
 * Show the min view.
 */
-LRESULT MemoryWindowFrame::on_view_min_begin( WindowsMessage &)
+LRESULT MemoryWindowFrame::on_view_min_begin( WindowsMessage &message )
 {
 	const int DEFAULT_SIZE = 100 ;
 
 	SENSE("on_view_min_begin") ;
 
+	// Save any edits first. Compact view can change the records, and leaving Edit Mode
+	// later would put the old text back.
+	if ( m_view_state->m_view->is_edit_mode() )
+	{
+		on_view_edit_mode( message ) ;
+	}
+
+#ifdef UNIT_TEST
+	DEFAULT_SIZE ;
+	return 0L ;
+#else
 	m_glossary_windows.put_visibility(SW_HIDE); 
 
 	ShowWindow( SW_HIDE ) ;
@@ -2996,6 +3015,7 @@ LRESULT MemoryWindowFrame::on_view_min_begin( WindowsMessage &)
 	ATLASSERT( m_min_view.IsWindowVisible() ) ;
 
 	return 0L ;
+#endif
 }
 
 
@@ -3014,6 +3034,19 @@ void MemoryWindowFrame::put_visible(int visibility)
 	}
 
 	m_glossary_windows.put_visibility(visibility) ;
+
+	if ( visibility != SW_HIDE )
+	{
+		update_main_page() ;
+	}
+}
+
+void MemoryWindowFrame::update_main_page()
+{
+	if ( m_is_main_page_old )
+	{
+		show_view_content() ;
+	}
 }
 
 /** Load the appropriate resource file according to the 
@@ -4300,6 +4333,7 @@ void MemoryWindowFrame::view_by_id( size_t recid, wstring source, wstring trans 
 	this->user_feedback(was_refused ? locked_message_id(mem) : IDS_SHOW_TRANS) ;
 
 	m_view_interface.set_text(get_review_content(mem)) ;
+	m_view_state_review.set_drawn() ;
 	check_mousewheel() ;
 	m_view_interface.set_scroll_pos(0) ;
 }
@@ -4339,6 +4373,7 @@ void MemoryWindowFrame::add_by_id( size_t recid, wstring source, wstring trans )
 	this->user_feedback(IDS_REFLECTED_TRANS) ;
 
 	m_view_interface.set_text(get_review_content(mem)) ;
+	m_view_state_review.set_drawn() ;
 	check_mousewheel() ;
 	m_view_interface.set_scroll_pos(0) ;
 }

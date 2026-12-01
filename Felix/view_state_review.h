@@ -12,8 +12,11 @@ public:
 	typedef mem_engine::memory_pointer memory_pointer ;
 
 	mem_engine::felix_query *m_search_matches ;
+	//! The record on the page when it was last drawn, and the page's number then
+	record_pointer m_drawn_record ;
+	size_t m_drawn_page_id ;
 
-	ViewStateReview() : m_search_matches(NULL)
+	ViewStateReview() : m_search_matches(NULL), m_drawn_page_id(0)
 	{
 
 	}	
@@ -25,6 +28,10 @@ public:
 	edit_page get_edit_page() ;
 	bool retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add);
 	void show_content();
+	//! Call this after drawing the review page
+	void set_drawn() ;
+	bool is_page_out_of_date() ;
+	bool has_closed_memory() ;
 	mem_engine::search_match_ptr get_current_match();
 	void activate();
 	void delete_match(size_t index);

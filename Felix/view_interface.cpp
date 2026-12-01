@@ -108,6 +108,7 @@ void frame_view::create( HWND parent, HWND &client, CString filename )
 }
 void frame_view::set_text( const wstring text )
 {
+	++m_page_id ;
 	if (! m_view.IsWindow())
 	{
 		ATLTRACE("Browser view not created. Cannot set text.\n") ;
@@ -117,6 +118,7 @@ void frame_view::set_text( const wstring text )
 }
 void frame_view::load_resource( LPCTSTR resource_name )
 {
+	++m_page_id ;
 	if (! m_view.IsWindow())
 	{
 		logging::log_warn("Browser view not created. Cannot load resource.") ;
@@ -126,6 +128,7 @@ void frame_view::load_resource( LPCTSTR resource_name )
 }
 void frame_view::navigate(LPCTSTR url)
 {
+	++m_page_id ;
 	if (! m_view.IsWindow())
 	{
 		logging::log_warn("Browser view not created. Cannot navigate.") ;

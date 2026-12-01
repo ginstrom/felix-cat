@@ -167,22 +167,47 @@ mem_engine::memory_pointer ViewState::get_locked_editable_memory()
 	return mem_engine::memory_pointer() ;
 }
 
+bool ViewState::is_memory_open( size_t id )
+{
+	// get_open_memory() can use get_first_memory(), which makes a memory if there are none
+	return ! m_model->empty() && get_open_memory(id) ;
+}
+
 bool ViewState::refuse_edit_mode()
 {
+	if (is_page_out_of_date())
+	{
+		show_content() ;
+	}
+	if (has_closed_memory())
+	{
+		m_window_listener->user_feedback(IDS_NO_MATCHES) ;
+		return true ;
+	}
 	mem_engine::memory_pointer mem = get_locked_editable_memory() ;
 	return mem && refuse_if_locked(mem) ;
 }
 
 bool ViewState::discard_edits_if_locked()
 {
-	mem_engine::memory_pointer mem = get_locked_editable_memory() ;
-	if (! mem)
+	const bool cannot_save = is_page_out_of_date() || has_closed_memory() ;
+	mem_engine::memory_pointer mem ;
+	if (! cannot_save)
 	{
-		return false ;
+		mem = get_locked_editable_memory() ;
+		if (! mem)
+		{
+			return false ;
+		}
 	}
 	m_view->put_edit_mode(false) ;
 	show_content() ;
 	// last, because show_content() can set the status text
+	if (cannot_save)
+	{
+		m_window_listener->user_feedback(IDS_NO_MATCHES) ;
+		return true ;
+	}
 	return refuse_if_locked(mem) ;
 }
 

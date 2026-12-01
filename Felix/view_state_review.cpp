@@ -19,6 +19,26 @@ edit_page ViewStateReview::get_edit_page()
 	return page ;
 }
 
+void ViewStateReview::set_drawn()
+{
+	m_drawn_record = m_window_listener->get_review_match()->get_record() ;
+	m_drawn_page_id = m_view->get_page_id() ;
+}
+
+bool ViewStateReview::is_page_out_of_date()
+{
+	if (m_drawn_page_id != m_view->get_page_id())
+	{
+		return true ;
+	}
+	return m_drawn_record && m_drawn_record != m_window_listener->get_review_match()->get_record() ;
+}
+
+bool ViewStateReview::has_closed_memory()
+{
+	return ! is_memory_open(m_window_listener->get_review_match()->get_memory_id()) ;
+}
+
 void ViewStateReview::handle_toggle_edit_mode()
 {
 	if ( ! m_view->is_edit_mode() ) // we are entering edit mode
@@ -115,6 +135,8 @@ void ViewStateReview::show_content()
 		content = cpptempl::parse(cpptempl::get_template_text(_T("review_full.txt")), data) ;
 	}
 	m_view->set_text(content) ;
+	m_drawn_record = match->get_record() ;
+	m_drawn_page_id = m_view->get_page_id() ;
 	m_view->set_scroll_pos(0) ;
 	m_window_listener->set_bg_color_if_needed() ;
 }
@@ -123,7 +145,9 @@ void ViewStateReview::show_content()
 mem_engine::search_match_ptr ViewStateReview::make_review_match()
 {
 	search_match_ptr review = m_window_listener->get_review_match() ;
-	memory_pointer mem = get_open_memory(review->get_memory_id()) ;
+	// get_open_memory() can make a memory if there are none
+	const size_t id = review->get_memory_id() ;
+	memory_pointer mem = is_memory_open(id) ? get_open_memory(id) : memory_pointer() ;
 	search_match_ptr match ;
 	if (mem)
 	{

@@ -85,10 +85,20 @@ public:
 	void add_match_memories( std::vector<mem_engine::memory_pointer> &memories,
 		mem_engine::felix_query *matches );
 	mem_engine::memory_pointer get_locked_editable_memory();
-	//! If Edit Mode could change a locked memory, tells the user and returns true
+	//! True if the page no longer shows what this view would edit. Another view can
+	//! draw over it, and in compact view it isn't drawn.
+	virtual bool is_page_out_of_date() { return false ; }
+	//! True if Edit Mode would change a record whose memory has been closed. The
+	//! record can't be saved, and its settings went with the memory.
+	virtual bool has_closed_memory() { return false ; }
+	//! True if the memory is open, or any is if `id` is 0. It doesn't open one.
+	bool is_memory_open( size_t id ) ;
+	//! Draws the page again if it's out of date. Then, if Edit Mode could change a
+	//! locked memory or a closed one, tells the user and returns true.
 	bool refuse_edit_mode();
-	//! If one of those memories has been locked since Edit Mode started, drops the
-	//! edits, leaves Edit Mode, tells the user and returns true
+	//! If one of those memories has been locked or closed since Edit Mode started,
+	//! or the page is out of date, drops the edits, leaves Edit Mode, tells the
+	//! user and returns true
 	bool discard_edits_if_locked();
 	//! Removes `match` from TM
 	void erase_from_memory( mem_engine::search_match_ptr match );
