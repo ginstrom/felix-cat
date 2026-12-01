@@ -11,6 +11,20 @@
 
 using namespace mem_engine ;
 
+namespace
+{
+	element_list wrap_elements(html::collection_ptr collection)
+	{
+		element_list elements ;
+		for ( int i=0 ; i < collection->length ; ++i )
+		{
+			MSHTML::IHTMLElementPtr element = collection->item(_variant_t( i ), _variant_t(0) ) ;
+			elements.push_back(make_element_wrapper(element)) ;
+		}
+		return elements ;
+	}
+}
+
 const static size_t MAX_VIEW_WAIT_ITERATIONS = 10000;
 
 /** Set the HTML listener in the view.
@@ -345,50 +359,14 @@ void frame_view::handle_enter_edit_mode_new_record()
 	text_range.select() ;
 }
 
-void frame_view::handle_enter_edit_mode_match( mem_engine::felix_query *matches )
+void frame_view::handle_enter_edit_mode_match( const edit_page &page )
 {
 	if (! m_view.IsWindow())
 	{
 		logging::log_warn("Browser view not created. Cannot handle enter edit mode.") ;
 		return ;
 	}
-	// Get the collection of HTML elements in the doc body
-	html::collection_ptr collection = get_element_collection() ;
-
-	record_pointer rec = get_match_record(matches);
-
-	CViewCollectionWalker walker ;
-	tag_name_holder &tags = tag_name_holder::instance() ;
-
-	app_props::props_ptr props = app_props::get_props() ;
-	const bool single_screen_matches = !! props->m_view_props.m_data.m_single_screen_matches ;
-
-	// loop through each of the elements
-	for ( int i=0 ; i < collection->length ; ++i )
-	{
-		MSHTML::IHTMLElementPtr element = collection->item(_variant_t( i ), _variant_t(0) ) ;
-
-		const wstring id = BSTR2wstring( element->id ) ;
-
-		if ( id.empty() == false )
-		{
-			// this is in case we're showing all matches on one screen
-			if ( single_screen_matches && str::is_int_rep( id ) )
-			{
-				mem_engine::search_match_ptr match = matches->at( boost::lexical_cast< long >( id ) ) ;
-				rec = match->get_record() ;
-			}
-			else if ( tags.is_query_tag(id) )	
-			{
-				element->innerHTML = ( matches->get_query_rich() ).c_str() ;
-				// we need to re-calculate the length, because we've been mucking with the html
-			}
-			else
-			{
-				walker.RecordToElement( element, rec )  ;
-			}
-		}
-	}
+	fill_edit_page( wrap_elements(get_element_collection()), page ) ;
 
 	// put the actual browse mode setting
 	m_view.put_edit_mode( true ) ;
@@ -517,8 +495,7 @@ bool frame_view::handle_leave_edit_mode_concordance_glossary( MemoryControllerTy
 
 	return true ;
 }
-void frame_view::handle_leave_edit_mode_match( MemoryControllerType memories, 
-											   mem_engine::felix_query *matches )
+void frame_view::handle_leave_edit_mode_match( const edit_page &page )
 {
 	if (! m_view.IsWindow())
 	{
@@ -531,72 +508,10 @@ void frame_view::handle_leave_edit_mode_match( MemoryControllerType memories,
 	// get the collection of HTML elements in the doc body
 	html::collection_ptr collection = get_element_collection() ;
 
-	record_pointer rec = get_match_record(matches) ;
-
 	// the *@!# DHTML will convert our nice relative URLs to absolute ones!
 	clean_up_urls(collection) ;
 
-	std::list< int > marked_for_death ;
-
-	tag_name_holder &tags = tag_name_holder::instance() ;
-
-	CViewCollectionWalker walker ;
-	app_props::props_ptr props = app_props::get_props() ;
-	const bool single_screen_matches = !! props->m_view_props.m_data.m_single_screen_matches ;
-
-	// loop through each of the elements
-	for ( int i=0 ; i < collection->length ; ++i )
-	{
-		MSHTML::IHTMLElementPtr element = collection->item(_variant_t( i ), _variant_t(0) ) ;
-
-		const wstring id = BSTR2wstring( element->id ) ;
-
-		if ( ! id.empty() )
-		{
-			if ( str::is_int_rep( id ) )
-			{
-				// this is in case we're showing all matches on one screen
-				if ( single_screen_matches )
-				{
-					mem_engine::search_match_ptr match = matches->at( boost::lexical_cast< long >( id ) ) ;
-					rec = match->get_record() ;
-				}
-				int pos = boost::lexical_cast< long >( id ) ;
-				if ( false == rec->is_valid_record() ) 
-				{
-					marked_for_death.push_front(pos) ;
-				}
-
-				// set to current record
-				rec = matches->at(pos)->get_record() ;
-			}
-			else if ( tags.is_query_tag(id) )	
-			{
-				matches->set_query( BSTR2wstring(element->innerHTML) ) ;
-			}
-			else
-			{
-				walker.ElementToRecord( make_element_wrapper(element), rec ) ;
-			}
-		} 
-	} 
-
-	// ====================
-	// show the edited records
-	// ====================
-
-	// make sure we have something to show
-	// if we are just showing a query with no matches->..
-	if ( matches->empty())
-	{
-		return ;
-	}
-	// if the source or trans is empty and we have a match, erase it
-	std::list< int >::iterator pos ;
-	for ( pos = marked_for_death.begin() ; pos != marked_for_death.end() ; ++pos )
-	{
-		matches->erase_at( *pos ) ;
-	}
+	save_edit_page( wrap_elements(collection), page ) ;
 }
 
 bool frame_view::handle_leave_edit_mode_concordance( MemoryControllerType memories, mem_engine::felix_query *matches )
@@ -761,22 +676,6 @@ wstring frame_view::get_doc_path( const wstring doc_url )
 	size_t pos = local_docurl.find_last_of( L'/' )	;
 	// we add one to the length to get the slash
 	return str::left( local_docurl, pos + 1 ) ;
-}
-
-mem_engine::record_pointer frame_view::get_match_record( mem_engine::felix_query *matches )
-{
-	// The current match...
-	if ( false == matches->empty() ) // If we have some matches->..
-	{
-		// we set it to the current match
-		return matches->current()->get_record() ;
-	}
-	else
-	{
-		record_pointer record = record_pointer(new mem_engine::record_local) ;
-		record->set_source(matches->get_query_rich()) ;
-		return record ;
-	}
 }
 
 void frame_view::destroy()

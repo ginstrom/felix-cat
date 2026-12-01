@@ -43,7 +43,7 @@ void ViewStateConcordance::set_current( size_t num )
 std::vector<mem_engine::memory_pointer> ViewStateConcordance::get_editable_memories()
 {
 	std::vector<mem_engine::memory_pointer> memories ;
-	add_match_memories(memories, m_search_matches, true) ;
+	add_match_memories(memories, m_search_matches) ;
 	return memories ;
 }
 

@@ -31,9 +31,15 @@ class ViewStateMatchMain : public ViewStateMatch
 {
 	app_props::props_ptr m_props ;
 	mem_engine::felix_query *m_gloss_matches; 
+	//! What was on the page when it was last drawn. The current match and the
+	//! one-page setting can change without redrawing it.
+	edit_page m_drawn_page ;
+	bool m_is_drawn ;
+
+	edit_page make_edit_page(bool is_single_page) ;
 
 public:
-	ViewStateMatchMain() : m_gloss_matches(NULL), ViewStateMatch() {}
+	ViewStateMatchMain() : m_gloss_matches(NULL), m_is_drawn(false), ViewStateMatch() {}
 	void set_props(app_props::props_ptr props);
 	void set_gloss_matches(mem_engine::felix_query *matches);
 	void show_content();
@@ -43,6 +49,8 @@ public:
 	mem_engine::search_match_ptr get_current_match();
 	void activate();
 	void handle_toggle_edit_mode();
+	//! What's on the page, for Edit Mode
+	edit_page get_edit_page() ;
 	std::vector<mem_engine::memory_pointer> get_editable_memories() ;
 	bool retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add);
 

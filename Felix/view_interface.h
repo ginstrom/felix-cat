@@ -6,6 +6,7 @@
 #pragma once
 
 #include "record.h"
+#include "edit_page.h"
 #include "query.h"
 #include "background_processor.h"
 #include "FelixModelInterface.h"
@@ -42,9 +43,8 @@ public:
 
 	virtual void handle_enter_edit_mode_new_record() = 0  ;
 
-	virtual void handle_enter_edit_mode_match( mem_engine::felix_query *matches ) = 0  ;
+	virtual void handle_enter_edit_mode_match( const edit_page &page ) = 0  ;
 
-	virtual mem_engine::record_pointer get_match_record( mem_engine::felix_query *matches ) = 0 ;
 	virtual void handle_enter_edit_mode_concordance( mem_engine::felix_query *matches ) = 0  ;
 
 	// =========================
@@ -52,7 +52,7 @@ public:
 	// =========================
 	virtual void handle_leave_edit_mode_new( mem_engine::record_pointer &record ) = 0 ;
 
-	virtual void handle_leave_edit_mode_match( MemoryControllerType memories, mem_engine::felix_query *matches ) = 0 ;
+	virtual void handle_leave_edit_mode_match( const edit_page &page ) = 0 ;
 	virtual bool handle_leave_edit_mode_concordance_glossary( MemoryControllerType memories, mem_engine::felix_query *matches ) = 0 ;
 	//! `mem` is the memory that holds `record`. The caller adds the record back.
 	virtual bool handle_leave_edit_mode_new_record_glossary( mem_engine::memory_pointer mem, mem_engine::record_pointer &record ) = 0 ;
@@ -148,9 +148,8 @@ public:
 
 	void handle_enter_edit_mode_new_record() ;
 
-	void handle_enter_edit_mode_match( mem_engine::felix_query *matches ) ;
+	void handle_enter_edit_mode_match( const edit_page &page ) ;
 
-	mem_engine::record_pointer get_match_record( mem_engine::felix_query *matches );
 	void handle_enter_edit_mode_concordance( mem_engine::felix_query *matches ) ;
 
 	// =========================
@@ -158,7 +157,7 @@ public:
 	// =========================
 	void handle_leave_edit_mode_new( mem_engine::record_pointer &record ) ;
 
-	void handle_leave_edit_mode_match( MemoryControllerType memories, mem_engine::felix_query *matches ) ;
+	void handle_leave_edit_mode_match( const edit_page &page ) ;
 	bool handle_leave_edit_mode_concordance_glossary( MemoryControllerType memories, mem_engine::felix_query *matches ) ;
 	bool handle_leave_edit_mode_new_record_glossary( mem_engine::memory_pointer mem, mem_engine::record_pointer &record ) ;
 

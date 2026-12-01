@@ -1261,8 +1261,8 @@ BOOST_AUTO_TEST_SUITE( TestLockedEditMode )
 	{
 		BOOST_CHECK(can_enter_with_second_match_locked<ViewStateMatchMain>(true, false)) ;
 	}
-	// Review's Edit Mode also writes to the current match.
-	BOOST_AUTO_TEST_CASE( review_checks_current_match_too )
+	// Review's Edit Mode used to write to the matches. Now it changes only the record in review.
+	BOOST_AUTO_TEST_CASE( review_ignores_locked_current_match )
 	{
 		state_fixture<ViewStateReview> fix(true) ;
 		memory_pointer open_mem = fix.vso.model->add_memory() ;
@@ -1270,7 +1270,7 @@ BOOST_AUTO_TEST_SUITE( TestLockedEditMode )
 			lock_test_match(open_mem, add_lock_test_record(open_mem, L"review", L"trans")) ;
 		fix.vso.mem->set_locked_on() ;
 		fix.state.handle_toggle_edit_mode() ;
-		BOOST_CHECK(! has_call(fix.vso.view.m_sensing_variable, "handle_enter_edit_mode")) ;
+		BOOST_CHECK(has_call(fix.vso.view.m_sensing_variable, "handle_enter_edit_mode")) ;
 	}
 
 	BOOST_AUTO_TEST_CASE( review_checks_review_record )
@@ -1283,9 +1283,9 @@ BOOST_AUTO_TEST_SUITE( TestLockedEditMode )
 		fix.state.handle_toggle_edit_mode() ;
 		BOOST_CHECK(! has_call(fix.vso.view.m_sensing_variable, "handle_enter_edit_mode")) ;
 	}
-	BOOST_AUTO_TEST_CASE( review_checks_all_matches_on_one_page )
+	BOOST_AUTO_TEST_CASE( review_ignores_locked_matches_on_one_page )
 	{
-		BOOST_CHECK(! can_enter_with_second_match_locked<ViewStateReview>(true, true)) ;
+		BOOST_CHECK(can_enter_with_second_match_locked<ViewStateReview>(true, true)) ;
 		BOOST_CHECK(can_enter_with_second_match_locked<ViewStateReview>(true, false)) ;
 	}
 

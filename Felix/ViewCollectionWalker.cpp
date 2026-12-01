@@ -177,44 +177,33 @@ void CViewCollectionWalker::AddRecordToList( record_pointer rec,
 	ATLTRACE(" ... Record added\n\n") ;
 }
 
-void CViewCollectionWalker::RecordToElement( MSHTML::IHTMLElementPtr &element, record_pointer &rec ) const
+void CViewCollectionWalker::RecordToElement( element_wrapper_ptr element, record_pointer rec ) const
 {
 	tag_name_holder &tags = tag_name_holder::instance() ;
-	const wstring id = BSTR2wstring( element->id ) ;
+	const wstring id = element->get_id() ;
 
-	if ( id == tags.source_tag )	
+	if ( id == tags.source_tag )
 	{
-		element->innerHTML = rec->get_source_rich().c_str() ;
-		// we need to re-calculate the length, because we've been mucking with the html
+		element->set_inner_text( rec->get_source_rich() ) ;
 		return ;
 	}
 
-	if ( id == tags.trans_tag )		
+	if ( id == tags.trans_tag )
 	{
-		element->innerHTML = rec->get_trans_rich().c_str() ;
-		// we need to re-calculate the length, because we've been mucking with the html
+		element->set_inner_text( rec->get_trans_rich() ) ;
 		return ;
 	}
 
-	if ( id == tags.context_tag )		
+	if ( id == tags.context_tag )
 	{
-		element->innerHTML = rec->get_context_rich().c_str() ;
-		// we need to re-calculate the length, because we've been mucking with the html
+		element->set_inner_text( rec->get_context_rich() ) ;
 		return ;
 	}
 
 	// dummy stuff
-	if ( id == tags.dummy_source_id )
+	if ( id == tags.dummy_source_id || id == tags.dummy_trans_id )
 	{
-		element->innerHTML = _bstr_t() ;
-		// we need to re-calculate the length, because we've been mucking with the html
-		return ;
-	}
-
-	if ( id == tags.dummy_trans_id )
-	{
-		element->innerHTML = _bstr_t() ;
-		// we need to re-calculate the length, because we've been mucking with the html
+		element->set_inner_text( wstring() ) ;
 		return ;
 	}
 }
@@ -249,7 +238,7 @@ void CViewCollectionWalker::RecordsToElements( mem_engine::felix_query *matches,
 			}
 			else
 			{
-				RecordToElement( element, rec ) ;
+				RecordToElement( make_element_wrapper(element), rec ) ;
 			}
 		}
 	}

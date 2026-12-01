@@ -34,7 +34,7 @@ void ViewStateMatch::set_current( size_t num )
 std::vector<mem_engine::memory_pointer> ViewStateMatch::get_editable_memories()
 {
 	std::vector<mem_engine::memory_pointer> memories ;
-	add_match_memories(memories, m_search_matches, true) ;
+	add_match_memories(memories, m_search_matches) ;
 	return memories ;
 }
 
@@ -83,12 +83,48 @@ ViewStateMatch::ViewStateMatch() : m_search_matches(NULL), m_should_scroll(true)
 //////////////////////////////////////////////////////////////////////////
 // ViewStateMatchMain
 //////////////////////////////////////////////////////////////////////////
-// Only the current match is shown, unless all of them are on one page.
+// These must be the same matches that Edit Mode saves to.
 std::vector<mem_engine::memory_pointer> ViewStateMatchMain::get_editable_memories()
 {
 	std::vector<mem_engine::memory_pointer> memories ;
-	add_match_memories(memories, m_search_matches, m_window_listener->is_single_page()) ;
+	const edit_page page = get_edit_page() ;
+	FOREACH(search_match_ptr match, page.m_matches)
+	{
+		memories.push_back(get_memory_from_match(match)) ;
+	}
 	return memories ;
+}
+
+// Only the current match is shown, unless all of them are on one page.
+edit_page ViewStateMatchMain::make_edit_page(bool is_single_page)
+{
+	edit_page page ;
+	page.m_lookup = m_search_matches ;
+	page.m_has_rows = is_single_page ;
+	if (! m_search_matches || m_search_matches->empty())
+	{
+		return page ;
+	}
+	if (! is_single_page)
+	{
+		page.m_matches.push_back(m_search_matches->current()) ;
+		return page ;
+	}
+	for (size_t i = 0 ; i < m_search_matches->size() ; ++i)
+	{
+		page.m_matches.push_back(m_search_matches->at(i)) ;
+	}
+	return page ;
+}
+
+edit_page ViewStateMatchMain::get_edit_page()
+{
+	const bool has_matches = m_search_matches && ! m_search_matches->empty() ;
+	if (m_is_drawn && has_matches)
+	{
+		return m_drawn_page ;
+	}
+	return make_edit_page(m_window_listener->is_single_page()) ;
 }
 
 void ViewStateMatchMain::handle_toggle_edit_mode()
@@ -102,7 +138,7 @@ void ViewStateMatchMain::handle_toggle_edit_mode()
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
 
-		m_view->handle_enter_edit_mode_match(m_search_matches) ;
+		m_view->handle_enter_edit_mode_match(get_edit_page()) ;
 
 		m_window_listener->user_feedback( IDS_IN_EDIT_MODE ) ;
 	}
@@ -114,7 +150,7 @@ void ViewStateMatchMain::handle_toggle_edit_mode()
 		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
-		m_view->handle_leave_edit_mode_match( m_model, m_search_matches ) ;
+		m_view->handle_leave_edit_mode_match(get_edit_page()) ;
 
 		m_window_listener->user_feedback( IDS_LEFT_EDIT_MODE ) ;
 
@@ -242,7 +278,8 @@ wstring ViewStateMatchMain::get_view_content()
 		this->m_search_matches->m_params.set_source(source) ;
 	}
 
-	if ( m_window_listener->is_single_page() ) 
+	const bool is_single_page = m_window_listener->is_single_page() ;
+	if ( is_single_page )
 	{
 		content = m_search_matches->get_html_all() ;			
 	}
@@ -255,6 +292,8 @@ wstring ViewStateMatchMain::get_view_content()
 		content = m_search_matches->get_html_long() ;
 	}
 	m_search_matches->m_params.set_source(old_source) ;
+	m_drawn_page = make_edit_page(is_single_page) ;
+	m_is_drawn = true ;
 	return content ;
 }
 

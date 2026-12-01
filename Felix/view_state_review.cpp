@@ -11,6 +11,14 @@
 // ViewStateReview
 //////////////////////////////////////////////////////////////////////////
 
+edit_page ViewStateReview::get_edit_page()
+{
+	// not the matches: they're from the last lookup
+	edit_page page ;
+	page.m_matches.push_back(m_window_listener->get_review_match()) ;
+	return page ;
+}
+
 void ViewStateReview::handle_toggle_edit_mode()
 {
 	if ( ! m_view->is_edit_mode() ) // we are entering edit mode
@@ -22,7 +30,7 @@ void ViewStateReview::handle_toggle_edit_mode()
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
 
-		m_view->handle_enter_edit_mode_match(m_search_matches) ;
+		m_view->handle_enter_edit_mode_match(get_edit_page()) ;
 
 		m_window_listener->user_feedback( IDS_IN_EDIT_MODE ) ;
 	}
@@ -34,7 +42,7 @@ void ViewStateReview::handle_toggle_edit_mode()
 		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
-		m_view->handle_leave_edit_mode_match( m_model, m_search_matches ) ;
+		m_view->handle_leave_edit_mode_match(get_edit_page()) ;
 
 		m_window_listener->user_feedback( IDS_LEFT_EDIT_MODE ) ;
 
@@ -151,12 +159,11 @@ void ViewStateReview::set_current( size_t num )
 	m_search_matches->set_current(num) ;
 }
 
-// Leaving Edit Mode here also writes to the current match, or to all of them.
+// Edit Mode changes only the record in review.
 std::vector<mem_engine::memory_pointer> ViewStateReview::get_editable_memories()
 {
 	std::vector<mem_engine::memory_pointer> memories ;
 	memories.push_back(get_open_memory(m_window_listener->get_review_match()->get_memory_id())) ;
-	add_match_memories(memories, m_search_matches, m_window_listener->is_single_page()) ;
 	return memories ;
 }
 

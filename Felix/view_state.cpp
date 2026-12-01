@@ -137,15 +137,10 @@ std::vector<mem_engine::memory_pointer> ViewState::get_editable_memories()
 }
 
 void ViewState::add_match_memories( std::vector<mem_engine::memory_pointer> &memories,
-	mem_engine::felix_query *matches, bool all )
+	mem_engine::felix_query *matches )
 {
 	if (! matches || matches->empty())
 	{
-		return ;
-	}
-	if (! all)
-	{
-		memories.push_back(get_memory_from_match(matches->current())) ;
 		return ;
 	}
 	for (size_t i = 0 ; i < matches->size() ; ++i)

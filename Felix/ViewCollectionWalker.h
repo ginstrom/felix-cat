@@ -51,6 +51,6 @@ public:
 		SearchMatchType match, 
 		MatchListType &match_list ) const;
 
-	void RecordToElement( MSHTML::IHTMLElementPtr &element, record_pointer &rec ) const;
+	void RecordToElement( element_wrapper_ptr element, record_pointer rec ) const;
 
 };

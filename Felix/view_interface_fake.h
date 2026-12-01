@@ -80,16 +80,10 @@ public:
 	{
 		SENSE("handle_enter_edit_mode_new_record") ;
 	}
-	void handle_enter_edit_mode_match( mem_engine::felix_query *matches )
+	void handle_enter_edit_mode_match( const edit_page &page )
 	{
-		matches ;
+		page ;
 		SENSE("handle_enter_edit_mode_match") ;
-	}
-	rec_ptr get_match_record( mem_engine::felix_query *matches )
-	{
-		matches ;
-		SENSE("get_match_record") ;
-		return m_rec ;
 	}
 	void handle_enter_edit_mode_concordance( mem_engine::felix_query *matches )
 	{
@@ -105,11 +99,9 @@ public:
 		record ;
 		SENSE("handle_leave_edit_mode_new") ;
 	}
-	void handle_leave_edit_mode_match( MemoryControllerType memories, 
-									   mem_engine::felix_query *matches ) 
+	void handle_leave_edit_mode_match( const edit_page &page )
 	{
-		memories ;
-		matches ;
+		page ;
 		SENSE("handle_leave_edit_mode_match") ;
 	}
 	bool handle_leave_edit_mode_concordance_glossary( MemoryControllerType memories, 

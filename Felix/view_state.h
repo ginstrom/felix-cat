@@ -81,9 +81,9 @@ public:
 	bool refuse_match_if_locked( mem_engine::search_match_ptr match );
 	//! The memories whose records Edit Mode could change
 	virtual std::vector<mem_engine::memory_pointer> get_editable_memories() ;
-	//! Adds the memories of the matches: all of them, or only the current one
+	//! Adds the memories of all the matches
 	void add_match_memories( std::vector<mem_engine::memory_pointer> &memories,
-		mem_engine::felix_query *matches, bool all );
+		mem_engine::felix_query *matches );
 	mem_engine::memory_pointer get_locked_editable_memory();
 	//! If Edit Mode could change a locked memory, tells the user and returns true
 	bool refuse_edit_mode();

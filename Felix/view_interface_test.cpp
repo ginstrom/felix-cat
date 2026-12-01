@@ -27,43 +27,6 @@ BOOST_AUTO_TEST_SUITE( test_view_interface )
 		BOOST_CHECK_EQUAL(expected, string(actual)) ;
 	}
 
-	BOOST_AUTO_TEST_CASE( get_match_record_one)
-	{
-		frame_view vi ;
-		translation_match_query matches ;
-		matches.set_query(L"spam") ;
-
-		search_match_ptr match = search_match_ptr(new search_match) ;
-		record_pointer record = record_pointer(new record_local) ;
-		record->set_source(L"egg") ;
-		match->set_record(record) ;
-		match->set_values_to_record() ;
-
-		std::vector< search_match_ptr > ml ;
-		ml.push_back(match) ;
-		matches.set_matches(ml) ;
-
-		record_pointer rec = vi.get_match_record(&matches) ;
-
-		string actual = string2string(rec->get_source_plain()).c_str() ;
-		string expected = "egg" ;
-
-		BOOST_CHECK_EQUAL(expected, actual) ;
-	}
-	BOOST_AUTO_TEST_CASE( get_match_record_empty)
-	{
-		frame_view vi ;
-		mem_engine::translation_match_query matches ;
-		matches.set_query(L"spam") ;
-
-		mem_engine::record_pointer rec = vi.get_match_record(&matches) ;
-
-		string actual = string2string(rec->get_source_plain()).c_str() ;
-		string expected = "spam" ;
-
-		BOOST_CHECK_EQUAL(expected, actual) ;
-	}
-
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif
