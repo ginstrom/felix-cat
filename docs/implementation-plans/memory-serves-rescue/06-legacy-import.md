@@ -49,7 +49,7 @@ When Memory Serves 3.0 first starts on a machine that ran 2.x, it imports the 2.
 `memoryserves.store.Store` (the parts this step uses):
 - `Store.open(path: Path) -> Store` creates the schema if absent, WAL, `synchronous=FULL`, `schema_version` = 1. Also `close()`.
 - Settings: `get_setting(key, default=None)`, `set_setting(key, value)` (JSON-serialisable values). Setting `normalize_*` calls `rebuild_match_cache()`. Setting `one_trans_per_source` to true collapses each memory to the most recently modified record per source, then rebuilds the cache, in the same transaction. Keys: `normalize_case`, `normalize_width`, `normalize_hira` (bool, default true), `one_trans_per_source` (bool, default false), `privileges` (C4 shape), `legacy_import_report` (C8 shape or absent), `data_folder` (str).
-- `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the AUTOINCREMENT sequence past them, all in one transaction.
+- `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the records and memories AUTOINCREMENT sequences past them, all in one transaction.
 - Invariants: every mutating method commits before returning; record ids are never reused.
 
 **C4. Auth** (the part this step uses): `PRIVILEGES = ("site_admin","tm_create","tm_read","tm_update","tm_delete","rec_create","rec_read","rec_update","rec_delete")`, `ROLES = ("admin","user","guest","anon")`. The `privileges` setting has the shape `dict[str, dict[str, bool]]` (role → privilege → granted). Imported hashes use the form `md5$<hex>`, and `verify_password(pw, stored) -> tuple[bool, bool]` returns `(ok, needs_rehash)`.

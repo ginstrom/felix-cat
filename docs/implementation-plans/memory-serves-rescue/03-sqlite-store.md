@@ -175,7 +175,7 @@ This step uses only `normalize`.
 
 - Nothing pickles.
 - No module-level mutable data store. Everything goes through a `Store` instance passed in, which later steps inject.
-- Record ids are never reused.
+- Record and memory ids are never reused.
 - Keys are case- and whitespace-sensitive on the raw `source`/`trans`, as in 2.x. The `_cmp` forms are only for matching.
 
 ## Verification
@@ -348,3 +348,7 @@ Reviewer (opus, runlog #71/#72 at `922b150`): no blocking defects. The maintaine
 - Red: #73, 6 failures. The schema test failed on the missing `records_key`, `test_two_stores_on_one_file_never_duplicate_a_key` failed (duplicate created), and so did the query-plan test, both memory-id tests, and `test_replace_over_a_duplicate_is_one_transaction` (the duplicate was gone after the failed update).
 - Green: #74 (store, search and 2.x-API tests, 109 passed). On committed HEAD `2e1d61a` with a clean tree: `python -m pytest -q` **647 passed, 499 skipped** (#76); `ruff check .` clean (#77).
 - Benchmark #75 (same machine and data as #70): `bulk_load` 3.79 s (1.72 s in #70; it now also builds `records_key`); first `match_entries` build 4.59 s; scan p50 525 ms, p95 1,038 ms (still over 300 ms); first upsert 11.6 ms (700 ms with the key index); upsert new key p50 1.7 ms / p95 2.0 ms; existing key p50 1.7 ms / p95 2.0 ms.
+
+### Review round 2 (2026-12-02)
+
+Reviewer (opus, runlog #78 pytest 647 passed / 499 skipped, #79 ruff clean, at `2e1d61a`): **clean**. The reviewer confirmed that 5 of the 6 new round-1 tests fail on `922b150`. The maintainer accepted `Store.update_record_replacing` outside C2: it is a public Store helper, used by `search._write_replacement` and available to steps 05 and 07. Closing edits: the C2 excerpts in 05 and 06 were re-copied from [index.md](index.md) (`bulk_load` sequences, memory ids never reused), and this file's scope invariant now says record and memory ids are never reused.
