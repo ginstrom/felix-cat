@@ -108,7 +108,7 @@ void ViewStateNewMain::handle_toggle_edit_mode()
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
 		record_pointer new_rec = m_window_listener->get_new_record() ;
-		m_view->handle_leave_edit_mode_new(new_rec) ;
+		save_new_record_page(get_new_record_memory(), new_rec) ;
 		m_window_listener->user_feedback( IDS_LEFT_EDIT_MODE ) ;
 
 		if ( new_rec->is_valid_record() ) 

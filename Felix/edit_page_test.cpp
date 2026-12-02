@@ -20,7 +20,9 @@
 #include "record_local.h"
 #include "view_state_concordance.h"
 #include "view_state_match.h"
+#include "view_state_new.h"
 #include "view_state_review.h"
+#include "ViewCollectionWalker.h"
 #include "view_state_test_utils.h"
 #include <atlsafe.h>
 #include <boost/regex.hpp>
@@ -2825,6 +2827,137 @@ BOOST_AUTO_TEST_SUITE( TestEditsNeedSaving )
 		BOOST_CHECK(mem.is_saved()) ;
 		mem.record_was_edited(rec) ;
 		BOOST_CHECK(! mem.is_saved()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// The page for a record that was just added, in the memory window. Leaving Edit
+// Mode there changes the stored record directly, so the memory must be told.
+BOOST_AUTO_TEST_SUITE( TestNewRecordPageNeedsSaving )
+
+	struct new_page_view_fake : public page_view_fake
+	{
+		bool m_throw ;
+		new_page_view_fake() : m_throw(false) {}
+		void handle_enter_edit_mode_new_record()
+		{
+			page_view_fake::handle_enter_edit_mode_new_record() ;
+			m_is_edit_mode = true ;
+		}
+		// what frame_view::handle_leave_edit_mode_new does
+		void handle_leave_edit_mode_new(record_pointer &record)
+		{
+			page_view_fake::handle_leave_edit_mode_new(record) ;
+			m_is_edit_mode = false ;
+			CViewCollectionWalker walker ;
+			FOREACH(element_wrapper_ptr element, m_elements)
+			{
+				walker.ElementToRecord(element, record) ;
+			}
+			if (m_throw)
+			{
+				throw std::runtime_error("failed part way") ;
+			}
+		}
+	} ;
+	struct new_record_fixture
+	{
+		ViewStateNewMain state ;
+		view_state_obj vso ;
+		new_page_view_fake view ;
+		record_pointer rec ;
+		new_record_fixture() : vso(&state), rec(new record_local)
+		{
+			state.set_view(&view) ;
+			rec->set_source(L"source") ;
+			rec->set_trans(L"trans") ;
+			vso.mem->add_record(rec) ;
+			vso.listener.set_new_record(rec) ;
+			vso.listener.set_new_record_memory_id(vso.mem->get_id()) ;
+			state.show_content() ;
+		}
+		void enter()
+		{
+			vso.mem->set_saved_flag(true) ;
+			state.handle_toggle_edit_mode() ;
+			BOOST_REQUIRE(view.m_is_edit_mode) ;
+		}
+		void leave()
+		{
+			state.handle_toggle_edit_mode() ;
+			BOOST_CHECK(! view.m_is_edit_mode) ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( typed_translation )
+	{
+		new_record_fixture fix ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("typed", string2string(fix.rec->get_trans_rich())) ;
+		BOOST_CHECK(! fix.vso.mem->is_saved()) ;
+	}
+	BOOST_AUTO_TEST_CASE( typed_source )
+	{
+		new_record_fixture fix ;
+		fix.enter() ;
+		fix.view.type(L"source", L"typed") ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("typed", string2string(fix.rec->get_source_rich())) ;
+		BOOST_CHECK(! fix.vso.mem->is_saved()) ;
+	}
+	BOOST_AUTO_TEST_CASE( nothing_typed )
+	{
+		new_record_fixture fix ;
+		fix.enter() ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("trans", string2string(fix.rec->get_trans_rich())) ;
+		BOOST_CHECK(fix.vso.mem->is_saved()) ;
+	}
+	BOOST_AUTO_TEST_CASE( error_part_way )
+	{
+		new_record_fixture fix ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.view.m_throw = true ;
+		BOOST_CHECK_THROW(fix.state.handle_toggle_edit_mode(), std::runtime_error) ;
+		BOOST_CHECK_EQUAL("typed", string2string(fix.rec->get_trans_rich())) ;
+		BOOST_CHECK(! fix.vso.mem->is_saved()) ;
+	}
+	// The memory was closed while the page was showing: there's nothing to mark
+	BOOST_AUTO_TEST_CASE( memory_not_open )
+	{
+		new_record_fixture fix ;
+		fix.enter() ;
+		fix.vso.listener.set_new_record_memory_id(fix.vso.mem->get_id() + 100) ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		BOOST_CHECK(fix.vso.mem->is_saved()) ;
+	}
+	BOOST_AUTO_TEST_CASE( locked_memory )
+	{
+		new_record_fixture fix ;
+		fix.enter() ;
+		fix.vso.mem->set_locked_on() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("trans", string2string(fix.rec->get_trans_rich())) ;
+		BOOST_CHECK(fix.vso.mem->is_saved()) ;
+	}
+	// Remote memories save each change themselves
+	BOOST_AUTO_TEST_CASE( not_local )
+	{
+		new_record_fixture fix ;
+		std::shared_ptr<TestEditsNeedSaving::remote_memory> mem(new TestEditsNeedSaving::remote_memory) ;
+		mem->add_record(fix.rec) ;
+		fix.vso.model->insert_memory(mem) ;
+		fix.vso.listener.set_new_record_memory_id(mem->get_id()) ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("typed", string2string(fix.rec->get_trans_rich())) ;
+		BOOST_CHECK_EQUAL(0u, mem->m_num_edited) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

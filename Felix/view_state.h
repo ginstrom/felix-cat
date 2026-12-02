@@ -109,6 +109,9 @@ public:
 	//! Leaves Edit Mode on a match page or in review, and saves the page's text in its
 	//! records. The memories of the records that changed then need saving.
 	void save_match_page( const edit_page &page );
+	//! The same for the page of a record that was just added. `mem` is the memory it
+	//! was added to, or NULL if that memory isn't open.
+	void save_new_record_page( mem_engine::memory_pointer mem, mem_engine::record_pointer &rec );
 	//! Removes `match` from TM
 	void erase_from_memory( mem_engine::search_match_ptr match );
 	//! Retrieves a pointer to the HTML view

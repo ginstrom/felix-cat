@@ -314,6 +314,26 @@ void ViewState::save_match_page( const edit_page &page )
 	tracker.update_memories() ;
 }
 
+void ViewState::save_new_record_page( mem_engine::memory_pointer mem, mem_engine::record_pointer &rec )
+{
+	edit_tracker tracker ;
+	if (mem && mem->is_local())
+	{
+		tracker.add(mem, rec) ;
+	}
+
+	try
+	{
+		m_view->handle_leave_edit_mode_new(rec) ;
+	}
+	catch (...)
+	{
+		tracker.update_memories() ;
+		throw ;
+	}
+	tracker.update_memories() ;
+}
+
 void ViewState::erase_from_memory( mem_engine::search_match_ptr match )
 {
 	mem_engine::memory_pointer mem = get_memory_from_match(match);
