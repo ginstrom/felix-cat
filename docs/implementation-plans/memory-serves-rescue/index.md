@@ -36,7 +36,7 @@ Source design: [../../designs/memory-serves-rescue.md](../../designs/memory-serv
 
 | ID | Task file | Outcome | Depends on | Status |
 |---|---|---|---|---|
-| 01 | [01-server-repo-bootstrap.md](01-server-repo-bootstrap.md) | Local `memory-serves` repo with provenance copy, Python 3 package skeleton, pytest-ported 2.x tests (allowed to fail, marked), CI workflow | none | done (memory-serves `26d16f8`, `4afa0d6`, `5cf7065`, `c627e48`; awaiting review) |
+| 01 | [01-server-repo-bootstrap.md](01-server-repo-bootstrap.md) | Local `memory-serves` repo with provenance copy, Python 3 package skeleton, pytest-ported 2.x tests (allowed to fail, marked), CI workflow | none | done (memory-serves `26d16f8`, `4afa0d6`, `5cf7065`, `c627e48`) |
 | 02 | [02-matching.md](02-matching.md) | `matching.py` (normalize/score/subscore) equal to Felix's `CmpMaker` + `Distance::edist_score`; `fixtures/scoring/vectors.json` | 01 | pending |
 | 03 | [03-sqlite-store.md](03-sqlite-store.md) | `model.py` dataclasses + `store.py` SQLite store with write-through, key rules and match cache; core modules ported to Python 3 on top of it | 01, 02 | pending |
 | 04 | [04-auth.md](04-auth.md) | `auth.py`: scrypt + MD5 upgrade, token store, privileges and defaults, edit attribution | 03 | pending |

@@ -172,3 +172,8 @@ Engineer run, 2026-12-02. Server repo: `C:\Users\softw\Downloads\ginstrom-felix-
 - `docs/manual/` is the whole `docs/` folder (`Makefile`, `make.bat`, `source/`), so `conf.py` is at `docs/manual/source/conf.py`.
 - Step 02 will want `edist` and `normalizer` placeholders gone; they are placeholders only for collection.
 - No Python 2 or 2.x data file was modified; no push, tag or GitHub action was taken.
+
+**Review round 1 (reviewer sonnet, runlog #19-#23 at `c627e48`): clean.** 1 passed / 850 skipped, ruff clean, the 94 deletions confirmed pickle-only, import commit verified. Found 0, fixed 0, disputed 0. Non-blocking carry-forwards:
+
+- The placeholder modules in `tests/legacy/conftest.py` (`edist`, `normalizer`, `lxml`, `sqlalchemy`, `wx`, `memoryserves_2x`) must be removed by the steps that provide the real modules (02, 03, 08).
+- Steps 03-04 must check that the add/search/update behaviour of the 82 deleted pickle-API `test_api.py` tests is covered by jsonapi/store tests.
