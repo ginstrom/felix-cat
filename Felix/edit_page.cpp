@@ -53,6 +53,17 @@ namespace
 	}
 }
 
+edit_page make_rows_page(const felix_query *matches)
+{
+	edit_page page ;
+	page.m_has_rows = true ;
+	if (matches)
+	{
+		page.m_matches = matches->m_match_list ;
+	}
+	return page ;
+}
+
 void fill_edit_page(const element_list &elements, const edit_page &page)
 {
 	search_match_ptr match = get_first_match(page) ;

@@ -23,6 +23,10 @@ struct edit_page
 	edit_page() : m_has_rows(false), m_lookup(NULL) {}
 } ;
 
+//! A page with a numbered row for each match, like the search results and
+//! glossary pages. `matches` can be NULL.
+edit_page make_rows_page(const mem_engine::felix_query *matches) ;
+
 typedef std::vector<element_wrapper_ptr> element_list ;
 
 //! Entering Edit Mode: puts the records' own text on the page

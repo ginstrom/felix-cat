@@ -124,6 +124,7 @@ public:
 		memories ;
 		matches ;
 		SENSE("handle_leave_edit_mode_concordance_glossary") ;
+		m_is_edit_mode = false ;
 		return true ;
 	}
 	bool handle_leave_edit_mode_new_record_glossary( mem_engine::memory_pointer mem, 

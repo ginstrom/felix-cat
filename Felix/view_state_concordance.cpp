@@ -196,10 +196,7 @@ void ViewStateConcordanceMain::show_content()
 		if (m_view->is_edit_mode())
 		{
 			// or the marked search text, and the space for an empty context, would be saved
-			edit_page page ;
-			page.m_has_rows = true ;
-			page.m_matches = m_search_matches->m_match_list ;
-			m_view->fill_page(page) ;
+			m_view->fill_page(make_rows_page(m_search_matches)) ;
 		}
 	}
 
@@ -235,6 +232,8 @@ void ViewStateConcordanceGloss::handle_toggle_edit_mode()
 		}
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
+		// or marks and other text that isn't in the records would be saved
+		m_view->fill_page(make_rows_page(m_search_matches)) ;
 		m_view->handle_enter_edit_mode_new_record() ;
 		m_window_listener->user_feedback( IDS_IN_EDIT_MODE ) ;
 	}
@@ -323,6 +322,10 @@ void ViewStateConcordanceGloss::show_content()
 
 
 	m_view->set_text( html_content ) ;
+	if (! m_search_matches->empty() && m_view->is_edit_mode())
+	{
+		m_view->fill_page(make_rows_page(m_search_matches)) ;
+	}
 	m_window_listener->check_mousewheel() ;
 	if (m_should_scroll)
 	{

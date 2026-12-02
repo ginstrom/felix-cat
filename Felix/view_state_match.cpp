@@ -351,6 +351,8 @@ void ViewStateMatchGloss::handle_toggle_edit_mode()
 		}
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
+		// or marks and other text that isn't in the records would be saved
+		m_view->fill_page(make_rows_page(m_search_matches)) ;
 		m_view->handle_enter_edit_mode_new_record() ;
 		m_window_listener->user_feedback( IDS_IN_EDIT_MODE ) ;
 	}
@@ -418,6 +420,10 @@ void ViewStateMatchGloss::show_content()
 	wstring html_content = get_match_html_content();
 
 	m_view->set_text(html_content) ;
+	if (! m_search_matches->empty() && m_view->is_edit_mode())
+	{
+		m_view->fill_page(make_rows_page(m_search_matches)) ;
+	}
 	if (m_should_scroll)
 	{
 		m_view->set_scroll_pos(0) ;

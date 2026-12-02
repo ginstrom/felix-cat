@@ -477,9 +477,10 @@ BOOST_AUTO_TEST_SUITE( view_state_match_gloss_test )
 
 		state.handle_toggle_edit_mode() ;
 
-		BOOST_CHECK_EQUAL(2u, vso.view.m_sensing_variable.size()) ;
+		BOOST_CHECK_EQUAL(3u, vso.view.m_sensing_variable.size()) ;
 		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[0]), "is_edit_mode") ;
-		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[1]), "handle_enter_edit_mode_new_record") ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[1]), "fill_page") ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[2]), "handle_enter_edit_mode_new_record") ;
 
 		BOOST_CHECK_EQUAL(2u, vso.listener.m_feedback_int.size()) ;
 		BOOST_CHECK_EQUAL(IDS_ENTERING_EDIT_MODE, vso.listener.m_feedback_int[0]) ;

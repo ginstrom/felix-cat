@@ -51,7 +51,14 @@ namespace
 			boost::wsregex_iterator it(text.begin(), text.end(), with_id), end ;
 			for ( ; it != end ; ++it)
 			{
-				m_elements.push_back(page_element((*it)[1], (*it)[2], (*it)[3])) ;
+				wstring contents = (*it)[3] ;
+				if ((*it)[1] == L"td")
+				{
+					// cells can have tags in them
+					const size_t start = (*it).position(3) ;
+					contents = text.substr(start, text.find(L"</td>", start) - start) ;
+				}
+				m_elements.push_back(page_element((*it)[1], (*it)[2], contents)) ;
 			}
 		}
 		void handle_enter_edit_mode_match(const edit_page &page)
@@ -1534,6 +1541,301 @@ BOOST_AUTO_TEST_SUITE( TestEditPageDrawnAgain )
 	}
 
 BOOST_AUTO_TEST_SUITE_END()
+
+// Glossary pages can show fuzzy marks or search marks, and a space for an empty
+// context. Edit Mode must replace them with the records' own text, or they're saved.
+BOOST_AUTO_TEST_SUITE( TestGlossaryEditMode )
+
+	// The real code that saves these pages needs a browser. This view saves each
+	// field with the same code, but doesn't remove the records and add them again.
+	struct glossary_view_fake : public page_view_fake
+	{
+		void handle_enter_edit_mode_new_record()
+		{
+			page_view_fake::handle_enter_edit_mode_new_record() ;
+			m_is_edit_mode = true ;
+		}
+		bool handle_leave_edit_mode_concordance_glossary(MemoryControllerType memories, felix_query *matches)
+		{
+			page_view_fake::handle_leave_edit_mode_concordance_glossary(memories, matches) ;
+			edit_page page ;
+			page.m_has_rows = true ;
+			page.m_matches = matches->m_match_list ;
+			save_edit_page(m_elements, page) ;
+			FOREACH(search_match_ptr match, page.m_matches)
+			{
+				match->set_values_to_record() ;
+			}
+			return ! matches->empty() ;
+		}
+	} ;
+
+	template<class STATE>
+	struct glossary_fixture : public page_fixture<STATE>
+	{
+		glossary_view_fake gloss_view ;
+		search_query_glossary results ;
+		app_props::properties_glossary props ;
+
+		glossary_fixture()
+		{
+			this->state.set_view(&gloss_view) ;
+			this->state.set_search_matches(&results) ;
+			props.m_data.m_numbering = 1 ;
+			props.m_data.m_simple_view = FALSE ;
+			this->state.set_app_props(&props) ;
+			this->mark_up() ;
+			this->recs[1]->set_context(L"second context") ;
+			this->found[1]->get_markup()->SetContext(L"marked context") ;
+			set_results(2) ;
+		}
+		void set_results(size_t num)
+		{
+			results.set_matches(edit_page::match_list(this->found.begin(), this->found.begin() + num)) ;
+		}
+		void set_layout(size_t numbering, BOOL is_simple)
+		{
+			props.m_data.m_numbering = numbering ;
+			props.m_data.m_simple_view = is_simple ;
+			results.set_start_numbering(numbering) ;
+		}
+		void enter()
+		{
+			BOOST_REQUIRE(! gloss_view.m_is_edit_mode) ;
+			this->state.handle_toggle_edit_mode() ;
+			BOOST_REQUIRE(gloss_view.m_is_edit_mode) ;
+		}
+		void leave()
+		{
+			BOOST_REQUIRE(gloss_view.m_is_edit_mode) ;
+			this->state.handle_toggle_edit_mode() ;
+			BOOST_REQUIRE(! gloss_view.m_is_edit_mode) ;
+		}
+		void check_text(const wstring &id, size_t n, const string &text)
+		{
+			BOOST_CHECK_EQUAL(text, string2string(gloss_view.get(id, n)->get_inner_text())) ;
+		}
+		void check_marked()
+		{
+			for (size_t i = 0 ; i < 2 ; ++i)
+			{
+				check_text(L"source", i, "marked source") ;
+				check_text(L"trans", i, "marked trans") ;
+			}
+		}
+		void check_own_text()
+		{
+			check_text(L"source", 0, "first source") ;
+			check_text(L"trans", 0, "first trans") ;
+			check_text(L"source", 1, "second source") ;
+			check_text(L"trans", 1, "second trans") ;
+		}
+		void check_contexts(const string &first, const string &second)
+		{
+			BOOST_CHECK_EQUAL(first, string2string(this->recs[0]->get_context_rich())) ;
+			BOOST_CHECK_EQUAL(second, string2string(this->recs[1]->get_context_rich())) ;
+		}
+		void check_nothing_saved()
+		{
+			this->check_unchanged(0) ;
+			this->check_unchanged(1) ;
+			check_contexts("", "second context") ;
+		}
+	} ;
+	typedef glossary_fixture<ViewStateMatchGloss> gloss_match_fixture ;
+	typedef glossary_fixture<ViewStateConcordanceGloss> gloss_search_fixture ;
+
+	template<class FIXTURE>
+	void check_nothing_typed(size_t numbering, BOOL is_simple)
+	{
+		FIXTURE fix ;
+		fix.set_layout(numbering, is_simple) ;
+		fix.show() ;
+		fix.check_marked() ;
+		fix.enter() ;
+		fix.check_own_text() ;
+		fix.leave() ;
+		fix.check_nothing_saved() ;
+	}
+	BOOST_AUTO_TEST_CASE( matches ) { check_nothing_typed<gloss_match_fixture>(1, FALSE) ; }
+	BOOST_AUTO_TEST_CASE( matches_from_0 ) { check_nothing_typed<gloss_match_fixture>(0, FALSE) ; }
+	BOOST_AUTO_TEST_CASE( matches_simple ) { check_nothing_typed<gloss_match_fixture>(1, TRUE) ; }
+	BOOST_AUTO_TEST_CASE( matches_simple_from_0 ) { check_nothing_typed<gloss_match_fixture>(0, TRUE) ; }
+	BOOST_AUTO_TEST_CASE( search ) { check_nothing_typed<gloss_search_fixture>(1, FALSE) ; }
+	BOOST_AUTO_TEST_CASE( search_from_0 ) { check_nothing_typed<gloss_search_fixture>(0, FALSE) ; }
+
+	template<class FIXTURE>
+	void check_typed(bool is_drawn_again)
+	{
+		FIXTURE fix ;
+		fix.show() ;
+		fix.enter() ;
+		if (is_drawn_again)
+		{
+			fix.show() ;
+		}
+		fix.gloss_view.type(L"trans", L"typed", 1) ;
+		fix.leave() ;
+		fix.check_unchanged(0) ;
+		fix.check(1, "second source", "typed") ;
+		fix.check_contexts("", "second context") ;
+	}
+	BOOST_AUTO_TEST_CASE( matches_typed ) { check_typed<gloss_match_fixture>(false) ; }
+	BOOST_AUTO_TEST_CASE( matches_drawn_again_typed ) { check_typed<gloss_match_fixture>(true) ; }
+	BOOST_AUTO_TEST_CASE( search_typed ) { check_typed<gloss_search_fixture>(false) ; }
+	BOOST_AUTO_TEST_CASE( search_drawn_again_typed ) { check_typed<gloss_search_fixture>(true) ; }
+
+	// Switching views during Edit Mode draws the other page, so this doesn't
+	// turn Edit Mode on from the page that's drawn.
+	template<class FIXTURE>
+	void check_drawn_in_edit_mode()
+	{
+		FIXTURE fix ;
+		fix.gloss_view.m_is_edit_mode = true ;
+		fix.show() ;
+		fix.check_own_text() ;
+		fix.leave() ;
+		fix.check_nothing_saved() ;
+	}
+	BOOST_AUTO_TEST_CASE( matches_drawn_in_edit_mode ) { check_drawn_in_edit_mode<gloss_match_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( search_drawn_in_edit_mode ) { check_drawn_in_edit_mode<gloss_search_fixture>() ; }
+
+	BOOST_AUTO_TEST_CASE( simple_view_changed_during_edit_mode )
+	{
+		gloss_match_fixture fix ;
+		fix.show() ;
+		fix.enter() ;
+		fix.set_layout(1, TRUE) ;
+		fix.show() ;
+		fix.leave() ;
+		fix.check_nothing_saved() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( search_contexts_on_page )
+	{
+		gloss_search_fixture fix ;
+		fix.show() ;
+		fix.check_text(L"context", 0, "&nbsp;") ;
+		fix.check_text(L"context", 1, "marked context") ;
+		fix.enter() ;
+		fix.check_text(L"context", 0, "") ;
+		fix.check_text(L"context", 1, "second context") ;
+	}
+
+	// Real search marks, which replace the record's formatting
+	BOOST_AUTO_TEST_CASE( real_search_marks )
+	{
+		gloss_search_fixture fix ;
+		const wstring source = L"A <B>green</B> apple" ;
+		fix.recs[0]->set_source(source) ;
+		search_query_params params ;
+		params.m_source = L"green" ;
+		params.m_ignore_case = true ;
+		search_match_container found ;
+		fix.mems[0]->perform_search(found, params) ;
+		BOOST_REQUIRE_EQUAL(1u, found.size()) ;
+		fix.results.set_matches(found) ;
+
+		fix.show() ;
+		const wstring shown = fix.gloss_view.get(L"source")->get_inner_text() ;
+		BOOST_REQUIRE(shown.find(L"concordance_match") != wstring::npos) ;
+		BOOST_REQUIRE(shown.find(L"<B>") == wstring::npos) ;
+		fix.enter() ;
+		fix.leave() ;
+		fix.check(0, string2string(source), "first trans") ;
+		fix.check_contexts("", "second context") ;
+	}
+
+	// Real fuzzy marks. There are three kinds, for different scores.
+	void check_real_fuzzy_marks(const wstring &lookup, const wstring &mark)
+	{
+		gloss_match_fixture fix ;
+		const wstring source = L"<B>abcdefghij</B>" ;
+		app_props::properties_glossary fuzzy_props ;
+		fuzzy_props.set_min_score(50) ;
+		memory_local mem(app_props::get_props(), 0.0f) ;
+		mem.set_properties_glossary(&fuzzy_props) ;
+		record_pointer rec(new record_local) ;
+		rec->set_source(source) ;
+		rec->set_trans(L"fuzzy trans") ;
+		mem.add_record(rec) ;
+		search_query_params params ;
+		params.m_rich_source = lookup ;
+		params.m_source = lookup ;
+		params.m_ignore_case = true ;
+		search_match_container found ;
+		mem.get_gloss_fuzzy(found, params) ;
+		BOOST_REQUIRE_EQUAL(1u, found.size()) ;
+		fix.results.set_matches(found) ;
+
+		fix.show() ;
+		const wstring shown = fix.gloss_view.get(L"source")->get_inner_text() ;
+		BOOST_REQUIRE_MESSAGE(shown.find(mark) != wstring::npos, string2string(shown)) ;
+		fix.enter() ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL(string2string(source), string2string(rec->get_source_rich())) ;
+		BOOST_CHECK_EQUAL("fuzzy trans", string2string(rec->get_trans_rich())) ;
+	}
+	BOOST_AUTO_TEST_CASE( real_fuzzy_marks_high ) { check_real_fuzzy_marks(L"abcdefghix", L"\"nomatch\"") ; }
+	BOOST_AUTO_TEST_CASE( real_fuzzy_marks_middle ) { check_real_fuzzy_marks(L"abcdefghxy", L"\"partial_match1\"") ; }
+	BOOST_AUTO_TEST_CASE( real_fuzzy_marks_low ) { check_real_fuzzy_marks(L"abcdefwxyz", L"\"partial_match2\"") ; }
+
+	// Outside Edit Mode, the marks should still be shown.
+	template<class FIXTURE>
+	void check_marks_shown()
+	{
+		FIXTURE fix ;
+		fix.show() ;
+		fix.show() ;
+		fix.check_marked() ;
+	}
+	BOOST_AUTO_TEST_CASE( matches_outside_edit_mode ) { check_marks_shown<gloss_match_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( search_outside_edit_mode ) { check_marks_shown<gloss_search_fixture>() ; }
+
+	template<class FIXTURE>
+	void check_edits_dropped()
+	{
+		FIXTURE fix ;
+		fix.show() ;
+		fix.enter() ;
+		fix.gloss_view.type(L"trans", L"typed") ;
+		fix.mems[0]->set_locked_on() ;
+		fix.leave() ;
+		fix.check_marked() ;
+		fix.check_nothing_saved() ;
+	}
+	BOOST_AUTO_TEST_CASE( matches_edits_dropped ) { check_edits_dropped<gloss_match_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( search_edits_dropped ) { check_edits_dropped<gloss_search_fixture>() ; }
+
+	template<class FIXTURE>
+	void check_no_matches()
+	{
+		FIXTURE fix ;
+		fix.results.clear() ;
+		fix.show() ;
+		fix.enter() ;
+		fix.show() ;
+		BOOST_CHECK_EQUAL(0u, fix.gloss_view.count(L"source")) ;
+	}
+	BOOST_AUTO_TEST_CASE( no_matches ) { check_no_matches<gloss_match_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( no_search_results ) { check_no_matches<gloss_search_fixture>() ; }
+
+	// The page can have more rows than there are matches, if it wasn't drawn again.
+	template<class FIXTURE>
+	void check_extra_row()
+	{
+		FIXTURE fix ;
+		fix.show() ;
+		fix.set_results(1) ;
+		fix.enter() ;
+		fix.check_text(L"source", 0, "first source") ;
+		fix.check_text(L"source", 1, "marked source") ;
+	}
+	BOOST_AUTO_TEST_CASE( matches_extra_row ) { check_extra_row<gloss_match_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( search_extra_row ) { check_extra_row<gloss_search_fixture>() ; }
+
+BOOST_AUTO_TEST_SUITE_END()
+
 
 // Compact view hides the main window, and its page isn't drawn.
 BOOST_AUTO_TEST_SUITE( TestCompactView )
