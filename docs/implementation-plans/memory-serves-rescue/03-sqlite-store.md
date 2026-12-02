@@ -1,0 +1,237 @@
+# Step 03: SQLite store and Python 3 core
+
+- **Plan:** [index.md](index.md)
+- **Design:** [../../designs/memory-serves-rescue.md](../../designs/memory-serves-rescue.md), §5.2.1–5.2.2 and §6.4
+- **Repository:** the server repo, `..\memory-serves` (a sibling of the felix-cat checkout)
+- **Commit prefix:** `[MS-03]`
+
+## Objective
+
+Replace 2.1.3's in-RAM globals (`model.Data`) and its 10-minute pickle snapshots (`dataloader.py`) with:
+
+- `memoryserves.model` dataclasses;
+- a `memoryserves.store.Store` backed by SQLite that commits every write before returning;
+- a per-memory match cache.
+
+Port the non-web core logic (record keys, search filters and replace helpers) to Python 3 on top of the store, so steps 04–08 build on it.
+
+When this step is done:
+
+- an acknowledged write survives the process being killed (acceptance A6);
+- the record-key rules match 2.1.3;
+- the match cache feeds `matching.normalize` output to later search code.
+
+## Requirements and context
+
+**Requirements covered:**
+
+- **R5:** data is stored in SQLite, and each write is committed before the response is sent. A crash or power cut loses no acknowledged write.
+- **R1, partly:** the core modules run on CPython 3.12+, with no Python 2 code.
+
+**Acceptance criterion owned here:**
+
+- **A6:** kill the server process right after an add. On restart, the record is there. Here this is proven at the store level with a subprocess test. Step 13 repeats it on the VM.
+
+**Design decisions to preserve (§5.2.2):**
+
+- The stdlib `sqlite3` only; SQLAlchemy is dropped. The file is `<data_folder>\memoryserves.db`, with `PRAGMA journal_mode=WAL` and `PRAGMA synchronous=FULL`.
+- Schema, exactly:
+
+```sql
+CREATE TABLE schema_version (version INTEGER NOT NULL);           -- 1
+CREATE TABLE memories (
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL, memtype TEXT NOT NULL CHECK (memtype IN ('m','g')),
+  creator TEXT, created_on TEXT, client TEXT, source_language TEXT, target_language TEXT,
+  notes TEXT, modified_by TEXT, modified_on TEXT);
+CREATE TABLE records (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, memory_id INTEGER NOT NULL REFERENCES memories(id) ON DELETE CASCADE,
+  source TEXT NOT NULL, trans TEXT NOT NULL, context TEXT NOT NULL DEFAULT '',
+  created_by TEXT, modified_by TEXT, date_created TEXT, last_modified TEXT,
+  reliability INTEGER NOT NULL DEFAULT 0, validated INTEGER NOT NULL DEFAULT 0,
+  ref_count INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX records_memory ON records(memory_id);
+CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, role TEXT NOT NULL,
+  password_hash TEXT NOT NULL, ip TEXT NOT NULL DEFAULT '');
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);  -- prefs + privileges as JSON
+CREATE TABLE log (id INTEGER PRIMARY KEY, severity TEXT, at TEXT, message TEXT, user TEXT);
+```
+
+- **Record-key uniqueness** is enforced in `store.py` under the write lock, not with a SQL constraint, because the mode can change at runtime.
+  - The key is `(source, trans)`. It's `source` alone when the `one_trans_per_source` setting is true.
+  - Switching that setting to true keeps the **most recently modified** record per source and deletes the others. This matches 2.1.3's `repository.reflect_one_trans`; read that function in `legacy/MemoryServes/repository.py` for the exact tie-break, and keep it.
+- **Record ids are never reused** after a delete (`AUTOINCREMENT`). Imported ids are inserted explicitly and advance the sequence. Felix 3.0.3 relies on deleted ids not being freed.
+- **Concurrency:** CherryPy's thread pool, one SQLite connection per thread (thread-local), and one process-wide `threading.Lock` around writes. Reads don't take the lock.
+- **Match cache:**
+  - Per memory, an in-memory sequence of `(id, source_cmp, trans_cmp)`, built lazily on first use.
+  - It's updated on every record write: add, update, delete, memory delete, and the one-trans collapse.
+  - It's rebuilt when a normalization setting changes. This replaces 2.1.3's `synch_prefs`/`ensure_synched`.
+  - Cmp strings come from `matching.normalize` (step 02) with the current `normalize_case/width/hira` settings.
+- **Times** are stored as ISO 8601 UTC text (`2026-11-30T08:00:00Z`), and the dataclasses expose timezone-aware UTC `datetime` (or `None`).
+- **Performance (§6.4):** a write adds roughly 1–5 ms. The quality target for a remote search is a server-side p95 under 300 ms over a 100,000-record memory. This step measures the cache-scan part of that (see Verification). The endpoint comes in step 07.
+
+**Contracts this step produces** (copied unchanged from index C2):
+
+> **C2. Data model and Store** (produced by 03; consumed by 04–08)
+> `memoryserves.model` (dataclasses; times are timezone-aware UTC `datetime` or `None`):
+> - `Memory(id: int, name: str, memtype: Literal["m","g"], creator: str, created_on, client: str, source_language: str, target_language: str, notes: str, modified_by: str, modified_on)`
+> - `Record(id: int, memory_id: int, source: str, trans: str, context: str, created_by: str, modified_by: str, date_created, last_modified, reliability: int, validated: bool, ref_count: int)`
+> - `User(id: int, name: str, role: Literal["admin","user","guest","anon"], password_hash: str, ip: str)`
+> - `LogEntry(id: int, severity: str, at, message: str, user: str)`
+>
+> `memoryserves.store.Store`:
+> - `Store.open(path: Path) -> Store` creates the C2 schema (design §5.2.2) if absent, WAL, `synchronous=FULL`, `schema_version` = 1. Also `close()`.
+> - Memories: `list_memories() -> list[Memory]`, `get_memory(id) -> Memory | None`, `create_memory(fields: dict) -> Memory`, `update_memory(id, fields: dict) -> Memory` (raises `NotFound`), `delete_memory(id) -> bool`, `memory_size(id) -> int`.
+> - Records:
+>   - `get_record(memory_id, record_id) -> Record | None`
+>   - `list_records(memory_id, offset: int, limit: int) -> list[Record]` (ordered by id)
+>   - `upsert_record(memory_id, fields: dict) -> tuple[Record, bool]`: `bool` is True if created. Matches on the record key: `(source, trans)`, or `source` alone when setting `one_trans_per_source` is true. Raises `NotFound` for an unknown memory.
+>   - `update_record(memory_id, record_id, fields: dict) -> Record`: raises `NotFound`, or `KeyConflict` when the new key belongs to another record.
+>   - `delete_record(memory_id, record_id) -> bool`
+>   - `find_records(memory_id, predicate, limit) -> list[Record]` for the web UI's search/replace.
+> - Match cache: `match_entries(memory_id) -> Sequence[tuple[int, str, str]]`, which is `(record_id, source_cmp, trans_cmp)` with cmp from `matching.normalize` under the current settings. It's kept current on writes and rebuilt by `rebuild_match_cache()` when normalization settings change.
+> - Users: `list_users()`, `get_user(id)`, `get_user_by_name(name)`, `create_user(name, role, password_hash, ip="")`, `update_user(id, fields)`, `delete_user(id)`.
+> - Settings: `get_setting(key, default=None)`, `set_setting(key, value)` (JSON-serialisable values). Setting `normalize_*` calls `rebuild_match_cache()`. Setting `one_trans_per_source` to true collapses each memory to the most recently modified record per source, then rebuilds the cache, in the same transaction. Keys: `normalize_case`, `normalize_width`, `normalize_hira` (bool, default true), `one_trans_per_source` (bool, default false), `privileges` (C4 shape), `legacy_import_report` (C8 shape or absent), `data_folder` (str).
+> - Log: `add_log(severity, message, user="")`, `list_log(limit=200) -> list[LogEntry]`.
+> - `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the AUTOINCREMENT sequence past them, all in one transaction.
+> - Exceptions: `memoryserves.store.NotFound`, `memoryserves.store.KeyConflict`.
+> - Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock. Record ids are never reused.
+
+**Note:** `memory_size` and the Memory `size` field used by later steps both mean the record count.
+
+## Dependencies and prerequisites
+
+**Step 01 (must be done)** provides the C1 layout. Copied unchanged from index C1:
+
+> **C1. Server repo layout and tooling** (produced by 01; used by all server steps)
+> Package `memoryserves` under `src/`, Python ≥ 3.12, `pyproject.toml` (setuptools), `requirements.txt` (runtime, hash-pinned: `CherryPy`, `Mako`, `rapidfuzz`, `nh3`, `pywin32`) and `requirements-dev.txt` (`pytest`, `hypothesis`, `ruff`, `pyinstaller`). Paths:
+> `src/memoryserves/{__init__.py (__version__ = "3.0.0"), app.py, api_v1.py, web/, templates/, static/, store.py, model.py, matching.py, auth.py, legacy_import.py, export.py, tmx/, tray.py, cli.py, settings.py}`, `tests/conftest.py` gets its shared fixtures from the step that makes them possible:
+> - `store` (an empty Store in `tmp_path`): added by 03.
+> - `app_client` (a CherryPy app mounted in-process against that store, through `cherrypy.test.helper` or `webtest`, with a `.login(username, password)` helper): added by 05.
+>
+> Step 01 creates `conftest.py` without either fixture. Other paths: `fixtures/contract/` (07, 08), `fixtures/scoring/` (02), `fixtures/legacy/` (06), `docs/api/v1.md`, `docs/manual/`, `packaging/`, `.github/workflows/ci.yml` (01), `.github/workflows/release.yml` (09), `PROVENANCE.md`, `LICENSE` (MIT, from `MITLicense.txt`).
+>
+> CLI entry point: `memoryserves.cli.main(argv: list[str] | None = None) -> int` with subcommands `serve`, `import-legacy`, `reset-admin`, `export`. Tests call `main([...])` directly. 05 creates it with `serve` and `reset-admin`, 06 adds `import-legacy`, and 08 adds `export`.
+> The original 2.1.3 sources are kept, untouched, under `legacy/MemoryServes/` and `legacy/memoryservesexporter/` until step 09 deletes the folder. Ported code moves into `src/`.
+
+Step 01 also leaves the 2.x tests ported to pytest under `tests/legacy/`, marked `legacy_port` (skipped until ported). This step removes the marker from the modules it makes pass.
+
+**This step adds the `store` fixture** to `tests/conftest.py`: `Store.open(tmp_path / "memoryserves.db")`, closed at teardown. The `app_client` fixture belongs to step 05.
+
+**Step 02 (must be done)** provides `memoryserves.matching`. Copied unchanged from index C3:
+
+> **C3. Matching** (produced by 02; consumed by 03, 07, 10)
+> `memoryserves.matching`:
+> - `normalize(text: str, *, case: bool, width: bool, hira: bool) -> str`: strips tags first (as Felix's `strip_tags`), then the same transforms in the same order as `CmpMaker::normalize` (`Felix/segment.h`). Note that `hira` folds **hiragana to katakana** (`str::normalize_hiragana_to_katakana`), and `width` follows `str::normalize_width` exactly, quirks included. The code is the spec, not the design's prose.
+> - `score(a: str, b: str, min_score: float = 0.0) -> float`: exactly `Distance::edist_score` (`common/distance.cpp:254`) on already-normalized strings, with lengths in UTF-16 code units.
+> - `subscore(entry: str, query: str, min_score: float) -> float`: exactly `Distance::subdist_score(entry, query)` (`common/distance.cpp:316`), the approximate-substring (Sellers) score Felix uses for glossary lookups. It's 1.0 when `entry` is a substring of `query`.
+>
+> Superset invariant: `score(a, b, m) >= m` whenever Felix's `edist_score >= m` for the same normalized inputs.
+>
+> `fixtures/scoring/vectors.json`: a JSON array of `{"name": str, "a": str, "b": str, "flags": {"case": bool, "width": bool, "hira": bool}, "normalized_a": str, "normalized_b": str, "min_score": float, "score": float, "subscore": float}`. Scores are rounded to 6 decimals, and comparisons use an absolute tolerance of 1e-6.
+
+This step uses only `normalize`.
+
+**Environment:** Python 3.12 installed with `requirements-dev.txt` (the step-01 prerequisite). If Python isn't installed, stop and ask the maintainer; don't work around it.
+
+**Existing code to read** (2.1.3, under `legacy/MemoryServes/`):
+
+- `model.py`: `MemoryRecord`, `make_key_both`/`make_key_source`/`MAKE_KEY`, `is_key_valid`, `rec_by_id`, `get_next_*id`, `parse_validated`, `percent_validated`, `reliability_stats`.
+- `dataloader.py`: the 2.x schema and save loop being replaced.
+- `repository.py`: `reflect_one_trans`, and the record add/edit/delete paths of `Memories`/`Glossaries`.
+- `search.py`: `refine_query`, `refine_replacefrom`, `do_replacement`, `PAGE_SIZE`.
+- `globalsearch.py`.
+- `settings.py`: preference defaults and keys.
+
+## Scope and implementation guidance
+
+**In scope** (proposed paths in the server repo):
+
+1. `src/memoryserves/model.py`: the C2 dataclasses, plus pure helpers ported from 2.x `model.py` that later steps need: key validity (`is_key_valid`), `parse_validated`, `percent_validated`, `reliability_stats`, and the ISO-8601 UTC parse/format helpers. Drop `Data`, `get_next_*id`, `mem2d`/`rec2d` (step 07 serialises to JSON), the pickling hooks (`__getstate__`/`__setstate__`), and `SHOULD_QUIT`.
+2. `src/memoryserves/store.py`: `Store`, `NotFound` and `KeyConflict` as in C2.
+   - **Schema creation:** idempotent. On an existing database it checks that `schema_version` is 1 and fails clearly otherwise.
+   - **Connections:** `sqlite3.connect(path, check_same_thread=False)` is acceptable only with the per-thread pattern. Prefer a `threading.local` connection per thread, each with `foreign_keys=ON`.
+   - **Writes:** each mutating method takes the lock, runs in one transaction, and commits before returning.
+   - **`created_on`/`date_created`/`last_modified`/`modified_on`:** fill them with the current UTC time when the caller omits them. For `modified_by`/`created_by`, leave whatever the caller passes; attribution belongs to step 04.
+   - **Defaults and validation:** missing `context`, `reliability`, `validated` and `ref_count` take the schema defaults. Clamp nothing. `reliability` outside 0–9 raises `ValueError`, so the API can map it to 400.
+   - **Invalid keys:** an empty source or trans (per 2.x `is_key_valid`) raises `ValueError`.
+   - **`bulk_load`:** raises if any table already has rows. It inserts with explicit ids and sets `sqlite_sequence` for `records` to the max id.
+   - **`find_records`:** applies a Python predicate over rows streamed by id, stopping at `limit`.
+3. `src/memoryserves/settings.py`: Python 3 port of the parts of 2.x `settings.py` that describe defaults and normalization. Preferences now live in the store's `settings` table rather than a pickled prefs file. Host and port configuration stay as 2.x had them (default port 8765), for step 05 to use.
+4. Port `search.py` and `globalsearch.py` filter and replace helpers to Python 3, operating on `Record` objects from the store (`refine_query`, `refine_replacefrom`, `do_replacement`). Keep their observable behavior; their ported 2.x tests are the check. The web handlers that call them are step 05.
+5. `tests/conftest.py`: the `store` fixture.
+6. Tests listed under Verification.
+
+**Out of scope:**
+
+- Auth and password hashing (04).
+- CherryPy handlers, templates and `app.py` (05).
+- Legacy import (06), except that `bulk_load` must be usable by it.
+- The JSON API (07).
+- Export (08).
+- Fuzzy search ranking (07). This step only provides `match_entries`.
+
+**Invariants to keep:**
+
+- Nothing pickles.
+- No module-level mutable data store. Everything goes through a `Store` instance passed in, which later steps inject.
+- Record ids are never reused.
+- Keys are case- and whitespace-sensitive on the raw `source`/`trans`, as in 2.x. The `_cmp` forms are only for matching.
+
+## Verification
+
+Run `python -m pytest` and `ruff check` from the server repo root. All tests are hermetic: databases under `tmp_path`, no network.
+
+**New tests in `tests/test_store.py`:**
+
+- **Schema:** a new file gets every table, `schema_version` = 1, `journal_mode` = `wal`, and `synchronous` = 2 (FULL), checked per connection. Reopening keeps the data.
+- **Memories:** create/get/list/update/delete. `update_memory` on a missing id raises `NotFound`. Deleting a memory cascades to its records and drops its match cache.
+- **Upsert:**
+  - A new `(source, trans)` returns `created=True` and a new id.
+  - The same key again returns `created=False`, the same id, and updated fields.
+  - With `one_trans_per_source=True`, the same source with a different trans updates the existing record.
+  - An unknown memory raises `NotFound`. An empty source raises `ValueError`.
+- **Update:** changing trans to collide with another record's key raises `KeyConflict` and changes nothing. A missing record raises `NotFound`.
+- **Ids never reused:** add, delete the highest-id record, then add again; the new id is greater. After `bulk_load` with ids up to 500, the next add gets id > 500.
+- **`bulk_load`:** fails on a non-empty store, and keeps ids exactly.
+- **One-trans collapse:** flipping `one_trans_per_source` to true keeps the most recently modified record per source (with the 2.x tie-break) and updates the match cache.
+- **Match cache:**
+  - Entries equal `matching.normalize` of each record under the current flags.
+  - They're current after add, update and delete without a rebuild.
+  - Flipping `normalize_case` changes the cmp strings.
+- **Concurrency:** 8 threads × 200 upserts into one memory end with the exact expected count, distinct ids, and no `database is locked` errors.
+- **Durability (A6):**
+  - A subprocess opens a store, upserts one record, prints the returned id and flushes, then blocks.
+  - The parent reads the id and kills the child hard (`subprocess.Popen.kill()`, which is `TerminateProcess` on Windows).
+  - The parent reopens the store and finds the record.
+  - Repeat this 20 times in one test.
+- **Times:** round-trip as aware UTC. Naive datetimes passed in raise `ValueError`.
+
+**Ported 2.x tests:** the 2.x tests for `model.py`, `search.py`, `globalsearch.py` and the parts of `test_repository.py` that cover key and record behavior pass against the new store. Un-mark them. Tests that only exercised removed behavior (the `Data` globals, the pickle save loop, `mem2d`/`rec2d` pickling) are deleted. Each deletion is listed with its reason in this file's execution record.
+
+**Benchmark (recorded, not a CI gate):**
+
+- `tests/bench_match_cache.py` (not collected by default; run with `python -m pytest tests/bench_match_cache.py -s`).
+- It loads 100,000 generated records (mixed Japanese/English, 20–120 characters) via `bulk_load`.
+- It times the first `match_entries` build, and then a full scan computing `matching.score(query, source_cmp, 0.7)` for 50 queries. Report the p50/p95 per scan.
+- Record the numbers and machine description in [log.md](log.md). If the p95 scan is over 300 ms, note it there for step 07, which owns the length-bucket prefilter mitigation from design §8.
+
+## Completion criteria
+
+- [ ] `model.py`, `store.py`, `settings.py` and the ported search/replace helpers are in `src/memoryserves/`, matching C2 exactly (names, signatures, exceptions, setting keys).
+- [ ] The `store` fixture is in `tests/conftest.py`.
+- [ ] Every test listed above passes, including the 20-iteration durability test. `ruff check` is clean.
+- [ ] The ported 2.x tests for model/search/globalsearch/repository keys pass, and deleted ones are listed with reasons in the execution record.
+- [ ] The benchmark numbers are in [log.md](log.md).
+- [ ] One commit in the server repo, with a message starting `[MS-03]` and no AI attribution lines, and nothing pushed.
+- [ ] The index row for 03 is updated to `done` with the commit hash.
+
+## Shared constraints that apply
+
+- **No pushing, tagging, releases, repo creation or GitHub settings changes** unless the executing brief says so. No `Co-Authored-By`, "Generated with" or other AI attribution in commits or files.
+- **Tests first** for any defect fix: write the failing regression test before the fix, in this step. Fakes sit behind interfaces, one shared fake per interface. Be exact about what each test covers.
+- **Python is not installed** on this machine. Installing Python 3.12 needs the maintainer's OK. Ask, and don't work around it.
+- **Server tests:** `python -m pytest` from the server repo root, with `ruff check` clean. Hermetic: `tmp_path` data folders, no network beyond loopback.
+- **Legacy data is read-only.** Nothing here touches 2.x data files.
+- **Long runs** (full test suite, benchmark): run them in the background or with a generous timeout, and read only the tail.
+
+## Execution record
