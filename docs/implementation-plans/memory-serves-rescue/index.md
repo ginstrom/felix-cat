@@ -16,7 +16,7 @@ Source design: [../../designs/memory-serves-rescue.md](../../designs/memory-serv
 | | Decision |
 |---|---|
 | Q1 | The repo is `ginstrom/memory-serves`. Creating it on GitHub and pushing is the maintainer's action. Steps work in a local repo until then. |
-| Q2 | New-install default privileges per design §5.2.3 (repeated in C4). |
+| Q2 | New-install default privileges per design §5.2.3 (repeated in C4). Confirmed by the maintainer 2026-12-02. |
 | Q4 | No pickle API compatibility. |
 | Q5 | Server version 3.0.0. |
 | Q6 | The Felix client ships in the next minor release ("3.1"). |
@@ -42,7 +42,7 @@ Source design: [../../designs/memory-serves-rescue.md](../../designs/memory-serv
 | 01 | [01-server-repo-bootstrap.md](01-server-repo-bootstrap.md) | Local `memory-serves` repo with provenance copy, Python 3 package skeleton, pytest-ported 2.x tests (allowed to fail, marked), CI workflow | none | done (memory-serves `26d16f8`, `4afa0d6`, `5cf7065`, `c627e48`) |
 | 02 | [02-matching.md](02-matching.md) | `matching.py` (normalize/score/subscore) equal to Felix's `CmpMaker` + `Distance::edist_score`; `fixtures/scoring/vectors.json` | 01 | done (memory-serves `bad2c85`, `0b597a2`) |
 | 03 | [03-sqlite-store.md](03-sqlite-store.md) | `model.py` dataclasses + `store.py` SQLite store with write-through, key rules and match cache; core modules ported to Python 3 on top of it | 01, 02 | done (memory-serves `5e8e785`, `4795960`, `1699320`, `922b150`, `2e1d61a`) |
-| 04 | [04-auth.md](04-auth.md) | `auth.py`: scrypt + MD5 upgrade, token store, privileges and defaults, edit attribution | 03 | in progress (Q2 defaults confirmed by the maintainer 2026-12-02) |
+| 04 | [04-auth.md](04-auth.md) | `auth.py`: scrypt + MD5 upgrade, token store, privileges and defaults, edit attribution | 03 | in review (memory-serves `7b43814`, `4622a34`; Q2 defaults confirmed by the maintainer 2026-12-02) |
 | 05 | [05-web-ui-port.md](05-web-ui-port.md) | CherryPy app + Mako web UI on Python 3: autoescape + `rich` filter, CSRF, sessions, no backdoor, jQuery 3.7.1/UI 1.13.3, tray icon, CLI `serve`/`reset-admin` | 03, 04 | pending |
 | 06 | [06-legacy-import.md](06-legacy-import.md) | `legacy_import.py` (restricted unpickler, old SQLite), first-start import + banner + "Import 2.x data…", CLI `import-legacy`, import-failed mode, committed 2.x fixtures | 03, 04, 05 | pending (fixture generation needs Python 2.7 or the VM) |
 | 07 | [07-api-v1.md](07-api-v1.md) | `api_v1.py` per C5, 410 for old paths, `docs/api/v1.md`, `fixtures/contract/*.json` + replay test | 02, 04, 05 | pending |
@@ -266,6 +266,7 @@ Acceptance criteria:
 - **A 2.1.3 installer** for the real upgrade test (A2). None is in the archive, and building one needs py2exe on Python 2.7. If the maintainer has `MemoryServes_Setup_2.1.3.exe`, step 13 uses it; otherwise it simulates the install and says so.
 - **Q3** (manual links) is assumed yes. Step 13 writes the pages.
 - Step 05 decides whether `MemoryImporter.py` is dropped or ported (design §5.1).
+- **Users id reuse (from step 04, not blocking):** `users.id` has no AUTOINCREMENT, so a deleted user's id can be reused. Step 04's `TokenStore` binds tokens to id and name, so no token passes to the new user. Making `users.id` AUTOINCREMENT in schema v1 (a C2 change) would remove the hazard for every id-keyed reference; maintainer's call.
 
 ## For implementers
 
