@@ -24,7 +24,7 @@ Create `src/memoryserves/auth.py`: the single module for password hashing (scryp
   - `User(id: int, name: str, role: Literal["admin","user","guest","anon"], password_hash: str, ip: str)`
   - Users: `list_users()`, `get_user(id)`, `get_user_by_name(name)`, `create_user(name, role, password_hash, ip="")`, `update_user(id, fields)`, `delete_user(id)`.
   - Settings: `get_setting(key, default=None)`, `set_setting(key, value)` (JSON-serialisable values). The key used here is `privileges` (C4 shape).
-  - Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock.
+  - Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock. User ids are never reused (`users.id` AUTOINCREMENT, maintainer decision 2026-12-02; `bulk_load` advances the users sequence).
 - **Steps 01/03:** repo layout and tooling (**C1**): package `memoryserves` under `src/`, Python ≥ 3.12, and `tests/conftest.py` with the `store` fixture (an empty Store in `tmp_path`), added by 03. `requirements-dev.txt` includes `pytest`, `hypothesis` and `ruff`. **No new runtime dependency** is needed: scrypt, `secrets`, `hmac` and `hashlib` are stdlib.
 - **Environment:** Python 3.12 must be installed. It isn't on the maintainer's machine by default, and installing it needs the maintainer's OK (step 01 handles this).
 
@@ -161,7 +161,7 @@ What the tests don't cover: constant time itself (they prove `hmac.compare_diges
 
 **Deviations and decisions (C4 names and signatures unchanged)**
 
-1. **Tokens are bound to the user's id and name.** `users.id` is `INTEGER PRIMARY KEY` without AUTOINCREMENT, so SQLite reuses the highest deleted id; a token bound to the id alone passed to the next user created (shown by `test_a_token_never_passes_to_a_new_user_that_reuses_the_id`, whose precondition asserts the reuse). Binding the name too closes it; the cost is that renaming a user ends their tokens (clients re-login on 401). The alternative, `users.id ... AUTOINCREMENT` in schema v1, is a C2 change for the maintainer; see the index's open questions.
+1. *(Superseded in review round 2: `users.id` is AUTOINCREMENT and tokens bind to the user id only.)* **Tokens are bound to the user's id and name.** `users.id` is `INTEGER PRIMARY KEY` without AUTOINCREMENT, so SQLite reuses the highest deleted id; a token bound to the id alone passed to the next user created (shown by `test_a_token_never_passes_to_a_new_user_that_reuses_the_id`, whose precondition asserts the reuse). Binding the name too closes it; the cost is that renaming a user ends their tokens (clients re-login on 401). The alternative, `users.id ... AUTOINCREMENT` in schema v1, is a C2 change for the maintainer; see the index's open questions.
 2. **`TokenStore.__len__`** (diagnostic count of held tokens), extra to C4, used by the purge and concurrency tests. Expired tokens are purged on every `issue` (O(n) under the lock), so tokens nobody looks up again don't accumulate.
 3. **`verify_password` bounds the stored scrypt parameters** (n a power of two ≥ 2, 1 ≤ r ≤ 32, 1 ≤ p ≤ 16, 128·r·n ≤ 32 MiB, salt non-empty, key 16–64 bytes, ASCII digits only) and treats anything else as malformed, so a corrupt row can't cost gigabytes or minutes, and a truncated key can't verify. The worst accepted cost is about 16 current hashes.
 4. **scrypt `needs_rehash` is `ok and params differ`**, so a wrong password never reports a rehash (C4 says `(ok, needs_rehash)`; §5 says "also return needs_rehash=True if the stored parameters differ"; this is the reading where the flag means "rehash now that you know the password").
@@ -171,7 +171,7 @@ What the tests don't cover: constant time itself (they prove `hmac.compare_diges
 **For later steps**
 
 - **05 and 07 (hand-off):** on `verify_password(...) == (True, True)` call `store.update_user(user.id, {"password_hash": hash_password(pw)})` **before** `issue`, and include a login-path test for it (`test_rehash_on_login_replaces_the_md5_hash` shows the calls). Also: a login for an unknown user name still runs `verify_password` against a dummy hash (review round 1). Read privileges as `store.get_setting("privileges")`, falling back to `default_privileges()` when it is `None`; never write the defaults into the store.
-- **05:** `hash_password` takes about 0.15 s and 32 MiB; don't call it on every request. Map `Forbidden` to the "not authorized for privilege …" message and `Unauthenticated` to the login redirect. A user rename ends that user's API tokens.
+- **05:** `hash_password` takes about 0.15 s and 32 MiB; don't call it on every request. Map `Forbidden` to the "not authorized for privilege …" message and `Unauthenticated` to the login redirect. A user rename keeps that user's API tokens (review round 2).
 - **07:** `lookup(None)` and `lookup("")` return None, so a missing header can go straight in. An unknown or expired token is `None`: the handler must return 401 (C5), not fall back to anon, when a token was sent.
 
 ### Review round 1 (2026-12-02)
@@ -185,3 +185,13 @@ Reviewer (opus, runlog #93/#94 at `4622a34`): one blocking finding, two non-bloc
 - Runs: red #96; green `test_auth.py` 153 passed (#97); mutation check #98 (3/3 killed). **Final, on committed HEAD `ea1ec34` with a clean tree:** `python -m pytest -q` **816 passed, 484 skipped** (#99); `ruff check` clean (#100).
 
 **Hand-off addition for 05 and 07:** a login for an unknown user name must still run `verify_password` against a fixed dummy scrypt hash (made once with `hash_password` at startup) and then fail, so the response time doesn't reveal which user names exist. Test that both failures return the same error.
+
+### Review round 2: maintainer decision on user ids (2026-12-02)
+
+The maintainer decided that user ids are never reused and that the id+name token binding goes. Commit `f7800f0` `[MS-04] users.id AUTOINCREMENT, so user ids are never reused; tokens bind to the user id only`.
+
+- **Schema v1:** `users.id INTEGER PRIMARY KEY AUTOINCREMENT`. `bulk_load`'s explicit ids advance the users sequence (SQLite does this for explicit ids; the test proves it), as for memories and records. No released database has schema v1, so there is no migration.
+- **`TokenStore`** binds a token to the user id only. Deletion and demotion still take effect at once (`lookup` re-reads the user); a rename keeps the tokens. Deviation 1 above is superseded.
+- **Tests, red first (#102, 5 failed):** `test_store.py::test_user_ids_are_never_reused`, `test_user_ids_are_never_reused_after_reopening` and `test_bulk_load_advances_the_user_ids_past_the_loaded_ones` (new); `test_auth.py::test_a_token_never_passes_to_the_next_user_created` (was `..._that_reuses_the_id`; now asserts the new user gets a higher id and the old token stays dead) and `test_a_renamed_user_keeps_their_tokens` (was `test_a_renamed_user_must_log_in_again`; its expectation changed on purpose, per the decision). Green: the affected modules 312 passed, 40 skipped (#103).
+- **Records:** C2 in [index.md](index.md) (schema note, `bulk_load`, invariant) and its copies in 03, 05 and 06 (and the 04 excerpt's invariant); the "Decisions in force" table; design §5.2.2's users line and the schema copy in 03. The users-id open question is removed from the index.
+- **Final, on committed HEAD `f7800f0` with a clean tree:** `python -m pytest -q` **819 passed, 484 skipped** (#104); `ruff check` clean (#105).

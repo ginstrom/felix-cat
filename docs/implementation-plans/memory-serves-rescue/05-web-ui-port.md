@@ -88,9 +88,9 @@ Also in this step: jQuery and jQuery UI are upgraded, the tray icon is ported, a
   > - Users: `list_users()`, `get_user(id)`, `get_user_by_name(name)`, `create_user(name, role, password_hash, ip="")`, `update_user(id, fields)`, `delete_user(id)`.
   > - Settings: `get_setting(key, default=None)`, `set_setting(key, value)` (JSON-serialisable values). Setting `normalize_*` calls `rebuild_match_cache()`. Setting `one_trans_per_source` to true collapses each memory to the most recently modified record per source, then rebuilds the cache, in the same transaction. Keys: `normalize_case`, `normalize_width`, `normalize_hira` (bool, default true), `one_trans_per_source` (bool, default false), `privileges` (C4 shape), `legacy_import_report` (C8 shape or absent), `data_folder` (str).
   > - Log: `add_log(severity, message, user="")`, `list_log(limit=200) -> list[LogEntry]`.
-  > - `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the records and memories AUTOINCREMENT sequences past them, all in one transaction.
+  > - `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the records, memories and users AUTOINCREMENT sequences past them, all in one transaction.
   > - Exceptions: `memoryserves.store.NotFound`, `memoryserves.store.KeyConflict`.
-  > - Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock. Record and memory ids are never reused.
+  > - Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock. Record, memory and user ids are never reused.
 
   Preferences page edits go through `set_setting`, which already rebuilds the cache and performs the one-translation collapse. Don't reimplement either in the handler.
 

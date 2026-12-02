@@ -22,6 +22,7 @@ Source design: [../../designs/memory-serves-rescue.md](../../designs/memory-serv
 | Q6 | The Felix client ships in the next minor release ("3.1"). |
 | Schema: `records_key` | Maintainer decision 2026-12-02: `CREATE INDEX records_key ON records(memory_id, source)` is part of schema v1 (design §5.2.2); record-key lookups go through SQL. Replaces step 03's in-memory key index. |
 | Schema: memory ids | Maintainer decision 2026-12-02: `memories.id INTEGER PRIMARY KEY AUTOINCREMENT`, so memory ids are never reused; `bulk_load` advances the sequence past the loaded ids. |
+| Schema: user ids | Maintainer decision 2026-12-02: `users.id INTEGER PRIMARY KEY AUTOINCREMENT`, so user ids are never reused; `bulk_load` advances the sequence past the loaded ids. API tokens bind to the user id only, so a rename keeps a user's tokens (step 04). |
 | C3 refinement | Accepted by the maintainer 2026-12-02: below min_score, `matching.score()` returns Felix's value or 0.0 (exact at or above min_score); `vectors.json` keeps Felix's true values. See step 02 deviation 5. |
 
 ## Shared constraints (every step)
@@ -42,7 +43,7 @@ Source design: [../../designs/memory-serves-rescue.md](../../designs/memory-serv
 | 01 | [01-server-repo-bootstrap.md](01-server-repo-bootstrap.md) | Local `memory-serves` repo with provenance copy, Python 3 package skeleton, pytest-ported 2.x tests (allowed to fail, marked), CI workflow | none | done (memory-serves `26d16f8`, `4afa0d6`, `5cf7065`, `c627e48`) |
 | 02 | [02-matching.md](02-matching.md) | `matching.py` (normalize/score/subscore) equal to Felix's `CmpMaker` + `Distance::edist_score`; `fixtures/scoring/vectors.json` | 01 | done (memory-serves `bad2c85`, `0b597a2`) |
 | 03 | [03-sqlite-store.md](03-sqlite-store.md) | `model.py` dataclasses + `store.py` SQLite store with write-through, key rules and match cache; core modules ported to Python 3 on top of it | 01, 02 | done (memory-serves `5e8e785`, `4795960`, `1699320`, `922b150`, `2e1d61a`) |
-| 04 | [04-auth.md](04-auth.md) | `auth.py`: scrypt + MD5 upgrade, token store, privileges and defaults, edit attribution | 03 | in review (memory-serves `7b43814`, `4622a34`, `ea1ec34`; Q2 defaults confirmed by the maintainer 2026-12-02) |
+| 04 | [04-auth.md](04-auth.md) | `auth.py`: scrypt + MD5 upgrade, token store, privileges and defaults, edit attribution | 03 | in review (memory-serves `7b43814`, `4622a34`, `ea1ec34`, `f7800f0`; Q2 defaults confirmed by the maintainer 2026-12-02) |
 | 05 | [05-web-ui-port.md](05-web-ui-port.md) | CherryPy app + Mako web UI on Python 3: autoescape + `rich` filter, CSRF, sessions, no backdoor, jQuery 3.7.1/UI 1.13.3, tray icon, CLI `serve`/`reset-admin` | 03, 04 | pending |
 | 06 | [06-legacy-import.md](06-legacy-import.md) | `legacy_import.py` (restricted unpickler, old SQLite), first-start import + banner + "Import 2.x data…", CLI `import-legacy`, import-failed mode, committed 2.x fixtures | 03, 04, 05 | pending (fixture generation needs Python 2.7 or the VM) |
 | 07 | [07-api-v1.md](07-api-v1.md) | `api_v1.py` per C5, 410 for old paths, `docs/api/v1.md`, `fixtures/contract/*.json` + replay test | 02, 04, 05 | pending |
@@ -90,7 +91,7 @@ The original 2.1.3 sources are kept, untouched, under `legacy/MemoryServes/` and
 - `LogEntry(id: int, severity: str, at, message: str, user: str)`
 
 `memoryserves.store.Store`:
-- `Store.open(path: Path) -> Store` creates the C2 schema (design §5.2.2) if absent, WAL, `synchronous=FULL`, `schema_version` = 1. Also `close()`. Schema notes (maintainer, 2026-12-02): `CREATE INDEX records_key ON records(memory_id, source)` is part of schema v1 and record-key lookups go through it; `memories.id` is `INTEGER PRIMARY KEY AUTOINCREMENT`.
+- `Store.open(path: Path) -> Store` creates the C2 schema (design §5.2.2) if absent, WAL, `synchronous=FULL`, `schema_version` = 1. Also `close()`. Schema notes (maintainer, 2026-12-02): `CREATE INDEX records_key ON records(memory_id, source)` is part of schema v1 and record-key lookups go through it; `memories.id` and `users.id` are `INTEGER PRIMARY KEY AUTOINCREMENT` (users: maintainer decision 2026-12-02, step 04).
 - Memories: `list_memories() -> list[Memory]`, `get_memory(id) -> Memory | None`, `create_memory(fields: dict) -> Memory`, `update_memory(id, fields: dict) -> Memory` (raises `NotFound`), `delete_memory(id) -> bool`, `memory_size(id) -> int`.
 - Records:
   - `get_record(memory_id, record_id) -> Record | None`
@@ -103,9 +104,9 @@ The original 2.1.3 sources are kept, untouched, under `legacy/MemoryServes/` and
 - Users: `list_users()`, `get_user(id)`, `get_user_by_name(name)`, `create_user(name, role, password_hash, ip="")`, `update_user(id, fields)`, `delete_user(id)`.
 - Settings: `get_setting(key, default=None)`, `set_setting(key, value)` (JSON-serialisable values). Setting `normalize_*` calls `rebuild_match_cache()`. Setting `one_trans_per_source` to true collapses each memory to the most recently modified record per source, then rebuilds the cache, in the same transaction. Keys: `normalize_case`, `normalize_width`, `normalize_hira` (bool, default true), `one_trans_per_source` (bool, default false), `privileges` (C4 shape), `legacy_import_report` (C8 shape or absent), `data_folder` (str).
 - Log: `add_log(severity, message, user="")`, `list_log(limit=200) -> list[LogEntry]`.
-- `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the records and memories AUTOINCREMENT sequences past them, all in one transaction.
+- `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the records, memories and users AUTOINCREMENT sequences past them, all in one transaction.
 - Exceptions: `memoryserves.store.NotFound`, `memoryserves.store.KeyConflict`.
-- Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock. Record and memory ids are never reused.
+- Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock. Record, memory and user ids are never reused.
 
 **C3. Matching** (produced by 02; consumed by 03, 07, 10)
 `memoryserves.matching`:
@@ -266,7 +267,6 @@ Acceptance criteria:
 - **A 2.1.3 installer** for the real upgrade test (A2). None is in the archive, and building one needs py2exe on Python 2.7. If the maintainer has `MemoryServes_Setup_2.1.3.exe`, step 13 uses it; otherwise it simulates the install and says so.
 - **Q3** (manual links) is assumed yes. Step 13 writes the pages.
 - Step 05 decides whether `MemoryImporter.py` is dropped or ported (design §5.1).
-- **Users id reuse (from step 04, not blocking):** `users.id` has no AUTOINCREMENT, so a deleted user's id can be reused. Step 04's `TokenStore` binds tokens to id and name, so no token passes to the new user. Making `users.id` AUTOINCREMENT in schema v1 (a C2 change) would remove the hazard for every id-keyed reference; maintainer's call.
 
 ## For implementers
 

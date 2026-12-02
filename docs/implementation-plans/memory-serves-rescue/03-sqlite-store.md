@@ -51,7 +51,7 @@ CREATE TABLE records (
   ref_count INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX records_memory ON records(memory_id);
 CREATE INDEX records_key ON records(memory_id, source);
-CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, role TEXT NOT NULL,
+CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, role TEXT NOT NULL,
   password_hash TEXT NOT NULL, ip TEXT NOT NULL DEFAULT '');
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);  -- prefs + privileges as JSON
 CREATE TABLE log (id INTEGER PRIMARY KEY, severity TEXT, at TEXT, message TEXT, user TEXT);
@@ -80,7 +80,7 @@ CREATE TABLE log (id INTEGER PRIMARY KEY, severity TEXT, at TEXT, message TEXT, 
 > - `LogEntry(id: int, severity: str, at, message: str, user: str)`
 >
 > `memoryserves.store.Store`:
-> - `Store.open(path: Path) -> Store` creates the C2 schema (design §5.2.2) if absent, WAL, `synchronous=FULL`, `schema_version` = 1. Also `close()`. Schema notes (maintainer, 2026-12-02): `CREATE INDEX records_key ON records(memory_id, source)` is part of schema v1 and record-key lookups go through it; `memories.id` is `INTEGER PRIMARY KEY AUTOINCREMENT`.
+> - `Store.open(path: Path) -> Store` creates the C2 schema (design §5.2.2) if absent, WAL, `synchronous=FULL`, `schema_version` = 1. Also `close()`. Schema notes (maintainer, 2026-12-02): `CREATE INDEX records_key ON records(memory_id, source)` is part of schema v1 and record-key lookups go through it; `memories.id` and `users.id` are `INTEGER PRIMARY KEY AUTOINCREMENT` (users: maintainer decision 2026-12-02, step 04).
 > - Memories: `list_memories() -> list[Memory]`, `get_memory(id) -> Memory | None`, `create_memory(fields: dict) -> Memory`, `update_memory(id, fields: dict) -> Memory` (raises `NotFound`), `delete_memory(id) -> bool`, `memory_size(id) -> int`.
 > - Records:
 >   - `get_record(memory_id, record_id) -> Record | None`
@@ -93,9 +93,9 @@ CREATE TABLE log (id INTEGER PRIMARY KEY, severity TEXT, at TEXT, message TEXT, 
 > - Users: `list_users()`, `get_user(id)`, `get_user_by_name(name)`, `create_user(name, role, password_hash, ip="")`, `update_user(id, fields)`, `delete_user(id)`.
 > - Settings: `get_setting(key, default=None)`, `set_setting(key, value)` (JSON-serialisable values). Setting `normalize_*` calls `rebuild_match_cache()`. Setting `one_trans_per_source` to true collapses each memory to the most recently modified record per source, then rebuilds the cache, in the same transaction. Keys: `normalize_case`, `normalize_width`, `normalize_hira` (bool, default true), `one_trans_per_source` (bool, default false), `privileges` (C4 shape), `legacy_import_report` (C8 shape or absent), `data_folder` (str).
 > - Log: `add_log(severity, message, user="")`, `list_log(limit=200) -> list[LogEntry]`.
-> - `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the records and memories AUTOINCREMENT sequences past them, all in one transaction.
+> - `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the records, memories and users AUTOINCREMENT sequences past them, all in one transaction.
 > - Exceptions: `memoryserves.store.NotFound`, `memoryserves.store.KeyConflict`.
-> - Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock. Record and memory ids are never reused.
+> - Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock. Record, memory and user ids are never reused.
 
 **Note:** `memory_size` and the Memory `size` field used by later steps both mean the record count.
 
@@ -175,7 +175,7 @@ This step uses only `normalize`.
 
 - Nothing pickles.
 - No module-level mutable data store. Everything goes through a `Store` instance passed in, which later steps inject.
-- Record and memory ids are never reused.
+- Record, memory and user ids are never reused (users: step 04, maintainer decision 2026-12-02).
 - Keys are case- and whitespace-sensitive on the raw `source`/`trans`, as in 2.x. The `_cmp` forms are only for matching.
 
 ## Verification
