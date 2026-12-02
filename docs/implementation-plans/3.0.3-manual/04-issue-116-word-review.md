@@ -8,7 +8,7 @@ Index: [index.md](index.md). Size: S.
 |---|---|---|---|
 | 1 | Command names in 7.2.1 | Changed to `Look Up Next Translation`, `Look Up Current Translation`, `Extend Lookup Selection` | `WordAssist/WordAssist/AddIn.rc:439`, `:437`, `:381`; used by `Connect.cpp:1444-1448`. `IDS_MENU_EXTEND_TRANS` (`:443`) exists, but the issue saw `Extend Lookup Selection` in the running menu |
 | 2 | `[*]` note limited to Word 2003 | Rewritten: Review Mode shows `Felix [*]`, Translation Mode `Felix` | `Connect.cpp:1812` (review menu, `add_menu_review`, called from `switch_to_review_menu` at `:1497`) against `:499` and `:1528` |
-| 3 | Restore key | **No change.** The manual's `Alt + ↓` is right | `keyboard_shortcuts_word.cpp:51` binds ALT+DOWN to `CmdGetAction`; the Restore command has no shortcut of its own (`:75`). The label `Alt + D ARR` (`AddIn.rc:459`) is the typo, and Alt+D is Delete |
+| 3 | Restore key | **No change.** The manual's `Alt + ↓` is right | `keyboard_shortcuts_word.cpp:51` binds ALT+DOWN to `CmdGetAction`; the Restore command has no shortcut of its own (`:84`). The label `Alt + D ARR` (`AddIn.rc:459`) is the typo, and Alt+D is Delete |
 | 4 | Delete prompt | Box titled `Delete Record`: `Are you sure you want to delete this record?` | `Felix/FelixENG.rc:1180`, `:1448`; `Felix/CommonWindowFunctionality.cpp:275-282`; Review Mode calls it at `Felix/view_state_review.cpp:137` |
 | 5 | FAQ 10.2.1 | `Felix > Felix Preferences` (Word), `Felix > User Preferences` (Excel, PowerPoint); stray "the" removed | Word `AddIn.rc:463`; PowerPoint `AddIn.rc:298` and `Connect.cpp:588`; Excel `english_strings.htm:128` and `en/excel/preferences.html:73` |
 | 6 | `Worfast` | `Wordfast` | typo |
