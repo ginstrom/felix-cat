@@ -14,6 +14,7 @@
 #include "element_wrapper_fake.h"
 #include "felix_factory.h"
 #include "Felix_properties.h"
+#include "GlossaryWindowFrame.h"
 #include "memory_local.h"
 #include "MemoryWindowFrame.h"
 #include "record_local.h"
@@ -21,6 +22,7 @@
 #include "view_state_match.h"
 #include "view_state_review.h"
 #include "view_state_test_utils.h"
+#include <atlsafe.h>
 #include <boost/regex.hpp>
 
 #include <boost/test/unit_test.hpp>
@@ -47,44 +49,110 @@ namespace
 		{
 			view_interface_fake::set_text(text) ;
 			m_elements.clear() ;
-			const boost::wregex with_id(L"<(\\w+)[^>]*\\sid=\"([^\"]*)\"[^>]*>([^<]*)") ;
-			boost::wsregex_iterator it(text.begin(), text.end(), with_id), end ;
+			boost::wsregex_iterator it(text.begin(), text.end(), with_id()), end ;
+			size_t cell_end = 0 ;
 			for ( ; it != end ; ++it)
 			{
+				if (static_cast<size_t>(it->position()) < cell_end)
+				{
+					continue ;	// it's inside a cell, so it's added below
+				}
 				wstring contents = (*it)[3] ;
 				if ((*it)[1] == L"td")
 				{
 					// cells can have tags in them
 					const size_t start = (*it).position(3) ;
 					contents = text.substr(start, text.find(L"</td>", start) - start) ;
+					cell_end = start + contents.size() ;
 				}
 				m_elements.push_back(page_element((*it)[1], (*it)[2], contents)) ;
 			}
+			update_nested() ;
+		}
+		static const boost::wregex &with_id()
+		{
+			static const boost::wregex pattern(L"<(\\w+)[^>]*\\sid=\"([^\"]*)\"[^>]*>([^<]*)") ;
+			return pattern ;
+		}
+		static bool is_nested(element_wrapper_ptr element)
+		{
+			return static_cast<element_wrapper_fake *>(element.get())->m_parent != NULL ;
+		}
+		// Finds the tags that are now inside the cells
+		void update_nested()
+		{
+			element_list updated ;
+			FOREACH(element_wrapper_ptr element, m_elements)
+			{
+				if (is_nested(element))
+				{
+					continue ;
+				}
+				updated.push_back(element) ;
+				if (element->get_tag() != L"td")
+				{
+					continue ;
+				}
+				const wstring text = element->get_inner_text() ;
+				boost::wsregex_iterator it(text.begin(), text.end(), with_id()), end ;
+				for ( ; it != end ; ++it)
+				{
+					element_wrapper_ptr nested = page_element((*it)[1], (*it)[2], (*it)[3]) ;
+					static_cast<element_wrapper_fake *>(nested.get())->m_parent = element ;
+					updated.push_back(nested) ;
+				}
+			}
+			m_elements.swap(updated) ;
 		}
 		void handle_enter_edit_mode_match(const edit_page &page)
 		{
 			view_interface_fake::handle_enter_edit_mode_match(page) ;
 			fill_edit_page(m_elements, page) ;
+			update_nested() ;
 			m_is_edit_mode = true ;
 		}
 		void fill_page(const edit_page &page)
 		{
 			view_interface_fake::fill_page(page) ;
 			fill_edit_page(m_elements, page) ;
+			update_nested() ;
+		}
+		void handle_enter_edit_mode_concordance(felix_query *matches)
+		{
+			view_interface_fake::handle_enter_edit_mode_concordance(matches) ;
+			fill_edit_page(m_elements, make_rows_page(matches)) ;
+			update_nested() ;
+			m_is_edit_mode = true ;
+		}
+		bool handle_leave_edit_mode_concordance(MemoryControllerType memories, felix_query *matches)
+		{
+			view_interface_fake::handle_leave_edit_mode_concordance(memories, matches) ;
+			return save_rows(memories, matches) ;
+		}
+		bool save_rows(MemoryControllerType memories, felix_query *matches)
+		{
+			if (matches->empty())
+			{
+				return false ;
+			}
+			update_nested() ;
+			save_rows_page(m_elements, memories->get_memories(), matches) ;
+			return ! matches->empty() ;
 		}
 		void handle_leave_edit_mode_match(const edit_page &page)
 		{
 			view_interface_fake::handle_leave_edit_mode_match(page) ;
 			m_is_edit_mode = false ;
+			update_nested() ;
 			save_edit_page(m_elements, page) ;
 		}
 
-		// The nth element with this ID
+		// The nth element with this ID that isn't inside a cell
 		element_wrapper_ptr get(const wstring &id, size_t n = 0)
 		{
 			FOREACH(element_wrapper_ptr element, m_elements)
 			{
-				if (element->get_id() == id && n-- == 0)
+				if (element->get_id() == id && ! is_nested(element) && n-- == 0)
 				{
 					return element ;
 				}
@@ -97,7 +165,7 @@ namespace
 			size_t n = 0 ;
 			FOREACH(element_wrapper_ptr element, m_elements)
 			{
-				n += element->get_id() == id ? 1 : 0 ;
+				n += element->get_id() == id && ! is_nested(element) ? 1 : 0 ;
 			}
 			return n ;
 		}
@@ -1546,8 +1614,6 @@ BOOST_AUTO_TEST_SUITE_END()
 // context. Edit Mode must replace them with the records' own text, or they're saved.
 BOOST_AUTO_TEST_SUITE( TestGlossaryEditMode )
 
-	// The real code that saves these pages needs a browser. This view saves each
-	// field with the same code, but doesn't remove the records and add them again.
 	struct glossary_view_fake : public page_view_fake
 	{
 		void handle_enter_edit_mode_new_record()
@@ -1558,15 +1624,7 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryEditMode )
 		bool handle_leave_edit_mode_concordance_glossary(MemoryControllerType memories, felix_query *matches)
 		{
 			page_view_fake::handle_leave_edit_mode_concordance_glossary(memories, matches) ;
-			edit_page page ;
-			page.m_has_rows = true ;
-			page.m_matches = matches->m_match_list ;
-			save_edit_page(m_elements, page) ;
-			FOREACH(search_match_ptr match, page.m_matches)
-			{
-				match->set_values_to_record() ;
-			}
-			return ! matches->empty() ;
+			return save_rows(memories, matches) ;
 		}
 	} ;
 
@@ -1753,7 +1811,9 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryEditMode )
 		const wstring source = L"<B>abcdefghij</B>" ;
 		app_props::properties_glossary fuzzy_props ;
 		fuzzy_props.set_min_score(50) ;
-		memory_local mem(app_props::get_props(), 0.0f) ;
+		memory_pointer open_mem(new memory_local(app_props::get_props(), 0.0f)) ;
+		memory_local &mem = static_cast<memory_local &>(*open_mem) ;
+		fix.vso.model->insert_memory(open_mem) ;
 		mem.set_properties_glossary(&fuzzy_props) ;
 		record_pointer rec(new record_local) ;
 		rec->set_source(source) ;
@@ -2090,6 +2150,717 @@ BOOST_AUTO_TEST_SUITE( TestEditPageRemovedRecord )
 		BOOST_CHECK(! mem.holds_record(rec)) ;
 	}
 
+BOOST_AUTO_TEST_SUITE_END()
+
+
+// Search results and glossary pages: saving must use only Felix's own rows, and
+// must never lose a record.
+namespace
+{
+	// Two records, in the first two memories
+	struct rows_fixture : public page_fixture<ViewStateConcordanceMain>
+	{
+		search_query_mainframe results ;
+		element_list page ;
+
+		rows_fixture()
+		{
+			state.set_search_matches(&results) ;
+			set_results() ;
+		}
+		void set_results()
+		{
+			results.set_matches(edit_page::match_list(found.begin(), found.begin() + 2)) ;
+		}
+		element_wrapper_ptr add(const wstring &tag, const wstring &id, const wstring &text = L"",
+			element_wrapper_ptr parent = element_wrapper_ptr())
+		{
+			element_wrapper_ptr element = page_element(tag, id, text) ;
+			static_cast<element_wrapper_fake *>(element.get())->m_parent = parent ;
+			page.push_back(element) ;
+			return element ;
+		}
+		void add_row(const wstring &row, const wstring &name)
+		{
+			add(L"tr", row) ;
+			add(L"td", L"source", name + L" source") ;
+			add(L"td", L"trans", name + L" trans") ;
+		}
+		void save()
+		{
+			save_rows_page(page, vso.model->get_memories(), &results) ;
+		}
+		// Each memory still has one record: the same object as before
+		void check_stored()
+		{
+			for (size_t i = 0 ; i < 3 ; ++i)
+			{
+				BOOST_CHECK_EQUAL(1u, mems[i]->size()) ;
+				BOOST_CHECK(mems[i]->holds_record(recs[i])) ;
+			}
+		}
+		void check_all_unchanged()
+		{
+			check_stored() ;
+			check_unchanged(0) ;
+			check_unchanged(1) ;
+			check_unchanged(2) ;
+		}
+	} ;
+}
+
+BOOST_AUTO_TEST_SUITE( TestRowsPage )
+
+	BOOST_AUTO_TEST_CASE( saved )
+	{
+		rows_fixture fix ;
+		fix.add_row(L"0", L"new first") ;
+		fix.add_row(L"1", L"second") ;
+		fix.save() ;
+		fix.check(0, "new first source", "new first trans") ;
+		fix.check_unchanged(1) ;
+		fix.check_stored() ;
+		BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
+	}
+	// The user can empty a record to delete it
+	BOOST_AUTO_TEST_CASE( emptied_record_is_deleted )
+	{
+		rows_fixture fix ;
+		fix.add(L"tr", L"0") ;
+		fix.add(L"td", L"source") ;
+		fix.add(L"td", L"trans") ;
+		fix.add_row(L"1", L"second") ;
+		fix.save() ;
+		BOOST_CHECK_EQUAL(0u, fix.mems[0]->size()) ;
+		BOOST_CHECK_EQUAL(1u, fix.results.size()) ;
+	}
+
+	// A record's text can have numbered elements in it, like <SPAN id=0>.
+	template<class FIXTURE>
+	void check_number_in_text(FIXTURE &fix, page_view_fake &view, felix_query &matches, const wstring &number)
+	{
+		const wstring sources[] = { L"first <SPAN id=\"" + number + L"\">source</SPAN>",
+			L"second <SPAN id=\"" + number + L"\">source</SPAN>" } ;
+		for (size_t i = 0 ; i < 2 ; ++i)
+		{
+			fix.recs[i]->set_source(sources[i]) ;
+			fix.found[i]->set_values_to_record() ;
+		}
+		fix.show() ;
+		fix.state.handle_toggle_edit_mode() ;
+		BOOST_REQUIRE(view.m_is_edit_mode) ;
+		BOOST_CHECK_EQUAL("first trans", string2string(view.get(L"trans", 0)->get_inner_text())) ;
+		BOOST_CHECK_EQUAL("second trans", string2string(view.get(L"trans", 1)->get_inner_text())) ;
+		view.type(L"trans", L"typed", 1) ;
+		fix.state.handle_toggle_edit_mode() ;
+		BOOST_REQUIRE(! view.m_is_edit_mode) ;
+		fix.check(0, string2string(sources[0]), "first trans") ;
+		fix.check(1, string2string(sources[1]), "typed") ;
+		BOOST_CHECK_EQUAL(2u, matches.size()) ;
+		BOOST_CHECK_EQUAL(1u, fix.mems[0]->size()) ;
+		BOOST_CHECK_EQUAL(1u, fix.mems[1]->size()) ;
+	}
+	BOOST_AUTO_TEST_CASE( number_in_text_of_search_results )
+	{
+		rows_fixture fix ;
+		check_number_in_text(fix, fix.view, fix.results, L"0") ;
+	}
+	BOOST_AUTO_TEST_CASE( other_number_in_text_of_search_results )
+	{
+		rows_fixture fix ;
+		check_number_in_text(fix, fix.view, fix.results, L"1") ;
+	}
+	BOOST_AUTO_TEST_CASE( number_in_text_of_glossary_matches )
+	{
+		TestGlossaryEditMode::gloss_match_fixture fix ;
+		check_number_in_text(fix, fix.gloss_view, fix.results, L"0") ;
+	}
+	BOOST_AUTO_TEST_CASE( number_in_text_of_glossary_search )
+	{
+		TestGlossaryEditMode::gloss_search_fixture fix ;
+		check_number_in_text(fix, fix.gloss_view, fix.results, L"0") ;
+	}
+	BOOST_AUTO_TEST_CASE( number_in_text_of_all_matches )
+	{
+		match_fixture fix ;
+		fix.set_all_on_page(true) ;
+		fix.look_up(2) ;
+		check_number_in_text(fix, fix.view, fix.matches, L"0") ;
+	}
+	// Filling a page replaces its cells' contents. What was in them must be ignored too.
+	BOOST_AUTO_TEST_CASE( number_in_text_when_filled )
+	{
+		rows_fixture fix ;
+		fix.add(L"tr", L"0") ;
+		fix.add(L"span", L"1", L"old", fix.add(L"td", L"source", L"old")) ;
+		element_wrapper_ptr trans = fix.add(L"td", L"trans", L"old") ;
+		fill_edit_page(fix.page, make_rows_page(&fix.results)) ;
+		BOOST_CHECK_EQUAL("first trans", string2string(trans->get_inner_text())) ;
+	}
+
+	// Copied rows can be pasted into a field, so the tag isn't enough to tell.
+	BOOST_AUTO_TEST_CASE( row_in_a_field )
+	{
+		rows_fixture fix ;
+		fix.add(L"tr", L"0") ;
+		element_wrapper_ptr source = fix.add(L"td", L"source", L"first source") ;
+		fix.add(L"tr", L"1", L"", source) ;
+		fix.add(L"td", L"source", L"pasted source", source) ;
+		fix.add(L"td", L"trans", L"pasted trans", source) ;
+		fix.add(L"td", L"trans", L"first trans") ;
+		fix.add_row(L"1", L"second") ;
+		fix.save() ;
+		fix.check_all_unchanged() ;
+		BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
+	}
+	BOOST_AUTO_TEST_CASE( number_in_each_kind_of_field )
+	{
+		const wstring fields[] = { L"source", L"trans", L"context", L"validated", L"reliability", L"query",
+			L"dummy_source", L"dummy_trans" } ;
+		for (size_t i = 0 ; i < 8 ; ++i)
+		{
+			BOOST_TEST_MESSAGE(string2string(fields[i])) ;
+			rows_fixture fix ;
+			fix.add_row(L"0", L"first") ;
+			const wstring text = fields[i] == L"reliability" ? L"0" :
+				fields[i].find(L"source") != wstring::npos ? L"first source" :
+				fields[i].find(L"trans") != wstring::npos ? L"first trans" : L"" ;
+			element_wrapper_ptr field = fix.add(L"td", fields[i], text) ;
+			// A row can be used only once, so if this one counted, the real one wouldn't
+			fix.add(L"span", L"1", L"", field) ;
+			fix.add(L"td", L"trans", L"pasted", field) ;
+			fix.add_row(L"1", L"second") ;
+			fix.save() ;
+			fix.check_all_unchanged() ;
+			BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
+		}
+	}
+	// Glossary matches have hidden details, with the record's text in them again.
+	BOOST_AUTO_TEST_CASE( number_in_glossary_details )
+	{
+		rows_fixture fix ;
+		fix.add_row(L"0", L"first") ;
+		fix.add_row(L"1", L"second") ;
+		element_wrapper_ptr details = fix.add(L"tr", L"item_2") ;
+		fix.add(L"tr", L"item_1", L"", details) ;
+		fix.add(L"tr", L"0", L"", details) ;
+		fix.add(L"td", L"source", L"pasted", details) ;
+		fix.add(L"td", L"trans", L"pasted", details) ;
+		fix.save() ;
+		fix.check_all_unchanged() ;
+		BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
+	}
+	BOOST_AUTO_TEST_CASE( number_of_later_row_in_glossary_details )
+	{
+		rows_fixture fix ;
+		fix.add_row(L"0", L"first") ;
+		element_wrapper_ptr details = fix.add(L"tr", L"item_1") ;
+		fix.add(L"tr", L"item_5", L"", details) ;
+		fix.add(L"tr", L"1", L"", details) ;
+		fix.add(L"td", L"source", L"pasted", details) ;
+		fix.add(L"td", L"trans", L"pasted", details) ;
+		fix.add_row(L"1", L"second") ;
+		fix.save() ;
+		fix.check_all_unchanged() ;
+		BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
+	}
+	// Users' own templates can have fields there.
+	BOOST_AUTO_TEST_CASE( field_only_in_glossary_details )
+	{
+		rows_fixture fix ;
+		fix.add_row(L"0", L"first") ;
+		element_wrapper_ptr details = fix.add(L"tr", L"item_1") ;
+		fix.add(L"td", L"context", L"typed context", details) ;
+		fix.add_row(L"1", L"second") ;
+		details = fix.add(L"tr", L"item_2") ;
+		fix.add(L"td", L"context", L"other context", details) ;
+		fix.save() ;
+		fix.check_all_unchanged() ;
+		BOOST_CHECK_EQUAL("typed context", string2string(fix.recs[0]->get_context_rich())) ;
+		BOOST_CHECK_EQUAL("other context", string2string(fix.recs[1]->get_context_rich())) ;
+	}
+	BOOST_AUTO_TEST_CASE( row_repeated )
+	{
+		rows_fixture fix ;
+		fix.add_row(L"0", L"first") ;
+		fix.add_row(L"1", L"second") ;
+		fix.add_row(L"0", L"pasted") ;
+		fix.save() ;
+		fix.check_all_unchanged() ;
+		BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
+	}
+	BOOST_AUTO_TEST_CASE( fields_before_the_first_row )
+	{
+		rows_fixture fix ;
+		fix.add(L"td", L"source", L"stray source") ;
+		fix.add(L"td", L"trans", L"stray trans") ;
+		fix.add_row(L"0", L"first") ;
+		fix.add_row(L"1", L"second") ;
+		fix.save() ;
+		fix.check_all_unchanged() ;
+		BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
+	}
+
+	// Reliability
+	void check_reliability(const wstring &text, size_t expected)
+	{
+		rows_fixture fix ;
+		fix.recs[0]->set_reliability(3) ;
+		fix.add_row(L"0", L"new first") ;
+		fix.add(L"td", L"reliability", text) ;
+		fix.add(L"td", L"context", L"new context") ;
+		fix.add_row(L"1", L"new second") ;
+		BOOST_CHECK_NO_THROW(fix.save()) ;
+		fix.check_stored() ;
+		BOOST_CHECK_EQUAL(expected, fix.recs[0]->get_reliability()) ;
+		fix.check(0, "new first source", "new first trans") ;
+		BOOST_CHECK_EQUAL("new context", string2string(fix.recs[0]->get_context_rich())) ;
+		fix.check(1, "new second source", "new second trans") ;
+		BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
+	}
+	BOOST_AUTO_TEST_CASE( reliability ) { check_reliability(L"5", 5) ; }
+	BOOST_AUTO_TEST_CASE( reliability_too_big ) { check_reliability(L"12", 9) ; }
+	BOOST_AUTO_TEST_CASE( reliability_empty ) { check_reliability(L"", 3) ; }
+	BOOST_AUTO_TEST_CASE( reliability_html_space ) { check_reliability(L"5&nbsp;", 5) ; }
+	BOOST_AUTO_TEST_CASE( reliability_spaces ) { check_reliability(L"&nbsp; \x00A0" L"5 \r\n", 5) ; }
+	BOOST_AUTO_TEST_CASE( reliability_not_a_number ) { check_reliability(L"spam", 3) ; }
+	BOOST_AUTO_TEST_CASE( reliability_only_spaces ) { check_reliability(L"&nbsp;", 3) ; }
+	BOOST_AUTO_TEST_CASE( reliability_on_match_page )
+	{
+		match_fixture fix ;
+		fix.recs[0]->set_reliability(3) ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.view.type(L"reliability", L"spam") ;
+		BOOST_CHECK_NO_THROW(fix.leave()) ;
+		fix.check(0, "first source", "typed") ;
+		BOOST_CHECK_EQUAL(3u, fix.recs[0]->get_reliability()) ;
+	}
+
+	// Any error must leave every record in its memory.
+	struct bad_element : public element_wrapper_fake
+	{
+		wstring get_inner_text()
+		{
+			throw std::runtime_error("the page can't be read") ;
+		}
+	} ;
+	BOOST_AUTO_TEST_CASE( error_puts_record_back )
+	{
+		rows_fixture fix ;
+		fix.add_row(L"0", L"new first") ;
+		fix.add(L"tr", L"1") ;
+		fix.add(L"td", L"source", L"new second source") ;
+		bad_element *bad = new bad_element ;
+		bad->m_tag = L"td" ;
+		bad->m_id = L"trans" ;
+		fix.page.push_back(element_wrapper_ptr(bad)) ;
+		BOOST_CHECK_THROW(fix.save(), std::runtime_error) ;
+		fix.check_stored() ;
+		BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
+	}
+	// Records without a source or translation can't be added
+	void check_error_after_emptying(const wstring &emptied, const wstring &unreadable)
+	{
+		rows_fixture fix ;
+		fix.add_row(L"0", L"first") ;
+		fix.add(L"tr", L"1") ;
+		fix.add(L"td", emptied) ;
+		bad_element *bad = new bad_element ;
+		bad->m_tag = L"td" ;
+		bad->m_id = unreadable ;
+		fix.page.push_back(element_wrapper_ptr(bad)) ;
+		BOOST_CHECK_THROW(fix.save(), std::runtime_error) ;
+		fix.check_all_unchanged() ;
+	}
+	BOOST_AUTO_TEST_CASE( error_after_source_emptied ) { check_error_after_emptying(L"source", L"trans") ; }
+	BOOST_AUTO_TEST_CASE( error_after_trans_emptied ) { check_error_after_emptying(L"trans", L"source") ; }
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// These can read past the end of the list, so each is in its own suite.
+namespace
+{
+	void check_unusable_row(const wstring &row)
+	{
+		rows_fixture fix ;
+		fix.add_row(L"0", L"new first") ;
+		fix.add_row(row, L"stray") ;
+		fix.add_row(L"1", L"new second") ;
+		fix.save() ;
+		fix.check_stored() ;
+		fix.check(0, "new first source", "new first trans") ;
+		fix.check(1, "new second source", "new second trans") ;
+		BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
+	}
+}
+BOOST_AUTO_TEST_SUITE( TestRowsPagePastEnd )
+	BOOST_AUTO_TEST_CASE( save ) { check_unusable_row(L"7") ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestRowsPageNegative )
+	BOOST_AUTO_TEST_CASE( save ) { check_unusable_row(L"-1") ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestRowsPageHuge )
+	BOOST_AUTO_TEST_CASE( save ) { check_unusable_row(L"99999999999999999999") ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestRowsPageNotANumber )
+	BOOST_AUTO_TEST_CASE( save ) { check_unusable_row(L"-") ; }
+BOOST_AUTO_TEST_SUITE_END()
+
+// If a search fails, the old results must still match the page.
+BOOST_AUTO_TEST_SUITE( TestFailedSearch )
+
+	struct failing_memory : public memory_local
+	{
+		bool m_is_failing ;
+		failing_memory() : memory_local(app_props::get_props()), m_is_failing(false) {}
+		bool perform_search(search_match_container &matches, const search_query_params &params)
+		{
+			if (m_is_failing)
+			{
+				throw std::runtime_error("the search failed") ;
+			}
+			return memory_local::perform_search(matches, params) ;
+		}
+	} ;
+	std::shared_ptr<failing_memory> add_failing_memory(model_iface_ptr model)
+	{
+		std::shared_ptr<failing_memory> mem(new failing_memory) ;
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		mem->add_record(rec) ;
+		model->insert_memory(mem) ;
+		return mem ;
+	}
+
+	struct window_fixture
+	{
+		frame_ptr frame ;
+		std::shared_ptr<failing_memory> mem ;
+		window_fixture() : frame(make_frame())
+		{
+			mem = add_failing_memory(frame->get_model()) ;
+			frame->get_concordances(L"source") ;
+			BOOST_REQUIRE_EQUAL(1u, frame->m_search_matches.size()) ;
+			frame->set_display_state(WindowListener::MATCH_DISPLAY_STATE) ;
+		}
+		void check_kept()
+		{
+			BOOST_CHECK_EQUAL(1u, frame->m_search_matches.size()) ;
+			BOOST_CHECK_EQUAL("source", string2string(frame->m_search_matches.get_source_plain())) ;
+			BOOST_CHECK(frame->m_view_state == &frame->m_view_state_match) ;
+		}
+	} ;
+	BOOST_AUTO_TEST_CASE( bad_regex )
+	{
+		window_fixture fix ;
+		fix.frame->m_find.get_search_params().m_source = L"(" ;
+		fix.frame->m_find.get_search_params().m_use_regex = true ;
+		WindowsMessage message ;
+		BOOST_CHECK_THROW(fix.frame->on_user_search(message), std::exception) ;
+		fix.check_kept() ;
+		BOOST_CHECK(! fix.frame->m_search_matches.m_params.m_use_regex) ;
+	}
+	BOOST_AUTO_TEST_CASE( concordance )
+	{
+		window_fixture fix ;
+		fix.mem->m_is_failing = true ;
+		BOOST_CHECK_THROW(fix.frame->get_concordances(L"other"), std::exception) ;
+		fix.check_kept() ;
+	}
+	BOOST_AUTO_TEST_CASE( translation_concordance )
+	{
+		window_fixture fix ;
+		fix.mem->m_is_failing = true ;
+		BOOST_CHECK_THROW(fix.frame->get_translation_concordances(L"other"), std::exception) ;
+		fix.check_kept() ;
+	}
+	// The same searches when they work
+	BOOST_AUTO_TEST_CASE( search_replaces_results )
+	{
+		window_fixture fix ;
+		fix.frame->m_search_matches.set_marking_off() ;
+		fix.frame->get_concordances(L"missing") ;
+		BOOST_CHECK(fix.frame->m_search_matches.empty()) ;
+		BOOST_CHECK(! fix.frame->m_search_matches.show_marking()) ;
+		BOOST_CHECK(fix.frame->m_search_matches.m_params.m_ignore_case) ;
+		BOOST_CHECK(fix.frame->m_view_state == &fix.frame->m_view_state_concordance) ;
+		fix.frame->get_translation_concordances(L"trans") ;
+		BOOST_CHECK_EQUAL(1u, fix.frame->m_search_matches.size()) ;
+		BOOST_CHECK_EQUAL("trans", string2string(fix.frame->m_search_matches.get_trans_plain())) ;
+		BOOST_CHECK(fix.frame->m_search_matches.get_source_plain().empty()) ;
+		BOOST_CHECK(! fix.frame->m_search_matches.show_marking()) ;
+		fix.frame->m_find.get_search_params().m_source = L"sour.e" ;
+		fix.frame->m_find.get_search_params().m_use_regex = true ;
+		WindowsMessage message ;
+		fix.frame->on_user_search(message) ;
+		BOOST_CHECK_EQUAL(1u, fix.frame->m_search_matches.size()) ;
+		BOOST_CHECK(fix.frame->m_search_matches.m_params.m_use_regex) ;
+		BOOST_CHECK(fix.frame->m_search_matches.get_trans_plain().empty()) ;
+	}
+
+	struct gloss_window_fixture
+	{
+		app_props::props_ptr props ;
+		GlossaryWindowFrame window ;
+		std::shared_ptr<failing_memory> mem ;
+		gloss_window_fixture() : props(new app_props::properties), window(props)
+		{
+			mem = add_failing_memory(window.m_model) ;
+			window.get_concordances(L"source") ;
+			BOOST_REQUIRE_EQUAL(1u, window.m_concordance_matches.size()) ;
+			window.set_display_state(WindowListener::MATCH_DISPLAY_STATE) ;
+		}
+		void check_kept()
+		{
+			BOOST_CHECK_EQUAL(1u, window.m_concordance_matches.size()) ;
+			BOOST_CHECK_EQUAL("source", string2string(window.m_concordance_matches.get_source_plain())) ;
+			BOOST_CHECK(window.m_view_state == &window.m_view_state_match) ;
+		}
+	} ;
+	BOOST_AUTO_TEST_CASE( glossary_bad_regex )
+	{
+		gloss_window_fixture fix ;
+		fix.window.m_find.get_search_params().m_source = L"(" ;
+		fix.window.m_find.get_search_params().m_use_regex = true ;
+		BOOST_CHECK_THROW(fix.window.handle_user_search(), std::exception) ;
+		fix.check_kept() ;
+	}
+	BOOST_AUTO_TEST_CASE( glossary_concordance )
+	{
+		gloss_window_fixture fix ;
+		fix.mem->m_is_failing = true ;
+		BOOST_CHECK_THROW(fix.window.get_concordances(L"other"), std::exception) ;
+		fix.check_kept() ;
+	}
+	BOOST_AUTO_TEST_CASE( glossary_search_replaces_results )
+	{
+		gloss_window_fixture fix ;
+		fix.window.m_concordance_matches.set_marking_off() ;
+		fix.window.get_translation_concordances(L"trans") ;
+		BOOST_CHECK(! fix.window.m_concordance_matches.show_marking()) ;
+		BOOST_CHECK_EQUAL("trans", string2string(fix.window.m_concordance_matches.get_trans_plain())) ;
+		fix.window.get_concordances(L"missing") ;
+		BOOST_CHECK(! fix.window.m_concordance_matches.show_marking()) ;
+		BOOST_CHECK(fix.window.m_concordance_matches.empty()) ;
+		BOOST_CHECK(fix.window.m_concordance_matches.m_params.m_ignore_case) ;
+		BOOST_CHECK(fix.window.m_view_state == &fix.window.m_view_state_concordance) ;
+		fix.window.m_find.get_search_params().m_source = L"sour.e" ;
+		fix.window.m_find.get_search_params().m_use_regex = true ;
+		fix.window.handle_user_search() ;
+		BOOST_CHECK_EQUAL(1u, fix.window.m_concordance_matches.size()) ;
+		BOOST_CHECK(fix.window.m_concordance_matches.m_params.m_use_regex) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// Edits on match pages and in review change the records directly. Their memories
+// then need saving, or Felix won't ask.
+BOOST_AUTO_TEST_SUITE( TestEditsNeedSaving )
+
+	template<class STATE>
+	struct saving_fixture : public page_fixture<STATE>
+	{
+		void set_saved()
+		{
+			for (size_t i = 0 ; i < 3 ; ++i)
+			{
+				this->mems[i]->set_saved_flag(true) ;
+			}
+		}
+		void check_saved(bool first, bool second, bool third)
+		{
+			BOOST_CHECK_EQUAL(first, this->mems[0]->is_saved()) ;
+			BOOST_CHECK_EQUAL(second, this->mems[1]->is_saved()) ;
+			BOOST_CHECK_EQUAL(third, this->mems[2]->is_saved()) ;
+		}
+	} ;
+	typedef saving_fixture<ViewStateMatchMain> match_saving_fixture ;
+	typedef saving_fixture<ViewStateReview> review_saving_fixture ;
+
+	void check_field(const wstring &id, const wstring &text, bool is_saved)
+	{
+		match_saving_fixture fix ;
+		fix.look_up(2) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.set_saved() ;
+		fix.view.type(id, text) ;
+		fix.leave() ;
+		fix.check_saved(is_saved, true, true) ;
+	}
+	BOOST_AUTO_TEST_CASE( source ) { check_field(L"source", L"typed", false) ; }
+	BOOST_AUTO_TEST_CASE( trans ) { check_field(L"trans", L"typed", false) ; }
+	BOOST_AUTO_TEST_CASE( context ) { check_field(L"context", L"typed", false) ; }
+	BOOST_AUTO_TEST_CASE( reliability ) { check_field(L"reliability", L"5", false) ; }
+	BOOST_AUTO_TEST_CASE( validated ) { check_field(L"validated", L"true", false) ; }
+	// Full pages also save these as extra fields, but the user didn't change them.
+	BOOST_AUTO_TEST_CASE( same_text ) { check_field(L"trans", L"first trans", true) ; }
+	BOOST_AUTO_TEST_CASE( field_in_users_own_template )
+	{
+		match_saving_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.set_saved() ;
+		fix.view.m_elements.push_back(page_element(L"td", L"client", L"typed")) ;
+		fix.leave() ;
+		fix.check_saved(false, true, true) ;
+	}
+	BOOST_AUTO_TEST_CASE( only_the_edited_match )
+	{
+		match_saving_fixture fix ;
+		fix.set_all_on_page(true) ;
+		fix.look_up(3) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.set_saved() ;
+		fix.view.type(L"trans", L"typed", 1) ;
+		fix.leave() ;
+		fix.check_saved(true, false, true) ;
+	}
+	BOOST_AUTO_TEST_CASE( review )
+	{
+		review_saving_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.set_saved() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		fix.check_saved(true, true, false) ;
+	}
+	BOOST_AUTO_TEST_CASE( review_nothing_typed )
+	{
+		review_saving_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.set_saved() ;
+		fix.leave() ;
+		fix.check_saved(true, true, true) ;
+	}
+	BOOST_AUTO_TEST_CASE( edits_dropped )
+	{
+		match_saving_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.set_saved() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.mems[0]->set_locked_on() ;
+		fix.leave() ;
+		fix.check_unchanged(0) ;
+		fix.check_saved(true, true, true) ;
+	}
+	// Placement matches are copies of records.
+	BOOST_AUTO_TEST_CASE( record_not_in_the_memory )
+	{
+		match_saving_fixture fix ;
+		fix.found[0]->set_record(fix.recs[0]->clone()) ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.set_saved() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		fix.check_unchanged(0) ;
+		fix.check_saved(true, true, true) ;
+	}
+	// Remote memories save each change themselves.
+	struct remote_memory : public memory_local
+	{
+		size_t m_num_edited ;
+		remote_memory() : memory_local(app_props::get_props()), m_num_edited(0) {}
+		bool is_local() { return false ; }
+		void record_was_edited(record_pointer) { ++m_num_edited ; }
+	} ;
+	BOOST_AUTO_TEST_CASE( not_local )
+	{
+		match_saving_fixture fix ;
+		std::shared_ptr<remote_memory> mem(new remote_memory) ;
+		mem->add_record(fix.recs[0]) ;
+		fix.vso.model->insert_memory(mem) ;
+		fix.found[0]->set_memory_id(mem->get_id()) ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		fix.check(0, "first source", "typed") ;
+		BOOST_CHECK_EQUAL(0u, mem->m_num_edited) ;
+	}
+	// If saving fails part way, the records that were changed still need saving.
+	BOOST_AUTO_TEST_CASE( error_part_way )
+	{
+		match_saving_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.set_saved() ;
+		fix.view.type(L"source", L"typed") ;
+		TestRowsPage::bad_element *bad = new TestRowsPage::bad_element ;
+		// in capitals, so that only saving reads it, and not update_nested()
+		bad->m_tag = L"TD" ;
+		bad->m_id = L"client" ;
+		fix.view.m_elements.push_back(element_wrapper_ptr(bad)) ;
+		BOOST_CHECK_THROW(fix.state.handle_toggle_edit_mode(), std::runtime_error) ;
+		fix.check(0, "typed", "first trans") ;
+		fix.check_saved(false, true, true) ;
+	}
+
+	// The memory's own method
+	BOOST_AUTO_TEST_CASE( local_memory )
+	{
+		memory_local mem(app_props::get_props()) ;
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		mem.add_record(rec) ;
+		mem.set_saved_flag(true) ;
+		mem.record_was_edited(rec->clone()) ;
+		BOOST_CHECK(mem.is_saved()) ;
+		mem.record_was_edited(rec) ;
+		BOOST_CHECK(! mem.is_saved()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// A real page, in memory. It must list the elements inside a cell, and say where they are.
+BOOST_AUTO_TEST_SUITE( TestRealPageElements )
+	BOOST_AUTO_TEST_CASE( contains )
+	{
+		::CoInitialize(NULL) ;
+		{
+			CComPtr<IUnknown> unknown ;
+			BOOST_REQUIRE(SUCCEEDED(unknown.CoCreateInstance(L"htmlfile"))) ;
+			CComQIPtr<MSHTML::IHTMLDocument2> doc(unknown) ;
+			BOOST_REQUIRE(doc) ;
+			CComSafeArray<VARIANT> strings ;
+			strings.Add(CComVariant(L"<html><body><table><tr id=\"0\"><td id=\"source\">x <span id=\"7\">y</span></td><td id=\"trans\">z</td></tr></table></body></html>")) ;
+			doc->raw_write(*strings.GetSafeArrayPtr()) ;
+			doc->raw_close() ;
+			html::collection_ptr all ;
+			BOOST_REQUIRE(SUCCEEDED(doc->get_all(&all))) ;
+			std::map<wstring, element_wrapper_ptr> elements ;
+			for (int i = 0 ; i < all->length ; ++i)
+			{
+				MSHTML::IHTMLElementPtr element = all->item(_variant_t(i), _variant_t(0)) ;
+				elements[BSTR2wstring(element->id)] = make_element_wrapper(element) ;
+			}
+			BOOST_REQUIRE(elements[L"0"] && elements[L"source"] && elements[L"7"] && elements[L"trans"]) ;
+			BOOST_CHECK(elements[L"source"]->contains(elements[L"7"])) ;
+			BOOST_CHECK(elements[L"0"]->contains(elements[L"7"])) ;
+			BOOST_CHECK(elements[L"0"]->contains(elements[L"trans"])) ;
+			BOOST_CHECK(! elements[L"trans"]->contains(elements[L"7"])) ;
+			BOOST_CHECK(! elements[L"source"]->contains(elements[L"trans"])) ;
+			BOOST_CHECK(! elements[L"7"]->contains(elements[L"source"])) ;
+		}
+		::CoUninitialize() ;
+	}
 BOOST_AUTO_TEST_SUITE_END()
 
 

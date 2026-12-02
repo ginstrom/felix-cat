@@ -935,28 +935,17 @@ record_pointer GlossaryWindowFrame::get_record( size_t pos )
 
 LRESULT GlossaryWindowFrame::handle_user_search()
 {
-	prep_user_search();
+	// only do searching when edit mode is off
+	m_view_interface.put_edit_mode( false ) ;
 
+	perform_concordance_search(m_find.get_search_params()) ;
 	m_is_trans_concordance = false ;
-	perform_concordance_search() ;
 
 	// give the user feedback
 	this->set_display_state(CONCORDANCE_DISPLAY_STATE) ;
 	this->show_view_content() ;
 
 	return 0L ;
-}
-
-void GlossaryWindowFrame::prep_user_search()
-{
-	// remember where we are, makes a difference how we respond to user input
-	set_display_state( CONCORDANCE_DISPLAY_STATE ) ;
-
-	// only do searching when edit mode is off
-	m_view_interface.put_edit_mode( false ) ;
-
-	m_concordance_matches.clear() ;
-	m_concordance_matches.m_params = m_find.get_search_params() ;
 }
 
 void GlossaryWindowFrame::give_user_search_feedback()
@@ -1448,8 +1437,10 @@ bool GlossaryWindowFrame::get_concordances( const wstring query_string )
 		return false ;
 	}
 
-	prep_concordance_search(query_string);
-	perform_concordance_search();
+	// only do searching when edit mode is off
+	m_view_interface.put_edit_mode( false ) ;
+
+	perform_concordance_search(get_concordance_params(query_string));
 	
 	show_concordance_results();
 	m_view_interface.set_scroll_pos(0) ;
@@ -1463,33 +1454,28 @@ void GlossaryWindowFrame::show_concordance_results()
 	show_view_content() ;
 }
 
-void GlossaryWindowFrame::perform_concordance_search()
+void GlossaryWindowFrame::perform_concordance_search(const search_query_params &params)
 {
+	// if this throws an exception, the old results must still match the page
 	search_match_container matches ;
-	if (! m_concordance_matches.get_source_plain().empty())
+	if (! params.get_source_plain().empty())
 	{
-		m_model->perform_search( matches, m_concordance_matches.m_params ) ;
+		m_model->perform_search( matches, params ) ;
 	}
+
+	m_concordance_matches.m_params = params ;
 	m_concordance_matches.set_matches( matches ) ;
 }
 
-void GlossaryWindowFrame::config_concordance_search_settings()
+search_query_params GlossaryWindowFrame::get_concordance_params(const std::wstring& query_string)
 {
-	m_concordance_matches.m_params.m_ignore_case = true ;
-	m_concordance_matches.m_params.m_ignore_width =		!! m_properties_gloss->m_data.m_ignore_width ;
-	m_concordance_matches.m_params.m_ignore_hira_kata =	!! m_properties_gloss->m_data.m_ignore_hir_kat ;
-}
-
-void GlossaryWindowFrame::prep_concordance_search(const std::wstring& query_string)
-{
-	// only do searching when edit mode is off
-	m_view_interface.put_edit_mode( false ) ;
-
-	// this will hold our matches
-	m_concordance_matches.clear() ;
-	m_concordance_matches.set_query( query_string ) ;
-
-	config_concordance_search_settings();
+	search_query_params params ;
+	params.m_show_marking = m_concordance_matches.show_marking() ;
+	params.set_source( query_string ) ;
+	params.m_ignore_case = true ;
+	params.m_ignore_width =		!! m_properties_gloss->m_data.m_ignore_width ;
+	params.m_ignore_hira_kata =	!! m_properties_gloss->m_data.m_ignore_hir_kat ;
+	return params ;
 }
 
 bool GlossaryWindowFrame::get_translation_concordances(const wstring query_string)
@@ -1502,13 +1488,12 @@ bool GlossaryWindowFrame::get_translation_concordances(const wstring query_strin
 		return false ;
 	}
 
-	// this will hold our matches
-	m_concordance_matches.clear() ;
-	m_concordance_matches.set_trans( query_string ) ;
+	search_query_params params ;
+	params.m_show_marking = m_concordance_matches.show_marking() ;
+	params.set_trans( query_string ) ;
+	params.m_ignore_case = true ;
 
-	m_concordance_matches.m_params.m_ignore_case = true ;
-
-	perform_concordance_search() ;
+	perform_concordance_search(params) ;
 	
 	// remember where we were
 	// in the future, make an array of states to allow Explorer-style page navigation

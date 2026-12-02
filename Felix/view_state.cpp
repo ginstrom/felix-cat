@@ -5,6 +5,74 @@
 	#include "document_wrapper_fake.h"
 #endif
 
+namespace
+{
+	// What the user can change in a record in Edit Mode
+	struct record_contents
+	{
+		wstring m_source ;
+		wstring m_trans ;
+		wstring m_context ;
+		size_t m_reliability ;
+		bool m_is_validated ;
+		std::map<wstring, wstring> m_items ;
+
+		explicit record_contents(mem_engine::record_pointer rec) :
+			m_source(rec->get_source_rich()),
+			m_trans(rec->get_trans_rich()),
+			m_context(rec->get_context_rich()),
+			m_reliability(rec->get_reliability()),
+			m_is_validated(rec->is_validated()),
+			m_items(rec->get_data_map())
+		{
+			// the full pages show these, so they're saved even if nothing was typed
+			m_items.erase(L"mem") ;
+			m_items.erase(L"created") ;
+			m_items.erase(L"creator") ;
+			m_items.erase(L"modified_by") ;
+			m_items.erase(L"refcount") ;
+		}
+		bool operator==(const record_contents &rhs) const
+		{
+			return m_source == rhs.m_source
+				&& m_trans == rhs.m_trans
+				&& m_context == rhs.m_context
+				&& m_reliability == rhs.m_reliability
+				&& m_is_validated == rhs.m_is_validated
+				&& m_items == rhs.m_items ;
+		}
+	} ;
+
+	// Tells the memories which of their records changed, even if saving fails part way
+	struct edit_tracker
+	{
+		struct entry
+		{
+			mem_engine::memory_pointer m_mem ;
+			mem_engine::record_pointer m_rec ;
+			record_contents m_before ;
+			entry(mem_engine::memory_pointer mem, mem_engine::record_pointer rec) :
+				m_mem(mem), m_rec(rec), m_before(rec) {}
+		} ;
+		std::vector<entry> m_entries ;
+
+		void add(mem_engine::memory_pointer mem, mem_engine::record_pointer rec)
+		{
+			m_entries.push_back(entry(mem, rec)) ;
+		}
+		void update_memories()
+		{
+			FOREACH(const entry &e, m_entries)
+			{
+				if (! (record_contents(e.m_rec) == e.m_before))
+				{
+					e.m_mem->record_was_edited(e.m_rec) ;
+				}
+			}
+		}
+	} ;
+}
+
 wstring get_no_match_text() 
 {
 	return L"<center><h1>" + R2WSTR( IDS_NO_MATCHES ) + L"</h1></center>";
@@ -217,6 +285,34 @@ bool ViewState::discard_edits_if_locked()
 	return refuse_if_locked(mem) ;
 }
 
+
+void ViewState::save_match_page( const edit_page &page )
+{
+	edit_tracker tracker ;
+	FOREACH(mem_engine::search_match_ptr match, page.m_matches)
+	{
+		const size_t id = match->get_memory_id() ;
+		if (is_memory_open(id))
+		{
+			mem_engine::memory_pointer mem = get_open_memory(id) ;
+			if (mem->is_local())	// remote records are saved as they're changed
+			{
+				tracker.add(mem, match->get_record()) ;
+			}
+		}
+	}
+
+	try
+	{
+		m_view->handle_leave_edit_mode_match(page) ;
+	}
+	catch (...)
+	{
+		tracker.update_memories() ;
+		throw ;
+	}
+	tracker.update_memories() ;
+}
 
 void ViewState::erase_from_memory( mem_engine::search_match_ptr match )
 {

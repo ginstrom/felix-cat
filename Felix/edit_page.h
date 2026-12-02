@@ -4,6 +4,7 @@
 #pragma once
 
 #include "element_wrapper.h"
+#include "memory_model.h"
 #include "query.h"
 #include "search_match.h"
 
@@ -33,3 +34,7 @@ typedef std::vector<element_wrapper_ptr> element_list ;
 void fill_edit_page(const element_list &elements, const edit_page &page) ;
 //! Leaving Edit Mode: saves the page's text in the records
 void save_edit_page(const element_list &elements, const edit_page &page) ;
+//! The same for search results and glossary pages. Each record on the page is
+//! removed from its memory, and added again with the page's text.
+void save_rows_page(const element_list &elements,
+	std::shared_ptr<mem_engine::memory_model> memories, mem_engine::felix_query *matches) ;

@@ -67,7 +67,10 @@ void CViewCollectionWalker::RepairLinkUrl( element_wrapper_ptr element, const ws
 
 void CViewCollectionWalker::SetReliabilityFromElement( element_wrapper_ptr element, record_pointer & record ) const
 {
-	const wstring rel_text = element->get_inner_text() ;
+	// a space typed at the end is saved as "&nbsp;"
+	wstring rel_text = element->get_inner_text() ;
+	boost::replace_all( rel_text, L"&nbsp;", L" " ) ;
+	boost::trim( rel_text ) ;
 	if ( ! rel_text.empty() ) 
 	{
 		record->set_reliability( boost::lexical_cast< size_t >( rel_text ) ) ;
@@ -130,7 +133,15 @@ void CViewCollectionWalker::ElementToRecord( element_wrapper_ptr element, record
 
 	if ( id == tags.reliability_tag ) 
 	{
-		SetReliabilityFromElement( element, rec ) ;
+		try
+		{
+			SetReliabilityFromElement( element, rec ) ;
+		}
+		catch (boost::bad_lexical_cast &)
+		{
+			// the rest of the record must still be saved
+			logging::log_warn("Edit Mode: the reliability isn't a number, so it wasn't changed") ;
+		}
 		return ;
 	}
 
@@ -218,41 +229,9 @@ CViewCollectionWalker::~CViewCollectionWalker( void )
 
 }
 
-void CViewCollectionWalker::RecordsToElements( mem_engine::felix_query *matches, html::collection_ptr collection ) const
+void CViewCollectionWalker::EraseRecord( SearchMatchType match, MemoryControllerType memories ) const
 {
-	record_pointer rec(new mem_engine::record_local) ;
-
-	// loop through each of the elements
-	for ( int i=0 ; i < collection->length ; ++i )
-	{
-		MSHTML::IHTMLElementPtr element = collection->item(_variant_t( i ), _variant_t(0) ) ;
-
-		wstring id = BSTR2wstring( element->id ) ;
-
-		if ( id.empty() == false )
-		{
-			if ( str::is_int_rep( id ) )
-			{
-				SearchMatchType match = matches->at( boost::lexical_cast< long >( id ) ) ;
-				rec = match->get_record() ;
-			}
-			else
-			{
-				RecordToElement( make_element_wrapper(element), rec ) ;
-			}
-		}
-	}
-}
-
-void CViewCollectionWalker::EraseCurrentRecord( SearchMatchType &match, mem_engine::felix_query *matches, const wstring id, MemoryControllerType memories ) const
-{
-	BANNER("CViewCollectionWalker::EraseCurrentRecord") ;
-	if ( matches->empty())
-	{
-		return ;
-	}
-	match = matches->at( boost::lexical_cast< long >( id ) ) ;
-
+	BANNER("CViewCollectionWalker::EraseRecord") ;
 	try
 	{
 		memories->remove_record( match->get_record(), match->get_memory_id() ) ;

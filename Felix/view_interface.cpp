@@ -289,13 +289,7 @@ void frame_view::handle_enter_edit_mode_concordance_glossary( mem_engine::felix_
 		logging::log_warn("Browser view not created. Cannot handle enter edit mode (glossary concordance).") ;
 		return ;
 	}
-	// get the collection of HTML elements in the doc body
-	html::collection_ptr collection = get_element_collection() ;
-
-	// get the length of the collection
-	// both modes will need these...
-	CViewCollectionWalker walker ;
-	walker.RecordsToElements( matches, collection ) ;
+	fill_page( make_rows_page(matches) ) ;
 
 	// put the actual browse mode setting
 	m_view.put_edit_mode( true ) ;
@@ -396,11 +390,7 @@ void frame_view::handle_enter_edit_mode_concordance( mem_engine::felix_query *ma
 		logging::log_warn("Browser view not created. Cannot handle enter edit mode.") ;
 		return ;
 	}
-	// get the collection of HTML elements in the doc body
-	html::collection_ptr collection = get_element_collection() ;
-
-	CViewCollectionWalker walker ;
-	walker.RecordsToElements( matches, collection ) ;
+	fill_page( make_rows_page(matches) ) ;
 
 	// put the actual browse mode setting
 	m_view.put_edit_mode( true ) ;
@@ -457,49 +447,10 @@ bool frame_view::handle_leave_edit_mode_concordance_glossary( MemoryControllerTy
 	// get the collection of HTML elements in the doc body
 	html::collection_ptr collection = get_element_collection() ;
 
-	// both modes will need these...
-	record_pointer	record(new record_local()) ;
-	SearchMatchType	match = matches->at(0) ;
-	MatchListType	match_list ;
-
 	// the *@!# DHTML will convert our nice relative URLs to absolute ones!
 	clean_up_urls(collection) ;
 
-	CViewCollectionWalker walker ;
-	// loop through each of the elements
-	for ( int i=0 ; i < collection->length ; ++i )
-	{
-		MSHTML::IHTMLElementPtr element = collection->item( _variant_t( i ), _variant_t(0) ) ;
-
-		const wstring id = BSTR2wstring( element->id ) ;
-
-		if ( ! id.empty() )
-		{
-			if ( str::is_int_rep( id ) )
-			{
-				if ( record->is_valid_record() )
-				{
-					walker.AddRecordToList(record, memories->get_memories(), match, match_list);
-				}
-				// get current match setting, and erase it from memory
-				walker.EraseCurrentRecord(match, matches, id, memories->get_memories());
-
-				// set to current record
-				record = match->get_record() ;
-			}
-			else
-			{
-				walker.ElementToRecord( make_element_wrapper(element), record ) ;
-			}
-		} 
-	} // increment i...
-
-	if ( record->is_valid_record() )
-	{
-		walker.AddRecordToList(record, memories->get_memories(), match, match_list);
-	}
-
-	matches->set_matches( match_list ) ;
+	save_rows_page( wrap_elements(collection), memories->get_memories(), matches ) ;
 
 	if ( matches->empty() ) 
 	{
@@ -552,46 +503,7 @@ bool frame_view::handle_leave_edit_mode_concordance( MemoryControllerType memori
 	// the *@!# DHTML will convert our nice relative URLs to absolute ones!
 	clean_up_urls(collection) ;
 
-	SearchMatchType	match = matches->at(0);
-	MatchListType	match_list ;
-
-	record_pointer rec = record_pointer(new record_local()) ;
-	CViewCollectionWalker walker ;
-
-	// loop through each of the elements
-	for ( int i=0 ; i < collection->length ; ++i )
-	{
-		MSHTML::IHTMLElementPtr element = collection->item(_variant_t( i ), _variant_t(0) ) ;
-
-		const wstring id = BSTR2wstring( element->id ) ;
-
-		if ( ! id.empty() )
-		{
-			if ( str::is_int_rep( id ) )
-			{
-				if ( rec->is_valid_record() )
-				{
-					walker.AddRecordToList(rec, memories->get_memories(), match, match_list);
-				}
-				// get current match setting, and erase it from memory
-				walker.EraseCurrentRecord(match, matches, id, memories->get_memories());
-
-				// set to current record
-				rec = match->get_record() ;
-			}
-			else
-			{
-				walker.ElementToRecord( make_element_wrapper(element), rec );
-			}
-		} 
-	} // increment i...
-
-	if ( rec->is_valid_record() )
-	{
-		walker.AddRecordToList(rec, memories->get_memories(), match, match_list);
-	}
-
-	matches->set_matches( match_list ) ;
+	save_rows_page( wrap_elements(collection), memories->get_memories(), matches ) ;
 
 	// make sure we have something to show
 	if ( matches->empty() )

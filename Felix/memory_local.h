@@ -96,6 +96,7 @@ namespace mem_engine
 		  bool clear_memory();
 		  bool record_exists( record_pointer rec );
 		  bool holds_record( record_pointer rec );
+		  void record_was_edited( record_pointer rec );
 		  record_pointer get_record_at( const size_t index );
 		  void tabulate_fonts( font_tabulator &tabulator );
 		  rel_tuple get_reliability_stats();

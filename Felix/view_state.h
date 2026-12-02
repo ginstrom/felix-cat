@@ -106,6 +106,9 @@ public:
 	//! the record has been removed, or the page is out of date, drops the edits, leaves Edit Mode, tells the
 	//! user and returns true
 	bool discard_edits_if_locked();
+	//! Leaves Edit Mode on a match page or in review, and saves the page's text in its
+	//! records. The memories of the records that changed then need saving.
+	void save_match_page( const edit_page &page );
 	//! Removes `match` from TM
 	void erase_from_memory( mem_engine::search_match_ptr match );
 	//! Retrieves a pointer to the HTML view

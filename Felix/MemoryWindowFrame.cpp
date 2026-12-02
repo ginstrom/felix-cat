@@ -1708,20 +1708,18 @@ bool MemoryWindowFrame::get_concordances(const wstring query_string )
 	// only do searching when edit mode is off
 	m_view_interface.put_edit_mode( false ) ;
 
+	search_query_params params ;
+	params.m_show_marking = m_search_matches.show_marking() ;
+	params.set_source( query_string ) ;
+	params.m_ignore_case = true ;
+	params.m_ignore_width =		!! m_props->m_gloss_props.m_data.m_ignore_width ;
+	params.m_ignore_hira_kata =	!! m_props->m_gloss_props.m_data.m_ignore_hir_kat ;
+
+	perform_concordance_search(params);
+
 	// remember where we were
 	// in the future, make an array of states to allow Explorer-style page navigation
 	set_display_state ( CONCORDANCE_DISPLAY_STATE ) ;
-
-	// this will hold our matches
-	m_search_matches.clear() ;
-	m_search_matches.set_query( query_string ) ;
-
-	m_search_matches.m_params.m_ignore_case = true ;
-	m_search_matches.m_params.m_ignore_width =		!! m_props->m_gloss_props.m_data.m_ignore_width ;
-	m_search_matches.m_params.m_ignore_hira_kata =	!! m_props->m_gloss_props.m_data.m_ignore_hir_kat ;
-
-	perform_concordance_search(m_search_matches.m_params);
-
 	show_view_content() ;
 	m_view_interface.set_scroll_pos(0) ;
 
@@ -2743,13 +2741,12 @@ bool MemoryWindowFrame::get_translation_concordances(const wstring query_string)
 	// only do searching when edit mode is off
 	m_view_interface.put_edit_mode( false ) ;
 
-	// this will hold our matches
-	m_search_matches.clear() ;
-	m_search_matches.set_trans(query_string) ;
+	search_query_params params ;
+	params.m_show_marking = m_search_matches.show_marking() ;
+	params.set_trans(query_string) ;
+	params.m_ignore_case = true ;
 
-	m_search_matches.m_params.m_ignore_case = true ;
-
-	perform_concordance_search(m_search_matches.m_params) ;
+	perform_concordance_search(params) ;
 
 	// remember where we were
 	// in the future, make an array of states to allow Explorer-style page navigation
@@ -3536,10 +3533,7 @@ void MemoryWindowFrame::match_count_feedback(size_t num)
 */
 void MemoryWindowFrame::perform_user_search()
 {
-	m_search_matches.clear() ;
-	m_search_matches.m_params = m_find.get_search_params() ;
-
-	perform_concordance_search(m_search_matches.m_params) ;
+	perform_concordance_search(m_find.get_search_params()) ;
 }
 /** This is kind of a useless method, isn't it?
 */
@@ -5052,10 +5046,13 @@ void MemoryWindowFrame::set_menu_checkmark( int item_id, bool is_checked )
 	UpdateLayout( FALSE ) ;
 }
 
-void MemoryWindowFrame::perform_concordance_search(mem_engine::search_query_params &params)
+void MemoryWindowFrame::perform_concordance_search(const mem_engine::search_query_params &params)
 {
+	// if this throws an exception, the old results must still match the page
 	search_match_container matches ;
 	m_model->perform_search( matches, params ) ;
+
+	m_search_matches.m_params = params ;
 	m_search_matches.set_matches( matches ) ;
 }
 

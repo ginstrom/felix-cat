@@ -687,6 +687,13 @@ namespace mem_engine
 	{
 		return find_stored(rec) != m_records.end() ;
 	}
+	void memory_local::record_was_edited(record_pointer rec)
+	{
+		if (holds_record(rec))
+		{
+			make_dirty() ;
+		}
+	}
 	record_pointer memory_local::get_record_at(const size_t index)
 	{
 		if (index >= m_records.size())

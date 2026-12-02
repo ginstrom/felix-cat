@@ -85,7 +85,7 @@ void ViewStateReview::handle_toggle_edit_mode()
 		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
-		m_view->handle_leave_edit_mode_match(get_edit_page()) ;
+		save_match_page(get_edit_page()) ;
 
 		m_window_listener->user_feedback( IDS_LEFT_EDIT_MODE ) ;
 

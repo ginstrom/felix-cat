@@ -271,6 +271,9 @@ public:
 	//! True if `rec` itself is in the memory, whatever its text is now. Another record
 	//! with the same text doesn't count. Memories that can't tell return true.
 	virtual bool holds_record( record_pointer ) { return true ; }
+	//! Call this after changing a record directly. If it's in this memory, and the
+	//! memory is local, it then needs saving.
+	virtual void record_was_edited( record_pointer ) {}
 	virtual  bool clear_memory(void) = 0;
 
 	virtual bool add_record(record_pointer record) = 0;

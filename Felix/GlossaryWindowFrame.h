@@ -187,12 +187,9 @@ public:
 
 	void give_user_search_feedback() ;
 
-	void prep_user_search() ;
-
-	void prep_concordance_search(const std::wstring& query_string) ;
-
-	void perform_concordance_search() ;
-	void config_concordance_search_settings() ;
+	//! Replaces the search results, unless the search throws an exception
+	void perform_concordance_search(const mem_engine::search_query_params &params) ;
+	mem_engine::search_query_params get_concordance_params(const std::wstring& query_string) ;
 	void show_concordance_results() ;
 
 	void show_post_edit_content() ;
