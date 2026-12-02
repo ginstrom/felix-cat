@@ -20,6 +20,7 @@ Source design: [../../designs/memory-serves-rescue.md](../../designs/memory-serv
 | Q4 | No pickle API compatibility. |
 | Q5 | Server version 3.0.0. |
 | Q6 | The Felix client ships in the next minor release ("3.1"). |
+| C3 refinement | Accepted by the maintainer 2026-12-02: below min_score, `matching.score()` returns Felix's value or 0.0 (exact at or above min_score); `vectors.json` keeps Felix's true values. See step 02 deviation 5. |
 
 ## Shared constraints (every step)
 
@@ -37,7 +38,7 @@ Source design: [../../designs/memory-serves-rescue.md](../../designs/memory-serv
 | ID | Task file | Outcome | Depends on | Status |
 |---|---|---|---|---|
 | 01 | [01-server-repo-bootstrap.md](01-server-repo-bootstrap.md) | Local `memory-serves` repo with provenance copy, Python 3 package skeleton, pytest-ported 2.x tests (allowed to fail, marked), CI workflow | none | done (memory-serves `26d16f8`, `4afa0d6`, `5cf7065`, `c627e48`) |
-| 02 | [02-matching.md](02-matching.md) | `matching.py` (normalize/score/subscore) equal to Felix's `CmpMaker` + `Distance::edist_score`; `fixtures/scoring/vectors.json` | 01 | done (memory-serves `bad2c85`) |
+| 02 | [02-matching.md](02-matching.md) | `matching.py` (normalize/score/subscore) equal to Felix's `CmpMaker` + `Distance::edist_score`; `fixtures/scoring/vectors.json` | 01 | done (memory-serves `bad2c85`, `0b597a2`) |
 | 03 | [03-sqlite-store.md](03-sqlite-store.md) | `model.py` dataclasses + `store.py` SQLite store with write-through, key rules and match cache; core modules ported to Python 3 on top of it | 01, 02 | pending |
 | 04 | [04-auth.md](04-auth.md) | `auth.py`: scrypt + MD5 upgrade, token store, privileges and defaults, edit attribution | 03 | pending |
 | 05 | [05-web-ui-port.md](05-web-ui-port.md) | CherryPy app + Mako web UI on Python 3: autoescape + `rich` filter, CSRF, sessions, no backdoor, jQuery 3.7.1/UI 1.13.3, tray icon, CLI `serve`/`reset-admin` | 03, 04 | pending |
@@ -111,6 +112,8 @@ The original 2.1.3 sources are kept, untouched, under `legacy/MemoryServes/` and
 - `subscore(entry: str, query: str, min_score: float) -> float`: exactly `Distance::subdist_score(entry, query)` (`common/distance.cpp:316`), the approximate-substring (Sellers) score Felix uses for glossary lookups. It's 1.0 when `entry` is a substring of `query`.
 
 Superset invariant: `score(a, b, m) >= m` whenever Felix's `edist_score >= m` for the same normalized inputs.
+
+Refinement (accepted): below min_score, score() returns Felix's value or 0.0 (maintainer decision 2026-12-02); vectors.json keeps Felix's true values.
 
 `fixtures/scoring/vectors.json`: a JSON array of `{"name": str, "a": str, "b": str, "flags": {"case": bool, "width": bool, "hira": bool}, "normalized_a": str, "normalized_b": str, "min_score": float, "score": float, "subscore": float}`. Scores are rounded to 6 decimals, and comparisons use an absolute tolerance of 1e-6.
 

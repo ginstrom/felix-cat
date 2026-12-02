@@ -25,6 +25,8 @@ This replaces the `edist` and `normalizer` modules that 2.1.3 imports but that a
 
 Superset invariant: `score(a, b, m) >= m` whenever Felix's `edist_score >= m` for the same normalized inputs.
 
+Refinement (accepted): below min_score, score() returns Felix's value or 0.0 (maintainer decision 2026-12-02); vectors.json keeps Felix's true values.
+
 `fixtures/scoring/vectors.json`: a JSON array of `{"name": str, "a": str, "b": str, "flags": {"case": bool, "width": bool, "hira": bool}, "normalized_a": str, "normalized_b": str, "min_score": float, "score": float, "subscore": float}`. Scores are rounded to 6 decimals, and comparisons use an absolute tolerance of 1e-6.
 
 ### The Felix rules to reproduce (inspected in felix-cat at `5a46db2`)
@@ -188,3 +190,12 @@ Files: `src/memoryserves/matching.py`, `src/memoryserves/_felix_tables.py` (gene
 
 - `subscore` speed: 100,000 two-word terms against a 108-character query took 7.8 s (Python Myers per non-substring term). Step 07's gloss endpoint will want a prefilter (e.g. a multiset bound, allowed below `min_score`) or caching.
 - `normalize` returns lone surrogates when Felix would (for example `&amp;` followed by an astral character drops its high surrogate). Step 03's SQLite store must accept such strings (bind as `str` with `surrogatepass` or store UTF-16), or normalize them for storage only.
+
+**Review round 1 (2026-12-02): clean.** Reviewer opus, runlog #51-#53 at `bad2c85` (rebuilt the harness and reproduced `vectors.json` and `_felix_tables.py` byte for byte; crosscheck seed 31337, 0 mismatches). The maintainer accepted deviation 5 (below `min_score`, `score()` returns Felix's value or 0.0); recorded as a C3 refinement in index.md and above, and in Decisions in force.
+
+Two non-blocking findings, fixed in memory-serves `0b597a2` `[MS-02] Review fixes: BOOST_LIBDIR in build.bat and its README, subscore 1.0 in the 2.x gloss tests`:
+
+1. `tools/felix_reference/build.bat` hard-coded `lib32-msvc-14.5`. It now takes `BOOST_LIBDIR` (default `%BOOST_DIR%\lib32-msvc-14.5`), and `fixtures/scoring/README.md` documents `BOOST_DIR`, `BOOST_LIBDIR` and `VSINSTALL`. Check (no unit test for a batch file): with `BOOST_LIBDIR=C:\nonexistent` the build fails at link, `LNK1104 libboost_container` (#54); with the default it builds (#55), and `felixref.py vectors` then reproduces `vectors.json` unchanged.
+2. `test_2x_gloss_simple` / `test_2x_gloss_mixed` now also assert `subscore(..., 1.0) == 1.0` for the substring hit. This is added coverage of correct behaviour, so there was no red run; it passed on first run.
+
+Verification on committed HEAD `0b597a2`: `python -m pytest -q` 196 passed, 847 skipped (#56); `ruff check` all checks passed (#57).
