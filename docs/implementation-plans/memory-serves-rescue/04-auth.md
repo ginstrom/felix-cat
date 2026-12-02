@@ -195,3 +195,9 @@ The maintainer decided that user ids are never reused and that the id+name token
 - **Tests, red first (#102, 5 failed):** `test_store.py::test_user_ids_are_never_reused`, `test_user_ids_are_never_reused_after_reopening` and `test_bulk_load_advances_the_user_ids_past_the_loaded_ones` (new); `test_auth.py::test_a_token_never_passes_to_the_next_user_created` (was `..._that_reuses_the_id`; now asserts the new user gets a higher id and the old token stays dead) and `test_a_renamed_user_keeps_their_tokens` (was `test_a_renamed_user_must_log_in_again`; its expectation changed on purpose, per the decision). Green: the affected modules 312 passed, 40 skipped (#103).
 - **Records:** C2 in [index.md](index.md) (schema note, `bulk_load`, invariant) and its copies in 03, 05 and 06 (and the 04 excerpt's invariant); the "Decisions in force" table; design §5.2.2's users line and the schema copy in 03. The users-id open question is removed from the index.
 - **Final, on committed HEAD `f7800f0` with a clean tree:** `python -m pytest -q` **819 passed, 484 skipped** (#104); `ruff check` clean (#105).
+
+### Review round 2 verdict (2026-12-02)
+
+Reviewer (opus, runlog #106 pytest 819 passed / 484 skipped, #107 ruff clean, at `f7800f0`): **clean**. The reviewer confirmed the new regression tests fail on `4622a34`. Minor point, not acted on: `test_issue_holds_the_lock_while_it_purges_and_adds` waits with `join(0.3)`, so it can't fail falsely, but on a very slow machine it could pass falsely (if the second `issue` hadn't reached the lock within 0.3 s).
+
+Status: **done**. memory-serves `7b43814`, `4622a34`, `ea1ec34`, `f7800f0`.

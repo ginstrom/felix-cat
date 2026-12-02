@@ -11,8 +11,8 @@
 - **Machine:** Python 3.12.10 at `C:\Users\softw\AppData\Local\Programs\Python\Python312\python.exe`; use `py -3.12` (bare `python` in agent shells resolves to the Store alias). Python 2.7 not installed (06 uses the VM). Inno Setup 6.7.3 already installed per-user via winget: `C:\Users\softw\AppData\Local\Programs\Inno Setup 6\ISCC.exe` (not on PATH).
 - **Open questions:** user answered "yes" (2026-12-02) when asked if they have `MemoryServes_Setup_2.1.3.exe`; need its location before step 13 (A2).
 - **Tiers (engineer/reviewer):** 01 sonnet/sonnet; 02 opus/opus; 03 opus/opus; 04 opus/opus; 05 opus/opus; 06 opus/opus; 07 opus/opus; 08 sonnet/sonnet; 09 sonnet/sonnet; 10 sonnet/sonnet; 11 opus/opus; 12 opus/opus; 13 sonnet; overall review opus (fable for the security/data parts if opus flags concerns).
-- **Gates:** 01 clean (review runlog #19, c627e48; felix-cat e44d082). 02 clean (review runlog #51, bad2c85; fixes 0b597a2, runlog #56; felix-cat 8c0da72). 03 reviewed clean at 922b150 (runlog #71); engineer now applying the approved schema changes + atomic search replace; re-review after.
-- **Next action:** step 03 re-review (opus) of the follow-up commits, then close-out, then step 04 (opus).
+- **Gates:** 01 clean (review runlog #19, c627e48; felix-cat e44d082). 02 clean (review runlog #51, bad2c85; fixes 0b597a2, runlog #56; felix-cat 8c0da72). 03 clean (runlog #71, #78 at 2e1d61a; felix-cat 1793a31). 04 round 1: one blocking token race, fixed in ea1ec34 (runlog #99); users.id change in progress; re-review next.
+- **Next action:** step 04 engineer applies users.id AUTOINCREMENT, then opus re-review, then close-out and step 05 (opus). Carry to 05/07: login for unknown user runs verify_password on a dummy hash; rehash on (True, True) before issue.
 - **Carry to 07:** gloss needs a prefilter (subscore 7.8 s per 100k terms); score scan p95 1.37 s at 100k needs the length-bucket prefilter; first match_entries build ~6 s at 100k holds _cache_lock and blocks writers. **Carry to 08:** export policy for lone-surrogate text (XML/TMX); SQL filters on source/trans must use `_enc`.
 
 ## Decision log
@@ -28,3 +28,4 @@
 | C3 refinement: below min_score, score() may return 0.0 instead of Felix's value | user 2026-12-02 | exact always (~25 s/100k slower) | only scores >= min_score are used |
 | Schema v1: add `records_key` index on records(memory_id, source); drop the in-memory key index | user 2026-12-02 | keep in-memory index + single-Store guard | in-memory index can silently duplicate keys with two Stores; stalls and RAM cost |
 | Schema v1: memories.id AUTOINCREMENT (ids never reused) | user 2026-12-02 | reuse ids as 2.x did | a stale Felix connection must not reach a different memory |
+| Schema v1: users.id AUTOINCREMENT (never reused); drop the id+name token binding | user 2026-12-02 | keep binding as defence in depth; no schema change | same reason as memory ids; renaming a user shouldn't log them out |
