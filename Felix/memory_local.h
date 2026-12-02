@@ -95,6 +95,7 @@ namespace mem_engine
 			  const search_query_params& params);
 		  bool clear_memory();
 		  bool record_exists( record_pointer rec );
+		  bool holds_record( record_pointer rec );
 		  record_pointer get_record_at( const size_t index );
 		  void tabulate_fonts( font_tabulator &tabulator );
 		  rel_tuple get_reliability_stats();

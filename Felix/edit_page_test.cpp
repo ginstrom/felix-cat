@@ -1837,6 +1837,262 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryEditMode )
 BOOST_AUTO_TEST_SUITE_END()
 
 
+// The record in review can be removed from its memory while the memory stays open.
+// Edit Mode must not bring it back, because edits to it aren't saved anywhere.
+BOOST_AUTO_TEST_SUITE( TestEditPageRemovedRecord )
+
+	struct removed_fixture : public review_fixture
+	{
+		size_t m_page_id ;
+
+		removed_fixture() : m_page_id(0)
+		{
+			look_up(1) ;
+			show() ;
+			m_page_id = view.get_page_id() ;
+		}
+		void delete_record()
+		{
+			state.delete_match(0) ;
+			BOOST_REQUIRE_EQUAL(0u, mems[2]->size()) ;
+			BOOST_REQUIRE_EQUAL(0u, view.count(L"trans")) ;
+			m_page_id = view.get_page_id() ;
+		}
+		// What the memory window does when it clears a memory
+		void clear_record()
+		{
+			mems[2]->clear_memory() ;
+			view.set_text(L"") ;
+			m_page_id = view.get_page_id() ;
+		}
+		void check_message()
+		{
+			BOOST_REQUIRE(! listener.m_feedback_int.empty()) ;
+			BOOST_CHECK_EQUAL(IDS_NO_MATCHES, listener.m_feedback_int.back()) ;
+		}
+		// Refused, and the page hasn't been drawn again
+		void check_refused()
+		{
+			listener.m_feedback_int.clear() ;
+			BOOST_CHECK(! can_enter()) ;
+			check_message() ;
+			BOOST_CHECK(! said(listener, IDS_IN_EDIT_MODE)) ;
+			BOOST_CHECK_EQUAL(m_page_id, view.get_page_id()) ;
+		}
+		void enter_and_type()
+		{
+			enter() ;
+			view.type(L"trans", L"typed") ;
+		}
+		void leave_and_check_dropped()
+		{
+			leave() ;
+			check_message() ;
+			BOOST_CHECK(! said(listener, IDS_LEFT_EDIT_MODE)) ;
+			check_unchanged(2) ;
+		}
+		void check_can_edit(size_t i, const wstring &text)
+		{
+			enter() ;
+			view.type(L"trans", text) ;
+			leave() ;
+			BOOST_CHECK_EQUAL(string2string(text), string2string(recs[i]->get_trans_rich())) ;
+			BOOST_CHECK_EQUAL(IDS_LEFT_EDIT_MODE, listener.m_feedback_int.back()) ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( deleted )
+	{
+		removed_fixture fix ;
+		fix.delete_record() ;
+		fix.check_refused() ;
+		fix.check_refused() ;
+	}
+	BOOST_AUTO_TEST_CASE( cleared )
+	{
+		removed_fixture fix ;
+		fix.clear_record() ;
+		fix.check_refused() ;
+		BOOST_CHECK(fix.view.m_text.empty()) ;
+	}
+	// The page still shows the record
+	BOOST_AUTO_TEST_CASE( removed_but_still_shown )
+	{
+		removed_fixture fix ;
+		fix.mems[2]->erase(fix.recs[2]) ;
+		fix.check_refused() ;
+	}
+	BOOST_AUTO_TEST_CASE( replaced_by_identical_record )
+	{
+		removed_fixture fix ;
+		record_pointer other(new record_local) ;
+		other->set_source(L"third source") ;
+		other->set_trans(L"third trans") ;
+		fix.mems[2]->erase(fix.recs[2]) ;
+		fix.mems[2]->add_record(other) ;
+		BOOST_REQUIRE(fix.mems[2]->record_exists(fix.recs[2])) ;
+		fix.check_refused() ;
+	}
+
+	// Deleted or cleared during Edit Mode: the page must stay as it is.
+	BOOST_AUTO_TEST_CASE( deleted_during_edit_mode )
+	{
+		removed_fixture fix ;
+		fix.enter_and_type() ;
+		fix.delete_record() ;
+		fix.leave_and_check_dropped() ;
+		BOOST_CHECK_EQUAL(fix.m_page_id, fix.view.get_page_id()) ;
+		BOOST_CHECK_EQUAL(0u, fix.view.count(L"trans")) ;
+		fix.check_refused() ;
+	}
+	BOOST_AUTO_TEST_CASE( cleared_during_edit_mode )
+	{
+		removed_fixture fix ;
+		fix.enter_and_type() ;
+		fix.clear_record() ;
+		fix.leave_and_check_dropped() ;
+		BOOST_CHECK_EQUAL(fix.m_page_id, fix.view.get_page_id()) ;
+	}
+	// The typed text is still on the page, so it must be drawn again.
+	BOOST_AUTO_TEST_CASE( removed_during_edit_mode_but_still_shown )
+	{
+		removed_fixture fix ;
+		fix.enter_and_type() ;
+		fix.mems[2]->erase(fix.recs[2]) ;
+		fix.leave_and_check_dropped() ;
+		fix.check_on_page(0, "third source", "third trans") ;
+	}
+
+	// Remote memories can't tell whether they hold a record.
+	struct unsure_memory : public memory_local
+	{
+		unsure_memory() : memory_local(app_props::get_props()) {}
+		bool holds_record(record_pointer) { return true ; }
+	} ;
+	struct unsure_fixture : public removed_fixture
+	{
+		unsure_fixture()
+		{
+			memory_pointer mem(new unsure_memory) ;
+			mem->add_record(recs[2]) ;
+			vso.model->insert_memory(mem) ;
+			found[2]->set_memory_id(mem->get_id()) ;
+			mems[2] = mem ;
+			show() ;
+		}
+	} ;
+	BOOST_AUTO_TEST_CASE( deleted_from_memory_that_cannot_tell )
+	{
+		unsure_fixture fix ;
+		fix.delete_record() ;
+		fix.check_refused() ;
+	}
+	BOOST_AUTO_TEST_CASE( deleted_during_edit_mode_from_memory_that_cannot_tell )
+	{
+		unsure_fixture fix ;
+		fix.enter_and_type() ;
+		fix.delete_record() ;
+		fix.leave_and_check_dropped() ;
+		BOOST_CHECK_EQUAL(fix.m_page_id, fix.view.get_page_id()) ;
+	}
+	BOOST_AUTO_TEST_CASE( old_page_from_memory_that_cannot_tell )
+	{
+		unsure_fixture fix ;
+		fix.view.set_text(L"another page") ;
+		fix.check_can_edit(2, L"typed") ;
+	}
+	BOOST_AUTO_TEST_CASE( another_record_after_delete_from_memory_that_cannot_tell )
+	{
+		unsure_fixture fix ;
+		fix.delete_record() ;
+		fix.listener.review_match = fix.found[1] ;
+		fix.check_can_edit(1, L"typed") ;
+	}
+
+	// Real windows: these don't need a browser.
+	BOOST_AUTO_TEST_CASE( cleared_by_window )
+	{
+		frame_ptr frame = make_frame() ;
+		memory_pointer mem = frame->get_model()->add_memory() ;
+		frame->add_by_id(7, L"source", L"trans") ;
+		BOOST_REQUIRE(! frame->m_view_state_review.refuse_edit_mode()) ;
+		frame->clear_memory() ;
+		BOOST_REQUIRE_EQUAL(0u, mem->size()) ;
+		const size_t page_id = frame->m_view_interface.get_page_id() ;
+		BOOST_CHECK(frame->m_view_state_review.refuse_edit_mode()) ;
+		BOOST_CHECK_EQUAL(page_id, frame->m_view_interface.get_page_id()) ;
+	}
+	// The memory already has a newer record with the same text, so this one isn't added.
+	BOOST_AUTO_TEST_CASE( not_added_by_window )
+	{
+		frame_ptr frame = make_frame() ;
+		memory_pointer mem = frame->get_model()->add_memory() ;
+		record_pointer stored(new record_local) ;
+		stored->set_source(L"source") ;
+		stored->set_trans(L"trans") ;
+		stored->set_modified(L"2099/01/01 00:00:00") ;
+		mem->add_record(stored) ;
+		frame->add_by_id(stored->get_id() + 100, L"source", L"trans") ;
+		BOOST_REQUIRE_EQUAL(1u, mem->size()) ;
+		BOOST_REQUIRE(mem->get_record_at(0) == stored) ;
+		BOOST_REQUIRE(frame->get_review_match()->get_record() != stored) ;
+		BOOST_CHECK(frame->m_view_state_review.refuse_edit_mode()) ;
+	}
+
+	// These must still work. Edit Mode changes a record's text, but not the text that
+	// its memory stores it under.
+	BOOST_AUTO_TEST_CASE( edited_twice )
+	{
+		removed_fixture fix ;
+		fix.check_can_edit(2, L"typed") ;
+		BOOST_REQUIRE(! fix.mems[2]->record_exists(fix.recs[2])) ;
+		fix.check_can_edit(2, L"typed again") ;
+	}
+	BOOST_AUTO_TEST_CASE( added_back )
+	{
+		removed_fixture fix ;
+		fix.delete_record() ;
+		fix.mems[2]->add_record(fix.recs[2]) ;
+		fix.show() ;
+		fix.check_can_edit(2, L"typed") ;
+	}
+	BOOST_AUTO_TEST_CASE( another_record_after_delete )
+	{
+		removed_fixture fix ;
+		fix.delete_record() ;
+		fix.listener.review_match = fix.found[1] ;
+		fix.check_can_edit(1, L"typed") ;
+	}
+	BOOST_AUTO_TEST_CASE( unknown_memory )
+	{
+		removed_fixture fix ;
+		// 0 can mean the first memory, so use a record that isn't in it
+		BOOST_REQUIRE(fix.vso.model->get_first_memory() != fix.mems[0]) ;
+		fix.found[0]->set_memory_id(0) ;
+		fix.listener.review_match = fix.found[0] ;
+		fix.check_can_edit(0, L"typed") ;
+	}
+
+	// The memory's own check
+	BOOST_AUTO_TEST_CASE( local_memory_holds_record )
+	{
+		memory_local mem(app_props::get_props()) ;
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		BOOST_CHECK(! mem.holds_record(rec)) ;
+		mem.add_record(rec) ;
+		BOOST_CHECK(mem.holds_record(rec)) ;
+		BOOST_CHECK(! mem.holds_record(rec->clone())) ;
+		rec->set_trans(L"changed") ;
+		BOOST_CHECK(mem.holds_record(rec)) ;
+		mem.erase(rec) ;
+		BOOST_CHECK(! mem.holds_record(rec)) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+
 // Compact view hides the main window, and its page isn't drawn.
 BOOST_AUTO_TEST_SUITE( TestCompactView )
 

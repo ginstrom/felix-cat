@@ -91,13 +91,19 @@ public:
 	//! True if Edit Mode would change a record whose memory has been closed. The
 	//! record can't be saved, and its settings went with the memory.
 	virtual bool has_closed_memory() { return false ; }
+	//! True if Edit Mode would change a record that's been removed from its memory,
+	//! even though the memory is still open. Edits to it wouldn't be saved.
+	virtual bool has_removed_record() { return false ; }
+	//! Call this after dropping edits, so that they aren't left on the page
+	virtual void show_dropped_edits() { show_content() ; }
 	//! True if the memory is open, or any is if `id` is 0. It doesn't open one.
 	bool is_memory_open( size_t id ) ;
 	//! Draws the page again if it's out of date. Then, if Edit Mode could change a
-	//! locked memory or a closed one, tells the user and returns true.
+	//! locked memory or a closed one, tells the user and returns true. If the record
+	//! has been removed, it does that first, and doesn't draw the page.
 	bool refuse_edit_mode();
 	//! If one of those memories has been locked or closed since Edit Mode started,
-	//! or the page is out of date, drops the edits, leaves Edit Mode, tells the
+	//! the record has been removed, or the page is out of date, drops the edits, leaves Edit Mode, tells the
 	//! user and returns true
 	bool discard_edits_if_locked();
 	//! Removes `match` from TM

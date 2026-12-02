@@ -15,8 +15,11 @@ public:
 	//! The record on the page when it was last drawn, and the page's number then
 	record_pointer m_drawn_record ;
 	size_t m_drawn_page_id ;
+	//! The last record deleted here, and the number of the page that says so
+	record_pointer m_deleted_record ;
+	size_t m_deleted_page_id ;
 
-	ViewStateReview() : m_search_matches(NULL), m_drawn_page_id(0)
+	ViewStateReview() : m_search_matches(NULL), m_drawn_page_id(0), m_deleted_page_id(0)
 	{
 
 	}	
@@ -32,6 +35,8 @@ public:
 	void set_drawn() ;
 	bool is_page_out_of_date() ;
 	bool has_closed_memory() ;
+	bool has_removed_record() ;
+	void show_dropped_edits() ;
 	mem_engine::search_match_ptr get_current_match();
 	void activate();
 	void delete_match(size_t index);

@@ -683,6 +683,10 @@ namespace mem_engine
 	{
 		return ( m_records.find( get_key(rec) ) != m_records.end() ) ;
 	}
+	bool memory_local::holds_record(record_pointer rec)
+	{
+		return find_stored(rec) != m_records.end() ;
+	}
 	record_pointer memory_local::get_record_at(const size_t index)
 	{
 		if (index >= m_records.size())

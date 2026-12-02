@@ -39,6 +39,29 @@ bool ViewStateReview::has_closed_memory()
 	return ! is_memory_open(m_window_listener->get_review_match()->get_memory_id()) ;
 }
 
+bool ViewStateReview::has_removed_record()
+{
+	search_match_ptr review = m_window_listener->get_review_match() ;
+	// some memories can't tell whether they hold a record, but this page can
+	if (m_deleted_record == review->get_record() && m_deleted_page_id == m_view->get_page_id())
+	{
+		return true ;
+	}
+	// 0 means that we don't know which memory it's in
+	const size_t id = review->get_memory_id() ;
+	return id != 0 && is_memory_open(id) && ! get_open_memory(id)->holds_record(review->get_record()) ;
+}
+
+void ViewStateReview::show_dropped_edits()
+{
+	// If the record was deleted or cleared, its page has already been replaced.
+	// Otherwise, the edits are still on the page.
+	if (! has_removed_record() || m_drawn_page_id == m_view->get_page_id())
+	{
+		show_content() ;
+	}
+}
+
 void ViewStateReview::handle_toggle_edit_mode()
 {
 	if ( ! m_view->is_edit_mode() ) // we are entering edit mode
@@ -215,6 +238,8 @@ void ViewStateReview::delete_match( size_t index )
 
 	const wstring feedback = L"<center><h1>" + resource_string_w( IDS_DELETED_ENTRY ) + L"</h1></center>" ;
 	m_view->set_text(feedback) ;
+	m_deleted_record = review->get_record() ;
+	m_deleted_page_id = m_view->get_page_id() ;
 	m_window_listener->user_feedback(IDS_DELETED_ENTRY) ;
 	m_window_listener->check_mousewheel() ;
 	m_view->set_scroll_pos(0) ;

@@ -175,6 +175,12 @@ bool ViewState::is_memory_open( size_t id )
 
 bool ViewState::refuse_edit_mode()
 {
+	// first, because drawing the page would bring the record back
+	if (has_removed_record())
+	{
+		m_window_listener->user_feedback(IDS_NO_MATCHES) ;
+		return true ;
+	}
 	if (is_page_out_of_date())
 	{
 		show_content() ;
@@ -190,7 +196,7 @@ bool ViewState::refuse_edit_mode()
 
 bool ViewState::discard_edits_if_locked()
 {
-	const bool cannot_save = is_page_out_of_date() || has_closed_memory() ;
+	const bool cannot_save = has_removed_record() || is_page_out_of_date() || has_closed_memory() ;
 	mem_engine::memory_pointer mem ;
 	if (! cannot_save)
 	{
@@ -201,7 +207,7 @@ bool ViewState::discard_edits_if_locked()
 		}
 	}
 	m_view->put_edit_mode(false) ;
-	show_content() ;
+	show_dropped_edits() ;
 	// last, because show_content() can set the status text
 	if (cannot_save)
 	{

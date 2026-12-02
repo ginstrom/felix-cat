@@ -268,6 +268,9 @@ public:
 	virtual record_pointer get_record_at( const size_t index ) = 0;
 	virtual void set_cmp_params( const search_query_params &params ) = 0 ;
 	virtual bool record_exists( record_pointer rec ) = 0 ;
+	//! True if `rec` itself is in the memory, whatever its text is now. Another record
+	//! with the same text doesn't count. Memories that can't tell return true.
+	virtual bool holds_record( record_pointer ) { return true ; }
 	virtual  bool clear_memory(void) = 0;
 
 	virtual bool add_record(record_pointer record) = 0;
