@@ -3454,15 +3454,22 @@ BOOST_AUTO_TEST_SUITE( TestNewRecordPageNeedsSaving )
 		{
 			page_view_fake::handle_leave_edit_mode_new(record) ;
 			m_is_edit_mode = false ;
-			CViewCollectionWalker walker ;
-			FOREACH(element_wrapper_ptr element, m_elements)
-			{
-				walker.ElementToRecord(element, record) ;
-			}
+			update_nested() ;
+			save_record_page(m_elements, record) ;
 			if (m_throw)
 			{
 				throw std::runtime_error("failed part way") ;
 			}
+		}
+		// what frame_view::handle_leave_edit_mode_new_record_glossary does
+		bool handle_leave_edit_mode_new_record_glossary(memory_pointer mem, record_pointer &record)
+		{
+			page_view_fake::handle_leave_edit_mode_new_record_glossary(mem, record) ;
+			m_is_edit_mode = false ;
+			update_nested() ;
+			mem->erase(record) ;
+			save_record_page(m_elements, record) ;
+			return record->is_valid_record() ;
 		}
 	} ;
 	struct new_record_fixture
@@ -3563,6 +3570,154 @@ BOOST_AUTO_TEST_SUITE( TestNewRecordPageNeedsSaving )
 		fix.leave() ;
 		BOOST_CHECK_EQUAL("typed", string2string(fix.rec->get_trans_rich())) ;
 		BOOST_CHECK_EQUAL(0u, mem->m_num_edited) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// The "Added New Entry" pages, in the memory and glossary windows (I1). A record's own
+// text can have elements with field IDs in it. It's shown in the source and translation
+// fields, and again in the hidden details, so those elements mustn't count as fields.
+BOOST_AUTO_TEST_SUITE( TestNewRecordPageIds )
+
+	using TestNewRecordPageNeedsSaving::new_record_fixture ;
+
+	const wchar_t * const ids_text =L"first <SPAN id=\"validated\">no</SPAN> <SPAN id=\"reliability\">0</SPAN> "
+		L"<SPAN id=\"source\">wrong</SPAN> <SPAN id=\"trans\">wrong</SPAN> <SPAN id=\"context\">wrong</SPAN> text" ;
+
+	// Validated, reliability 5 and a context, none of which the page shows as a field
+	void set_up(record_pointer rec, const wstring &source, const wstring &trans)
+	{
+		rec->set_source(source) ;
+		rec->set_trans(trans) ;
+		rec->set_context(L"context") ;
+		rec->set_validated_on() ;
+		rec->set_reliability(5) ;
+	}
+	void check(record_pointer rec, const wstring &source, const wstring &trans)
+	{
+		BOOST_CHECK_EQUAL(string2string(source), string2string(rec->get_source_rich())) ;
+		BOOST_CHECK_EQUAL(string2string(trans), string2string(rec->get_trans_rich())) ;
+		BOOST_CHECK_EQUAL("context", string2string(rec->get_context_rich())) ;
+		BOOST_CHECK(rec->is_validated()) ;
+		BOOST_CHECK_EQUAL(5u, rec->get_reliability()) ;
+	}
+
+	// The memory window
+	void check_main(const wstring &source, const wstring &trans)
+	{
+		new_record_fixture fix ;
+		set_up(fix.rec, source, trans) ;
+		fix.state.show_content() ;
+		fix.enter() ;
+		fix.leave() ;
+		check(fix.rec, source, trans) ;
+		BOOST_CHECK(fix.vso.mem->is_saved()) ;
+	}
+	BOOST_AUTO_TEST_CASE( ids_in_source )
+	{
+		check_main(ids_text, L"trans") ;
+	}
+	BOOST_AUTO_TEST_CASE( ids_in_trans )
+	{
+		check_main(L"source", ids_text) ;
+	}
+	BOOST_AUTO_TEST_CASE( ids_in_text_and_typed )
+	{
+		new_record_fixture fix ;
+		set_up(fix.rec, ids_text, L"trans") ;
+		fix.state.show_content() ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		check(fix.rec, ids_text, L"typed") ;
+		BOOST_CHECK(! fix.vso.mem->is_saved()) ;
+	}
+	// A pasted element with a field's ID is part of the field's text
+	BOOST_AUTO_TEST_CASE( id_pasted_in_field )
+	{
+		new_record_fixture fix ;
+		set_up(fix.rec, L"source", L"trans") ;
+		fix.state.show_content() ;
+		fix.enter() ;
+		const wstring pasted = L"pasted <SPAN id=\"reliability\">0</SPAN> <SPAN id=\"source\">wrong</SPAN>" ;
+		fix.view.type(L"trans", pasted) ;
+		fix.leave() ;
+		check(fix.rec, L"source", pasted) ;
+	}
+	// A field of the user's own, outside the details, is still saved
+	BOOST_AUTO_TEST_CASE( own_field_outside_details )
+	{
+		new_record_fixture fix ;
+		fix.enter() ;
+		fix.view.m_elements.push_back(page_element(L"td", L"note", L"my note")) ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("my note", string2string(fix.rec->get_item(L"note"))) ;
+	}
+
+	// The glossary window. Leaving Edit Mode removes the record and adds it again.
+	struct new_gloss_fixture
+	{
+		ViewStateNewGloss state ;
+		view_state_obj vso ;
+		TestNewRecordPageNeedsSaving::new_page_view_fake view ;
+		record_pointer rec ;
+		new_gloss_fixture(const wstring &source, const wstring &trans) : vso(&state), rec(new record_local)
+		{
+			state.set_view(&view) ;
+			set_up(rec, source, trans) ;
+			vso.mem->add_record(rec) ;
+			vso.listener.set_new_record(rec) ;
+			vso.listener.set_new_record_memory_id(vso.mem->get_id()) ;
+			state.show_content() ;
+		}
+		void enter()
+		{
+			state.handle_toggle_edit_mode() ;
+			BOOST_REQUIRE(view.m_is_edit_mode) ;
+		}
+		void leave()
+		{
+			state.handle_toggle_edit_mode() ;
+			BOOST_CHECK(! view.m_is_edit_mode) ;
+		}
+		void check_stored(const wstring &source, const wstring &trans)
+		{
+			BOOST_REQUIRE_EQUAL(1u, vso.mem->size()) ;
+			BOOST_CHECK(vso.mem->get_record_at(0) == rec) ;
+			BOOST_CHECK(vso.listener.get_new_record() == rec) ;
+			check(rec, source, trans) ;
+		}
+	} ;
+	BOOST_AUTO_TEST_CASE( gloss_ids_in_source )
+	{
+		new_gloss_fixture fix(ids_text, L"trans") ;
+		fix.enter() ;
+		fix.leave() ;
+		fix.check_stored(ids_text, L"trans") ;
+	}
+	BOOST_AUTO_TEST_CASE( gloss_ids_in_trans )
+	{
+		new_gloss_fixture fix(L"source", ids_text) ;
+		fix.enter() ;
+		fix.leave() ;
+		fix.check_stored(L"source", ids_text) ;
+	}
+	BOOST_AUTO_TEST_CASE( gloss_ids_in_text_and_typed )
+	{
+		new_gloss_fixture fix(ids_text, L"trans") ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		fix.check_stored(ids_text, L"typed") ;
+	}
+	BOOST_AUTO_TEST_CASE( gloss_id_pasted_in_field )
+	{
+		new_gloss_fixture fix(L"source", L"trans") ;
+		fix.enter() ;
+		const wstring pasted = L"pasted <SPAN id=\"validated\">no</SPAN> <SPAN id=\"trans\">wrong</SPAN>" ;
+		fix.view.type(L"source", pasted) ;
+		fix.leave() ;
+		fix.check_stored(pasted, L"trans") ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

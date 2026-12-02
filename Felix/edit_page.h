@@ -38,3 +38,6 @@ void save_edit_page(const element_list &elements, const edit_page &page) ;
 //! removed from its memory, and added again with the page's text.
 void save_rows_page(const element_list &elements,
 	std::shared_ptr<mem_engine::memory_model> memories, mem_engine::felix_query *matches) ;
+//! The same for the page of a record that was just added ("Added New Entry"), in
+//! the memory or glossary window. Saves the page's text in the record.
+void save_record_page(const element_list &elements, mem_engine::record_pointer record) ;

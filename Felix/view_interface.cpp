@@ -318,15 +318,7 @@ bool frame_view::handle_leave_edit_mode_new_record_glossary( mem_engine::memory_
 	// the *@!# DHTML will convert our nice relative URLs to absolute ones!
 	clean_up_urls(collection) ;
 
-	CViewCollectionWalker walker ;
-
-	// loop through each of the elements
-	for ( int i=0 ; i < collection->length ; ++i )
-	{
-		MSHTML::IHTMLElementPtr element = collection->item(_variant_t( i ), _variant_t(0) ) ;
-
-		walker.ElementToRecord( make_element_wrapper(element), record ) ;
-	} // increment i...
+	save_record_page( wrap_elements(collection), record ) ;
 
 	// ====================
 	// show the edited records
@@ -417,16 +409,7 @@ void frame_view::handle_leave_edit_mode_new( record_pointer &record )
 	// the *@!# DHTML will convert our nice relative URLs to absolute ones!
 	clean_up_urls(collection) ;
 
-	CViewCollectionWalker walker ;
-
-	// loop through each of the elements
-	for ( int i=0 ; i < collection->length ; ++i )
-	{
-		MSHTML::IHTMLElementPtr element = collection->item(_variant_t( i ), _variant_t(0) ) ;
-
-		walker.ElementToRecord( make_element_wrapper(element), record ) ;
-	} // increment i...
-
+	save_record_page( wrap_elements(collection), record ) ;
 }
 
 bool frame_view::handle_leave_edit_mode_concordance_glossary( MemoryControllerType memories, mem_engine::felix_query *matches )

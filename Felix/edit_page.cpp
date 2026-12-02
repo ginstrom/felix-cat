@@ -265,3 +265,13 @@ void save_rows_page(const element_list &elements,
 	}
 	matches->set_matches(saved) ;
 }
+
+void save_record_page(const element_list &elements, record_pointer record)
+{
+	CViewCollectionWalker walker ;
+	// The record's own text is in its fields, and again in the hidden details
+	FOREACH(element_wrapper_ptr element, get_page_elements(elements))
+	{
+		walker.ElementToRecord(element, record) ;
+	}
+}
