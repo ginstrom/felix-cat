@@ -1,0 +1,111 @@
+# Step 10: Vendor the Memory Serves contract into felix-cat
+
+Index: [index.md](index.md) · Design: [../../designs/memory-serves-rescue.md](../../designs/memory-serves-rescue.md) (§5.4, §5.5, §7) · Repo: **felix-cat**, branch `feature/memory-serves-client` cut from `main`.
+
+## Objective
+
+Bring a pinned copy of the server's API contract fixtures and scoring vectors into felix-cat. Add a script and a CI job that fail when the copy drifts from the pinned server tag. Add a C++ test proving that Felix's own normalization (`CmpMaker`) and score (`Distance::edist_score`) agree with the shared scoring vectors.
+
+When this step is done, steps 11–12 have fixtures to build `FakeTransport` on, and acceptance criterion A10 is covered on the Felix side.
+
+## Requirements and context
+
+- **R7.** Server candidate selection uses the same normalization and score as Felix, so the server never drops a record Felix would score at or above `min_score`. The vectors pin this. **A10:** the golden scoring vectors pass in both the server's pytest suite and Felix's C++ suite.
+- **R18 (part).** The client is tested against one shared fake transport that serves the contract fixtures. This step supplies the fixtures; step 11 builds the fake.
+- **Contract first.** The server repo's `docs/api/v1.md` and `fixtures/` are the source of truth. felix-cat holds a pinned copy. Updating it is a deliberate PR that changes `PINNED_VERSION.txt`, and the copy must never be edited by hand.
+
+### Contracts (copied unchanged from the index)
+
+**C3 (scoring vectors; produced by step 02 in the server repo).** `fixtures/scoring/vectors.json` is a JSON array of `{"name": str, "a": str, "b": str, "flags": {"case": bool, "width": bool, "hira": bool}, "normalized_a": str, "normalized_b": str, "min_score": float, "score": float, "subscore": float}`. Scores are rounded to 6 decimals, and comparisons use an absolute tolerance of 1e-6.
+
+Semantics (server side, for reference):
+
+- `normalize(text: str, *, case: bool, width: bool, hira: bool) -> str`: strips tags first (as Felix's `strip_tags`), then the same transforms in the same order as `CmpMaker::normalize` (`Felix/segment.h`). Note that `hira` folds **hiragana to katakana** (`str::normalize_hiragana_to_katakana`), and `width` follows `str::normalize_width` exactly, quirks included. The code is the spec, not the design's prose.
+- `score(a: str, b: str, min_score: float = 0.0) -> float`: exactly `Distance::edist_score` (`common/distance.cpp:254`) on already-normalized strings, with lengths in UTF-16 code units.
+- `subscore(entry: str, query: str, min_score: float) -> float`: exactly `Distance::subdist_score(entry, query)` (`common/distance.cpp:316`), the approximate-substring (Sellers) score Felix uses for glossary lookups. It's 1.0 when `entry` is a substring of `query`.
+- Superset invariant: `score(a, b, m) >= m` whenever Felix's `edist_score >= m` for the same normalized inputs.
+
+**C6 (contract fixtures and vendoring; server side produced by steps 07 and 02).**
+
+- Server: `fixtures/contract/seed.json` (memories, records and users loaded with `Store.bulk_load`; users' passwords given in plain text under `"password"` and hashed at load).
+- One file per exchange, `fixtures/contract/<NN>-<name>.json`: `{"name": str, "request": {"method", "path", "headers": {}, "body": object|null}, "response": {"status": int, "body": object|null}}`. The value `"<any>"` in a response matches anything (tokens, times).
+  - Required names: `info`, `login-ok`, `login-bad`, `memory-get`, `memory-get-404`, `memories-list`, `records-page`, `record-get`, `record-add-new`, `record-add-existing`, `record-update`, `record-update-404`, `record-update-conflict`, `record-delete`, `record-delete-404`, `search-source`, `search-trans`, `gloss-exact`, `gloss-fuzzy`, `concordance-source`, `concordance-trans`, `forbidden-delete-anon`, `unauthenticated-bad-token`, `old-api-gone`.
+  - Exchanges are replayed in file-name order against one fresh server seeded from `seed.json`.
+  - The list above is the minimum. Steps may add exchanges (08 adds `export-unknown-format` and `export-tmx-languages-required`), and re-pinning in felix-cat picks them up.
+- When serving a fixture, a fake substitutes `"<any>"` with fixed values: tokens `"fake-token"`, times `"2026-01-01T00:00:00Z"`, any other value `""`.
+- felix-cat copy: `TestData/memory_serves/v1/contract/*.json`, `TestData/memory_serves/v1/scoring/vectors.json`, and `TestData/memory_serves/v1/PINNED_VERSION.txt`, whose content is the server git tag (first pin: `v3.0.0-api.1`).
+- Drift check: `tools/check-memory-serves-fixtures.ps1 [-Repo ginstrom/memory-serves] [-LocalRepo <path>]` compares the copy with the files at that tag and exits 1 if they differ.
+
+### Shared constraints that apply here
+
+- **No pushing, tagging, releases, repo creation, or GitHub settings changes** unless the maintainer says so in the executing brief. Never add `Co-Authored-By`, "Generated with" or any other AI attribution to commits, PRs or files.
+- **Tests first.** One shared fake per interface. Be exact about what each test covers.
+- **Felix builds and tests:** `msbuild Felix\Felix.vcxproj /p:Configuration=Testing /p:Platform=Win32 /m` (after a `Unicode_Debug` build of the resource DLLs; see BUILDING.md §5), then `powershell -ExecutionPolicy Bypass -File tools\run-test-suites.ps1 [-Only suite1,suite2]`. Test files pair with sources (`foo.cpp` + `foo_test.cpp`) inside `Felix\Felix.vcxproj`. `Testing` treats warnings as errors.
+- **Long commands:** run MSBuild and full test runs in the background or with a generous timeout, and read only the tail.
+- **Scripts** must run under Windows PowerShell 5.1 (local) and `pwsh` (CI runner). Test with both if `pwsh` is present.
+- **Leave unrelated files alone:** `docs/prompts/`, `docs/release-3.0.3-plan.md`, `qa-runs/`, and other uncommitted files that aren't yours.
+
+## Dependencies and prerequisites
+
+- **Step 02 (server repo):** produces `fixtures/scoring/vectors.json` in the C3 shape.
+- **Step 07 (server repo):** produces `fixtures/contract/*.json` and `seed.json` in the C6 shape, and the local tag `v3.0.0-api.1` (the index's checkpoint after 07).
+- **Environment:** the server repo working copy at `..\memory-serves` (a sibling of the felix-cat checkout), tagged `v3.0.0-api.1`. Until the maintainer has created and pushed `ginstrom/memory-serves` on GitHub, use `-LocalRepo ..\memory-serves`. The GitHub (`-Repo`) path can't be verified end to end before then; record that.
+- **Existing code this step uses (inspected):**
+  - `Felix/segment.h`: `class CmpMaker(bool ignore_width=false, bool ignore_hira_kara=false, bool ignore_case=false)` with `wstring make_cmp(const wstring rich) const` (`strip_tags`, then `normalize`). Note the constructor's argument order: width, hira/kata, case.
+  - `common/distance.h`: `class Distance(double min_score=0.5f)`, `set_minscore(double)`, `double edist_score(const std::wstring&, const std::wstring&)`. The length prefilter uses the member `minscore`, so set it to the vector's `min_score` before scoring.
+  - `common/distance_test.cpp`: the existing Distance tests, for style.
+  - `common/test_paths.h`: `repo_path(LPCTSTR relative)`, which resolves paths in the source tree from the test exe's location. Use it to locate `TestData\memory_serves\v1\...`.
+  - `.github/workflows/build.yml`: one `build` job on `windows-latest` that builds and packages and runs no tests. Action majors in use: `actions/checkout@v7`, `actions/upload-artifact@v7`, `microsoft/setup-msbuild@v3`.
+- **Boost.JSON (from C7, this step produces the file):** JSON goes through Boost.JSON. `boost/json/src.hpp` is compiled in exactly one translation unit, `Felix/boost_json_impl.cpp` (created by step 10, whose C++ scoring-vector test is the first user). Every other file includes only `boost/json.hpp`. Create `Felix/boost_json_impl.cpp` (just `#include "stdafx.h"` if the project requires it, then `#include <boost/json/src.hpp>`, wrapped in `#pragma warning(push/pop)` if `Testing`'s warnings-as-errors trips on Boost headers), add it to `Felix\Felix.vcxproj` for every configuration, and have the test include only `boost/json.hpp`. Don't hand-roll a JSON parser.
+
+## Scope and implementation guidance
+
+Paths below marked *(new)* are proposed by the plan. Everything else exists today.
+
+1. **Vendored copy** *(new)*: `TestData/memory_serves/v1/contract/*.json` (including `seed.json`), `TestData/memory_serves/v1/scoring/vectors.json`, and `TestData/memory_serves/v1/PINNED_VERSION.txt` containing `v3.0.0-api.1` and a trailing newline.
+   - Copy the files byte-for-byte from the server repo at that tag (`git -C ..\memory-serves show v3.0.0-api.1:<path>` or `git archive`), not from its working tree.
+   - Add a short `TestData/memory_serves/v1/README.md`: where the files come from, "do not edit; update by changing `PINNED_VERSION.txt` and re-copying", and the drift-check command.
+   - Make sure `.gitattributes`/`autocrlf` doesn't rewrite line endings in these files (add `TestData/memory_serves/** -text` if needed), so byte comparison stays stable.
+2. **Drift check** *(new)*: `tools/check-memory-serves-fixtures.ps1 [-Repo ginstrom/memory-serves] [-LocalRepo <path>]`.
+   - Reads the tag from `PINNED_VERSION.txt`.
+   - Lists the files under `fixtures/contract/` and `fixtures/scoring/vectors.json` at that tag:
+     - with `-LocalRepo`: `git -C <path> ls-tree`/`show`;
+     - otherwise: `gh api repos/<Repo>/contents/...?ref=<tag>` (raw), or `git ls-remote` plus a shallow fetch into a temp folder. Pick one and document it in the script header.
+   - Compares bytes (SHA-256) with the vendored copy, in both directions: missing, extra and changed files all count.
+   - Prints each difference and exits 1 if any; otherwise prints `fixtures match <tag>` and exits 0.
+   - Has no side effects on the repo, and cleans up its temp folder.
+3. **CI job** *(new)*: in `.github/workflows/build.yml`, add a separate lightweight job `memory-serves-fixtures` on `windows-latest`, with `actions/checkout@v7` then `pwsh` running the script with `-Repo ginstrom/memory-serves`, and `GH_TOKEN: ${{ github.token }}` if using `gh`.
+   - The public repo doesn't exist yet, so guard the job so it doesn't fail the build before then. Make it `continue-on-error: true`, with a comment naming the condition for removing that line: "remove once ginstrom/memory-serves is public and tagged".
+   - Don't touch the existing `build` job.
+4. **C++ scoring-vector test** *(new)*: `common/scoring_vectors_test.cpp`, added to `Felix\Felix.vcxproj`'s test sources in the same way as `common/distance_test.cpp` is (check how that file is listed and mirror it). Top-level Boost.Test suite `test_scoring_vectors`. It loads `vectors.json` via `repo_path(_T("TestData\\memory_serves\\v1\\scoring\\vectors.json"))` (UTF-8 file, converted to `std::wstring`), and for each vector:
+   - `CmpMaker(flags.width, flags.hira, flags.case).make_cmp(a) == normalized_a`, and the same for `b`;
+   - `Distance d(min_score); d.edist_score(normalized_a, normalized_b)` equals `score` within 1e-6;
+   - `d.subdist_score(normalized_a, normalized_b)` equals `subscore` within 1e-6 (C3: `subscore(entry, query)` is exactly `subdist_score(entry, query)`, with `a` as the entry and `b` as the query);
+   - failure messages name the vector's `name`.
+
+   Also test that the vectors file is non-empty and that every C3 field is present, so a truncated copy fails loudly.
+5. **Docs:** add a few lines to `BUILDING.md` under the tests section: what `TestData/memory_serves/v1` is, how to update the pin, and how to run the drift check.
+
+**Out of scope:** `FakeTransport`, the HTTP client (step 11), and any change to `memory_remote` or the remote tests (step 12).
+
+**If the vectors disagree with Felix:** the vectors are wrong or the server's `matching.py` is. Felix's behavior is the reference (design §5.5). Don't change `CmpMaker` or `Distance`. Record the failing vector names, and send the fix back to server step 02 (new vectors, new tag, re-pin).
+
+## Verification
+
+- **Drift check, positive:** `powershell -ExecutionPolicy Bypass -File tools\check-memory-serves-fixtures.ps1 -LocalRepo ..\memory-serves` → exit 0, `fixtures match v3.0.0-api.1`. Run it with `pwsh` too, if present.
+- **Drift check, negative:** temporarily change one byte in a vendored contract file, delete one file, and add one stray file. The script exits 1 and lists all three. Restore the files (`git checkout -- TestData/memory_serves`) and confirm exit 0 again.
+- **C++ test:** build `Testing|Win32`, then `powershell -ExecutionPolicy Bypass -File tools\run-test-suites.ps1 -Only test_scoring_vectors` → passes, with the assertion count equal to 4 × the number of vectors plus the file-shape checks. Prove it can fail: temporarily edit one `score` in a *copy* of the file pointed to by a local, uncommitted change. The suite fails and names the vector. Revert.
+- **No regressions:** `tools\run-test-suites.ps1 -Only TestDistance,test_scoring_vectors` (or the full run if time allows). Record the counts.
+- **CI:** `build.yml` still parses. Check with `gh workflow view` after a push if the maintainer pushes; otherwise review the YAML by eye and record that it was unverified.
+
+## Completion criteria
+
+- [ ] `TestData/memory_serves/v1/` holds byte-identical copies from tag `v3.0.0-api.1`, plus `PINNED_VERSION.txt` and `README.md`.
+- [ ] `tools/check-memory-serves-fixtures.ps1` passes on the copy, fails on the three kinds of drift, and works with `-LocalRepo`. The `-Repo` path is implemented and its unverified status is recorded until the GitHub repo exists.
+- [ ] The `memory-serves-fixtures` CI job has been added with the documented `continue-on-error` guard.
+- [ ] `test_scoring_vectors` passes in `Testing|Win32`, and a deliberate bad vector makes it fail.
+- [ ] `Felix/boost_json_impl.cpp` exists, is in `Felix.vcxproj`, and is the only file that includes `boost/json/src.hpp`.
+- [ ] BUILDING.md has been updated.
+- [ ] The index's step 10 row shows status and commit(s). There's one commit for the step, with no AI attribution lines.
+
+## Execution record
