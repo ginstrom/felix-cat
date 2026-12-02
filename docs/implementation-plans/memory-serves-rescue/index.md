@@ -25,7 +25,7 @@ Source design: [../../designs/memory-serves-rescue.md](../../designs/memory-serv
 
 - **No pushing, tagging, releases, repo creation, or GitHub settings changes** unless the maintainer says so in the executing brief. Never add `Co-Authored-By`, "Generated with" or any other AI attribution to commits, PRs or files.
 - **Tests first.** Any defect fix gets a failing regression test before the fix, in the same step. Fakes sit behind interfaces, with **one shared fake per interface**: `FakeTransport` in C7, and the server's CherryPy test client harness in C1. Be exact about what each test covers.
-- **Machine state.** Python is **not installed** on this machine (`python` is only the Microsoft Store alias), and neither is Inno Setup. Installing Python 3.12 (python.org installer) and, for step 06 only, Python 2.7 are downloads that need the maintainer's OK. Ask, and don't work around it. Server CI runs on GitHub `windows-latest` with Python 3.12/3.13 from `actions/setup-python`, and installs Inno Setup with `choco install innosetup`, as felix-cat's `release.yml` does.
+- **Machine state.** Python 3.12.10 is now installed (user-approved, `py -3.12`; bare `python` may still hit the Microsoft Store alias), and Inno Setup is not. Installing Python 3.12 (python.org installer) and, for step 06 only, Python 2.7 are downloads that need the maintainer's OK. Ask, and don't work around it. Server CI runs on GitHub `windows-latest` with Python 3.12/3.13 from `actions/setup-python`, and installs Inno Setup with `choco install innosetup`, as felix-cat's `release.yml` does.
 - **Felix builds and tests:** `msbuild Felix\Felix.vcxproj /p:Configuration=Testing /p:Platform=Win32 /m` (after a `Unicode_Debug` build of the resource DLLs; see BUILDING.md §5), then `powershell -ExecutionPolicy Bypass -File tools\run-test-suites.ps1 [-Only suite1,suite2]`. Test files pair with sources (`foo.cpp` + `foo_test.cpp`) inside `Felix\Felix.vcxproj`. `Testing` treats warnings as errors.
 - **Server tests:** `python -m pytest` from the server repo root, with `ruff check` clean. Every test is hermetic: temporary data folders (`tmp_path`), port 0 / ephemeral ports, no network beyond loopback.
 - **Legacy data is read-only.** No step modifies a 2.x `data.pk`/`data.db`/prefs file in place.
@@ -36,7 +36,7 @@ Source design: [../../designs/memory-serves-rescue.md](../../designs/memory-serv
 
 | ID | Task file | Outcome | Depends on | Status |
 |---|---|---|---|---|
-| 01 | [01-server-repo-bootstrap.md](01-server-repo-bootstrap.md) | Local `memory-serves` repo with provenance copy, Python 3 package skeleton, pytest-ported 2.x tests (allowed to fail, marked), CI workflow | none | pending (needs Python 3.12 installed) |
+| 01 | [01-server-repo-bootstrap.md](01-server-repo-bootstrap.md) | Local `memory-serves` repo with provenance copy, Python 3 package skeleton, pytest-ported 2.x tests (allowed to fail, marked), CI workflow | none | done (memory-serves `26d16f8`, `4afa0d6`, `5cf7065`, `c627e48`; awaiting review) |
 | 02 | [02-matching.md](02-matching.md) | `matching.py` (normalize/score/subscore) equal to Felix's `CmpMaker` + `Distance::edist_score`; `fixtures/scoring/vectors.json` | 01 | pending |
 | 03 | [03-sqlite-store.md](03-sqlite-store.md) | `model.py` dataclasses + `store.py` SQLite store with write-through, key rules and match cache; core modules ported to Python 3 on top of it | 01, 02 | pending |
 | 04 | [04-auth.md](04-auth.md) | `auth.py`: scrypt + MD5 upgrade, token store, privileges and defaults, edit attribution | 03 | pending |

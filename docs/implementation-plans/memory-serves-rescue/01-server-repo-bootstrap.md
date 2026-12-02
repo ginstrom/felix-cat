@@ -130,3 +130,45 @@ If Python isn't installed yet, record that and do the static checks: no Python 2
 - [ ] index.md updated: step 01 status and commit hashes.
 
 ## Execution record
+
+Engineer run, 2026-12-02. Server repo: `C:\Users\softw\Downloads\ginstrom-felix-0eb229b09823\memory-serves` (local, not pushed). Python 3.12.10 was installed by the maintainer, so the full verification ran. Run IDs are from `runlog` in the server repo (ids 1-18) unless noted.
+
+**Commits (memory-serves, branch `main`)**
+
+- `26d16f8` `[MS-01] Import Memory Serves 2.1.3 and Exporter from felix-cat-original@b523889` (only `legacy/` files; verified with `git show --name-only`).
+- `4afa0d6` `[MS-01] Package skeleton, hash-pinned requirements, CI workflow, provenance notes`
+- `5cf7065` `[MS-01] Convert the 2.x tests to pytest under tests/legacy, marked legacy_port`
+- `c627e48` `[MS-01] Replace urllib2 in a 2.x mock target string`
+
+**Source.** Sparse clone of `felix-cat-original` master into the scratchpad, copied only, nothing run. HEAD `b5238890204bd256856c8ef206b327b79411f1cb`, recorded in `PROVENANCE.md`. `core.autocrlf=false` was set in the server repo so the import commit is byte-identical to the archive.
+
+**Verification**
+
+- Fresh venv (`py -3.12 -m venv`, scratchpad): `pip install --require-hashes -r requirements-dev.txt` exit 0 (runlog #12); `pip install -e .` exit 0 (#13); `import memoryserves; print(__version__)` prints `3.0.0` (#14).
+- Project `.venv`: `ruff check` exit 0, "All checks passed" (#16). `python -m pytest`: exit 0, `1 passed, 850 skipped` (#15, #18); skip reason "2.x test awaiting port" for all 850. `pytest --collect-only -q`: 851 tests collected, no collection errors (#17).
+- Red/green for the one real test: `tests/test_version.py` failed before `src/memoryserves/__init__.py` existed (#5, import error) and passed after (#6).
+- Python 2 syntax grep (`print [^(]|except X, |unicode(|iteritems|cPickle|urllib2`) over `tests/`: empty.
+- `ci.yml` was checked by reading only; `actionlint` is not installed, and no lint run is claimed. Action versions: `actions/checkout@v7` and `actions/setup-python@v7` (latest release v7.1.0, from `gh api`).
+- Requirements were generated with `pip-compile --generate-hashes --strip-extras --allow-unsafe` (pip-tools 7.7.0, in a scratchpad venv; runlog ids 1 and 2 in that venv's store). Pins: CherryPy 18.10.0, Mako 1.3.12, rapidfuzz 3.14.7, nh3 0.2.22, pywin32 312. `requirements.txt` also pins their transitive dependencies (needed for `--require-hashes`). `requirements-dev.txt` starts with `-r requirements.txt` and pins pytest 9.2.0, hypothesis 6.170.27, ruff 0.17.6, pyinstaller 6.22.3 and their dependencies. The `.in` files are kept in the repo.
+
+**Test port.** 2.x test files were copied to `tests/legacy/{server,tmx,exporter}/` (packages, because `test_loc.py` and `test_main.py` exist in both the server and exporter suites), helpers (`fake_cherrypy.py`, `data.py`, `utils.py`, `usertests.py`, `apitest_base.py`) to `tests/legacy/`. Converted with `lib2to3` plus hand edits:
+
+- `from .. import X` became `from memoryserves_2x import X`; TMX and exporter imports became `memoryserves_2x.TMX` and `memoryserves_2x.exporter`. `mock` became `unittest.mock`, `simplejson` became `json as simplejson`, `md5.new("secret")` became `hashlib.md5(b"secret")`, `nose.tools.raises` became `tests/legacy/compat.py::raises` (a `pytest.raises` wrapper).
+- `tests/legacy/conftest.py` serves inert placeholder modules for `memoryserves_2x`, `edist`, `normalizer`, `lxml`, `sqlalchemy` and `wx` when they cannot be imported for real (last on `sys.meta_path`). This is an addition to the plan (extra conftest). Each later step changes the test imports of the modules it ports to the real `memoryserves` ones and removes `pytestmark = pytest.mark.legacy_port` from them.
+- `tests/conftest.py` holds only the skip hook, with no `store` or `app_client` fixture. `tests/test_version.py` is a real test, so pytest has something to run.
+- No assertion was changed, except the `md5` expression above. A `mock.patch` target string `...ClearUsers.urllib2` became `...ClearUsers.urllib.request` so the Python 2 grep is clean; the test is still skipped.
+- Known py3 semantics the port steps must fix (not done here): `cStringIO` became `io.StringIO` where tests may need `BytesIO` for XML parsing.
+
+**Deleted tests (pickle API: they decode `api.py` responses with `cPickle.loads`; Q4: no pickle API compatibility).** For the P1 PR description:
+
+- All 12 tests in `test_glossary.py`, so the file is gone: `TestGlossaryApi` methods that call `cPickle.loads` on `api.glossary` results.
+- 82 tests in `test_api.py`, from the classes `TestAddMem`, `TestDelMem`, `TestMemSearch`, `TestRSearch`, `TestDelete`, `TestSearch`, `TestConcordance`, `TestRConcordance`, `TestRecordById`, `TestUpdate`, `TestAdd` (all but `test_simple_mem`), `TestAddOneSource`, `TestGetInfo`/`TestApi` (the `cPickle` ones) and the like. The full list was produced by an AST script (every test method referencing `pickle`) and is in the scratchpad (`deleted_test_api.txt`, `deleted_test_glossary.txt`). `test_api.py` keeps 15 tests (`TestRec2D`, `TestGetInfo`, one `TestAdd` test, `TestGetUser`, `TestApi.test_synch_prefs_*`, `TestLogin`, `TestGlossStuff`) because they do not use pickle.
+- Nothing was deleted for py2exe, sftp or profiling: no test touched them. `test_jsonapi.py`, `test_permissions.py` and the exporter tests are kept.
+
+**Deviations and notes**
+
+- `ruff` 0.17 enables more rules than 0.1x defaults. `docs/manual` was added to `extend-exclude` (the as-is Sphinx `conf.py` fails UP/I/F rules), in addition to `legacy`.
+- `LICENSE` is the 2.x `MITLicense.txt` text unchanged; it names "Ginstrom IT Solutions" as the copyright holder, not "Ryan Ginstrom".
+- `docs/manual/` is the whole `docs/` folder (`Makefile`, `make.bat`, `source/`), so `conf.py` is at `docs/manual/source/conf.py`.
+- Step 02 will want `edist` and `normalizer` placeholders gone; they are placeholders only for collection.
+- No Python 2 or 2.x data file was modified; no push, tag or GitHub action was taken.
