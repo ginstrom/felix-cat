@@ -3959,6 +3959,183 @@ BOOST_AUTO_TEST_SUITE( TestCompactView )
 		BOOST_CHECK(! has_call(fix.frame->m_sensing_variable, "on_view_edit_mode")) ;
 	}
 
+	// L1: if a glossary window's edits can't be saved, they're dropped with a message in
+	// its status bar. The memory window's glossary lookup then shows "Found N matches"
+	// there, and compact view hides the window, so the message must be shown again.
+
+	// What the memory window's glossary lookup does to the glossary windows' status
+	// bars. In the test, the memory window's View > Edit Mode only runs its checks.
+	struct lookup_state : public ViewStateInitialMain
+	{
+		GlossWinCollection *m_glossaries ;
+		lookup_state() : m_glossaries(NULL) {}
+		bool has_removed_record()
+		{
+			FOREACH(gloss_window_pointer gloss, m_glossaries->m_glossary_windows)
+			{
+				gloss->user_feedback(CString(L"Found 2 matches")) ;
+			}
+			return false ;
+		}
+	} ;
+
+	// Two glossary windows in Edit Mode, each with a new record in its own glossary
+	struct dropped_glossary_fixture
+	{
+		frame_ptr frame ;
+		lookup_state state ;
+		view_interface_fake view ;
+		view_interface_fake gloss_views[2] ;
+		gloss_window_pointer glossaries[2] ;
+		memory_pointer gloss_mems[2] ;
+
+		dropped_glossary_fixture(bool memory_edit_mode) : frame(make_frame())
+		{
+			frame->init_state(&state) ;
+			state.m_glossaries = &frame->m_glossary_windows ;
+			view.m_is_edit_mode = memory_edit_mode ;
+			state.set_view(&view) ;
+			frame->m_view_state = &state ;
+			frame->m_glossary_windows.m_glossary_windows.clear() ;
+			for (int i = 0 ; i < 2 ; ++i)
+			{
+				glossaries[i] = frame->m_glossary_windows.add(app_props::get_props()) ;
+				gloss_mems[i] = glossaries[i]->get_model()->add_memory() ;
+				gloss_mems[i]->set_is_memory(false) ;
+				record_pointer rec(new record_local) ;
+				rec->set_source(L"flange") ;
+				rec->set_trans(L"bride") ;
+				BOOST_REQUIRE(glossaries[i]->add_record(gloss_mems[i], rec)) ;
+				gloss_views[i].m_is_edit_mode = true ;
+				glossaries[i]->m_view_state->set_view(&gloss_views[i]) ;
+			}
+		}
+		~dropped_glossary_fixture()
+		{
+			frame->m_glossary_windows.m_glossary_windows.clear() ;
+		}
+		void compact_view()
+		{
+			frame->m_sensing_variable.clear() ;
+			for (int i = 0 ; i < 2 ; ++i)
+			{
+				glossaries[i]->m_sensing_variable.clear() ;
+			}
+			WindowsMessage message ;
+			frame->on_view_min_begin(message) ;
+		}
+		// True if `text` is the last of these messages that the glossary window showed
+		bool last_message_is(int i, const string &text)
+		{
+			const std::vector<string> &calls = glossaries[i]->m_sensing_variable ;
+			const string messages[] = { "Found 2 matches", string(resource_string_a(IDS_GLOSSARY_LOCKED)),
+				string(resource_string_a(IDS_NO_MATCHES)), string(resource_string_a(IDS_MEMORY_LOCKED)), string(resource_string_a(IDS_LEFT_EDIT_MODE)) } ;
+			for (std::vector<string>::const_reverse_iterator it = calls.rbegin() ; it != calls.rend() ; ++it)
+			{
+				if (std::find(messages, messages + 5, *it) != messages + 5)
+				{
+					return *it == text ;
+				}
+			}
+			return false ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( locked_glossary_message_shown_after_lookup )
+	{
+		dropped_glossary_fixture fix(true) ;
+		fix.gloss_mems[0]->set_locked_on() ;
+		fix.compact_view() ;
+		BOOST_CHECK(fix.last_message_is(0, string(resource_string_a(IDS_GLOSSARY_LOCKED)))) ;
+		// its edits could be saved
+		BOOST_CHECK(fix.last_message_is(1, "Found 2 matches")) ;
+	}
+	// A glossary window can show a memory file
+	BOOST_AUTO_TEST_CASE( locked_memory_message_shown_after_lookup )
+	{
+		dropped_glossary_fixture fix(true) ;
+		fix.gloss_mems[1]->set_is_memory(true) ;
+		fix.gloss_mems[1]->set_locked_on() ;
+		fix.compact_view() ;
+		BOOST_CHECK(fix.last_message_is(0, "Found 2 matches")) ;
+		BOOST_CHECK(fix.last_message_is(1, string(resource_string_a(IDS_MEMORY_LOCKED)))) ;
+	}
+	// A glossary page whose memory has been closed
+	struct closed_gloss_state : public ViewStateNewGloss
+	{
+		bool has_closed_memory() { return true ; }
+	} ;
+	BOOST_AUTO_TEST_CASE( closed_glossary_message_shown_after_lookup )
+	{
+		dropped_glossary_fixture fix(true) ;
+		closed_gloss_state closed ;
+		fix.glossaries[1]->init_state(&closed) ;
+		closed.set_view(&fix.gloss_views[1]) ;
+		fix.glossaries[1]->m_view_state = &closed ;
+		fix.compact_view() ;
+		BOOST_CHECK(fix.last_message_is(0, "Found 2 matches")) ;
+		BOOST_CHECK(fix.last_message_is(1, string(resource_string_a(IDS_NO_MATCHES)))) ;
+		fix.glossaries[1]->m_view_state = &fix.glossaries[1]->m_view_state_new ;
+	}
+	// A glossary page whose edits are saved
+	struct saved_gloss_state : public ViewStateNewGloss
+	{
+		bool has_removed_record()
+		{
+			m_window_listener->user_feedback(IDS_LEFT_EDIT_MODE) ;
+			return false ;
+		}
+	} ;
+	// Only a reason for dropped edits is shown again
+	BOOST_AUTO_TEST_CASE( saved_glossary_message_not_shown_again )
+	{
+		dropped_glossary_fixture fix(true) ;
+		saved_gloss_state saved ;
+		fix.glossaries[1]->init_state(&saved) ;
+		saved.set_view(&fix.gloss_views[1]) ;
+		fix.glossaries[1]->m_view_state = &saved ;
+		fix.compact_view() ;
+		BOOST_CHECK(has_call(fix.glossaries[1]->m_sensing_variable, string(resource_string_a(IDS_LEFT_EDIT_MODE)))) ;
+		BOOST_CHECK(fix.last_message_is(1, "Found 2 matches")) ;
+		fix.glossaries[1]->m_view_state = &fix.glossaries[1]->m_view_state_new ;
+	}
+	// What the window remembers, to show again: only the main status text
+	BOOST_AUTO_TEST_CASE( status_text_is_first_pane )
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss(props) ;
+		gloss.user_feedback(CString(L"one")) ;
+		BOOST_CHECK(gloss.m_status_text == CString(L"one")) ;
+		gloss.user_feedback(IDS_NO_MATCHES) ;
+		BOOST_CHECK(gloss.m_status_text == resource_string(IDS_NO_MATCHES)) ;
+		gloss.user_feedback(tstring(_T("three"))) ;
+		BOOST_CHECK(gloss.m_status_text == CString(L"three")) ;
+		gloss.user_feedback(CString(L"50%"), 2) ;
+		gloss.user_feedback(IDS_GLOSSARY_LOCKED, 1) ;
+		gloss.user_feedback(tstring(_T("other pane")), 2) ;
+		BOOST_CHECK(gloss.m_status_text == CString(L"three")) ;
+	}
+	// Shown once, not again on the next compact view
+	BOOST_AUTO_TEST_CASE( dropped_message_shown_once )
+	{
+		dropped_glossary_fixture fix(true) ;
+		fix.gloss_mems[0]->set_locked_on() ;
+		fix.compact_view() ;
+		fix.gloss_mems[0]->set_locked_off() ;
+		fix.compact_view() ;
+		BOOST_CHECK(fix.last_message_is(0, "Found 2 matches")) ;
+	}
+	// The memory window isn't saved, so there's no lookup, and the glossary windows
+	// stay in Edit Mode
+	BOOST_AUTO_TEST_CASE( no_message_if_memory_not_in_edit_mode )
+	{
+		dropped_glossary_fixture fix(false) ;
+		fix.gloss_mems[0]->set_locked_on() ;
+		fix.compact_view() ;
+		BOOST_CHECK(! fix.last_message_is(0, string(resource_string_a(IDS_GLOSSARY_LOCKED)))) ;
+		BOOST_CHECK(! fix.last_message_is(0, "Found 2 matches")) ;
+	}
+
 	// The memory window draws these review pages itself.
 	BOOST_AUTO_TEST_CASE( reviewed_records_are_up_to_date )
 	{

@@ -2990,6 +2990,8 @@ LRESULT MemoryWindowFrame::on_view_min_begin( WindowsMessage &message )
 		// saving, so save the glossary windows' edits before that (G7).
 		m_glossary_windows.leave_edit_mode() ;
 		on_view_edit_mode( message ) ;
+		// If a glossary window's edits couldn't be saved, the lookup replaced the reason
+		m_glossary_windows.show_dropped_edits_messages() ;
 	}
 
 #ifdef UNIT_TEST

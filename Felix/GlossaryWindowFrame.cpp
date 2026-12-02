@@ -1037,8 +1037,26 @@ void GlossaryWindowFrame::leave_edit_mode()
 {
 	if ( m_view_state->m_view->is_edit_mode() )
 	{
+		m_status_text.Empty() ;
 		WindowsMessage message ;
 		on_view_edit_mode( message ) ;
+		// If the edits couldn't be saved, the reason is in the status bar, and another
+		// lookup would replace it
+		if ( m_status_text == resource_string( IDS_NO_MATCHES )
+			|| m_status_text == resource_string( IDS_GLOSSARY_LOCKED )
+			|| m_status_text == resource_string( IDS_MEMORY_LOCKED ) )
+		{
+			m_dropped_edits_message = m_status_text ;
+		}
+	}
+}
+
+void GlossaryWindowFrame::show_dropped_edits_message()
+{
+	if ( ! m_dropped_edits_message.IsEmpty() )
+	{
+		user_feedback( m_dropped_edits_message ) ;
+		m_dropped_edits_message.Empty() ;
 	}
 }
 

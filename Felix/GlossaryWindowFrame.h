@@ -95,6 +95,8 @@ class GlossaryWindowFrame :
 	ViewStateMatchGloss			m_view_state_match ;
 
 	bool m_is_trans_concordance ;
+	//! Why leave_edit_mode() dropped the edits, until it's shown again
+	CString m_dropped_edits_message ;
 
 	input_device_ptr	m_input_device ;
 	output_device_ptr	m_output_device ;
@@ -227,6 +229,8 @@ public:
 	void lookup(const std::wstring& query_text) ;
 	//! Leaves Edit Mode, if it's on, as View > Edit Mode does, so the edits are saved
 	void leave_edit_mode() ;
+	//! If leaving Edit Mode there dropped the edits, shows why again
+	void show_dropped_edits_message() ;
 	wstring get_glossary_entry(const int index) ;
 
 	int get_local_index( const int index );

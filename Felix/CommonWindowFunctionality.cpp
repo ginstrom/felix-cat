@@ -91,10 +91,19 @@ bool CCommonWindowFunctionality::is_demo() const
 /* User feedback                                                        */
 /************************************************************************/
 
+void CCommonWindowFunctionality::remember_status_text( const CString &text, int pane )
+{
+	if ( pane == 0 )
+	{
+		m_status_text = text ;
+	}
+}
+
 //! Display a feedback string in the status bar.
 bool CCommonWindowFunctionality::user_feedback( const CString &feedback, int pane )
 {
 	SENSE(CStringA(feedback)) ;
+	remember_status_text(feedback, pane) ;
 	return m_statusbar.user_feedback(feedback, pane) ;
 }
 
@@ -102,6 +111,7 @@ bool CCommonWindowFunctionality::user_feedback( const CString &feedback, int pan
 bool CCommonWindowFunctionality::user_feedback( const UINT id, int pane )
 {
 	SENSE(resource_string_a(id)) ;
+	remember_status_text(resource_string(id), pane) ;
 	return m_statusbar.user_feedback(id, pane) ;
 }
 
@@ -109,6 +119,7 @@ bool CCommonWindowFunctionality::user_feedback( const UINT id, int pane )
 bool CCommonWindowFunctionality::user_feedback( const tstring &feedback, int pane )
 {
 	SENSE(string2string(feedback)) ;
+	remember_status_text(CString(feedback.c_str()), pane) ;
 	return m_statusbar.user_feedback(feedback, pane) ;
 }
 //////////////////////// == end user-feedback related == //////////////////

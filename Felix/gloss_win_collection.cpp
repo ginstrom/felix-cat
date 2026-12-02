@@ -163,6 +163,14 @@ void GlossWinCollection::leave_edit_mode()
 	}
 }
 
+void GlossWinCollection::show_dropped_edits_messages()
+{
+	FOREACH(gloss_window_pointer gloss, m_glossary_windows)
+	{
+		gloss->show_dropped_edits_message() ;
+	}
+}
+
 gloss_window_pointer GlossWinCollection::first()
 {
 	return m_glossary_windows[0] ;
