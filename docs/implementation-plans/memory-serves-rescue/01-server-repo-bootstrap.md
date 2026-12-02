@@ -161,8 +161,8 @@ Engineer run, 2026-12-02. Server repo: `C:\Users\softw\Downloads\ginstrom-felix-
 
 **Deleted tests (pickle API: they decode `api.py` responses with `cPickle.loads`; Q4: no pickle API compatibility).** For the P1 PR description:
 
-- All 12 tests in `test_glossary.py`, so the file is gone: `TestGlossaryApi` methods that call `cPickle.loads` on `api.glossary` results.
-- 82 tests in `test_api.py`, from the classes `TestAddMem`, `TestDelMem`, `TestMemSearch`, `TestRSearch`, `TestDelete`, `TestSearch`, `TestConcordance`, `TestRConcordance`, `TestRecordById`, `TestUpdate`, `TestAdd` (all but `test_simple_mem`), `TestAddOneSource`, `TestGetInfo`/`TestApi` (the `cPickle` ones) and the like. The full list was produced by an AST script (every test method referencing `pickle`) and is in the scratchpad (`deleted_test_api.txt`, `deleted_test_glossary.txt`). `test_api.py` keeps 15 tests (`TestRec2D`, `TestGetInfo`, one `TestAdd` test, `TestGetUser`, `TestApi.test_synch_prefs_*`, `TestLogin`, `TestGlossStuff`) because they do not use pickle.
+- All 12 tests of the `TestGloss*` class in `test_glossary.py` (every one calls `pickle.loads` on a glossary API result), so the file is gone.
+- 82 tests in `test_api.py` (every test method that referenced `pickle`, found by an AST script). Per class: TestAdd 14, TestSearch 13, TestUpdate 10, TestMemSearch 8, TestRSearch 7, TestConcordance 6, TestApi 5 (`test_mems`, `test_mems_none`, `test_info`, `test_commands_rec_by_id`, `test_commands_get_page`), TestRecordById 5, TestAddOneSource 4, TestDelete 3, TestRConcordance 3, TestDelMem 2, TestAddMem 1, TestLogin 1 (`test_success`). The per-test list is in the scratchpad (`deleted_test_api.txt`, `deleted_test_glossary.txt`) and can be regenerated from `git diff` against `legacy/`. `test_api.py` keeps 15 tests that do not use pickle (`TestRec2D`, `TestGetInfo`, `TestAdd.test_simple_mem`, `TestGetUser`, `TestApi.test_synch_prefs_*`, `TestLogin.test_user_does_not_exist`, `TestGlossStuff`).
 - Nothing was deleted for py2exe, sftp or profiling: no test touched them. `test_jsonapi.py`, `test_permissions.py` and the exporter tests are kept.
 
 **Deviations and notes**
