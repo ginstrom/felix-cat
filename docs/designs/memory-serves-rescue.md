@@ -196,7 +196,7 @@ SQLite via the stdlib `sqlite3` (SQLAlchemy is dropped), at `<data_folder>\memor
 ```sql
 CREATE TABLE schema_version (version INTEGER NOT NULL);           -- 1
 CREATE TABLE memories (
-  id INTEGER PRIMARY KEY, name TEXT NOT NULL, memtype TEXT NOT NULL CHECK (memtype IN ('m','g')),
+  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, memtype TEXT NOT NULL CHECK (memtype IN ('m','g')),
   creator TEXT, created_on TEXT, client TEXT, source_language TEXT, target_language TEXT,
   notes TEXT, modified_by TEXT, modified_on TEXT);
 CREATE TABLE records (
@@ -206,6 +206,7 @@ CREATE TABLE records (
   reliability INTEGER NOT NULL DEFAULT 0, validated INTEGER NOT NULL DEFAULT 0,
   ref_count INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX records_memory ON records(memory_id);
+CREATE INDEX records_key ON records(memory_id, source);
 CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, role TEXT NOT NULL,
   password_hash TEXT NOT NULL, ip TEXT NOT NULL DEFAULT '');
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);  -- prefs + privileges as JSON
