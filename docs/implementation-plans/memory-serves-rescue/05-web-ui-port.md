@@ -223,3 +223,55 @@ All via `python -m pytest` (plus `ruff check`), using the C1 `app_client` and `s
 - [ ] Committed in the server repo as `[MS-05] …` (no AI attribution); index.md status and commit hash updated.
 
 ## Execution record
+
+Engineer, 2026-12-02. Server repo `memory-serves`, branch `main`, base `f7800f0`. Status: **in review**.
+
+**Commits (memory-serves)**
+
+- `f4b008c` `[MS-05] Web UI port: templates, handlers, CSRF, tray, CLI serve/reset-admin`
+
+**Runs (runlog IDs, in the server repo)**
+
+- Baseline at `f7800f0`: green (#108).
+- Red, then green: clear-log form (#109, #110 red; #111 green). A7 red on the record view (#112: nh3 dropped `<script>` with its content instead of showing it escaped), fixed by the tag-escaping pass; #113 2 failures (test fixes), security suite green 79 (#114). Pages red (#115: `/memories/list-mems` 404, prefs default), green 38 (#116). CLI and tray green 24 (#117). Legacy ports: #118 red (`format_num`, control characters), #119 green; site_records red (#120, #121: edit onto an existing key), green (#122); admin green 43 (#123); repository #124 (5 failed), #125 (1 failed), search/globalsearch/repository green (#126).
+- Full suite before commit: 1126 passed, 268 skipped (#127); ruff red, 12 findings (#128), fixed.
+- **Final, clean HEAD `f4b008c`: `pytest -q` 1126 passed, 268 skipped (#129); `ruff check` clean (#130).**
+
+**Security behaviours pinned (tests/test_web_security.py unless noted)**
+
+- A7: `<script>` in record source/trans/context shows as `&lt;script&gt;…`, `<b>` kept, on browse and view; `onclick`, `javascript:` links and `<img onerror>` removed or shown as text, `span style="color:…"` kept; a memory name with `<script>` escaped by the default filter; a template scan fails if any template uses `| n` other than `| n, rich`.
+- CSRF, parametrized over 19 forms (record add, edit, edit in place, delete; memory create, edit, delete; upload; merge; per-memory and global replace and replace all; user add, edit, delete; permissions; preferences; clear log): missing or wrong token gives 403 and no change; the page's token succeeds; a GET to each URL changes nothing. `exit` and logout have their own token tests; `exit` by GET is 405.
+- Session cookie `HttpOnly` and `SameSite=Strict`; session id regenerated on login; `X-Frame-Options: DENY`.
+- `/backdoor` is 404; `exit` refused for non-admins, POST + CSRF as admin calls `AppState.request_quit`.
+- Auth: MD5 user logs in and is rehashed to `scrypt$`; wrong password and unknown user give identical pages and both run a scrypt check (dummy hash for unknown users); `next` only accepts local paths; anon delete is refused; no users → `/` redirects to `/users/welcome`, and welcome is refused once a user exists; a non-admin can't change their own role; site_admin pages refuse non-admins.
+- Attribution, preferences (`normalize_case` toggles a case-dependent search result), connection strings and the C8 banner: `tests/test_web_pages.py`. CLI checks 11: `tests/test_cli.py`. Tray: `tests/test_tray.py` against a fake win32 API.
+
+**`rich` allowlist finding (felix-cat, read-only).** Felix writes three tags outside the design's list into record text: `<p>` (the HTML record editor, `Felix/SourceAndHtmlEdit.cpp` lines 413 and 427), `<P>` paragraphs (`common/html_formatter.cpp`, used for Word-formatted text) and `<a href=…>` hyperlinks (Excel import, `Felix/data_importer.cpp` lines 406 and 490). Added `p` and `a` (`href` only, `http`/`https`/`mailto` schemes). `span` `style` is limited to colour, background, font and text-decoration properties. Noted in [log.md](log.md).
+
+**MemoryImporter decision: dropped.** It was a wx desktop dialog that uploaded a file to the running server; the web upload page (`/memories/add`, `/glossaries/add`) accepts the same Felix XML formats. `wx` was removed from the legacy placeholder roots. No `upload` subcommand.
+
+**Legacy test dispositions (tests/legacy/server)**
+
+- Ported, `legacy_port` removed, green: `test_admin.py` (deleted `TestUserById`, `test_clear_raises`; reasons in its docstring), `test_site_records.py`, `test_main.py` (`test_backdoor` checks the 404), `test_cherrybase.py` (deleted `test_time`), `test_presentation.py`, `test_settings.py` (deleted `TestGetGlobalConfig`, `test_echo`: `--echo-settings` is not ported), `test_loc.py` (rewritten to the C9 paths), `test_language.py`, `test_mem_parser.py`.
+- Step-05 classes ported, step-08 classes left marked: `test_repository.py` (`TestRepository`, `TestMerge`, `TestMemories`, `TestGlossaries`, `TestMergeUpload`), `test_globalsearch.py` (`TestGlobalSearchPage`), `test_search.py` (`TestSearchGlossaries`, `TestSearchMemoriesPage`; the 2.x `SearchTester` base removed).
+- Deleted: `test_ClearUsers.py` (replaced by `reset-admin`, `tests/test_cli.py`), `test_sys_tray_icon.py` (replaced by `tests/test_tray.py`), `test_memory_importer.py` (MemoryImporter dropped). `test_glossary.py` was already deleted in step 01.
+- Kept for later steps: `fake_cherrypy.py` (still used by `test_api.py`, `test_legacy.py`, `test_repository.py` step-08 classes, `usertests.py`); `lxml` and `sqlalchemy` placeholders (step 06/08 tests).
+
+**Deviations**
+
+- **jQuery not vendored (blocker).** Downloading needs the user's permission, which an orchestrator message is not. Templates reference `/media/js/jquery-3.7.1.min.js`, `/media/js/jquery-ui-1.13.3.min.js` and `/media/css/jquery-ui-1.13.3.min.css` (plus the theme's `images/`). Sources: https://code.jquery.com/jquery-3.7.1.min.js, https://code.jquery.com/ui/1.13.3/jquery-ui.min.js, https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.min.css and its images. Hashes not yet recorded. The old 1.4.2/1.8 files are not referenced or shipped.
+- `rich` shows a disallowed tag as escaped text rather than stripping it (the A7 check requires `&lt;script&gt;` in the body; nh3 alone drops it).
+- The data folder is read-only in the web UI (shown on the preferences page); it is set with `serve --data-folder`.
+- `submittmx` does not save the chosen languages back to the memory.
+- `format_num` always groups with commas (2.x called `setlocale` on each call, which is not thread-safe).
+- A missing privilege always redirects to the login page (2.x sent memory delete to the view page).
+- Edit onto an existing key replaces that record (2.x behaviour) via `Store.update_record_replacing`.
+- XML control characters in uploaded files go through placeholders and are restored, instead of failing the parse.
+- 2.x `response.timeout = 1200` is not ported (CherryPy 18 has no response-timeout monitor).
+- `memoryserves-cli` console script: not installed in the dev venv (no editable install), so the smoke check ran `memoryserves.cli.main`.
+
+**Manual smoke check (12), partial.** `cli.main(["serve", "--host", "127.0.0.1", "--port", "8797", "--no-browser", "--data-folder", <scratch>])` in the built-in browser: `/` redirected to the welcome page; creating the admin through the CSRF form worked; the home page showed the URL, preferences and admin nav; Quit (POST `/exit`) showed the exit page and the process exited 0. Console: 404s for the three jQuery files and `$ is not defined` at `memoryserves.js:8`, all from the blocker above. Browse, search, replace, upload, download, users and log were exercised by the automated page tests only; the widget check waits for the jQuery files.
+
+**Open questions**
+
+1. Permission to download jQuery 3.7.1 and jQuery UI 1.13.3 from code.jquery.com (URLs above). Recommended: yes; then record SHA-256 hashes, rerun the smoke check with widgets.
