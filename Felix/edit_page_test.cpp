@@ -2823,6 +2823,196 @@ BOOST_AUTO_TEST_SUITE( TestClosedRowsPages )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+// Delete and the Edit dialog on the same pages, for a record whose memory has been
+// closed. They used the first open memory instead (F4): its lock, and its records.
+namespace
+{
+	bool called(const WindowListenerFake &listener, const string &name)
+	{
+		return std::find(listener.m_sensing_variable.begin(), listener.m_sensing_variable.end(), name)
+			!= listener.m_sensing_variable.end() ;
+	}
+	// Call this after closing the memory. The first open memory, which Delete and Edit
+	// used instead, gets a record with the closed one's text, which they could change.
+	struct same_text_record
+	{
+		memory_pointer m_mem ;
+		record_pointer m_rec ;
+		size_t m_size ;
+	} ;
+	template<class FIXTURE>
+	same_text_record add_same_text(FIXTURE &fix)
+	{
+		same_text_record same ;
+		same.m_mem = fix.vso.model->get_first_memory() ;
+		same.m_rec = record_pointer(new record_local) ;
+		same.m_rec->set_source(L"second source") ;
+		same.m_rec->set_trans(L"second trans") ;
+		same.m_mem->add_record(same.m_rec) ;
+		same.m_size = same.m_mem->size() ;
+		return same ;
+	}
+	// Nothing was changed, and "No Matches" was the last message
+	template<class FIXTURE>
+	void check_closed_refused(FIXTURE &fix, const same_text_record &same)
+	{
+		BOOST_REQUIRE(! fix.listener.m_feedback_int.empty()) ;
+		BOOST_CHECK_EQUAL(IDS_NO_MATCHES, fix.listener.m_feedback_int.back()) ;
+		BOOST_CHECK_EQUAL(same.m_size, same.m_mem->size()) ;
+		BOOST_CHECK(same.m_mem->holds_record(same.m_rec)) ;
+		BOOST_CHECK(fix.mems[0]->holds_record(fix.recs[0])) ;
+		BOOST_CHECK(fix.mems[2]->holds_record(fix.recs[2])) ;
+		check_rows_unchanged(fix) ;
+		BOOST_CHECK(fix.found[1]->get_record() == fix.recs[1]) ;
+	}
+
+	template<class FIXTURE>
+	void check_delete_closed()
+	{
+		FIXTURE fix(1) ;
+		fix.show() ;
+		fix.close(1) ;
+		const same_text_record same_text = add_same_text(fix) ;
+		fix.listener.m_feedback_int.clear() ;
+		fix.state.delete_match(1) ;
+		BOOST_CHECK(! called(fix.listener, "check_delete")) ;
+		check_closed_refused(fix, same_text) ;
+	}
+	// The Edit dialog's OK, after the memory was closed while it was open
+	template<class FIXTURE>
+	void check_edit_ok_closed(bool is_add)
+	{
+		FIXTURE fix(1) ;
+		fix.show() ;
+		fix.listener.item_under_edit = fix.found[1] ;
+		const size_t id = fix.mems[1]->get_id() ;
+		fix.close(1) ;
+		const same_text_record same_text = add_same_text(fix) ;
+		fix.listener.m_feedback_int.clear() ;
+		record_pointer edited(new record_local) ;
+		edited->set_source(L"edited source") ;
+		edited->set_trans(L"edited trans") ;
+		BOOST_CHECK(! fix.state.retrieve_edit_record(id, edited, is_add)) ;
+		check_closed_refused(fix, same_text) ;
+	}
+}
+
+// These can read the closed memory, so each is in its own suite.
+BOOST_AUTO_TEST_SUITE( TestClosedDeleteSearch )
+	BOOST_AUTO_TEST_CASE( refused ) { check_delete_closed<closing_search_fixture>() ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestClosedDeleteGlossSearch )
+	BOOST_AUTO_TEST_CASE( refused ) { check_delete_closed<closing_gloss_search_fixture>() ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestClosedDeleteGlossMatches )
+	BOOST_AUTO_TEST_CASE( refused ) { check_delete_closed<closing_gloss_match_fixture>() ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestClosedEditOkSearch )
+	BOOST_AUTO_TEST_CASE( refused ) { check_edit_ok_closed<closing_search_fixture>(false) ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestClosedEditOkGlossSearch )
+	BOOST_AUTO_TEST_CASE( refused ) { check_edit_ok_closed<closing_gloss_search_fixture>(false) ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestClosedEditOkGlossMatches )
+	BOOST_AUTO_TEST_CASE( refused ) { check_edit_ok_closed<closing_gloss_match_fixture>(false) ; }
+BOOST_AUTO_TEST_SUITE_END()
+
+// These stop before anything reads the closed memory.
+BOOST_AUTO_TEST_SUITE( TestClosedDeleteAndEdit )
+
+	// The first open memory's lock doesn't matter
+	template<class FIXTURE>
+	void check_delete_other_locked()
+	{
+		FIXTURE fix(1) ;
+		fix.show() ;
+		fix.close(1) ;
+		const same_text_record same_text = add_same_text(fix) ;
+		same_text.m_mem->set_locked_on() ;
+		fix.listener.m_feedback_int.clear() ;
+		fix.state.delete_match(1) ;
+		check_closed_refused(fix, same_text) ;
+	}
+	BOOST_AUTO_TEST_CASE( delete_other_locked_search ) { check_delete_other_locked<closing_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( delete_other_locked_gloss_search ) { check_delete_other_locked<closing_gloss_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( delete_other_locked_gloss_matches ) { check_delete_other_locked<closing_gloss_match_fixture>() ; }
+
+	// The dialog doesn't open
+	template<class FIXTURE>
+	void check_edit_closed(bool is_locked)
+	{
+		FIXTURE fix(1) ;
+		fix.show() ;
+		fix.state.set_current(1) ;
+		fix.close(1) ;
+		const same_text_record same_text = add_same_text(fix) ;
+		if (is_locked)
+		{
+			same_text.m_mem->set_locked_on() ;
+		}
+		fix.listener.m_feedback_int.clear() ;
+		fix.state.on_user_edit() ;
+		BOOST_CHECK(! called(fix.listener, "show_edit_dialog")) ;
+		check_closed_refused(fix, same_text) ;
+	}
+	BOOST_AUTO_TEST_CASE( edit_search ) { check_edit_closed<closing_search_fixture>(false) ; }
+	BOOST_AUTO_TEST_CASE( edit_gloss_search ) { check_edit_closed<closing_gloss_search_fixture>(false) ; }
+	BOOST_AUTO_TEST_CASE( edit_gloss_matches ) { check_edit_closed<closing_gloss_match_fixture>(false) ; }
+	BOOST_AUTO_TEST_CASE( edit_other_locked_search ) { check_edit_closed<closing_search_fixture>(true) ; }
+	BOOST_AUTO_TEST_CASE( edit_other_locked_gloss_search ) { check_edit_closed<closing_gloss_search_fixture>(true) ; }
+	BOOST_AUTO_TEST_CASE( edit_other_locked_gloss_matches ) { check_edit_closed<closing_gloss_match_fixture>(true) ; }
+
+	// Adding from the dialog, to a memory closed while it was open
+	BOOST_AUTO_TEST_CASE( add_search ) { check_edit_ok_closed<closing_search_fixture>(true) ; }
+	BOOST_AUTO_TEST_CASE( add_gloss_search ) { check_edit_ok_closed<closing_gloss_search_fixture>(true) ; }
+	BOOST_AUTO_TEST_CASE( add_gloss_matches ) { check_edit_ok_closed<closing_gloss_match_fixture>(true) ; }
+
+	// Normal use: an unknown memory (ID 0) and rule matches still go ahead
+	template<class FIXTURE>
+	void check_delete_goes_ahead(size_t memory_id)
+	{
+		FIXTURE fix(2) ;
+		fix.found[0]->set_memory_id(memory_id) ;
+		fix.show() ;
+		fix.listener.m_should_delete = false ;
+		fix.state.delete_match(0) ;
+		BOOST_CHECK(called(fix.listener, "check_delete")) ;
+		// on_user_edit() asserts that the ID is known
+		if (memory_id != 0)
+		{
+			fix.state.set_current(0) ;
+			fix.state.on_user_edit() ;
+			BOOST_CHECK(called(fix.listener, "show_edit_dialog")) ;
+		}
+		BOOST_CHECK(! said(fix.listener, IDS_NO_MATCHES)) ;
+	}
+	BOOST_AUTO_TEST_CASE( unknown_memory_search ) { check_delete_goes_ahead<closing_search_fixture>(0) ; }
+	BOOST_AUTO_TEST_CASE( unknown_memory_gloss_search ) { check_delete_goes_ahead<closing_gloss_search_fixture>(0) ; }
+	BOOST_AUTO_TEST_CASE( unknown_memory_gloss_matches ) { check_delete_goes_ahead<closing_gloss_match_fixture>(0) ; }
+	BOOST_AUTO_TEST_CASE( rule_match_gloss_matches ) { check_delete_goes_ahead<closing_gloss_match_fixture>(RULE_MEMORY_ID) ; }
+
+	// With every memory closed, adding with an ID of 0 still makes a memory for the
+	// record, as before
+	template<class FIXTURE>
+	void check_add_unknown_with_none_open()
+	{
+		FIXTURE fix(1) ;
+		fix.show() ;
+		fix.close_all() ;
+		record_pointer added(new record_local) ;
+		added->set_source(L"added source") ;
+		added->set_trans(L"added trans") ;
+		BOOST_CHECK(fix.state.retrieve_edit_record(0, added, true)) ;
+		BOOST_REQUIRE_EQUAL(1u, fix.vso.model->size()) ;
+		BOOST_CHECK(fix.vso.model->get_first_memory()->holds_record(added)) ;
+		BOOST_CHECK(! said(fix.listener, IDS_NO_MATCHES)) ;
+	}
+	BOOST_AUTO_TEST_CASE( add_unknown_search ) { check_add_unknown_with_none_open<closing_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( add_unknown_gloss_search ) { check_add_unknown_with_none_open<closing_gloss_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( add_unknown_gloss_matches ) { check_add_unknown_with_none_open<closing_gloss_match_fixture>() ; }
+
+BOOST_AUTO_TEST_SUITE_END()
+
 // If a search fails, the old results must still match the page.
 BOOST_AUTO_TEST_SUITE( TestFailedSearch )
 

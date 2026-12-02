@@ -101,6 +101,15 @@ public:
 	//! True if one of the matches is from a memory that has been closed. Rule matches
 	//! aren't from a memory, so they don't count. It doesn't open a memory.
 	bool has_closed_match_memory( mem_engine::felix_query *matches ) ;
+	//! True if `id` is a memory that has been closed. Not for rule matches, or 0 (not
+	//! known) while a memory is open. It doesn't open a memory.
+	bool is_closed_memory( size_t id ) ;
+	//! If the memory has been closed, tells the user and returns true. An ID of 0 (not
+	//! known) is never refused, as before.
+	bool refuse_if_closed( size_t id ) ;
+	//! True if Delete and the Edit dialog are refused for a record whose memory has
+	//! been closed. The search and glossary views do this.
+	virtual bool checks_closed_records() { return false ; }
 	//! Draws the page again if it's out of date. Then, if Edit Mode could change a
 	//! locked memory or a closed one, tells the user and returns true. If the record
 	//! has been removed, it does that first, and doesn't draw the page.

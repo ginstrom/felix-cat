@@ -97,6 +97,11 @@ void ViewState::set_window_listener( WindowListener *listener )
 void ViewState::on_user_edit()
 {
 	search_match_ptr match = this->get_current_match() ;
+	// before the lock check, which would use the first open memory
+	if (checks_closed_records() && refuse_if_closed(match->get_memory_id()))
+	{
+		return ;
+	}
 	if (refuse_match_if_locked(match))
 	{
 		return ;
@@ -249,13 +254,28 @@ bool ViewState::has_closed_match_memory( mem_engine::felix_query *matches )
 	}
 	for (size_t i = 0 ; i < matches->size() ; ++i)
 	{
-		const size_t id = matches->at(i)->get_memory_id() ;
-		if (id != mem_engine::RULE_MEMORY_ID && ! is_memory_open(id))
+		if (is_closed_memory(matches->at(i)->get_memory_id()))
 		{
 			return true ;
 		}
 	}
 	return false ;
+}
+
+bool ViewState::is_closed_memory( size_t id )
+{
+	return id != mem_engine::RULE_MEMORY_ID && ! is_memory_open(id) ;
+}
+
+bool ViewState::refuse_if_closed( size_t id )
+{
+	// 0 (not known) still means the first memory, which can be made if there's none
+	if (id == 0 || ! is_closed_memory(id))
+	{
+		return false ;
+	}
+	m_window_listener->user_feedback(IDS_NO_MATCHES) ;
+	return true ;
 }
 
 bool ViewState::refuse_edit_mode()

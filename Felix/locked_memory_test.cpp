@@ -2753,30 +2753,40 @@ BOOST_AUTO_TEST_SUITE( TestLockChecksOnClosedMemories )
 		BOOST_CHECK(frame->get_model()->empty()) ;
 	}
 
-	// A cancelled Delete, and the check before the Edit dialog opens
+	bool frame_said_fake(const WindowListenerFake &listener, int id)
+	{
+		return std::find(listener.m_feedback_int.begin(), listener.m_feedback_int.end(), id)
+			!= listener.m_feedback_int.end() ;
+	}
+
+	// A cancelled Delete, and the check before the Edit dialog opens. The search and
+	// glossary views refuse both for a record whose memory was closed (since the fix
+	// for Delete and Edit there); the match view still asks, as at d6bb737.
 	template<class STATE>
-	void check_delete_and_edit_open_nothing(bool is_memory)
+	void check_delete_and_edit_open_nothing(bool is_memory, bool is_refused = false)
 	{
 		{
 			state_fixture<STATE> fix(is_memory) ;
 			fix.vso.listener.m_should_delete = false ;
 			fix.vso.model->remove_memory_by_id(fix.vso.mem->get_id()) ;
 			fix.state.delete_match(0) ;
-			BOOST_CHECK(has_call(fix.vso.listener.m_sensing_variable, "check_delete")) ;
+			BOOST_CHECK_EQUAL(! is_refused, has_call(fix.vso.listener.m_sensing_variable, "check_delete")) ;
+			BOOST_CHECK_EQUAL(is_refused, frame_said_fake(fix.vso.listener, IDS_NO_MATCHES)) ;
 			BOOST_CHECK(fix.vso.model->empty()) ;
 		}
 		{
 			state_fixture<STATE> fix(is_memory) ;
 			fix.vso.model->remove_memory_by_id(fix.vso.mem->get_id()) ;
 			fix.state.on_user_edit() ;
-			BOOST_CHECK(has_call(fix.vso.listener.m_sensing_variable, "show_edit_dialog")) ;
+			BOOST_CHECK_EQUAL(! is_refused, has_call(fix.vso.listener.m_sensing_variable, "show_edit_dialog")) ;
+			BOOST_CHECK_EQUAL(is_refused, frame_said_fake(fix.vso.listener, IDS_NO_MATCHES)) ;
 			BOOST_CHECK(fix.vso.model->empty()) ;
 		}
 	}
 	BOOST_AUTO_TEST_CASE( delete_and_edit_match_main ) { check_delete_and_edit_open_nothing<ViewStateMatchMain>(true) ; }
-	BOOST_AUTO_TEST_CASE( delete_and_edit_match_gloss ) { check_delete_and_edit_open_nothing<ViewStateMatchGloss>(false) ; }
-	BOOST_AUTO_TEST_CASE( delete_and_edit_concordance_main ) { check_delete_and_edit_open_nothing<ViewStateConcordanceMain>(true) ; }
-	BOOST_AUTO_TEST_CASE( delete_and_edit_concordance_gloss ) { check_delete_and_edit_open_nothing<ViewStateConcordanceGloss>(false) ; }
+	BOOST_AUTO_TEST_CASE( delete_and_edit_match_gloss ) { check_delete_and_edit_open_nothing<ViewStateMatchGloss>(false, true) ; }
+	BOOST_AUTO_TEST_CASE( delete_and_edit_concordance_main ) { check_delete_and_edit_open_nothing<ViewStateConcordanceMain>(true, true) ; }
+	BOOST_AUTO_TEST_CASE( delete_and_edit_concordance_gloss ) { check_delete_and_edit_open_nothing<ViewStateConcordanceGloss>(false, true) ; }
 
 BOOST_AUTO_TEST_SUITE_END()
 

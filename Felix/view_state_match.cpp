@@ -55,6 +55,12 @@ void ViewStateMatch::delete_match( size_t index )
 		return ;
 	}
 
+	// before the lock check, which would use the first open memory
+	if ( checks_closed_records() && refuse_if_closed(m_search_matches->at(index)->get_memory_id()) )
+	{
+		return ;
+	}
+
 	if ( refuse_match_if_locked(m_search_matches->at(index)) )
 	{
 		return ;
@@ -387,6 +393,11 @@ bool ViewStateMatchGloss::has_closed_memory()
 
 bool ViewStateMatchGloss::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
 {
+	// closed while the dialog was open: the first glossary mustn't be changed instead
+	if (refuse_if_closed(mem_id))
+	{
+		return false ;
+	}
 	memory_pointer mem ;
 	try
 	{
