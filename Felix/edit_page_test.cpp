@@ -53,32 +53,78 @@ namespace
 			m_elements.clear() ;
 			boost::wsregex_iterator it(text.begin(), text.end(), with_id()), end ;
 			size_t cell_end = 0 ;
+			// A glossary match's hidden details, and where they end. Their cells have
+			// no ID, so what's in them is added here.
+			element_wrapper_ptr details ;
+			size_t details_end = 0 ;
 			for ( ; it != end ; ++it)
 			{
-				if (static_cast<size_t>(it->position()) < cell_end)
+				const size_t pos = static_cast<size_t>(it->position()) ;
+				if (pos < cell_end)
 				{
 					continue ;	// it's inside a cell, so it's added below
 				}
+				if (pos >= details_end)
+				{
+					details.reset() ;
+				}
+				const wstring tag = (*it)[1] ;
+				const wstring id = (*it)[2] ;
 				wstring contents = (*it)[3] ;
-				if ((*it)[1] == L"td")
+				if (tag == L"td")
 				{
 					// cells can have tags in them
 					const size_t start = (*it).position(3) ;
 					contents = text.substr(start, text.find(L"</td>", start) - start) ;
 					cell_end = start + contents.size() ;
 				}
-				m_elements.push_back(page_element((*it)[1], (*it)[2], contents)) ;
+				element_wrapper_ptr element = page_element(tag, id, contents) ;
+				static_cast<element_wrapper_fake *>(element.get())->m_parent = details ;
+				m_elements.push_back(element) ;
+				if (! details && id.find(L"item_") == 0)
+				{
+					details = element ;
+					details_end = find_end(text, tag, pos) ;
+				}
 			}
 			update_nested() ;
+		}
+		// Where the element that starts at `start` ends, allowing for others like it inside
+		static size_t find_end(const wstring &text, const wstring &tag, size_t start)
+		{
+			const boost::wregex tags(L"<(/?)" + tag + L"\\b", boost::regex::icase) ;
+			size_t depth = 0 ;
+			boost::wsregex_iterator it(text.begin() + start, text.end(), tags), end ;
+			for ( ; it != end ; ++it)
+			{
+				if ((*it)[1].length() == 0)
+				{
+					++depth ;
+				}
+				else if (--depth == 0)
+				{
+					return start + static_cast<size_t>(it->position()) ;
+				}
+			}
+			return text.size() ;
 		}
 		static const boost::wregex &with_id()
 		{
 			static const boost::wregex pattern(L"<(\\w+)[^>]*\\sid=\"([^\"]*)\"[^>]*>([^<]*)") ;
 			return pattern ;
 		}
+		static element_wrapper_ptr parent_of(element_wrapper_ptr element)
+		{
+			return static_cast<element_wrapper_fake *>(element.get())->m_parent ;
+		}
+		// Inside a cell or the glossary details
 		static bool is_nested(element_wrapper_ptr element)
 		{
-			return static_cast<element_wrapper_fake *>(element.get())->m_parent != NULL ;
+			return parent_of(element) != NULL ;
+		}
+		static bool is_in_cell(element_wrapper_ptr element)
+		{
+			return is_nested(element) && parent_of(element)->get_tag() == L"td" ;
 		}
 		// Finds the tags that are now inside the cells
 		void update_nested()
@@ -86,7 +132,7 @@ namespace
 			element_list updated ;
 			FOREACH(element_wrapper_ptr element, m_elements)
 			{
-				if (is_nested(element))
+				if (is_in_cell(element))
 				{
 					continue ;
 				}
@@ -129,6 +175,11 @@ namespace
 		bool handle_leave_edit_mode_concordance(MemoryControllerType memories, felix_query *matches)
 		{
 			view_interface_fake::handle_leave_edit_mode_concordance(memories, matches) ;
+			// like the real one, which then shows that every record was deleted
+			if (memories->empty())
+			{
+				return false ;
+			}
 			return save_rows(memories, matches) ;
 		}
 		bool save_rows(MemoryControllerType memories, felix_query *matches)
@@ -287,6 +338,11 @@ namespace
 		{
 			state.handle_toggle_edit_mode() ;
 			return view.m_is_edit_mode ;
+		}
+		// The view that the state draws in
+		page_view_fake &shown()
+		{
+			return view ;
 		}
 	} ;
 
@@ -1133,8 +1189,9 @@ namespace
 		::VirtualProtect(mem, sizeof(memory_local), PAGE_NOACCESS, &old) ;
 	}
 
-	template<class STATE>
-	struct closing_fixture : public page_fixture<STATE>
+	// BASE can be another page_fixture, like the glossary or search results ones
+	template<class STATE, class BASE = page_fixture<STATE> >
+	struct closing_fixture : public BASE
 	{
 		// Moves record `i` to a new memory that can be closed
 		explicit closing_fixture(size_t i)
@@ -1658,6 +1715,10 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryEditMode )
 			props.m_data.m_numbering = numbering ;
 			props.m_data.m_simple_view = is_simple ;
 			results.set_start_numbering(numbering) ;
+		}
+		page_view_fake &shown()
+		{
+			return gloss_view ;
 		}
 		void enter()
 		{
@@ -2282,6 +2343,38 @@ BOOST_AUTO_TEST_SUITE( TestRowsPage )
 		TestGlossaryEditMode::gloss_search_fixture fix ;
 		check_number_in_text(fix, fix.gloss_view, fix.results, L"0") ;
 	}
+	// Glossary matches have the record's text again in their hidden details. Row 0's
+	// number there would be ignored anyway, because that row has already been used,
+	// so these use a later row's number.
+	BOOST_AUTO_TEST_CASE( later_number_in_text_of_glossary_matches )
+	{
+		TestGlossaryEditMode::gloss_match_fixture fix ;
+		check_number_in_text(fix, fix.gloss_view, fix.results, L"1") ;
+	}
+	BOOST_AUTO_TEST_CASE( later_number_in_text_of_glossary_search )
+	{
+		TestGlossaryEditMode::gloss_search_fixture fix ;
+		check_number_in_text(fix, fix.gloss_view, fix.results, L"1") ;
+	}
+	// The test page must put what's in the details inside them, as a browser does
+	BOOST_AUTO_TEST_CASE( test_page_nests_glossary_details )
+	{
+		TestGlossaryEditMode::gloss_match_fixture fix ;
+		fix.recs[0]->set_source(L"first <SPAN id=\"7\">source</SPAN>") ;
+		fix.found[0]->set_values_to_record() ;
+		fix.show() ;
+		element_wrapper_ptr details = fix.gloss_view.get(L"item_1") ;
+		size_t in_details = 0 ;
+		FOREACH(element_wrapper_ptr element, fix.gloss_view.m_elements)
+		{
+			if (element->get_id() == L"7")
+			{
+				in_details += details->contains(element) ? 1 : 0 ;
+			}
+		}
+		BOOST_CHECK_EQUAL(1u, in_details) ;
+		BOOST_CHECK_EQUAL(0u, fix.gloss_view.count(L"7")) ;
+	}
 	BOOST_AUTO_TEST_CASE( number_in_text_of_all_matches )
 	{
 		match_fixture fix ;
@@ -2366,20 +2459,69 @@ BOOST_AUTO_TEST_SUITE( TestRowsPage )
 		fix.check_all_unchanged() ;
 		BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
 	}
-	// Users' own templates can have fields there.
-	BOOST_AUTO_TEST_CASE( field_only_in_glossary_details )
+	// Only Felix's own fields count, and its templates have none in the details. The
+	// cells there have no ID, so what's in them can't be told from a user's own field.
+	// (Before the G5, H2 and H4 fixes, a field there counted if the row didn't have one.)
+	BOOST_AUTO_TEST_CASE( fields_in_glossary_details_ignored )
 	{
 		rows_fixture fix ;
 		fix.add_row(L"0", L"first") ;
 		element_wrapper_ptr details = fix.add(L"tr", L"item_1") ;
 		fix.add(L"td", L"context", L"typed context", details) ;
+		fix.add(L"td", L"client", L"typed client", details) ;
 		fix.add_row(L"1", L"second") ;
 		details = fix.add(L"tr", L"item_2") ;
 		fix.add(L"td", L"context", L"other context", details) ;
 		fix.save() ;
 		fix.check_all_unchanged() ;
-		BOOST_CHECK_EQUAL("typed context", string2string(fix.recs[0]->get_context_rich())) ;
-		BOOST_CHECK_EQUAL("other context", string2string(fix.recs[1]->get_context_rich())) ;
+		BOOST_CHECK_EQUAL("", string2string(fix.recs[0]->get_context_rich())) ;
+		BOOST_CHECK_EQUAL("", string2string(fix.recs[1]->get_context_rich())) ;
+		BOOST_CHECK(fix.recs[0]->get_item(L"client").empty()) ;
+	}
+	// H2: elements in a record's own text, shown again in the details
+	BOOST_AUTO_TEST_CASE( field_ids_in_record_text_in_glossary_details )
+	{
+		rows_fixture fix ;
+		fix.recs[0]->set_validated_on() ;
+		fix.recs[0]->set_reliability(5) ;
+		fix.add_row(L"0", L"first") ;
+		element_wrapper_ptr details = fix.add(L"tr", L"item_1") ;
+		// <td>first <SPAN id="validated">no</SPAN> ...</td>: the cell has no ID
+		fix.add(L"span", L"validated", L"no", details) ;
+		fix.add(L"span", L"reliability", L"0", details) ;
+		fix.add(L"span", L"context", L"wrong", details) ;
+		fix.add_row(L"1", L"second") ;
+		fix.save() ;
+		fix.check_all_unchanged() ;
+		BOOST_CHECK(fix.recs[0]->is_validated()) ;
+		BOOST_CHECK_EQUAL(5u, fix.recs[0]->get_reliability()) ;
+		BOOST_CHECK_EQUAL("", string2string(fix.recs[0]->get_context_rich())) ;
+	}
+	// The same, on a real glossary page. Nothing is typed.
+	BOOST_AUTO_TEST_CASE( field_ids_in_text_of_glossary_matches )
+	{
+		TestGlossaryEditMode::gloss_match_fixture fix ;
+		const wstring source = L"first <SPAN id=\"validated\">no</SPAN> <SPAN id=\"reliability\">0</SPAN> "
+			L"<SPAN id=\"context\">wrong</SPAN> source" ;
+		for (size_t i = 0 ; i < 2 ; ++i)
+		{
+			fix.recs[i]->set_validated_on() ;
+			fix.recs[i]->set_reliability(5) ;
+		}
+		fix.recs[0]->set_source(source) ;
+		fix.found[0]->set_values_to_record() ;
+		fix.found[1]->set_values_to_record() ;
+		fix.show() ;
+		fix.enter() ;
+		fix.leave() ;
+		fix.check(0, string2string(source), "first trans") ;
+		fix.check_unchanged(1) ;
+		for (size_t i = 0 ; i < 2 ; ++i)
+		{
+			BOOST_CHECK(fix.recs[i]->is_validated()) ;
+			BOOST_CHECK_EQUAL(5u, fix.recs[i]->get_reliability()) ;
+		}
+		fix.check_contexts("", "second context") ;
 	}
 	BOOST_AUTO_TEST_CASE( row_repeated )
 	{
@@ -2509,6 +2651,176 @@ BOOST_AUTO_TEST_SUITE( TestRowsPageHuge )
 BOOST_AUTO_TEST_SUITE_END()
 BOOST_AUTO_TEST_SUITE( TestRowsPageNotANumber )
 	BOOST_AUTO_TEST_CASE( save ) { check_unusable_row(L"-") ; }
+BOOST_AUTO_TEST_SUITE_END()
+
+// G5: search results and glossary pages, when a record's memory has been closed. As
+// on match pages, Edit Mode must be refused, or the edits dropped, with "No Matches".
+// Saving would read the closed memory's settings, so most of these can crash, and
+// each of those is in its own suite.
+namespace
+{
+	typedef closing_fixture<ViewStateConcordanceMain, rows_fixture> closing_search_fixture ;
+	typedef closing_fixture<ViewStateConcordanceGloss, TestGlossaryEditMode::gloss_search_fixture> closing_gloss_search_fixture ;
+	typedef closing_fixture<ViewStateMatchGloss, TestGlossaryEditMode::gloss_match_fixture> closing_gloss_match_fixture ;
+
+	template<class FIXTURE>
+	void check_rows_unchanged(FIXTURE &fix)
+	{
+		fix.check_unchanged(0) ;
+		fix.check_unchanged(1) ;
+		fix.check_unchanged(2) ;
+		BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
+	}
+	// Edit Mode was refused, or the edits were dropped, and the message says why
+	template<class FIXTURE>
+	void check_no_matches_message(FIXTURE &fix)
+	{
+		BOOST_CHECK(! fix.shown().m_is_edit_mode) ;
+		BOOST_REQUIRE(! fix.listener.m_feedback_int.empty()) ;
+		BOOST_CHECK_EQUAL(IDS_NO_MATCHES, fix.listener.m_feedback_int.back()) ;
+		BOOST_CHECK(! said(fix.listener, IDS_LEFT_EDIT_MODE)) ;
+		BOOST_CHECK(! said(fix.listener, IDS_DELETED_ENTRY)) ;
+	}
+
+	template<class FIXTURE>
+	void check_closed_rows_before()
+	{
+		FIXTURE fix(1) ;
+		fix.show() ;
+		fix.close(1) ;
+		fix.listener.m_feedback_int.clear() ;
+		fix.state.handle_toggle_edit_mode() ;
+		BOOST_CHECK(! said(fix.listener, IDS_ENTERING_EDIT_MODE)) ;
+		if (fix.shown().m_is_edit_mode)
+		{
+			// saving reads the closed memory
+			fix.shown().type(L"trans", L"typed", 0) ;
+			fix.state.handle_toggle_edit_mode() ;
+		}
+		check_no_matches_message(fix) ;
+		check_rows_unchanged(fix) ;
+	}
+	template<class FIXTURE>
+	void check_closed_rows_during(bool is_all_closed)
+	{
+		FIXTURE fix(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.shown().type(L"trans", L"typed", 0) ;
+		fix.shown().type(L"trans", L"typed", 1) ;
+		if (is_all_closed)
+		{
+			fix.close_all() ;
+		}
+		else
+		{
+			fix.close(1) ;
+		}
+		fix.leave() ;
+		check_no_matches_message(fix) ;
+		check_rows_unchanged(fix) ;
+		// not left on the page, as if it had been saved
+		BOOST_CHECK(fix.shown().get(L"trans", 0)->get_inner_text() != L"typed") ;
+		BOOST_CHECK(fix.shown().get(L"trans", 1)->get_inner_text() != L"typed") ;
+		BOOST_CHECK_EQUAL(is_all_closed, fix.vso.model->empty()) ;
+	}
+}
+
+BOOST_AUTO_TEST_SUITE( TestClosedSearchBefore )
+	BOOST_AUTO_TEST_CASE( refused ) { check_closed_rows_before<closing_search_fixture>() ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestClosedSearchDuring )
+	BOOST_AUTO_TEST_CASE( dropped ) { check_closed_rows_during<closing_search_fixture>(false) ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestClosedSearchAllDuring )
+	BOOST_AUTO_TEST_CASE( dropped ) { check_closed_rows_during<closing_search_fixture>(true) ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestClosedGlossSearchBefore )
+	BOOST_AUTO_TEST_CASE( refused ) { check_closed_rows_before<closing_gloss_search_fixture>() ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestClosedGlossSearchDuring )
+	BOOST_AUTO_TEST_CASE( dropped ) { check_closed_rows_during<closing_gloss_search_fixture>(false) ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestClosedGlossSearchAllDuring )
+	BOOST_AUTO_TEST_CASE( dropped ) { check_closed_rows_during<closing_gloss_search_fixture>(true) ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestClosedGlossMatchesBefore )
+	BOOST_AUTO_TEST_CASE( refused ) { check_closed_rows_before<closing_gloss_match_fixture>() ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestClosedGlossMatchesDuring )
+	BOOST_AUTO_TEST_CASE( dropped ) { check_closed_rows_during<closing_gloss_match_fixture>(false) ; }
+BOOST_AUTO_TEST_SUITE_END()
+BOOST_AUTO_TEST_SUITE( TestClosedGlossMatchesAllDuring )
+	BOOST_AUTO_TEST_CASE( dropped ) { check_closed_rows_during<closing_gloss_match_fixture>(true) ; }
+BOOST_AUTO_TEST_SUITE_END()
+
+// These don't leave Edit Mode, so they can't crash.
+BOOST_AUTO_TEST_SUITE( TestClosedRowsPages )
+
+	// The closed memory's record mustn't be confused with the first open memory's
+	template<class FIXTURE>
+	void check_other_memory_locked()
+	{
+		FIXTURE fix(1) ;
+		fix.show() ;
+		fix.close(1) ;
+		fix.vso.model->get_first_memory()->set_locked_on() ;
+		fix.listener.m_feedback_int.clear() ;
+		fix.state.handle_toggle_edit_mode() ;
+		check_no_matches_message(fix) ;
+	}
+	BOOST_AUTO_TEST_CASE( other_memory_locked_search ) { check_other_memory_locked<closing_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( other_memory_locked_gloss_search ) { check_other_memory_locked<closing_gloss_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( other_memory_locked_gloss_matches ) { check_other_memory_locked<closing_gloss_match_fixture>() ; }
+
+	// The check must not open a memory
+	template<class FIXTURE>
+	void check_all_closed()
+	{
+		FIXTURE fix(1) ;
+		fix.show() ;
+		fix.close_all() ;
+		fix.listener.m_feedback_int.clear() ;
+		fix.state.handle_toggle_edit_mode() ;
+		check_no_matches_message(fix) ;
+		BOOST_CHECK(fix.vso.model->empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( all_closed_search ) { check_all_closed<closing_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( all_closed_gloss_search ) { check_all_closed<closing_gloss_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( all_closed_gloss_matches ) { check_all_closed<closing_gloss_match_fixture>() ; }
+
+	// Normal use: an ID of 0 (not known) means the first open memory, as before
+	template<class FIXTURE>
+	void check_unknown_memory()
+	{
+		FIXTURE fix(2) ;
+		fix.found[0]->set_memory_id(0) ;
+		fix.show() ;
+		fix.enter() ;
+	}
+	BOOST_AUTO_TEST_CASE( unknown_memory_search ) { check_unknown_memory<closing_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( unknown_memory_gloss_search ) { check_unknown_memory<closing_gloss_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( unknown_memory_gloss_matches ) { check_unknown_memory<closing_gloss_match_fixture>() ; }
+
+	// Rule matches aren't from a memory, so they don't count as closed
+	BOOST_AUTO_TEST_CASE( rule_match )
+	{
+		TestGlossaryEditMode::gloss_match_fixture fix ;
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"rule source") ;
+		rec->set_trans(L"rule trans") ;
+		search_match_ptr rule(new search_match) ;
+		rule->set_memory_id(RULE_MEMORY_ID) ;
+		rule->set_record(rec) ;
+		rule->set_values_to_record() ;
+		edit_page::match_list found(1, fix.found[0]) ;
+		found.push_back(rule) ;
+		fix.results.set_matches(found) ;
+		fix.show() ;
+		fix.enter() ;
+		BOOST_CHECK(! said(fix.listener, IDS_NO_MATCHES)) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 // If a search fails, the old results must still match the page.

@@ -56,8 +56,8 @@ namespace
 	// The elements with IDs that are part of the page itself. A record's text can have
 	// elements with any ID in it, and copied rows can be pasted into a field, so
 	// nothing inside a field counts. Glossary matches also have hidden details, with
-	// the record's text in them again. There, row numbers don't count, and neither do
-	// fields that the row already has. Users' own templates can have other fields there.
+	// the record's text in them again, in cells with no ID. Felix's templates have no
+	// fields there, so nothing inside the details counts either.
 	// Call this before changing the page: elements that have been removed from a field
 	// are no longer inside it.
 	element_list get_page_elements(const element_list &elements)
@@ -65,34 +65,23 @@ namespace
 		element_list found ;
 		element_wrapper_ptr field ;
 		element_wrapper_ptr details ;
-		std::set<wstring> row_ids ;
 
 		FOREACH(element_wrapper_ptr element, elements)
 		{
 			const wstring id = element->get_id() ;
-			if (id.empty() || (field && field->contains(element)))
-			{
-				continue ;
-			}
-			const bool is_row = str::is_int_rep(id) ;
-			const bool is_in_details = details && details->contains(element) ;
-			if (is_in_details && (is_row || row_ids.find(id) != row_ids.end()))
+			if (id.empty()
+				|| (field && field->contains(element))
+				|| (details && details->contains(element)))
 			{
 				continue ;
 			}
 
 			found.push_back(element) ;
-			if (is_row)
-			{
-				row_ids.clear() ;
-				continue ;
-			}
-			row_ids.insert(id) ;
 			if (is_field(id))
 			{
 				field = element ;
 			}
-			else if (! is_in_details && id.find(L"item_") == 0)
+			else if (id.find(L"item_") == 0)
 			{
 				details = element ;
 			}

@@ -98,6 +98,9 @@ public:
 	virtual void show_dropped_edits() { show_content() ; }
 	//! True if the memory is open, or any is if `id` is 0. It doesn't open one.
 	bool is_memory_open( size_t id ) ;
+	//! True if one of the matches is from a memory that has been closed. Rule matches
+	//! aren't from a memory, so they don't count. It doesn't open a memory.
+	bool has_closed_match_memory( mem_engine::felix_query *matches ) ;
 	//! Draws the page again if it's out of date. Then, if Edit Mode could change a
 	//! locked memory or a closed one, tells the user and returns true. If the record
 	//! has been removed, it does that first, and doesn't draw the page.

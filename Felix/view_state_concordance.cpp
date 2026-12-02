@@ -47,6 +47,12 @@ std::vector<mem_engine::memory_pointer> ViewStateConcordance::get_editable_memor
 	return memories ;
 }
 
+// Every result is on the page, and saving it removes each record from its memory
+bool ViewStateConcordance::has_closed_memory()
+{
+	return has_closed_match_memory(m_search_matches) ;
+}
+
 void ViewStateConcordance::delete_match( size_t index )
 {
 	if ( m_search_matches->empty() )

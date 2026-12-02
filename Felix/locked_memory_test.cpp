@@ -2694,14 +2694,29 @@ BOOST_AUTO_TEST_SUITE( TestLockChecksOnClosedMemories )
 		BOOST_CHECK(fix.window.get_locked_message(fix.window.m_matches[0]) == R2WSTR(IDS_MEMORY_LOCKED)) ;
 	}
 
-	// Edit Mode's checks, in every view, after every memory was closed. The match view and
-	// review refuse it, because the record on the page can't be saved or safely changed.
+	// Glossary pages need their settings to be drawn again when edits are dropped
+	void give_glossary_props(ViewState &) {}
+	void give_glossary_props(ViewStateMatchGloss &state)
+	{
+		static app_props::properties_glossary props ;
+		state.set_app_props(&props) ;
+	}
+	void give_glossary_props(ViewStateConcordanceGloss &state)
+	{
+		static app_props::properties_glossary props ;
+		state.set_app_props(&props) ;
+	}
+
+	// Edit Mode's checks, in every view, after every memory was closed. The match,
+	// search and glossary views and review refuse it (search and glossary since G5),
+	// because the records on the page can't be saved or safely changed.
 	template<class STATE>
 	void check_edit_mode_opens_nothing(bool is_memory, bool is_refused = false)
 	{
 		for (int i = 0 ; i < 2 ; ++i)
 		{
 			state_fixture<STATE> fix(is_memory) ;
+			give_glossary_props(fix.state) ;
 			const int id = i ? (int)fix.vso.mem->get_id() : 0 ;	// 0: the memory isn't known
 			fix.vso.listener.set_new_record_memory_id(id) ;
 			fix.vso.listener.review_match->set_memory_id(id) ;
@@ -2715,9 +2730,9 @@ BOOST_AUTO_TEST_SUITE( TestLockChecksOnClosedMemories )
 		}
 	}
 	BOOST_AUTO_TEST_CASE( edit_mode_match_main ) { check_edit_mode_opens_nothing<ViewStateMatchMain>(true, true) ; }
-	BOOST_AUTO_TEST_CASE( edit_mode_match_gloss ) { check_edit_mode_opens_nothing<ViewStateMatchGloss>(false) ; }
-	BOOST_AUTO_TEST_CASE( edit_mode_concordance_main ) { check_edit_mode_opens_nothing<ViewStateConcordanceMain>(true) ; }
-	BOOST_AUTO_TEST_CASE( edit_mode_concordance_gloss ) { check_edit_mode_opens_nothing<ViewStateConcordanceGloss>(false) ; }
+	BOOST_AUTO_TEST_CASE( edit_mode_match_gloss ) { check_edit_mode_opens_nothing<ViewStateMatchGloss>(false, true) ; }
+	BOOST_AUTO_TEST_CASE( edit_mode_concordance_main ) { check_edit_mode_opens_nothing<ViewStateConcordanceMain>(true, true) ; }
+	BOOST_AUTO_TEST_CASE( edit_mode_concordance_gloss ) { check_edit_mode_opens_nothing<ViewStateConcordanceGloss>(false, true) ; }
 	BOOST_AUTO_TEST_CASE( edit_mode_new_main ) { check_edit_mode_opens_nothing<ViewStateNewMain>(true) ; }
 	BOOST_AUTO_TEST_CASE( edit_mode_new_gloss ) { check_edit_mode_opens_nothing<ViewStateNewGloss>(false) ; }
 	BOOST_AUTO_TEST_CASE( edit_mode_review ) { check_edit_mode_opens_nothing<ViewStateReview>(true, true) ; }

@@ -78,5 +78,6 @@ public:
 
 	void activate();
 	void handle_toggle_edit_mode();
+	bool has_closed_memory() ;
 	bool retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add);
 };

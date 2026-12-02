@@ -379,6 +379,12 @@ void ViewStateMatchGloss::handle_toggle_edit_mode()
 	}
 }
 
+// Every match is on the page, and saving it removes each record from its memory
+bool ViewStateMatchGloss::has_closed_memory()
+{
+	return has_closed_match_memory(m_search_matches) ;
+}
+
 bool ViewStateMatchGloss::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
 {
 	memory_pointer mem ;

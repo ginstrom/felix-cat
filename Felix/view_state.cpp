@@ -241,6 +241,23 @@ bool ViewState::is_memory_open( size_t id )
 	return ! m_model->empty() && get_open_memory(id) ;
 }
 
+bool ViewState::has_closed_match_memory( mem_engine::felix_query *matches )
+{
+	if (! matches)
+	{
+		return false ;
+	}
+	for (size_t i = 0 ; i < matches->size() ; ++i)
+	{
+		const size_t id = matches->at(i)->get_memory_id() ;
+		if (id != mem_engine::RULE_MEMORY_ID && ! is_memory_open(id))
+		{
+			return true ;
+		}
+	}
+	return false ;
+}
+
 bool ViewState::refuse_edit_mode()
 {
 	// first, because drawing the page would bring the record back
