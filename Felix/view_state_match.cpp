@@ -242,6 +242,11 @@ void ViewStateMatchMain::show_content()
 	m_window_listener->check_mousewheel() ;
 
 	m_view->ensure_document_complete() ;
+	if (m_view->is_edit_mode())
+	{
+		// or the marked differences would be saved
+		m_view->fill_page(get_edit_page()) ;
+	}
 	if ( m_window_listener->is_single_page() ) 
 	{
 		const wstring current_id = ulong2wstring( m_search_matches->current_pos() ) ;

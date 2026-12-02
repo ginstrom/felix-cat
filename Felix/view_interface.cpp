@@ -362,6 +362,16 @@ void frame_view::handle_enter_edit_mode_new_record()
 	text_range.select() ;
 }
 
+void frame_view::fill_page( const edit_page &page )
+{
+	if (! m_view.IsWindow())
+	{
+		logging::log_warn("Browser view not created. Cannot fill the page.") ;
+		return ;
+	}
+	fill_edit_page( wrap_elements(get_element_collection()), page ) ;
+}
+
 void frame_view::handle_enter_edit_mode_match( const edit_page &page )
 {
 	if (! m_view.IsWindow())
@@ -369,7 +379,7 @@ void frame_view::handle_enter_edit_mode_match( const edit_page &page )
 		logging::log_warn("Browser view not created. Cannot handle enter edit mode.") ;
 		return ;
 	}
-	fill_edit_page( wrap_elements(get_element_collection()), page ) ;
+	fill_page( page ) ;
 
 	// put the actual browse mode setting
 	m_view.put_edit_mode( true ) ;

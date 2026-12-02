@@ -17,6 +17,7 @@
 #include "memory_local.h"
 #include "MemoryWindowFrame.h"
 #include "record_local.h"
+#include "view_state_concordance.h"
 #include "view_state_match.h"
 #include "view_state_review.h"
 #include "view_state_test_utils.h"
@@ -58,6 +59,11 @@ namespace
 			view_interface_fake::handle_enter_edit_mode_match(page) ;
 			fill_edit_page(m_elements, page) ;
 			m_is_edit_mode = true ;
+		}
+		void fill_page(const edit_page &page)
+		{
+			view_interface_fake::fill_page(page) ;
+			fill_edit_page(m_elements, page) ;
 		}
 		void handle_leave_edit_mode_match(const edit_page &page)
 		{
@@ -1295,6 +1301,236 @@ BOOST_AUTO_TEST_SUITE( TestEditPageClosedMemory )
 		fix.leave() ;
 		BOOST_CHECK(fix.vso.model->empty()) ;
 		BOOST_CHECK(said(fix.listener, IDS_LEFT_EDIT_MODE)) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// Pages can show text that isn't in the record, like marked differences. If a page
+// is drawn again during Edit Mode, it must have the records' own text, or the rest
+// is saved too.
+BOOST_AUTO_TEST_SUITE( TestEditPageDrawnAgain )
+
+	// Two fuzzy matches, with everything on the page marked
+	struct marked_fixture : public match_fixture
+	{
+		marked_fixture()
+		{
+			found[0]->set_base_score(0.97) ;
+			mark_up() ;
+			for (size_t i = 0 ; i < found.size() ; ++i)
+			{
+				found[i]->get_markup()->SetQuery(L"marked lookup") ;
+			}
+		}
+		void check_lookup(const string &text, size_t n = 0)
+		{
+			BOOST_CHECK_EQUAL(text, string2string(view.get(L"query", n)->get_inner_text())) ;
+		}
+		void check_nothing_saved()
+		{
+			check_unchanged(0) ;
+			check_unchanged(1) ;
+			check_unchanged(2) ;
+			BOOST_CHECK_EQUAL("lookup", string2string(matches.get_query_rich())) ;
+		}
+	} ;
+
+	// Next or Previous during Edit Mode
+	void check_other_match(size_t from, size_t to, bool is_short, bool is_typed)
+	{
+		const string sources[] = { "first source", "second source" } ;
+		const string translations[] = { "first trans", "second trans" } ;
+		marked_fixture fix ;
+		fix.listener.m_is_short_format = is_short ;
+		fix.look_up(2, from) ;
+		fix.show() ;
+		fix.check_on_page(0, "marked source", "marked trans") ;
+		fix.enter() ;
+
+		fix.matches.set_current(to) ;
+		fix.show() ;
+		BOOST_REQUIRE(fix.view.m_is_edit_mode) ;
+		fix.check_on_page(0, sources[to], translations[to]) ;
+		fix.check_lookup("lookup") ;
+
+		if (! is_typed)
+		{
+			fix.leave() ;
+			fix.check_nothing_saved() ;
+			return ;
+		}
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		fix.check_unchanged(from) ;
+		fix.check(to, sources[to], "typed") ;
+		BOOST_CHECK_EQUAL("lookup", string2string(fix.matches.get_query_rich())) ;
+	}
+	BOOST_AUTO_TEST_CASE( next_match ) { check_other_match(0, 1, true, false) ; }
+	BOOST_AUTO_TEST_CASE( next_match_full ) { check_other_match(0, 1, false, false) ; }
+	BOOST_AUTO_TEST_CASE( next_match_typed ) { check_other_match(0, 1, true, true) ; }
+	BOOST_AUTO_TEST_CASE( previous_match ) { check_other_match(1, 0, true, false) ; }
+	BOOST_AUTO_TEST_CASE( previous_match_full_typed ) { check_other_match(1, 0, false, true) ; }
+
+	BOOST_AUTO_TEST_CASE( marking_off_and_on )
+	{
+		marked_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.matches.set_marking_off() ;
+		fix.show() ;
+		fix.matches.set_marking_on() ;
+		fix.show() ;
+		fix.check_on_page(0, "first source", "first trans") ;
+		fix.leave() ;
+		fix.check_nothing_saved() ;
+	}
+	BOOST_AUTO_TEST_CASE( marking_turned_on )
+	{
+		marked_fixture fix ;
+		fix.matches.set_marking_off() ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.matches.set_marking_on() ;
+		fix.show() ;
+		fix.leave() ;
+		fix.check_nothing_saved() ;
+	}
+	// More and Less
+	BOOST_AUTO_TEST_CASE( more_shown )
+	{
+		marked_fixture fix ;
+		fix.listener.m_is_short_format = true ;
+		fix.look_up(1) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.listener.m_is_short_format = false ;
+		fix.show() ;
+		fix.leave() ;
+		fix.check_nothing_saved() ;
+	}
+	BOOST_AUTO_TEST_CASE( all_on_page )
+	{
+		marked_fixture fix ;
+		fix.set_all_on_page(true) ;
+		fix.look_up(3) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.show() ;
+		fix.check_on_page(0, "first source", "first trans") ;
+		fix.check_on_page(1, "second source", "second trans") ;
+		fix.check_on_page(2, "third source", "third trans") ;
+		fix.leave() ;
+		fix.check_nothing_saved() ;
+	}
+
+	// With no matches, glossary terms in the lookup text can be marked.
+	BOOST_AUTO_TEST_CASE( no_matches )
+	{
+		marked_fixture fix ;
+		app_props::props_ptr props(new app_props::properties) ;
+		props->m_view_props.m_data.m_show_gloss_matches = TRUE ;
+		record_pointer term(new record_local) ;
+		term->set_source(L"lookup") ;
+		translation_match_query terms ;
+		terms.add_match(search_match_ptr(new search_match(term))) ;
+		fix.state.set_props(props) ;
+		fix.state.set_gloss_matches(&terms) ;
+		fix.show() ;
+		BOOST_REQUIRE(fix.view.m_text.find(L"gloss_match") != wstring::npos) ;
+		fix.enter() ;
+		fix.show() ;
+		fix.check_lookup("lookup") ;
+		fix.leave() ;
+		fix.check_nothing_saved() ;
+	}
+
+	// Outside Edit Mode, the marks should still be shown.
+	BOOST_AUTO_TEST_CASE( marks_shown_outside_edit_mode )
+	{
+		marked_fixture fix ;
+		fix.look_up(2) ;
+		fix.show() ;
+		fix.show() ;
+		fix.check_on_page(0, "marked source", "marked trans") ;
+		fix.check_lookup("marked lookup") ;
+	}
+	BOOST_AUTO_TEST_CASE( marks_shown_after_edits_are_dropped )
+	{
+		marked_fixture fix ;
+		fix.look_up(2) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.mems[0]->set_locked_on() ;
+		fix.leave() ;
+		fix.check_on_page(0, "marked source", "marked trans") ;
+		fix.check_nothing_saved() ;
+	}
+
+	// Review doesn't show marks, even if the record in review is a marked match.
+	BOOST_AUTO_TEST_CASE( review )
+	{
+		review_fixture fix ;
+		fix.mark_up() ;
+		fix.look_up(2) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.show() ;
+		fix.check_on_page(0, "third source", "third trans") ;
+		fix.leave() ;
+		fix.check_unchanged(2) ;
+	}
+
+	// Concordance pages mark the search text, and show an empty context as a space.
+	// The real save code needs a browser, so these check only the page.
+	struct concordance_fixture : public page_fixture<ViewStateConcordanceMain>
+	{
+		search_query_mainframe results ;
+
+		concordance_fixture()
+		{
+			state.set_search_matches(&results) ;
+			mark_up() ;
+			found[1]->get_markup()->SetContext(L"marked context") ;
+			recs[1]->set_context(L"second context") ;
+			results.set_matches(edit_page::match_list(found.begin(), found.begin() + 2)) ;
+		}
+		void check_context(size_t n, const string &context)
+		{
+			BOOST_CHECK_EQUAL(context, string2string(view.get(L"context", n)->get_inner_text())) ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( concordance )
+	{
+		concordance_fixture fix ;
+		fix.show() ;
+		fix.check_on_page(1, "marked source", "marked trans") ;
+		fix.view.m_is_edit_mode = true ;
+		fix.show() ;
+		fix.check_on_page(0, "first source", "first trans") ;
+		fix.check_on_page(1, "second source", "second trans") ;
+		fix.check_context(0, "") ;
+		fix.check_context(1, "second context") ;
+	}
+	BOOST_AUTO_TEST_CASE( concordance_outside_edit_mode )
+	{
+		concordance_fixture fix ;
+		fix.show() ;
+		fix.show() ;
+		fix.check_on_page(0, "marked source", "marked trans") ;
+		fix.check_on_page(1, "marked source", "marked trans") ;
+		fix.check_context(0, "&nbsp;") ;
+		fix.check_context(1, "marked context") ;
+	}
+	BOOST_AUTO_TEST_CASE( concordance_without_matches )
+	{
+		concordance_fixture fix ;
+		fix.results.clear() ;
+		fix.view.m_is_edit_mode = true ;
+		fix.show() ;
+		BOOST_CHECK_EQUAL(0u, fix.view.count(L"source")) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

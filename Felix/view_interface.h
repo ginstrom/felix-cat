@@ -49,6 +49,9 @@ public:
 
 	virtual void handle_enter_edit_mode_concordance( mem_engine::felix_query *matches ) = 0  ;
 
+	//! Puts the records' own text on the page
+	virtual void fill_page( const edit_page &page ) = 0 ;
+
 	// =========================
 	// for leaving edit mode
 	// =========================
@@ -155,6 +158,8 @@ public:
 	void handle_enter_edit_mode_match( const edit_page &page ) ;
 
 	void handle_enter_edit_mode_concordance( mem_engine::felix_query *matches ) ;
+
+	void fill_page( const edit_page &page ) ;
 
 	// =========================
 	// for leaving edit mode

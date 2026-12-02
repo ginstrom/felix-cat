@@ -98,6 +98,11 @@ public:
 		matches ;
 		SENSE("handle_enter_edit_mode_concordance") ;
 	}
+	void fill_page( const edit_page &page )
+	{
+		page ;
+		SENSE("fill_page") ;
+	}
 
 	// =========================
 	// for leaving edit mode
@@ -111,6 +116,7 @@ public:
 	{
 		page ;
 		SENSE("handle_leave_edit_mode_match") ;
+		m_is_edit_mode = false ;
 	}
 	bool handle_leave_edit_mode_concordance_glossary( MemoryControllerType memories, 
 													  mem_engine::felix_query *matches ) 
@@ -134,6 +140,7 @@ public:
 		memories ;
 		matches ;
 		SENSE("handle_leave_edit_mode_concordance") ;
+		m_is_edit_mode = false ;
 		return true ;
 	}
 

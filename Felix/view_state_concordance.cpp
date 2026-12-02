@@ -193,6 +193,14 @@ void ViewStateConcordanceMain::show_content()
 	else
 	{
 		m_view->set_text(m_search_matches->get_html_long()) ;
+		if (m_view->is_edit_mode())
+		{
+			// or the marked search text, and the space for an empty context, would be saved
+			edit_page page ;
+			page.m_has_rows = true ;
+			page.m_matches = m_search_matches->m_match_list ;
+			m_view->fill_page(page) ;
+		}
 	}
 
 	m_window_listener->check_mousewheel() ;
