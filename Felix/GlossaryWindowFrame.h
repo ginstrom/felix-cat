@@ -225,6 +225,8 @@ public:
 
 	wstring build_glossary_list(mem_engine::search_query_glossary &search_matches) ;
 	void lookup(const std::wstring& query_text) ;
+	//! Leaves Edit Mode, if it's on, as View > Edit Mode does, so the edits are saved
+	void leave_edit_mode() ;
 	wstring get_glossary_entry(const int index) ;
 
 	int get_local_index( const int index );

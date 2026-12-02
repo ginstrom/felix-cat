@@ -1033,6 +1033,15 @@ LRESULT GlossaryWindowFrame::on_view_edit_mode(WindowsMessage &)
 #endif
 }
 
+void GlossaryWindowFrame::leave_edit_mode()
+{
+	if ( m_view_state->m_view->is_edit_mode() )
+	{
+		WindowsMessage message ;
+		on_view_edit_mode( message ) ;
+	}
+}
+
 void GlossaryWindowFrame::ToggleEditMode()
 {
 	m_view_state->handle_toggle_edit_mode() ;

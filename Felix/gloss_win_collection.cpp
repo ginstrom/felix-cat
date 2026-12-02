@@ -155,6 +155,14 @@ void GlossWinCollection::look_up( const wstring query )
 	}
 }
 
+void GlossWinCollection::leave_edit_mode()
+{
+	FOREACH(gloss_window_pointer gloss, m_glossary_windows)
+	{
+		gloss->leave_edit_mode() ;
+	}
+}
+
 gloss_window_pointer GlossWinCollection::first()
 {
 	return m_glossary_windows[0] ;

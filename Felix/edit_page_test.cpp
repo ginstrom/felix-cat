@@ -3870,6 +3870,95 @@ BOOST_AUTO_TEST_SUITE( TestCompactView )
 		BOOST_CHECK(! leaves_edit_mode(false)) ;
 	}
 
+	bool has_call(const std::vector<string> &calls, const string &name)
+	{
+		return std::find(calls.begin(), calls.end(), name) != calls.end() ;
+	}
+
+	// G7: saving the memory window's edits looks up the glossary again, and that turns
+	// the glossary window's Edit Mode off without saving. In the test, the memory
+	// window doesn't save, so this view does what that lookup would do.
+	struct gloss_view_after_lookup : public view_interface_fake
+	{
+		MemoryWindowFrame *m_frame ;
+		gloss_view_after_lookup() : m_frame(NULL) {}
+		bool is_edit_mode()
+		{
+			if (has_call(m_frame->m_sensing_variable, "on_view_edit_mode"))
+			{
+				return false ;
+			}
+			return view_interface_fake::is_edit_mode() ;
+		}
+	} ;
+
+	// The memory window and two glossary windows, each in Edit Mode or not.
+	struct glossary_edit_fixture
+	{
+		frame_ptr frame ;
+		view_interface_fake view ;
+		gloss_view_after_lookup gloss_views[2] ;
+		gloss_window_pointer glossaries[2] ;
+
+		glossary_edit_fixture(bool memory_edit_mode, bool first_edit_mode, bool second_edit_mode)
+			: frame(make_frame())
+		{
+			view.m_is_edit_mode = memory_edit_mode ;
+			frame->m_view_state->set_view(&view) ;
+			frame->m_glossary_windows.m_glossary_windows.clear() ;
+			const bool gloss_edit_mode[2] = { first_edit_mode, second_edit_mode } ;
+			for (int i = 0 ; i < 2 ; ++i)
+			{
+				glossaries[i] = frame->m_glossary_windows.add(app_props::get_props()) ;
+				gloss_views[i].m_frame = frame.get() ;
+				gloss_views[i].m_is_edit_mode = gloss_edit_mode[i] ;
+				glossaries[i]->m_view_state->set_view(&gloss_views[i]) ;
+			}
+		}
+		~glossary_edit_fixture()
+		{
+			frame->m_glossary_windows.m_glossary_windows.clear() ;
+		}
+		void compact_view()
+		{
+			frame->m_sensing_variable.clear() ;
+			WindowsMessage message ;
+			frame->on_view_min_begin(message) ;
+		}
+		// View > Edit Mode in that glossary window, which saves the edits when leaving it
+		bool glossary_left_edit_mode(int i)
+		{
+			return has_call(glossaries[i]->m_sensing_variable, "on_view_edit_mode") ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( glossary_edits_saved_first )
+	{
+		glossary_edit_fixture fix(true, true, true) ;
+		fix.compact_view() ;
+		BOOST_CHECK(fix.glossary_left_edit_mode(0)) ;
+		BOOST_CHECK(fix.glossary_left_edit_mode(1)) ;
+		BOOST_CHECK(has_call(fix.frame->m_sensing_variable, "on_view_edit_mode")) ;
+	}
+	BOOST_AUTO_TEST_CASE( only_glossaries_in_edit_mode )
+	{
+		glossary_edit_fixture fix(true, false, true) ;
+		fix.compact_view() ;
+		// or Edit Mode would be turned on
+		BOOST_CHECK(! fix.glossary_left_edit_mode(0)) ;
+		BOOST_CHECK(fix.glossary_left_edit_mode(1)) ;
+	}
+	// The glossary's edits are only lost because the memory window saves. Without
+	// that, its Edit Mode stays on, as in 3.0.2.
+	BOOST_AUTO_TEST_CASE( glossary_kept_if_memory_not_in_edit_mode )
+	{
+		glossary_edit_fixture fix(false, true, true) ;
+		fix.compact_view() ;
+		BOOST_CHECK(! fix.glossary_left_edit_mode(0)) ;
+		BOOST_CHECK(! fix.glossary_left_edit_mode(1)) ;
+		BOOST_CHECK(! has_call(fix.frame->m_sensing_variable, "on_view_edit_mode")) ;
+	}
+
 	// The memory window draws these review pages itself.
 	BOOST_AUTO_TEST_CASE( reviewed_records_are_up_to_date )
 	{

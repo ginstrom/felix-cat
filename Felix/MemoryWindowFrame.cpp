@@ -2986,6 +2986,9 @@ LRESULT MemoryWindowFrame::on_view_min_begin( WindowsMessage &message )
 	// later would put the old text back.
 	if ( m_view_state->m_view->is_edit_mode() )
 	{
+		// Saving looks up the glossary again, which turns its Edit Mode off without
+		// saving, so save the glossary windows' edits before that (G7).
+		m_glossary_windows.leave_edit_mode() ;
 		on_view_edit_mode( message ) ;
 	}
 
