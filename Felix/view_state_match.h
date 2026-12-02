@@ -55,6 +55,7 @@ public:
 	edit_page get_edit_page() ;
 	bool is_page_out_of_date() ;
 	bool has_closed_memory() ;
+	bool checks_closed_records() { return true ; }
 	std::vector<mem_engine::memory_pointer> get_editable_memories() ;
 	bool retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add);
 

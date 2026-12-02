@@ -108,7 +108,7 @@ public:
 	//! known) is never refused, as before.
 	bool refuse_if_closed( size_t id ) ;
 	//! True if Delete and the Edit dialog are refused for a record whose memory has
-	//! been closed. The search and glossary views do this.
+	//! been closed. The match, review, search and glossary views do this.
 	virtual bool checks_closed_records() { return false ; }
 	//! Draws the page again if it's out of date. Then, if Edit Mode could change a
 	//! locked memory or a closed one, tells the user and returns true. If the record

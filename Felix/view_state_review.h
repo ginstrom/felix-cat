@@ -35,6 +35,8 @@ public:
 	void set_drawn() ;
 	bool is_page_out_of_date() ;
 	bool has_closed_memory() ;
+	//! For the Edit dialog. Delete and its OK already use only the record's own memory.
+	bool checks_closed_records() { return true ; }
 	bool has_removed_record() ;
 	void show_dropped_edits() ;
 	mem_engine::search_match_ptr get_current_match();

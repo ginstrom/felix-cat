@@ -2759,9 +2759,9 @@ BOOST_AUTO_TEST_SUITE( TestLockChecksOnClosedMemories )
 			!= listener.m_feedback_int.end() ;
 	}
 
-	// A cancelled Delete, and the check before the Edit dialog opens. The search and
-	// glossary views refuse both for a record whose memory was closed (since the fix
-	// for Delete and Edit there); the match view still asks, as at d6bb737.
+	// A cancelled Delete, and the check before the Edit dialog opens. The match, search
+	// and glossary views refuse both for a record whose memory was closed (since the
+	// fixes for Delete and Edit with a closed memory).
 	template<class STATE>
 	void check_delete_and_edit_open_nothing(bool is_memory, bool is_refused = false)
 	{
@@ -2783,7 +2783,7 @@ BOOST_AUTO_TEST_SUITE( TestLockChecksOnClosedMemories )
 			BOOST_CHECK(fix.vso.model->empty()) ;
 		}
 	}
-	BOOST_AUTO_TEST_CASE( delete_and_edit_match_main ) { check_delete_and_edit_open_nothing<ViewStateMatchMain>(true) ; }
+	BOOST_AUTO_TEST_CASE( delete_and_edit_match_main ) { check_delete_and_edit_open_nothing<ViewStateMatchMain>(true, true) ; }
 	BOOST_AUTO_TEST_CASE( delete_and_edit_match_gloss ) { check_delete_and_edit_open_nothing<ViewStateMatchGloss>(false, true) ; }
 	BOOST_AUTO_TEST_CASE( delete_and_edit_concordance_main ) { check_delete_and_edit_open_nothing<ViewStateConcordanceMain>(true, true) ; }
 	BOOST_AUTO_TEST_CASE( delete_and_edit_concordance_gloss ) { check_delete_and_edit_open_nothing<ViewStateConcordanceGloss>(false, true) ; }

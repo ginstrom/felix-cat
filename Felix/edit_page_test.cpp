@@ -3013,6 +3013,109 @@ BOOST_AUTO_TEST_SUITE( TestClosedDeleteAndEdit )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+// The same for the match view (Delete and the Edit dialog), and review (the Edit dialog)
+namespace
+{
+	typedef closing_fixture<ViewStateMatchMain> closing_match_fixture ;
+	typedef closing_fixture<ViewStateReview> closing_review_fixture ;
+
+	// Nothing was changed, and "No Matches" was the last message. Record `closed`'s
+	// memory was closed.
+	template<class FIXTURE>
+	void check_match_refused(FIXTURE &fix, const same_text_record &same, size_t closed)
+	{
+		BOOST_REQUIRE(! fix.listener.m_feedback_int.empty()) ;
+		BOOST_CHECK_EQUAL(IDS_NO_MATCHES, fix.listener.m_feedback_int.back()) ;
+		BOOST_CHECK_EQUAL(same.m_size, same.m_mem->size()) ;
+		BOOST_CHECK(same.m_mem->holds_record(same.m_rec)) ;
+		for (size_t i = 0 ; i < 3 ; ++i)
+		{
+			fix.check_unchanged(i) ;
+			if (i != closed)
+			{
+				BOOST_CHECK(fix.mems[i]->holds_record(fix.recs[i])) ;
+			}
+		}
+		BOOST_CHECK_EQUAL(2u, fix.matches.size()) ;
+	}
+	void check_match_delete_closed(bool is_locked)
+	{
+		closing_match_fixture fix(1) ;
+		fix.look_up(2, 1) ;
+		fix.show() ;
+		fix.close(1) ;
+		const same_text_record same = add_same_text(fix) ;
+		if (is_locked)
+		{
+			same.m_mem->set_locked_on() ;
+		}
+		fix.listener.m_feedback_int.clear() ;
+		fix.state.delete_match(1) ;
+		BOOST_CHECK(! called(fix.listener, "check_delete")) ;
+		check_match_refused(fix, same, 1) ;
+	}
+	template<class FIXTURE>
+	void check_match_edit_closed(size_t closed, bool is_locked)
+	{
+		FIXTURE fix(closed) ;
+		fix.look_up(2, 1) ;
+		fix.show() ;
+		fix.close(closed) ;
+		const same_text_record same = add_same_text(fix) ;
+		if (is_locked)
+		{
+			same.m_mem->set_locked_on() ;
+		}
+		fix.listener.m_feedback_int.clear() ;
+		fix.state.on_user_edit() ;
+		BOOST_CHECK(! called(fix.listener, "show_edit_dialog")) ;
+		check_match_refused(fix, same, closed) ;
+	}
+}
+
+// This can read the closed memory, so it's in its own suite.
+BOOST_AUTO_TEST_SUITE( TestClosedDeleteMatch )
+	BOOST_AUTO_TEST_CASE( refused ) { check_match_delete_closed(false) ; }
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_AUTO_TEST_SUITE( TestClosedMatchDeleteAndEdit )
+
+	BOOST_AUTO_TEST_CASE( delete_other_locked ) { check_match_delete_closed(true) ; }
+	BOOST_AUTO_TEST_CASE( edit_match ) { check_match_edit_closed<closing_match_fixture>(1, false) ; }
+	BOOST_AUTO_TEST_CASE( edit_match_other_locked ) { check_match_edit_closed<closing_match_fixture>(1, true) ; }
+	// review: the record in review is the third
+	BOOST_AUTO_TEST_CASE( edit_review ) { check_match_edit_closed<closing_review_fixture>(2, false) ; }
+	BOOST_AUTO_TEST_CASE( edit_review_other_locked ) { check_match_edit_closed<closing_review_fixture>(2, true) ; }
+
+	// Normal use: an unknown memory (ID 0) still goes ahead
+	BOOST_AUTO_TEST_CASE( delete_unknown_memory )
+	{
+		closing_match_fixture fix(2) ;
+		fix.look_up(2, 1) ;
+		fix.found[1]->set_memory_id(0) ;
+		fix.show() ;
+		fix.listener.m_should_delete = false ;
+		fix.state.delete_match(1) ;
+		BOOST_CHECK(called(fix.listener, "check_delete")) ;
+		BOOST_CHECK(! said(fix.listener, IDS_NO_MATCHES)) ;
+	}
+	// A memory that's open, with another one closed, still goes ahead
+	BOOST_AUTO_TEST_CASE( other_memory_closed )
+	{
+		closing_match_fixture fix(1) ;
+		fix.look_up(2, 0) ;
+		fix.show() ;
+		fix.close(1) ;
+		fix.listener.m_should_delete = false ;
+		fix.state.delete_match(0) ;
+		BOOST_CHECK(called(fix.listener, "check_delete")) ;
+		fix.state.on_user_edit() ;
+		BOOST_CHECK(called(fix.listener, "show_edit_dialog")) ;
+		BOOST_CHECK(! said(fix.listener, IDS_NO_MATCHES)) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 // If a search fails, the old results must still match the page.
 BOOST_AUTO_TEST_SUITE( TestFailedSearch )
 
