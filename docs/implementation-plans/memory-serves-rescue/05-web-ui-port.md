@@ -275,3 +275,29 @@ Engineer, 2026-12-02. Server repo `memory-serves`, branch `main`, base `f7800f0`
 **Open questions**
 
 1. Permission to download jQuery 3.7.1 and jQuery UI 1.13.3 from code.jquery.com (URLs above). Recommended: yes; then record SHA-256 hashes, rerun the smoke check with widgets.
+
+**Review round 1 (reviewer runlog #131/#132 at `f4b008c`): fixes**
+
+- Commit (memory-serves): `dc64df0` `[MS-05] Review round 1: rich ampersands, absolute links, inert styles, body-only CSRF, login timing`.
+- Red: 16 new regression tests failed (#133). Green: security, pages and affected legacy tests 209 passed (#134). **Final, clean HEAD `dc64df0`: `pytest -q` 1155 passed, 268 skipped (#135); `ruff check` clean (#136).**
+- `rich` ampersands: the tag-escaping pass now decodes character references and re-escapes the text. Before, `AT&T rocks` came out as `AT&T; rocks` and `a&b` as `ab`. Tests: `AT&T rocks`, `R&D, Q&A.`, `a&b`, `x & y`, `&lt;b&gt;` (shows as the literal text `<b>`), `&amp;` and numeric references, plus the record view page.
+- `rich` links: `a href` keeps only absolute `http(s)://host` and `mailto:` links. Relative, protocol-relative (`//evil.example/`), fragment, `javascript:` and `data:` links lose the `href`. Tested both ways.
+- `rich` styles: a `span style` that calls any CSS function except `rgb`/`rgba`/`hsl`/`hsla`, or contains a CSS escape (`\`) or comment, is dropped whole. This covers `url(...)` in any case and `image-set(...)`. Colours and `background:<colour>` are kept. Tested both ways.
+- CSRF: the token is read from the request body only. A token in the query string is removed and ignored. Test: a POST to `/log/clear?csrf_token=<valid>` gets 403 and the log is kept.
+- Login timing: unknown names and users still on a non-scrypt hash (`md5$`) also run a dummy scrypt check, so every login path does scrypt work. Test: a spy on `auth.verify_password` sees a `scrypt$` check for an md5 user (right and wrong password), a wrong scrypt password and an unknown name.
+
+**Test changes the first record did not list**
+
+- `test_cherrybase.py`:
+  - `TestToDate.test_plain` and `test_uni` deleted: they passed a date string through `to_date`. Store values are datetimes and `downloads.to_date` takes only datetimes or `None` (Python 3 has no separate unicode type for `test_uni` to cover). Replaced by `test_aware_utc_is_shown_in_local_time` and `test_none_is_now`.
+  - `TestMessages.test_add_fresh` and `test_get_plain` deleted: they poked the 2.x `session["msgs"]` list through `fake_cherrypy`. Messages are now `(kind, text)` pairs shown escaped. The kept tests check them through `app_client` (shown once, then cleared).
+  - `TestLog.test_info`/`test_warn`/`test_error` merged into one test parametrized over the severity; the log is now the store's.
+  - `TestGetUserName.test_session_no_user_ip_match_username_set`, `test_session_nouser_ip_nomatch_username_set` and `test_session_has_username` deleted. 2.x cached the name in `session["username"]` and named anonymous users after the server's computer name. 3.x attribution is `auth.attribute_user(user, ip, store)`: the logged-in user, else a stored user `ip` match, else `anonymous` (C4), with no session cache.
+- `test_loc.py`, 24 tests down to 9. The 2.x tests covered `module_path`/`we_are_frozen` (`TestGetModulePath`, 2), the frozen variants of the folder lookup (`TestGetDirFrozen`, 6), `%LOCALAPPDATA%` lookup (`TestGetFakedDirs`, 6) and resource copying (`TestEnsureResDir`, 4). 3.x has none of these: templates and static files live in the package and data lives in the C9 folder. `TestGetDir` (6 → 5) checks the package and C9 folders, and `TestResolveDataFolder` (4, new) covers `--data-folder` and the `data_folder` setting redirect. Frozen-exe paths are step 09's.
+
+**More deviations**
+
+- `Store.clear_log()` was added, extra to C2, for the web UI's Clear Log (test in `tests/test_store.py`).
+- Edit onto an existing key: `Records.update` uses `Store.update_record_replacing`, so saving a record whose new source/trans equals another record's deletes that other record. This only needs `rec_update`, not `rec_delete`. It matches 2.x, where records were keyed by (source, trans). There are no user-facing release notes yet; step 09 should mention it in the manual or release notes.
+
+**Hand-off to step 09.** Mako's compiled template modules go to `%TEMP%\MemoryServes\templates-<version>` (`presentation.module_directory`). If the server ever runs as SYSTEM (a service), that is `C:\Windows\Temp`, which other users can write to: a code-planting path. Use a private per-install directory, for example under the data folder with an ACL limited to the service account, or turn off module caching.
