@@ -38,3 +38,4 @@ Evidence: `MAIN\qa-runs\3.0.3-felix-fixes\` (`red\`, `green\`, `mutation\`).
 - **Green:** C4 in both `.rc` files; all 4 pass, and the existing `test_save_as_empty_glossary_gives_feedback` still passes.
 - **Mutation:** M4e (English text back) and M4f (Japanese text changed) killed.
 - **Not covered:** the Save As dialog itself (a real file dialog); the save test uses `save_memory_as_file`, the step after the dialog.
+- **Review nit:** the log message for #74 now reads "Glossary Save As: no glossary is open", matching the new text.

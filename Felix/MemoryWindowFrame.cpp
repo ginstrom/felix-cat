@@ -3101,6 +3101,16 @@ void MemoryWindowFrame::reflect_preferences()
 
 void MemoryWindowFrame::reflect_loaded_preferences( const WORD old_language )
 {
+	// New and edited records, and a changed memory's Modified by, use this name (#28)
+	set_record_username(wstring(CT2W(m_props->m_gen_props.m_data.m_user_name))) ;
+
+	// The rest updates the window; a frame with no window (unit tests) has nothing to update
+	if (! IsWindow())
+	{
+		logging::log_debug("No window; skipping the window updates for loaded preferences.") ;
+		return ;
+	}
+
 	set_up_ui_state() ;
 
 	// set the title

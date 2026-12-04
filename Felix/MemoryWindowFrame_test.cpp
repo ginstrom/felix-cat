@@ -2029,6 +2029,45 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameForeignSaveCancel )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+//////////////////////////////////////////////////////////////////////////
+// #28 (review N1): Tools > Load Preferences changes the user name that
+// new and edited records, and the memory's Modified by, use.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestLoadedPreferencesUserName )
+
+	// Puts the global user name setting and the saved name back after a test.
+	struct user_name_setting
+	{
+		app_props::props_ptr m_props ;
+		CString m_old_setting ;
+		wstring m_old_saved ;
+		user_name_setting() : m_props(app_props::get_props()),
+			m_old_saved(mem_engine::get_record_username())
+		{
+			m_old_setting = m_props->m_gen_props.m_data.m_user_name ;
+		}
+		~user_name_setting()
+		{
+			_tcscpy_s(m_props->m_gen_props.m_data.m_user_name, m_old_setting) ;
+			mem_engine::set_record_username(m_old_saved) ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( loaded_name_is_used_for_records )
+	{
+		user_name_setting restore ;
+		MAKE_TEST_FRAME(frame) ;
+		mem_engine::set_record_username(L"Name Before Load") ;
+		// what loading a preferences file puts in the properties
+		_tcscpy_s(frame->m_props->m_gen_props.m_data.m_user_name, _T("Loaded Name")) ;
+
+		frame->reflect_loaded_preferences(frame->m_appstate.m_preferred_gui_lang) ;
+
+		BOOST_CHECK(mem_engine::get_record_username() == L"Loaded Name") ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif
 
 

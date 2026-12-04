@@ -36,3 +36,4 @@ Evidence: `MAIN\qa-runs\3.0.3-felix-fixes\` (`red\`, `green\`, `mutation\`).
 - **Green:** all 4 pass.
 - **Mutation:** M4a–M4d remove the style from one box at a time (one language DLL rebuilt each time): each killed by its own case. The script copied both DLLs after each build, so a mutated DLL of the other language stayed in place until it was rebuilt; that explains the extra failures listed in `mutation\results.txt`. Each case loads only its own language's DLL.
 - **Not covered:** 150% scale and the real Preferences sheet.
+- **Review notes:** in Japanese, `100` can be typed without the fix, so only the `has_style(ES_AUTOHSCROLL)` check fails there on the unfixed code. `mutate.ps1` rebuilt both language DLLs from the restored files only at the end, so each M4 run also carried the previous mutation in the other language's DLL; that explains the extra failures for M4b, M4c and M4f. Each case loads only its own language's DLL, so each intended kill stands.
