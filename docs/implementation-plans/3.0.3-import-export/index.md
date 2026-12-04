@@ -16,7 +16,7 @@ Purpose: fix five import and export bugs without changing file formats, defaults
 | Step | Task file | Outcome | Depends on | Status |
 |---|---|---|---|---|
 | 01 | [01-tabbed-import-bom.md](01-tabbed-import-bom.md) | #78: the first term of a tab-delimited import has no byte order mark | none | done (see git log) |
-| 02 | [02-tmx-keep-tabs.md](02-tmx-keep-tabs.md) | #84: TMX export keeps tabs and still removes forbidden characters | none | pending |
+| 02 | [02-tmx-keep-tabs.md](02-tmx-keep-tabs.md) | #84: TMX export keeps tabs and still removes forbidden characters | none | done (see git log) |
 | 03 | [03-typed-export-languages.md](03-typed-export-languages.md) | #70, #77 (part): typed language names in the export dialog | none | done (see git log) |
 | 04 | [04-empty-import-files.md](04-empty-import-files.md) | #72: zero-byte Multiterm files give the "empty or corrupt" message; same check for Trados and TMX | none | done (see git log) |
 | 05 | [05-multiterm-language-list.md](05-multiterm-language-list.md) | #112: `***` isn't offered as a language | none | done (see git log) |
