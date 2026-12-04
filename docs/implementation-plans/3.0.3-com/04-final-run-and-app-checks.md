@@ -24,3 +24,6 @@ Run every unit suite on the head commit, record the counts in the feature doc, a
 - [ ] Committed; index status updated.
 
 ## Execution record
+
+- Full rebuild of 5b18d00 (`Testing|Win32`, 399 s, exit 0) and `run-test-suites.ps1`: 386 suites, 2971 cases ran, 0 failed, 0 crashes or timeouts, 0 bare passes; `test_memory_remote` and `test_record_remote` skipped as on main; 2 expected failures (`TestApp2MemoriesReread`). Log: `qa-runs\3.0.3-com\final-full`.
+- Scripts written, not run: `check-114-records-reread.ps1`, `check-76-active-memory.ps1`, `check-memories-reread.ps1` (optional). Steps in the feature doc.
