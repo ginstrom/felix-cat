@@ -35,3 +35,9 @@ Run `-Only TestComRecordsReread,TestComMemory,TestComRecords,TestComMemories,Tes
 - [ ] Committed; index status and execution record updated.
 
 ## Execution record
+
+- Baseline (df32c36, full rebuild): 383 suites, 2957 cases, 0 failed (`qa-runs\3.0.3-com\baseline`).
+- **Red** (tests only, unfixed code): `TestComRecordsReread` 3 of 4 failed, as expected: `memory_reread_during_loop` and `glossary_reread_during_loop` stopped at `REQUIRE item_at(records, 1).IsEqualObject(first_item)` (the loop's collection was refilled); `earlier_list_unchanged_when_memory_grows` got 4, not 3. `loop_outlives_records_reference` passed (guard). No assertion or crash (`qa-runs\3.0.3-com\red01`).
+- **Green** (fix, full rebuild after the header change): 13 suites (`TestComRecordsReread`, `TestComMemory`, `TestComRecords`, `TestComMemories`, all `TestApp2*`), 57 cases, 0 failed (`qa-runs\3.0.3-com\green01`).
+- Mutation: run together with step 02's, see the log and step 02's record.
+- Deviation: `get_Records` now checks for a NULL out pointer with `CHECK_OUT_PTR` (`E_POINTER`, as the old `QueryInterface` gave).

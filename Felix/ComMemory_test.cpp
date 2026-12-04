@@ -5,6 +5,7 @@
 #include "memory_local.h"
 #include "miscwrappers.h"
 #include "felix_factory.h"
+#include "FelixApp.h"
 
 #ifdef UNIT_TEST
 
@@ -489,6 +490,187 @@ BOOST_AUTO_TEST_SUITE( TestComMemory)
 		BOOST_CHECK_EQUAL(6, result.wMonth) ;
 		BOOST_CHECK_EQUAL(10, result.wDay) ;
 	}
+BOOST_AUTO_TEST_SUITE_END()
+
+
+// #114: reading Records again during a For Each loop must not affect the loop.
+// A script's For Each gets an enumerator from _NewEnum, which works on its
+// collection's vector. Each read of Records must give a separate collection.
+BOOST_AUTO_TEST_SUITE( TestComRecordsReread )
+
+	using namespace mem_engine;
+
+	typedef CComObject< CComMemory > mem_obj ;
+	typedef CComPtr< mem_obj > mem_ptr ;
+	typedef CComObject< CApp2 > app2_obj ;
+	typedef CComPtr< app2_obj > app2_ptr ;
+
+	record_pointer make_reread_record(const wstring source)
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_source(source) ;
+		rec->set_trans(source + L" trans") ;
+		return rec ;
+	}
+
+	void add_three_records(memory_pointer memory)
+	{
+		memory->add_record(make_reread_record(L"a")) ;
+		memory->add_record(make_reread_record(L"b")) ;
+		memory->add_record(make_reread_record(L"c")) ;
+	}
+
+	long count_of(IRecords *records)
+	{
+		long count = -1 ;
+		BOOST_REQUIRE(SUCCEEDED(records->get_Count(&count))) ;
+		return count ;
+	}
+
+	CComPtr<IRecord> item_at(IRecords *records, long index)
+	{
+		CComPtr<IRecord> rec ;
+		BOOST_REQUIRE(SUCCEEDED(records->get_Item(index, &rec))) ;
+		BOOST_REQUIRE(rec) ;
+		return rec ;
+	}
+
+	// What a script's For Each does first
+	CComPtr<IEnumVARIANT> start_loop(IRecords *records)
+	{
+		CComPtr<IUnknown> unk ;
+		BOOST_REQUIRE(SUCCEEDED(records->get__NewEnum(&unk))) ;
+		CComQIPtr<IEnumVARIANT> loop(unk) ;
+		BOOST_REQUIRE(loop) ;
+		return CComPtr<IEnumVARIANT>(loop) ;
+	}
+
+	// The next record's source; false when the loop is done
+	bool next_source(IEnumVARIANT *loop, wstring &source)
+	{
+		CComVariant item ;
+		ULONG fetched = 0 ;
+		if (loop->Next(1, &item, &fetched) != S_OK || fetched != 1)
+		{
+			return false ;
+		}
+		BOOST_REQUIRE_EQUAL(item.vt, VT_DISPATCH) ;
+		CComQIPtr<IRecord> rec(item.pdispVal) ;
+		BOOST_REQUIRE(rec) ;
+		CComBSTR text ;
+		BOOST_REQUIRE(SUCCEEDED(rec->get_Source(&text))) ;
+		source = text.m_str ? wstring(text.m_str) : wstring() ;
+		return true ;
+	}
+
+	// The loop in #114: read Records again at the first record, then finish the loop.
+	void check_reread_during_loop(IMemory *mem)
+	{
+		CComPtr<IRecords> records ;
+		BOOST_REQUIRE(SUCCEEDED(mem->get_Records(&records))) ;
+		BOOST_REQUIRE_EQUAL(count_of(records), 3) ;
+		CComPtr<IRecord> first_item = item_at(records, 1) ;
+
+		CComPtr<IEnumVARIANT> loop = start_loop(records) ;
+		std::vector<wstring> seen ;
+		wstring source ;
+		BOOST_REQUIRE(next_source(loop, source)) ;
+		seen.push_back(source) ;
+
+		CComPtr<IRecords> again ;
+		BOOST_REQUIRE(SUCCEEDED(mem->get_Records(&again))) ;
+		BOOST_CHECK_EQUAL(count_of(again), 3) ;
+
+		// The loop's collection must be untouched. Checked before the loop
+		// goes on, so a failure here never uses an invalidated enumerator.
+		BOOST_REQUIRE_EQUAL(count_of(records), 3) ;
+		BOOST_REQUIRE(item_at(records, 1).IsEqualObject(first_item)) ;
+
+		while (next_source(loop, source))
+		{
+			seen.push_back(source) ;
+		}
+		BOOST_REQUIRE_EQUAL(seen.size(), 3u) ;
+		std::sort(seen.begin(), seen.end()) ;
+		BOOST_CHECK(seen[0] == L"a") ;
+		BOOST_CHECK(seen[1] == L"b") ;
+		BOOST_CHECK(seen[2] == L"c") ;
+	}
+
+	BOOST_AUTO_TEST_CASE( memory_reread_during_loop )
+	{
+		mem_ptr mem ;
+		BOOST_REQUIRE(SUCCEEDED(mem_obj::CreateInstance( &mem ))) ;
+		memory_pointer memory = FelixFactory().make_memory() ;
+		add_three_records(memory) ;
+		mem->set_memory(memory) ;
+
+		check_reread_during_loop(mem) ;
+	}
+
+	// The issue's script: App2.Glossaries.Item(1), loop over its Records
+	BOOST_AUTO_TEST_CASE( glossary_reread_during_loop )
+	{
+		model_iface_ptr model = app::get_app().get_glossary_window()->get_model() ;
+		model->clear() ;
+		add_three_records(model->add_memory()) ;
+
+		app2_ptr application ;
+		BOOST_REQUIRE(SUCCEEDED(app2_obj::CreateInstance( &application ))) ;
+		CComPtr<IMemories> glossaries ;
+		BOOST_REQUIRE(SUCCEEDED(application->get_Glossaries(&glossaries))) ;
+		CComPtr<IMemory> gloss ;
+		BOOST_REQUIRE(SUCCEEDED(glossaries->get_Item(1, &gloss))) ;
+		BOOST_REQUIRE(gloss) ;
+
+		check_reread_during_loop(gloss) ;
+		model->clear() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( earlier_list_unchanged_when_memory_grows )
+	{
+		mem_ptr mem ;
+		BOOST_REQUIRE(SUCCEEDED(mem_obj::CreateInstance( &mem ))) ;
+		memory_pointer memory = FelixFactory().make_memory() ;
+		add_three_records(memory) ;
+		mem->set_memory(memory) ;
+
+		CComPtr<IRecords> before ;
+		BOOST_REQUIRE(SUCCEEDED(mem->get_Records(&before))) ;
+		memory->add_record(make_reread_record(L"d")) ;
+		CComPtr<IRecords> after ;
+		BOOST_REQUIRE(SUCCEEDED(mem->get_Records(&after))) ;
+
+		BOOST_CHECK_EQUAL(count_of(after), 4) ;
+		BOOST_CHECK_EQUAL(count_of(before), 3) ;
+	}
+
+	// The loop keeps its collection alive after the script lets go of Records
+	BOOST_AUTO_TEST_CASE( loop_outlives_records_reference )
+	{
+		mem_ptr mem ;
+		BOOST_REQUIRE(SUCCEEDED(mem_obj::CreateInstance( &mem ))) ;
+		memory_pointer memory = FelixFactory().make_memory() ;
+		add_three_records(memory) ;
+		mem->set_memory(memory) ;
+
+		CComPtr<IEnumVARIANT> loop ;
+		{
+			CComPtr<IRecords> records ;
+			BOOST_REQUIRE(SUCCEEDED(mem->get_Records(&records))) ;
+			loop = start_loop(records) ;
+		}
+		mem.Release() ;
+
+		size_t seen = 0 ;
+		wstring source ;
+		while (next_source(loop, source))
+		{
+			++seen ;
+		}
+		BOOST_CHECK_EQUAL(seen, 3u) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif

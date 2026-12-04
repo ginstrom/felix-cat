@@ -8,16 +8,37 @@
 using namespace except ;
 using namespace mem_engine;
 
-// current matches
+// Records: each read gets its own collection (#114). A script's For Each
+// enumerator works directly on its collection's vector, so refilling one
+// shared collection on the next read broke a loop that was still running.
+// The enumerator holds a reference to its own collection, which keeps it alive.
 STDMETHODIMP CComMemory::get_Records(IRecords **pVal)
 {
+	CHECK_OUT_PTR( pVal ) ;
+
 	try
 	{
-		if ( m_records )
+		RecordsObject *records = NULL ;
+		HRESULT hr = RecordsObject::CreateInstance( &records ) ;
+		if ( FAILED( hr ) )
 		{
-			m_records->set_records(m_memory->get_records()) ;
-			return m_records->QueryInterface(pVal) ;
+			return hr ;
 		}
+		// The holder takes the first reference, so the collection is freed if anything fails.
+		CComPtr< IRecords > holder ;
+		hr = records->QueryInterface( &holder ) ;
+		if ( FAILED( hr ) )
+		{
+			delete records ;
+			return hr ;
+		}
+		hr = records->set_records(m_memory->get_records()) ;
+		if ( FAILED( hr ) )
+		{
+			return hr ;
+		}
+		*pVal = holder.Detach() ;
+		return S_OK ;
 	}
 	FELIX_AUTO_CATCH("get_Records method in ComMemory class")
 
@@ -297,7 +318,6 @@ STDMETHODIMP CComMemory::put_ModifiedOn(DATE date_modified)
 }
 
 CComMemory::CComMemory() :
-	m_records(NULL),
 	m_props(new app_props::properties)
 {
 	m_memory = memory_pointer(new memory_local(m_props)) ;
@@ -384,21 +404,11 @@ STDMETHODIMP CComMemory::put_IsLocked(VARIANT_BOOL isLocked)
 
 HRESULT CComMemory::FinalConstruct()
 {
-	HRESULT hr = RecordsObject::CreateInstance( &m_records ) ;
-	if ( FAILED( hr ) )
-	{
-		return hr ;
-	}
-	m_records->AddRef() ;
-	return hr;
+	return S_OK ;
 }
 
 void CComMemory::FinalRelease()
 {
-	if ( m_records )
-	{
-		m_records->Release() ;
-	}
 }
 // CComMemory
 
