@@ -336,6 +336,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     </ClCompile>
     <ClCompile Include="cpptempl_build.cpp" />
     <ClCompile Include="boost_test_wchar_shim.cpp" />
+    <ClCompile Include="boost_json_impl.cpp" />
     <ClCompile Include="$(CppTemplDir)\cpptempl_test.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Testing|Win32'">NotUsing</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Unicode_Debug|Win32'">NotUsing</PrecompiledHeader>
@@ -680,6 +681,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClCompile Include="data_importer_test.cpp" />
     <ClCompile Include="destination_parser_test.cpp" />
     <ClCompile Include="..\common\distance_test.cpp" />
+    <ClCompile Include="..\common\scoring_vectors_test.cpp" />
     <ClCompile Include="EditFormParser_test.cpp" />
     <ClCompile Include="EditModeFindDlg_test.cpp" />
     <ClCompile Include="EditTransRecordDialog_test.cpp" />

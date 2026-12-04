@@ -333,6 +333,9 @@
     <ClCompile Include="..\common\distance_test.cpp">
       <Filter>Source Files\tests</Filter>
     </ClCompile>
+    <ClCompile Include="..\common\scoring_vectors_test.cpp">
+      <Filter>Source Files\tests</Filter>
+    </ClCompile>
     <ClCompile Include="element_wrapper_test.cpp">
       <Filter>Source Files\tests</Filter>
     </ClCompile>
