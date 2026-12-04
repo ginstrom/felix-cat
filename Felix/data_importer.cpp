@@ -22,6 +22,11 @@ bool  trados_data_importer::open_data_source(const CString &source_name)
 	input->ensure_file_exists(source_name);
 	
 	m_file_size = input->get_size( source_name )  ;
+	// A zero-byte file can't be mapped into memory (#72)
+	if ( m_file_size == 0 )
+	{
+		throw except::CException( IDS_CORRUPT_FILE ) ;
+	}
 
 	m_file_name = CT2A( source_name );
 	m_buffer.set_buffer( (const char*)m_view.create_view_readonly( source_name ) ) ;

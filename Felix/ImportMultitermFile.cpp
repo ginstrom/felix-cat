@@ -25,6 +25,13 @@ void CImportMultitermFile::import( const CString &file_name, input_device_ptr in
 {
 	input->ensure_file_exists(file_name);
 
+	// A zero-byte file can't be mapped into memory (#72); this covers both versions,
+	// because an empty file has no byte order mark to tell them apart.
+	if ( input->get_size(file_name) == 0 )
+	{
+		throw except::CException( IDS_CORRUPT_FILE ) ;
+	}
+
 	// multiterm 6 file?
 	if ( input->get_file_bom(file_name) == file::BOM_LE )
 	{

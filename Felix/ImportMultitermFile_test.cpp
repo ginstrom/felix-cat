@@ -222,6 +222,32 @@ BOOST_AUTO_TEST_SUITE( TestCImportMultitermFile )
 		BOOST_CHECK_EQUAL("eggs", string(string2string(cols.get<1>()).c_str())) ;
 		BOOST_CHECK_EQUAL("context", string(string2string(cols.get<2>()).c_str())) ;
 	}
+	// issue #72: a zero-byte Multiterm file is reported as empty or corrupt
+	namespace
+	{
+		bool is_corrupt_file_message(const except::CException &e)
+		{
+			return e.what() == CString(resource_string(IDS_CORRUPT_FILE)) ;
+		}
+		void import_zero_byte_file(file::BYTE_ORDER_MARK bom)
+		{
+			CMockListener listener ;
+			CImportMultitermFile importer(&listener, app_props::get_props()) ;
+			InputDeviceFake *fake = new InputDeviceFake ; // size 0
+			fake->m_bom = bom ;
+			input_device_ptr input(fake) ;
+			importer.import(CString(_T("C:/test/empty.txt")), input) ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_zero_byte_file_is_corrupt )
+	{
+		BOOST_CHECK_EXCEPTION(import_zero_byte_file(file::BOM_UNKNOWN), except::CException, is_corrupt_file_message) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_zero_byte_file_with_utf16_marker_type_is_corrupt )
+	{
+		BOOST_CHECK_EXCEPTION(import_zero_byte_file(file::BOM_LE), except::CException, is_corrupt_file_message) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 
