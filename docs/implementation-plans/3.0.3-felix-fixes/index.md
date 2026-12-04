@@ -27,12 +27,12 @@ Purpose: fix #125 (Edit Record carries formatting over), #111 (Replace page Find
 
 | ID | Task file | Outcome | Depends on | Status |
 |---|---|---|---|---|
-| 00 | (this index) | Baseline: full `Testing` run on ba837e3 plus the plan commit | none | pending |
-| 01 | [01-editor-settext.md](01-editor-settext.md) | #125: `SetText` replaces the whole body | 00 | pending |
-| 02 | [02-replace-page.md](02-replace-page.md) | #111: Find after the last match, Replace on the shown record | 00 | pending |
-| 03 | [03-fuzzy-score-box.md](03-fuzzy-score-box.md) | #102: `ES_AUTOHSCROLL` on the score boxes | 02 (shares `.rc` files) | pending |
-| 04 | [04-empty-glossary-message.md](04-empty-glossary-message.md) | #74: message text | 03 (shares `.rc` files) | pending |
-| 05 | [05-debug-speed.md](05-debug-speed.md) | #28 part: heap-check frequency and saved user name | 00 | pending |
+| 00 | (this index) | Baseline: full `Testing` run on ba837e3 plus the plan commit | none | done (log.md) |
+| 01 | [01-editor-settext.md](01-editor-settext.md) | #125: `SetText` replaces the whole body | 00 | done (1ecd8a3) |
+| 02 | [02-replace-page.md](02-replace-page.md) | #111: Find after the last match, Replace on the shown record | 00 | done (52c605c) |
+| 03 | [03-fuzzy-score-box.md](03-fuzzy-score-box.md) | #102: `ES_AUTOHSCROLL` on the score boxes | 02 (shares `.rc` files) | done (7d9425a) |
+| 04 | [04-empty-glossary-message.md](04-empty-glossary-message.md) | #74: message text | 03 (shares `.rc` files) | done (4ba48cf) |
+| 05 | [05-debug-speed.md](05-debug-speed.md) | #28 part: heap-check frequency and saved user name | 00 | done (889d64c) |
 
 ## Execution order
 00, 01, 02, 03, 04, 05, then the final full run. 02, 03 and 04 edit the same `.rc` files, so run them in order. Each step runs its own suites; the final run covers all suites on the head commit and is recorded in the feature doc and `log.md`.

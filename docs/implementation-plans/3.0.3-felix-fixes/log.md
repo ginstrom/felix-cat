@@ -6,3 +6,8 @@ Evidence folder: `MAIN\qa-runs\3.0.3-felix-fixes\` (local only).
 
 | When | Commit | What | Suites | Result | Log |
 |---|---|---|---|---|---|
+| 2026-12-05 | dd35efe (clean tree) | 00 baseline: language DLLs (`Unicode_Release`) + `Testing\|Win32` rebuild; all suites, from a copy of that build (`Felix\TestingBaseline\`, untracked) | 383 | 2957 cases ran with assertions, 0 bare passes, 0 suites with failures, crashes or timeouts; 5 minutes | `qa-runs\3.0.3-felix-fixes\baseline\` |
+| 2026-12-05 | red (seam + new tests + C2 string) | red build (rebuild) and the new and neighbouring suites | 11 | 61 ran; 5 suites failed, all failures in new cases: 21 of the 30 new cases failed; neighbouring suites passed | `qa-runs\3.0.3-felix-fixes\red\` |
+| 2026-12-05 | green (uncommitted) | rebuild + all suites | 388 | 2986 ran; 1 failure (`modified_by_uses_saved_name`, test setup; see step 05) | `green\` |
+| 2026-12-05 | green2 / green3 | incremental builds + affected suites; mutation runs 1 and 2 | 2 / 4 | 0 failures; 17 mutations, all killed (M2d, M2e only in run 2) | `green2\`, `green3\`, `mutation\`, `mutation-run2\` |
+| 2026-12-05 | 889d64c | final: language DLLs + rebuild + all suites | 388 | 2988 ran with assertions, 0 failed, 0 crashes, 0 timeouts, 0 bare | `final\` |
