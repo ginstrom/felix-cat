@@ -165,3 +165,51 @@ First start = `store_path` absent. The banner text is `Imported {memories} memor
 - [ ] index.md: step 06 status and commit updated. Any C8 deviation is recorded in the execution record **and** raised with the maintainer before changing the index.
 
 ## Execution record
+
+Engineer, 2026-12-04. Server repo worktree `memory-serves-06`, branch `ms-06-legacy-import`, base `dc64df0` (not rebased; step 07 is in parallel). Status: **in progress — everything except the Python 2.7 `data.pk` fixtures is built and green; those are made on the test VM next.**
+
+**Commits (memory-serves, branch `ms-06-legacy-import`)**
+
+- `908882f` `[MS-06] legacy_import: restricted unpickler, data.pk and data.db mapping, run() with atomic write`
+- `2da8f35` `[MS-06] First-start import, import-failed mode, Retry import / Import 2.x data, CLI import-legacy`
+- `df7e114` `[MS-06] Port the 2.x dataloader/legacy/date tests to legacy_import; fixtures README and the Python 2.7 pickle generator`
+- `495b4f3` `[MS-06] VM script for the Python 2.7 pickle fixtures`
+
+The completion criterion's single commit `[MS-06] Legacy 2.x data import` became four sub-task commits (implement-step: one per sub-task). The fixture commit comes after the VM run.
+
+**Runs (runlog IDs, server repo)**
+
+- Baseline `dc64df0`: `pytest` 1155 passed, 268 skipped (#143); `ruff` clean (#145).
+- Mid-step at `908882f` + changes: 1225 passed, 279 skipped (#151); ruff clean (#152). At `2da8f35` + changes: 1261 passed, 240 skipped (#154); ruff clean (#155).
+- **Final, clean HEAD `495b4f3`: `pytest -q` 1261 passed, 240 skipped (#156); `pytest tests/test_legacy_import.py` 70 passed, 11 skipped (#158); `ruff check` clean (#159).** The 11 skips: 10 need `fixtures/legacy/v2-pickle*/` (VM), 1 needs step 07's `/api` mount.
+- Red/green (direct pytest runs, not runlog): unpickler tests red 19/19 (`NotImplementedError` stub), green. `run()` mapping tests red 10/10 (no `run`), green. Hook, import-failed web mode, retry, admin action and API guard red 13/13 (no `open_store`/`import_into`/tool), green after two test fixes (an open store has `-wal`/`-shm` files; the `/api` skip test asked for a 404 the failure page doesn't give). CLI red 6/6, green. Ported 2.x tests red 22/22 (`record_from_2x`, `memory_from_2x`, `parse_pickled` missing), green.
+- Written after the code they cover, and green on first run: the repair, location and failure tests in `test_legacy_import.py` (except three, below) and the `data.db` tests. Of the three that failed first, one was a real defect: **2.x times before 1970 failed the import** (`datetime.astimezone()` raises `OSError` on Windows for them, and so did the fallback's 1970-01-02 reference); fixed by using the local offset of 2000-01-01 for those times. The other two were test-helper bugs (records keyed by the same `(source, trans)` collapsed in the test's own dict; a keyword clash).
+
+**What is done (verification items)**
+
+1. Pickle import: tests run on the stand-in pickle (green) and are parametrized over the committed `v2-pickle` fixture (skipped until it exists). 2. `data.db` import: `v2-data-db` (real archive file plus rows) and `v2-testdata-db` (archive file as is), green. 3. Originals untouched: SHA-256 of the fixture folder before/after a successful, a malicious and a failed (`bulk_load` raises) run, green. 4. Passwords: every imported user verifies with `(True, True)`; `app_client.login` stores `scrypt$` (in the retry test), green. 5. Restricted unpickler: runtime-built `os.system` pickle raises `LegacyImportError`, no marker file, no `memoryserves.db` or `.importing`, green; plus every other global refused (11 cases). 6. Atomicity: `bulk_load` monkeypatched to raise, nothing left, green. 7. No legacy data: `run()` returns None; `open_store` creates an empty store without `legacy_import_report`, green. 8. Startup modes: banner on the home page; corrupt `data.pk` gives the error page (503) on every page with **Retry import**, static files still served, no `memoryserves.db`; retry after fixing the file switches to normal mode without a restart. API: `tools.ms_import_failed` tested on a stand-in `/api/v1` app (info 200; others 500 `internal` with the C5 message, JSON); the HTTP test against the real tree skips until 07 mounts `/api`. 9. Admin guard: a server with data refuses with "Import is only possible into an empty server." and is unchanged, green. 10. CLI: 0 + banner, 1 on failure, 2 with no data, refuses an existing target, `--db`, green. 11. ID sequence: new record, memory and user ids are above the imported ones, green.
+
+**Stand-in pickles (said exactly).** `tests/py2pickle.py` writes opcode streams by hand, following 2.7's `Modules/cPickle.c` for the types 2.x saved: protocol 2 with `fast = True` (no memo; `SETITEMS`/`APPENDS` batches of 1000; `TUPLE1-3`; `SHORT_BINSTRING`/`BINSTRING` for a 2.x `str`; `BINUNICODE` with UTF-8 `surrogatepass` as a narrow build wrote; `datetime` as `GLOBAL` + 10-byte state + `REDUCE`; `MemoryRecord` as `GLOBAL model MemoryRecord`, `EMPTY_TUPLE`, `NEWOBJ`, `(None, state)`, `BUILD`) and protocol 0 with memo for the prefs, with `\n` → `\r\n` for Windows text mode. It is a faithful stand-in for the opcodes, not for what 2.1.3's code put in them; the committed VM fixtures are the evidence for that. The malicious pickle is built by Python 3's own `pickle`, as the task says.
+
+**Deviations and decisions (no C2/C4/C8 shape changed)**
+
+1. **Unpickler encoding.** Loads with `encoding="bytes"`, then decodes every byte string as UTF-8 (`surrogatepass`), else Latin-1. The task's `encoding="utf-8"` then `latin-1` retry doesn't work for 2.x data: every 2.x `datetime` state is a byte string that isn't valid UTF-8 for years 2000-2031, so the first attempt always fails, and the Latin-1 retry turns UTF-8 byte strings (2.x `str` with Japanese) into mojibake. `bytes` keeps `str` and `unicode` apart and `datetime` states intact.
+2. The allowlist also accepts the Python 3 spellings (`builtins.*`, `copyreg._reconstructor`) of the same allowed objects.
+3. **`data_folder` setting** is the folder of the new store, not the 2.x prefs' `data_folder`. Storing the 2.x folder would make `app.resolve_data_folder` switch to it on the next start, find no `memoryserves.db` there, and import a second copy. The 2.x prefs' folder is still where `data.pk` is looked for first (2.x saved it there; `data.db` lived in the default folder).
+4. `show_systray_icon` is carried over from the prefs as well (05's tray reads it).
+5. **Who may retry.** In import-failed mode there is no store and so no users or admin. Retry and "Import 2.x data…" are allowed from a loopback address (the server computer) or to a logged-in `site_admin`; other browsers see "open Memory Serves on the computer that runs Memory Serves". "Empty" is no memories and no users (as the task says), which in practice means before the first admin is created, so the link is on the welcome page; the admin page lists it only while the store is empty (possible only if the stored privileges give `anon` `site_admin`, as the 2.x defaults did). A GET shows the page; only POST + CSRF imports.
+6. Repairs, each logged to the server log and as an entry in the imported store's log (one entry per item; there is no separate count entry): duplicate keys (later `last_modified` kept, ties by id), empty source or translation (skipped), missing or repeated record ids (new ids above the highest), repeated or empty user names (first kept), unknown role (`user`), unknown memtype (`m`), empty memory name (`Memory <id>`), records whose memory doesn't exist in `data.db` (skipped, server log only). A record or memory of the wrong type fails the whole import (2.x logged and skipped such a memory; the ported 2.x test documents the change).
+7. Unreadable 2.x times are stored as empty (2.x substituted the current time). Times before 1970 use the 2000-01-01 local offset (Windows limit).
+8. `run()` refuses an existing `store_path` (`LegacyImportError`); the report setting is written by `bulk_load` in the same transaction; failed-mode pages answer 503; `reset-admin` prints the import error and exits 1 instead of a traceback.
+9. The banner text moved to `legacy_import.BANNER`/`banner()`; 05's home page calls it.
+
+**For step 07 (C5 import-failed mode)**
+
+- Turn on the check on the `/api` mount: call `app.install_tools()` and add `"tools.ms_import_failed.on": True, "tools.ms_import_failed.state": state` (or call `app.import_failed_api_error(state, method, full_path)` in the dispatcher). `tests/test_legacy_import.py::test_api_in_import_failed_mode_over_http` then stops skipping (it checks `"/api" in tree.apps`).
+- `AppState.store` can be None (import-failed mode) and can be replaced while running (`attach_store` after a retry or an admin import), which also replaces `state.tokens`. Read `state.store`/`state.tokens` per request; don't cache them.
+
+**Waiting on the VM (next run)**
+
+- Download `python-2.7.18.amd64.msi` from python.org (maintainer OKed), make `fixtures/legacy/v2-pickle/` and `v2-pickle-onetrans/` with `fixtures/legacy/make_v2_pickles.cmd` in the VM (steps in `fixtures/legacy/README.md`), commit them with the console log in the README, and rerun `pytest`: the 10 fixture skips must pass. Until then completion criteria 2 (all tests pass) and 3 (fixtures made with Python 2.7) are open, and index.md is not updated (the orchestrator owns it in this parallel run).
+
+**Ported 2.x tests.** `tests/legacy/server/test_dataloader.py` and `test_legacy.py` rewritten onto `legacy_import`/`model.parse_validated`; the step-06 classes in `test_model.py` (`TestModelFuncs`, `TestRecordModel`, `TestMassageRecords`, `TestMassageMemories`, `TestMemory`, `TestModelParsing`, `TestRecord`) ported to `legacy_import.legacy_time`, `record_from_2x`, `memory_from_2x` and `parse_pickled`; no `legacy_port` marker for step 06 remains. Dropped: `TestRecordModel.test_cmp*` (cmp values are the match cache, covered by `TestMemoryRecord`) and the `memory_id=None` case (a record's memory is the one holding it).
