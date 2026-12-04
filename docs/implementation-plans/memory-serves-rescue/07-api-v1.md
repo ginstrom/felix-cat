@@ -372,3 +372,18 @@ Reviewer (opus) at `b4065ca`: changes needed; 1 blocking, 6 non-blocking finding
 | search, second run | p50 795 ms, p95 1,464 ms | p50 41 ms, p95 67 ms; API p95 72 ms | #157 |
 | gloss, 100,000 two-word terms, 108-char query | full `subscore` scan, 3 queries: p50 10.5 s (#153), 11.1 s (#157) | at 0.7: p50 297 ms, p95 835 ms (#157; 445/1,023 ms before the q-gram filter, #153); at 1.0: p50 15 ms, p95 23 ms | #153, #157 |
 | an upsert started 0.2 s into the first 100,000-record cache build | `dc64df0`: 5,452 / 6,153 / 5,981 ms | 35 / 7.8 / 7.8 ms (benchmark's own line: 13.1 ms, #157) | scratch script, 3 trials each |
+
+### Review round 2
+
+Review round 2: clean, R2-1 fixed.
+
+**R2-1** (commit `f8af570`): times whose UTC conversion falls outside years 1-9999 gave 500, not 400.
+- `model.parse_time` and `model.to_utc` now raise ValueError instead of OverflowError (helper `_in_utc`). So `POST`/`PUT` records with `date_created` or `last_modified`, and `POST`/`PATCH` memories with `created_on` or `modified_on`, answer 400 for `0001-01-01T00:00:00+01:00` and `9999-12-31T23:59:59-01:00`.
+- New tests: `test_record_times_outside_years_1_to_9999_in_utc_are_400`, `test_memory_times_outside_years_1_to_9999_in_utc_are_400`, and model tests for `parse_time` and `to_utc`.
+- The web callers had the same flaw. On Windows they also fail for any time before 1970: local-time conversion raises OSError (Errno 22), for example 1969-07-20. `web/mem_parser.parse_felix_time` now keeps the time as UTC instead of raising, and `web/downloads.to_date` keeps the stored zone (UTC). Tests cover year 1, year 9999 and 1969.
+- `legacy_import.py` is still a one-line stub on this branch. Step 06 should check its own time conversion for the same OverflowError and OSError cases.
+- Runs:
+  - Red: #207 (16 failed: API 500s and model/web errors). #210 (7 failed: web helpers at HEAD, including the 1969 cases; a temporary revert, restored).
+  - Green: #211 (18 passed).
+
+**Final runs at HEAD `f8af570`, clean tree:** pytest #212 **1382 passed, 156 skipped**; `ruff check` #215 clean.
