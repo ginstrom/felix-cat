@@ -50,6 +50,10 @@ public:
 	bool pre_shutdown_save_check();
 	// Look up the query in the glossaries
 	void look_up(const wstring query);
+	// Leave Edit Mode in the glossary windows that are in it, saving their edits
+	void leave_edit_mode();
+	// Show again why leave_edit_mode() dropped edits, after a lookup replaced it
+	void show_dropped_edits_messages();
 	// Refresh view content
 	void show_view_content();
 	// show or hide gloss windows

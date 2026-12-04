@@ -14,9 +14,11 @@ public:
 	bool m_is_edit_mode ;
 	rec_ptr m_rec ;
 	wstring m_text ;
+	size_t m_page_id ;
 
 	view_interface_fake() : 
 		m_is_edit_mode(false)
+		, m_page_id(0)
 		, m_rec(new mem_engine::record_local)
 	{
 	}
@@ -42,14 +44,20 @@ public:
 	void navigate(LPCTSTR url)
 	{
 		url ;
+		++m_page_id ;
 		SENSE("navigate") ;
 		SENSE(string2string(wstring(url))) ;
 	}
 	void set_text( const wstring text ) 
 	{
 		m_text = text ;
+		++m_page_id ;
 		SENSE("set_text") ;
 		SENSE(string2string(text)) ;
+	}
+	size_t get_page_id()
+	{
+		return m_page_id ;
 	}
 	void set_scroll_pos( long pos )
 	{
@@ -80,21 +88,20 @@ public:
 	{
 		SENSE("handle_enter_edit_mode_new_record") ;
 	}
-	void handle_enter_edit_mode_match( mem_engine::felix_query *matches )
+	void handle_enter_edit_mode_match( const edit_page &page )
 	{
-		matches ;
+		page ;
 		SENSE("handle_enter_edit_mode_match") ;
-	}
-	rec_ptr get_match_record( mem_engine::felix_query *matches )
-	{
-		matches ;
-		SENSE("get_match_record") ;
-		return m_rec ;
 	}
 	void handle_enter_edit_mode_concordance( mem_engine::felix_query *matches )
 	{
 		matches ;
 		SENSE("handle_enter_edit_mode_concordance") ;
+	}
+	void fill_page( const edit_page &page )
+	{
+		page ;
+		SENSE("fill_page") ;
 	}
 
 	// =========================
@@ -105,12 +112,11 @@ public:
 		record ;
 		SENSE("handle_leave_edit_mode_new") ;
 	}
-	void handle_leave_edit_mode_match( MemoryControllerType memories, 
-									   mem_engine::felix_query *matches ) 
+	void handle_leave_edit_mode_match( const edit_page &page )
 	{
-		memories ;
-		matches ;
+		page ;
 		SENSE("handle_leave_edit_mode_match") ;
+		m_is_edit_mode = false ;
 	}
 	bool handle_leave_edit_mode_concordance_glossary( MemoryControllerType memories, 
 													  mem_engine::felix_query *matches ) 
@@ -118,12 +124,13 @@ public:
 		memories ;
 		matches ;
 		SENSE("handle_leave_edit_mode_concordance_glossary") ;
+		m_is_edit_mode = false ;
 		return true ;
 	}
-	bool handle_leave_edit_mode_new_record_glossary( MemoryControllerType memories, 
+	bool handle_leave_edit_mode_new_record_glossary( mem_engine::memory_pointer mem, 
 													 rec_ptr &record ) 
 	{
-		memories ;
+		mem ;
 		record ;
 		SENSE("handle_leave_edit_mode_new_record_glossary") ;
 		return true ;
@@ -134,6 +141,7 @@ public:
 		memories ;
 		matches ;
 		SENSE("handle_leave_edit_mode_concordance") ;
+		m_is_edit_mode = false ;
 		return true ;
 	}
 

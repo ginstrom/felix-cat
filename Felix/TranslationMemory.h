@@ -268,6 +268,12 @@ public:
 	virtual record_pointer get_record_at( const size_t index ) = 0;
 	virtual void set_cmp_params( const search_query_params &params ) = 0 ;
 	virtual bool record_exists( record_pointer rec ) = 0 ;
+	//! True if `rec` itself is in the memory, whatever its text is now. Another record
+	//! with the same text doesn't count. Memories that can't tell return true.
+	virtual bool holds_record( record_pointer ) { return true ; }
+	//! Call this after changing a record directly. If it's in this memory, and the
+	//! memory is local, it then needs saving.
+	virtual void record_was_edited( record_pointer ) {}
 	virtual  bool clear_memory(void) = 0;
 
 	virtual bool add_record(record_pointer record) = 0;
@@ -290,11 +296,19 @@ public:
 	// Get records with exact match of query to plain source
 	virtual size_t get_perfect_matches(search_match_container &matches, const wstring &query) = 0 ;
 
-	virtual void replace(const record_pointer old_rec, record_pointer new_rec) = 0 ;
+	//! Returns false, and changes nothing, if the memory is locked.
+	virtual bool replace(const record_pointer old_rec, record_pointer new_rec) = 0 ;
+	//! Changes the text of `record`. Returns false, and changes nothing, if the memory is locked.
+	//! Memories that override this keep the record's ID.
+	virtual bool update_record(record_pointer record, const wstring source, const wstring trans) ;
 
 } ;
 
 typedef std::shared_ptr< CTranslationMemory > memory_pointer ;
+
+//! The message to show when a change is refused because `mem` is locked.
+UINT locked_message_id( memory_pointer mem ) ;
+
 typedef std::list< memory_pointer > memory_list ;
 typedef std::list< memory_pointer >::iterator memory_iterator ;
 

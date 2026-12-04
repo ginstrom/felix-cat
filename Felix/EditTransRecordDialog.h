@@ -11,8 +11,9 @@
 class EditRecordInterface
 {
 public:
-	virtual void add_edit_record(mem_engine::record_pointer record, LPARAM display_state) = 0 ;
-	virtual void edit_edit_record(mem_engine::record_pointer new_record, LPARAM display_state) = 0 ;
+	//! These return false if the edit was refused.
+	virtual bool add_edit_record(mem_engine::record_pointer record, LPARAM display_state) = 0 ;
+	virtual bool edit_edit_record(mem_engine::record_pointer new_record, LPARAM display_state) = 0 ;
 };
 
 
@@ -43,7 +44,11 @@ public:
 	LRESULT OnCancel() ;
 	LRESULT OnOK() ;
 
-	LRESULT notify_calling_window();
+	//! Returns false if the calling window refused the edit.
+	bool notify_calling_window();
+	//! Gives the record to the calling window, and closes the dialog if it's accepted.
+	void send_record();
+	void hide_dialog();
 	LRESULT OnEditStrings() ;
 	LRESULT OnAddString() ;
 

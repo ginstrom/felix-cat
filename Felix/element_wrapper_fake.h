@@ -11,6 +11,7 @@ public:
 	std::map<wstring, wstring> m_attributes ;
 	wstring m_id ;
 	wstring m_focus ;
+	element_wrapper_ptr m_parent ;
 
 	void set_inner_text(const wstring text)
 	{
@@ -40,6 +41,19 @@ public:
 	wstring get_attribute(const wstring key)
 	{
 		return m_attributes[key]  ;
+	}
+	bool contains(element_wrapper_ptr other)
+	{
+		while (other)
+		{
+			if (other.get() == this)
+			{
+				return true ;
+			}
+			element_wrapper_fake *fake = dynamic_cast<element_wrapper_fake *>(other.get()) ;
+			other = fake ? fake->m_parent : element_wrapper_ptr() ;
+		}
+		return false ;
 	}
 	void focus(void)
 	{

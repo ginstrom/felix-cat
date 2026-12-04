@@ -306,22 +306,22 @@ bool CSearchWindow::OnBeforeNavigate2( _bstr_t burl )
 		}
 		if (tokens[0] == L"undo")
 		{
-			m_undo->undo() ;
-
-			string link = "\"/start/redo\"" ;
-			CStringW msg = system_message_w(IDS_ACTION_REDO_MSG, CString(m_undo->name().c_str()), CString(link.c_str()));
-			m_message = wstring(static_cast<LPCWSTR>(msg)) ;
+			if (! refuse_locked_action(get_action_message(IDS_ACTION_UNDO_MSG, L"\"/start/undo\"")))
+			{
+				m_undo->undo() ;
+				m_message = get_action_message(IDS_ACTION_REDO_MSG, L"\"/start/redo\"") ;
+			}
 
 			show_search_page() ;
 			return true ;
 		}
 		if (tokens[0] == L"redo")
 		{
-			m_undo->redo() ;
-
-			string link = "\"/start/undo\"" ;
-			CStringW msg = system_message_w(IDS_ACTION_UNDO_MSG, CString(m_undo->name().c_str()), CString(link.c_str()));
-			m_message = wstring(static_cast<LPCWSTR>(msg)) ;
+			if (! refuse_locked_action(get_action_message(IDS_ACTION_REDO_MSG, L"\"/start/redo\"")))
+			{
+				m_undo->redo() ;
+				m_message = get_action_message(IDS_ACTION_UNDO_MSG, L"\"/start/undo\"") ;
+			}
 
 			show_search_page() ;
 			return true ;
@@ -606,6 +606,14 @@ void CSearchWindow::handle_editrecord( doc3_wrapper_ptr doc, wstring url )
 		return ;
 	}
 	mem_engine::search_match_ptr match = m_matches[pos] ;
+	// the dialog changes the stored record directly
+	mem_engine::memory_pointer mem = m_controller->get_locked_memory(match->get_memory_id()) ;
+	if (mem)
+	{
+		m_message = R2WSTR(mem_engine::locked_message_id(mem)) ;
+		show_search_results(doc, m_matches) ;
+		return ;
+	}
 
 	editdlg.set_record(match->get_record()) ;
 	editdlg.set_memory_id(match->get_memory_id()) ;
@@ -637,11 +645,11 @@ void CSearchWindow::handle_deleterecord( doc3_wrapper_ptr doc, wstring url )
 		m_message = L"Deletion parameter is out of bounds: " + ulong2wstring(pos) ;
 		return ;
 	}
-	delete_record(m_matches[pos]);
+	const bool was_deleted = delete_record(m_matches[pos]);
 	// set the number of records, but don't reset the current page
 	m_paginator.set_num_records(m_matches.size(), false) ;
 	show_search_results(doc, m_matches) ;
-	if (m_current_match)
+	if (was_deleted && m_current_match)
 	{
 		--m_current_match ;
 	}
@@ -651,13 +659,41 @@ void CSearchWindow::delete_results( match_vec &matches )
 {
 	SENSE("delete_results") ;
 
-	m_undo = action::undo_action_ptr(new action::ActionDeleteMatches(m_controller, matches)) ;
+	// keep the results that can't be deleted
+	match_vec deletable ;
+	match_vec locked ;
+	wstring locked_message ;
+	FOREACH(search_match_ptr match, matches)
+	{
+		mem_engine::memory_pointer mem = m_controller->get_locked_memory(match->get_memory_id()) ;
+		if (mem)
+		{
+			locked.push_back(match) ;
+			locked_message = R2WSTR(mem_engine::locked_message_id(mem)) ;
+		}
+		else
+		{
+			deletable.push_back(match) ;
+		}
+	}
+	if (deletable.empty() && ! locked.empty())
+	{
+		m_message = locked_message ;
+		show_search_page() ;
+		return ;
+	}
+
+	m_undo = action::undo_action_ptr(new action::ActionDeleteMatches(m_controller, deletable)) ;
 	m_undo->redo() ;
-	matches.clear() ;
+	matches.swap(locked) ;
 
 	string link = "\"/start/undo\"" ;
 	CStringW msg = system_message_w(IDS_ACTION_UNDO_MSG, CString(m_undo->name().c_str()), CString(link.c_str()));
 	m_message = wstring(static_cast<LPCWSTR>(msg)) ;
+	if (! locked_message.empty())
+	{
+		m_message += L" " + locked_message ;
+	}
 
 	show_search_page() ;
 }
@@ -667,7 +703,10 @@ void CSearchWindow::delete_results( match_vec &matches )
 void CSearchWindow::handle_undodelete( doc3_wrapper_ptr doc )
 {
 	SENSE("handle_undodelete") ;
-	m_undo->undo() ;
+	if (! refuse_locked_action(R2WSTR(IDS_DELETED_RECORD_MSG)))
+	{
+		m_undo->undo() ;
+	}
 	retrieve_and_show_matches(doc);
 }
 
@@ -715,23 +754,23 @@ doc3_wrapper_ptr CSearchWindow::get_doc3()
  If we failed to delete it, check if the memory is locked.
  Give appropriate feedback.
  */
-void CSearchWindow::delete_record( search_match_ptr match )
+bool CSearchWindow::delete_record( search_match_ptr match )
 {
 	memory_pointer mem = m_controller->get_memory_by_id(match->get_memory_id()) ;
+	if (mem->is_locked())
+	{
+		m_message = R2WSTR(IDS_DELETE_FAILED_MEM_LOCKED_MSG) ;
+		return false ;
+	}
+
 	m_undo = action::undo_action_ptr(new action::ActionDeleteEntry(mem, match->get_record())) ;
 
 	m_matches.erase( std::remove(m_matches.begin(), m_matches.end(), match), // the erase-remove idiom
 		m_matches.end());
 
-	if (mem->is_locked())
-	{
-		m_message = R2WSTR(IDS_DELETE_FAILED_MEM_LOCKED_MSG) ;
-	}
-	else
-	{
-		m_undo->redo() ;
-		m_message = R2WSTR(IDS_DELETED_RECORD_MSG) ;
-	}
+	m_undo->redo() ;
+	m_message = R2WSTR(IDS_DELETED_RECORD_MSG) ;
+	return true ;
 }
 
 /*
@@ -864,7 +903,10 @@ void CSearchWindow::handle_replace_replace( doc3_wrapper_ptr doc )
 
 	try
 	{
-		replace_in_memory(match, replace_from, replace_to);
+		if (! replace_in_memory(match, replace_from, replace_to))
+		{
+			m_message = get_locked_message(match) ;
+		}
 	}
 	catch (replacer::invalid_value &e)
 	{
@@ -890,6 +932,7 @@ void CSearchWindow::handle_replace_all(doc3_wrapper_ptr doc,
 
 	size_t num_replaced = 0 ;
 	size_t num_rejected = 0 ;
+	wstring locked_message ;
 	boost::shared_ptr<replacer::invalid_value> rejection ;
 	const wstring error = get_search_term_error(replace_from) ;
 	if (! error.empty())
@@ -904,6 +947,10 @@ void CSearchWindow::handle_replace_all(doc3_wrapper_ptr doc,
 			{
 				num_replaced++;
 			}
+			else if (locked_message.empty())
+			{
+				locked_message = get_locked_message(match) ;
+			}
 		}
 		catch (replacer::invalid_value &e)
 		{
@@ -914,6 +961,10 @@ void CSearchWindow::handle_replace_all(doc3_wrapper_ptr doc,
 	}
 
 	m_message = (LPCWSTR)system_message(IDS_REPLACE_COMPLETE_MSG, int_arg(num_replaced)) ;
+	if (! locked_message.empty())
+	{
+		m_message += L" " + locked_message ;
+	}
 	if (! error.empty())
 	{
 		m_message = escape_entities(error) ;
@@ -960,6 +1011,32 @@ void CSearchWindow::perform_replace(doc3_wrapper_ptr doc, record_pointer rec)
 	replacer::do_replace(rec, replace_from, replace_to) ;
 }
 
+wstring CSearchWindow::get_action_message( UINT id, const wstring &link )
+{
+	CStringW msg = system_message_w(id, CString(m_undo->name().c_str()), CString(link.c_str())) ;
+	return wstring(static_cast<LPCWSTR>(msg)) ;
+}
+
+bool CSearchWindow::refuse_locked_action( const wstring &link_message )
+{
+	mem_engine::memory_pointer mem = m_undo->locked_memory() ;
+	if (! mem)
+	{
+		return false ;
+	}
+	m_message = wstring(R2WSTR(mem_engine::locked_message_id(mem))) + L" " + link_message ;
+	return true ;
+}
+
+/*
+ The message for a match whose memory is locked, or empty if it isn't locked.
+ */
+wstring CSearchWindow::get_locked_message( search_match_ptr match )
+{
+	mem_engine::memory_pointer mem = m_controller->get_locked_memory(match->get_memory_id()) ;
+	return mem ? wstring(R2WSTR(mem_engine::locked_message_id(mem))) : wstring() ;
+}
+
 /*
  Do the replacement in the memory.
  */
@@ -974,8 +1051,7 @@ bool CSearchWindow::replace_in_memory( search_match_ptr match, const wstring rep
 	// throws replacer::invalid_value before anything is changed
 	record_pointer modified = replacer::replaced_copy(record, replace_from, replace_to) ;
 	const int memid = match->get_memory_id() ;
-	m_controller->get_memory_by_id(memid)->replace(record, modified) ;
-	return true ;
+	return m_controller->get_memory_by_id(memid)->replace(record, modified) ;
 }
 
 /*

@@ -649,6 +649,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
       <BasicRuntimeChecks Condition="'$(Configuration)|$(Platform)'=='Unicode_Release|Win32'">Default</BasicRuntimeChecks>
       <BrowseInformation Condition="'$(Configuration)|$(Platform)'=='Unicode_Release|Win32'">false</BrowseInformation>
     </ClCompile>
+    <ClCompile Include="edit_page.cpp" />
     <ClCompile Include="view_interface.cpp" />
     <ClCompile Include="ViewCollectionWalker.cpp" />
     <ClCompile Include="WebPage.cpp" />
@@ -873,6 +874,8 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClCompile Include="memory_header.cpp" />
     <ClCompile Include="memory_header_test.cpp" />
     <ClCompile Include="memory_local.cpp" />
+    <ClCompile Include="edit_page_test.cpp" />
+    <ClCompile Include="locked_memory_test.cpp" />
     <ClCompile Include="memory_local_test.cpp" />
     <ClCompile Include="perf_load_test.cpp" />
     <ClCompile Include="memory_model.cpp">
@@ -1150,6 +1153,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClInclude Include="..\common\ui.h" />
     <ClInclude Include="..\common\UserName.h" />
     <ClInclude Include="UserStringDlg.h" />
+    <ClInclude Include="edit_page.h" />
     <ClInclude Include="view_interface.h" />
     <ClInclude Include="ViewCollectionWalker.h" />
     <ClInclude Include="WebPage.h" />

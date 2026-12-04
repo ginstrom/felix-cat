@@ -9,6 +9,10 @@ namespace action
 	{
 		using namespace mem_engine;
 
+		if (m_new->is_locked())
+		{
+			return ;
+		}
 		mem_engine::trans_set records ;
 		this->back_up_tm(records, strip_tags_only) ;
 		m_new->clear_memory() ;

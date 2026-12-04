@@ -55,14 +55,15 @@ BOOST_AUTO_TEST_SUITE( view_state_match_test )
 
 		state.handle_toggle_edit_mode() ;
 
-		BOOST_CHECK_EQUAL(7, (int)vso.view.m_sensing_variable.size()) ;
+		BOOST_CHECK_EQUAL(8, (int)vso.view.m_sensing_variable.size()) ;
 		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[0]), "is_edit_mode") ;
 		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[1]), "handle_leave_edit_mode_match") ;
 		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[2]), "set_text") ;
 		BOOST_CHECK(vso.view.m_sensing_variable[3].find("<table class=") != string::npos) ;
 		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[4]), "ensure_document_complete") ;
-		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[5]), "set_scroll_pos") ;
-		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[6]), "0") ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[5]), "is_edit_mode") ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[6]), "set_scroll_pos") ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[7]), "0") ;
 
 		BOOST_CHECK_EQUAL(2u, vso.listener.m_feedback_int.size()) ;
 		BOOST_CHECK_EQUAL(IDS_LEAVING_EDIT_MODE, vso.listener.m_feedback_int[0]) ;
@@ -79,12 +80,13 @@ BOOST_AUTO_TEST_SUITE( view_state_match_test )
 
 		state.show_content() ;
 
-		BOOST_CHECK_EQUAL(5, (int)vso.view.m_sensing_variable.size()) ;
+		BOOST_CHECK_EQUAL(6, (int)vso.view.m_sensing_variable.size()) ;
 		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[0]), "set_text") ;
 		BOOST_CHECK(vso.view.m_sensing_variable[1].find("<div class=\"nomatch_query\">") != string::npos) ;
 		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[2]), "ensure_document_complete") ;
-		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[3]), "set_scroll_pos") ;
-		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[4]), "0") ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[3]), "is_edit_mode") ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[4]), "set_scroll_pos") ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[5]), "0") ;
 
 		BOOST_CHECK(vso.view.m_text.find(L"No Matches") != wstring::npos) ;
 	}
@@ -475,9 +477,10 @@ BOOST_AUTO_TEST_SUITE( view_state_match_gloss_test )
 
 		state.handle_toggle_edit_mode() ;
 
-		BOOST_CHECK_EQUAL(2u, vso.view.m_sensing_variable.size()) ;
+		BOOST_CHECK_EQUAL(3u, vso.view.m_sensing_variable.size()) ;
 		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[0]), "is_edit_mode") ;
-		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[1]), "handle_enter_edit_mode_new_record") ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[1]), "fill_page") ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[2]), "handle_enter_edit_mode_new_record") ;
 
 		BOOST_CHECK_EQUAL(2u, vso.listener.m_feedback_int.size()) ;
 		BOOST_CHECK_EQUAL(IDS_ENTERING_EDIT_MODE, vso.listener.m_feedback_int[0]) ;

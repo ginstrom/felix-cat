@@ -19,7 +19,7 @@ BOOST_AUTO_TEST_SUITE( TestViewCollectionWalker )
 		BOOST_CHECK(! is_other_tag(L"rich_query", tag_name_holder::instance())) ;
 		BOOST_CHECK(! is_other_tag(L"rich_source", tag_name_holder::instance())) ;
 	}
-	BOOST_AUTO_TEST_CASE( EraseCurrentMatch)
+	BOOST_AUTO_TEST_CASE( EraseRecord)
 	{
 		// memories
 		std::shared_ptr<mem_engine::memory_model> memories(new mem_engine::memory_model_mem(app_props::get_props())) ;
@@ -38,15 +38,8 @@ BOOST_AUTO_TEST_SUITE( TestViewCollectionWalker )
 		match->set_record(rec) ;
 		match->set_memory_id(mem->get_id()) ;
 
-		// matches
-		mem_engine::search_query_mainframe matches ;
-		search_match_container match_con ;
-		match_con.insert(match) ;
-		matches.set_matches(match_con) ;
-		wstring id = L"0" ;
-
 		CViewCollectionWalker walker ;
-		walker.EraseCurrentRecord(match, &matches, id, memories) ;
+		walker.EraseRecord(match, memories) ;
 
 		// record is deleted
 		BOOST_CHECK_EQUAL(0u, mem->size()) ;

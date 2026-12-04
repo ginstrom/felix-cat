@@ -310,6 +310,24 @@ namespace mem_engine
 		this->get_memory_info()->set_creator_to_current_user() ;
 	}
 
+	UINT locked_message_id( memory_pointer mem )
+	{
+		return mem->get_memory_info()->is_memory() ? IDS_MEMORY_LOCKED : IDS_GLOSSARY_LOCKED ;
+	}
+
+	bool CTranslationMemory::update_record( record_pointer record, const wstring source, const wstring trans )
+	{
+		if ( this->is_locked() )
+		{
+			return false ;
+		}
+		this->erase( record ) ;
+		record->set_source( source ) ;
+		record->set_trans( trans ) ;
+		this->add_record( record ) ;
+		return true ;
+	}
+
 	//! Get the current user name from the memory info
 	void CTranslationMemory::refresh_user_name(void)
 	{

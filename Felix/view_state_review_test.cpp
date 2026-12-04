@@ -276,8 +276,10 @@ BOOST_AUTO_TEST_SUITE( view_state_review_test )
 
 		state.delete_match(0) ;
 
-		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[0]), "check_delete") ;
-		BOOST_CHECK_EQUAL(1u, vso.listener.m_sensing_variable.size()) ;
+		// the record's own memory is checked for a lock before the user is asked (#83)
+		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[0]), "get_review_match") ;
+		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[1]), "check_delete") ;
+		BOOST_CHECK_EQUAL(2u, vso.listener.m_sensing_variable.size()) ;
 		BOOST_CHECK_EQUAL(0u, vso.view.m_sensing_variable.size()) ;
 		BOOST_CHECK_EQUAL(1u, vso.mem->size()) ;
 	}
@@ -303,7 +305,8 @@ BOOST_AUTO_TEST_SUITE( view_state_review_test )
 		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[3]), "0") ;
 		BOOST_CHECK_EQUAL(4, (int)vso.view.m_sensing_variable.size()) ;
 
-		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[1]), "get_review_match") ;
+		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[0]), "get_review_match") ;
+		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[1]), "check_delete") ;
 		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[2]), "user_feedback") ;
 
 		BOOST_CHECK_EQUAL(0u, vso.mem->size()) ;

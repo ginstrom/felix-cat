@@ -97,6 +97,7 @@ MemoryWindowFrame::MemoryWindowFrame( model_iface_ptr model, app_props::props_pt
 	// other props
 	m_is_active = false ;
 	m_update_check_report = false ;
+	m_is_main_page_old = false ;
 	initialize_values() ;
 	m_editor->m_interface = this ;
 
@@ -1167,6 +1168,12 @@ LRESULT MemoryWindowFrame::on_view_edit_mode(WindowsMessage &)
 {
 	SENSE("on_view_edit_mode") ;
 
+	// check before the menu and the Find dialogs change
+	if ( ! m_view_interface.is_edit_mode() && m_view_state->refuse_edit_mode() )
+	{
+		return 0L ;
+	}
+
 #ifdef UNIT_TEST
 	return 0L ;
 #else
@@ -1585,7 +1592,10 @@ bool MemoryWindowFrame::set_translation( const wstring translation)
 		TRUE_ENFORCE( ! m_trans_matches.get_query_rich().empty(), IDS_NO_QUERIES ) ;
 		TRUE_ENFORCE( ! translation.empty(), IDS_EMPTY_TRANSLATION ) ;
 
-		if (get_display_state() == NEW_RECORD_DISPLAY_STATE)
+		// If the new record's memory has been closed, there's nothing to correct, so
+		// this adds a record. (correct_trans handles there being no memories.)
+		if (get_display_state() == NEW_RECORD_DISPLAY_STATE &&
+			(m_model->empty() || m_view_state_new.get_new_record_memory()))
 		{
 			ATLASSERT(m_view_state == &m_view_state_new) ;
 			return this->correct_trans(translation) ;
@@ -1613,7 +1623,7 @@ bool MemoryWindowFrame::set_translation( const wstring translation)
 		// it was created now
 		record->create() ;
 
-		add_record_to_memory( record ) ;
+		const int mem_id = add_record_to_memory( record ) ;
 
 		// If the max add length is 0, then we don't add the entry to the glossary.
 		// Made this explicit in the code below.
@@ -1623,6 +1633,7 @@ bool MemoryWindowFrame::set_translation( const wstring translation)
 		}
 		// now, set the display content
 		m_new_record = record ;
+		set_new_record_memory_id( mem_id ) ;
 
 		set_display_state ( NEW_RECORD_DISPLAY_STATE ) ;
 		m_view_state = &m_view_state_new ;
@@ -1634,7 +1645,11 @@ bool MemoryWindowFrame::set_translation( const wstring translation)
 	catch( CException &e )
 	{
 		logging::log_exception(e) ;
+#ifdef UNIT_TEST
+		SENSE("notify_user") ;
+#else
 		e.notify_user( IDS_TRANS_SET_FAILED ) ; // TEXT("Failed to set translation.") ) ;
+#endif
 		return false ;
 	}
 }
@@ -1693,20 +1708,18 @@ bool MemoryWindowFrame::get_concordances(const wstring query_string )
 	// only do searching when edit mode is off
 	m_view_interface.put_edit_mode( false ) ;
 
+	search_query_params params ;
+	params.m_show_marking = m_search_matches.show_marking() ;
+	params.set_source( query_string ) ;
+	params.m_ignore_case = true ;
+	params.m_ignore_width =		!! m_props->m_gloss_props.m_data.m_ignore_width ;
+	params.m_ignore_hira_kata =	!! m_props->m_gloss_props.m_data.m_ignore_hir_kat ;
+
+	perform_concordance_search(params);
+
 	// remember where we were
 	// in the future, make an array of states to allow Explorer-style page navigation
 	set_display_state ( CONCORDANCE_DISPLAY_STATE ) ;
-
-	// this will hold our matches
-	m_search_matches.clear() ;
-	m_search_matches.set_query( query_string ) ;
-
-	m_search_matches.m_params.m_ignore_case = true ;
-	m_search_matches.m_params.m_ignore_width =		!! m_props->m_gloss_props.m_data.m_ignore_width ;
-	m_search_matches.m_params.m_ignore_hira_kata =	!! m_props->m_gloss_props.m_data.m_ignore_hir_kat ;
-
-	perform_concordance_search(m_search_matches.m_params);
-
 	show_view_content() ;
 	m_view_interface.set_scroll_pos(0) ;
 
@@ -1812,7 +1825,6 @@ LRESULT MemoryWindowFrame::on_user_edit(WindowsMessage &message)
 
 	const size_t num = static_cast<size_t>(message.lParam) ;
 	m_view_state->set_current(num) ;
-	m_editor->m_is_add = false ;
 	m_view_state->on_user_edit() ;
 
 	return 0L ;
@@ -1880,9 +1892,10 @@ bool MemoryWindowFrame::add_record( const record_pointer record )
 	SENSE("add_record") ;
 	ATLASSERT( record->is_valid_record() ) ;
 
-	add_record_to_memory( record ) ;
+	const int mem_id = add_record_to_memory( record ) ;
 
 	m_new_record = record ;
+	set_new_record_memory_id( mem_id ) ;
 
 	set_display_state ( NEW_RECORD_DISPLAY_STATE ) ;
 	m_view_state = &m_view_state_new ;
@@ -1916,9 +1929,11 @@ void MemoryWindowFrame::show_view_content()
 	}
 	if ( m_min_view.IsWindow() && m_min_view.IsWindowVisible() )
 	{
+		m_is_main_page_old = true ;
 		m_min_view.show_content() ;
 		return ;
 	}
+	m_is_main_page_old = false ;
 
 	m_view_state_match.set_gloss_matches(get_glossary_window()->get_current_matches()) ;
 	m_view_state->show_content() ;
@@ -2249,7 +2264,6 @@ LRESULT MemoryWindowFrame::on_edit_entry(WindowsMessage &)
 LRESULT MemoryWindowFrame::on_add(WindowsMessage &)
 {
 	SENSE("on_add") ;
-	m_editor->m_is_add = true ;
 	show_edit_dialog_for_new_entry( IDS_ADD_ENTRY ) ;
 	return 0L ;
 }
@@ -2618,11 +2632,18 @@ bool MemoryWindowFrame::correct_trans(const wstring trans)
 	{
 		if (get_display_state() == TRANS_REVIEW_STATE)
 		{
-			memory_pointer mem = m_model->get_memory_by_id(m_review_match->get_memory_id()) ;
+			memory_pointer mem = m_view_state_review.get_open_memory(m_review_match->get_memory_id()) ;
+			if (! mem)
+			{
+				user_feedback(IDS_NO_MATCHES) ;
+				return false ;
+			}
 			record_pointer rec = m_review_match->get_record() ;
-			mem->erase( rec ) ;
-			rec->set_trans( trans ) ;
-			mem->add_record( rec ) ;
+			if (! mem->update_record( rec, rec->get_source_rich(), trans ))
+			{
+				user_feedback( locked_message_id(mem) ) ;
+				return false ;
+			}
 			show_view_content() ;
 			user_feedback( IDS_CORRECTED_TRANS ) ;
 			return true ;
@@ -2639,10 +2660,17 @@ bool MemoryWindowFrame::correct_trans(const wstring trans)
 		if ( get_display_state() == NEW_RECORD_DISPLAY_STATE ) 
 		{
 			ATLASSERT(m_view_state == &m_view_state_new) ;
-			memory_pointer mem = m_model->get_first_memory() ;
-			mem->erase( m_new_record ) ;
-			m_new_record->set_trans( trans ) ;
-			mem->add_record( m_new_record ) ;
+			memory_pointer mem = m_view_state_new.get_new_record_memory() ;
+			if (! mem)
+			{
+				user_feedback(IDS_NO_MATCHES) ;
+				return false ;
+			}
+			if (! mem->update_record( m_new_record, m_new_record->get_source_rich(), trans ))
+			{
+				user_feedback( locked_message_id(mem) ) ;
+				return false ;
+			}
 			show_view_content() ;
 			user_feedback( IDS_CORRECTED_TRANS ) ;
 			return true ;
@@ -2657,15 +2685,21 @@ bool MemoryWindowFrame::correct_trans(const wstring trans)
 
 		// the match
 		search_match_ptr current = m_trans_matches.current() ;
-		memory_pointer mem = m_model->get_memory_by_id(current->get_memory_id()) ;
+		memory_pointer mem = m_view_state_match.get_open_memory(current->get_memory_id()) ;
+		if (! mem)
+		{
+			user_feedback(IDS_NO_MATCHES) ;
+			return false ;
+		}
 		// the record
 		record_pointer record = current->get_record() ;
-		mem->erase( record ) ;
-
-		record->set_trans( trans ) ;
+		if (! mem->update_record( record, record->get_source_rich(), trans ))
+		{
+			user_feedback( locked_message_id(mem) ) ;
+			return false ;
+		}
 		record->set_refcount( 0 ) ;
 		record->increment_refcount() ;
-		mem->add_record( record ) ;
 
 		current->set_record(record);
 		current->set_values_to_record() ;
@@ -2682,7 +2716,11 @@ bool MemoryWindowFrame::correct_trans(const wstring trans)
 		logging::log_error("Failed to correct translation") ;
 		logging::log_exception(e) ;
 		user_feedback(IDS_TRANS_SET_FAILED) ;
+#ifdef UNIT_TEST
+		SENSE("notify_user") ;
+#else
 		e.notify_user( IDS_TRANS_SET_FAILED ) ; // TEXT("Failed to set translation.") ) ;
+#endif
 		return false ;
 	}
 
@@ -2703,13 +2741,12 @@ bool MemoryWindowFrame::get_translation_concordances(const wstring query_string)
 	// only do searching when edit mode is off
 	m_view_interface.put_edit_mode( false ) ;
 
-	// this will hold our matches
-	m_search_matches.clear() ;
-	m_search_matches.set_trans(query_string) ;
+	search_query_params params ;
+	params.m_show_marking = m_search_matches.show_marking() ;
+	params.set_trans(query_string) ;
+	params.m_ignore_case = true ;
 
-	m_search_matches.m_params.m_ignore_case = true ;
-
-	perform_concordance_search(m_search_matches.m_params) ;
+	perform_concordance_search(params) ;
 
 	// remember where we were
 	// in the future, make an array of states to allow Explorer-style page navigation
@@ -2924,9 +2961,14 @@ LRESULT MemoryWindowFrame::on_user_view_min_end(WindowsMessage &)
 
 	ShowWindow( SW_SHOW ) ;
 
+	// It sent this message while it was still visible, so nothing else would be drawn.
+	if ( m_min_view.IsWindow() )
+	{
+		m_min_view.ShowWindow( SW_HIDE ) ;
+	}
 	m_glossary_windows.put_visibility(SW_SHOW); 
 
-	show_view_content() ;
+	update_main_page() ;
 
 	return 0L ;
 }
@@ -2934,12 +2976,28 @@ LRESULT MemoryWindowFrame::on_user_view_min_end(WindowsMessage &)
 /** View -> Compact View.
 * Show the min view.
 */
-LRESULT MemoryWindowFrame::on_view_min_begin( WindowsMessage &)
+LRESULT MemoryWindowFrame::on_view_min_begin( WindowsMessage &message )
 {
 	const int DEFAULT_SIZE = 100 ;
 
 	SENSE("on_view_min_begin") ;
 
+	// Save any edits first. Compact view can change the records, and leaving Edit Mode
+	// later would put the old text back.
+	if ( m_view_state->m_view->is_edit_mode() )
+	{
+		// Saving looks up the glossary again, which turns its Edit Mode off without
+		// saving, so save the glossary windows' edits before that (G7).
+		m_glossary_windows.leave_edit_mode() ;
+		on_view_edit_mode( message ) ;
+		// If a glossary window's edits couldn't be saved, the lookup replaced the reason
+		m_glossary_windows.show_dropped_edits_messages() ;
+	}
+
+#ifdef UNIT_TEST
+	DEFAULT_SIZE ;
+	return 0L ;
+#else
 	m_glossary_windows.put_visibility(SW_HIDE); 
 
 	ShowWindow( SW_HIDE ) ;
@@ -2959,6 +3017,7 @@ LRESULT MemoryWindowFrame::on_view_min_begin( WindowsMessage &)
 	ATLASSERT( m_min_view.IsWindowVisible() ) ;
 
 	return 0L ;
+#endif
 }
 
 
@@ -2977,6 +3036,19 @@ void MemoryWindowFrame::put_visible(int visibility)
 	}
 
 	m_glossary_windows.put_visibility(visibility) ;
+
+	if ( visibility != SW_HIDE )
+	{
+		update_main_page() ;
+	}
+}
+
+void MemoryWindowFrame::update_main_page()
+{
+	if ( m_is_main_page_old )
+	{
+		show_view_content() ;
+	}
 }
 
 /** Load the appropriate resource file according to the 
@@ -3359,9 +3431,10 @@ void MemoryWindowFrame::set_up_window_size()
 
 /** Add the record to the top memory, and give feedback.
 */
-void MemoryWindowFrame::add_record_to_memory(record_pointer record)
+int MemoryWindowFrame::add_record_to_memory(record_pointer record)
 {
 	memory_pointer mem = m_model->get_first_memory() ;
+	const int mem_id = mem->get_id() ;
 
 	if ( ! mem->add_record( record ) )
 	{
@@ -3374,7 +3447,7 @@ void MemoryWindowFrame::add_record_to_memory(record_pointer record)
 			// Entry already existed. Updated with any new information. 
 			user_feedback( IDS_ENTRY_EXISTED ) ; 
 		}
-		return ;
+		return mem_id ;
 	}
 
 	CNumberFmt fm ;
@@ -3383,6 +3456,7 @@ void MemoryWindowFrame::add_record_to_memory(record_pointer record)
 
 	const CString content = resource_string( IDS_ADDED_TRANSLATION ) + _T(" ") + msg ;
 	user_feedback( content ) ;
+	return mem_id ;
 }
 
 /** Perform the lookup again. This is needed after we've edited the record.
@@ -3464,10 +3538,7 @@ void MemoryWindowFrame::match_count_feedback(size_t num)
 */
 void MemoryWindowFrame::perform_user_search()
 {
-	m_search_matches.clear() ;
-	m_search_matches.m_params = m_find.get_search_params() ;
-
-	perform_concordance_search(m_search_matches.m_params) ;
+	perform_concordance_search(m_find.get_search_params()) ;
 }
 /** This is kind of a useless method, isn't it?
 */
@@ -4219,14 +4290,49 @@ void MemoryWindowFrame::remove_match_record( search_match_ptr match )
 	m_glossary_windows.remove_gloss_record(rec) ;
 }
 
+namespace
+{
+	//! Finds a record without adding or changing one. Returns NULL if there isn't one.
+	record_pointer find_record_by_id( memory_pointer mem, size_t recid )
+	{
+		FOREACH(record_collection_type::value_type &entry, mem->get_records())
+		{
+			if (entry.second->get_id() == recid)
+			{
+				return entry.second ;
+			}
+		}
+		return record_pointer() ;
+	}
+}
+
 void MemoryWindowFrame::view_by_id( size_t recid, wstring source, wstring trans )
 {
 	memory_pointer mem = get_memory_model()->get_memory_by_id(m_review_match->get_memory_id()) ;
-	m_review_match->set_record(mem->add_by_id(recid, source, trans)) ;
+	record_pointer record ;
+	bool was_refused = false ;
+	if (mem->is_locked())
+	{
+		// a locked memory can be looked at, but not changed (#83)
+		record = find_record_by_id(mem, recid) ;
+		if (! record)
+		{
+			user_feedback( locked_message_id(mem) ) ;
+			return ;
+		}
+		was_refused = record->get_source_rich() != source || record->get_trans_rich() != trans ;
+	}
+	else
+	{
+		record = mem->add_by_id(recid, source, trans) ;
+	}
+
+	m_review_match->set_record(record) ;
 	this->set_display_state(TRANS_REVIEW_STATE) ;
-	this->user_feedback(IDS_SHOW_TRANS) ;
+	this->user_feedback(was_refused ? locked_message_id(mem) : IDS_SHOW_TRANS) ;
 
 	m_view_interface.set_text(get_review_content(mem)) ;
+	m_view_state_review.set_drawn() ;
 	check_mousewheel() ;
 	m_view_interface.set_scroll_pos(0) ;
 }
@@ -4253,6 +4359,12 @@ void MemoryWindowFrame::add_by_id( size_t recid, wstring source, wstring trans )
 		return ;
 	}
 
+	if (mem->is_locked())
+	{
+		user_feedback( locked_message_id(mem) ) ;
+		return ;
+	}
+
 	m_review_match->set_record(mem->add_by_id(recid, source, trans)) ;
 	m_review_match->set_memory_id(mem->get_id()) ;
 
@@ -4260,6 +4372,7 @@ void MemoryWindowFrame::add_by_id( size_t recid, wstring source, wstring trans )
 	this->user_feedback(IDS_REFLECTED_TRANS) ;
 
 	m_view_interface.set_text(get_review_content(mem)) ;
+	m_view_state_review.set_drawn() ;
 	check_mousewheel() ;
 	m_view_interface.set_scroll_pos(0) ;
 }
@@ -4938,10 +5051,13 @@ void MemoryWindowFrame::set_menu_checkmark( int item_id, bool is_checked )
 	UpdateLayout( FALSE ) ;
 }
 
-void MemoryWindowFrame::perform_concordance_search(mem_engine::search_query_params &params)
+void MemoryWindowFrame::perform_concordance_search(const mem_engine::search_query_params &params)
 {
+	// if this throws an exception, the old results must still match the page
 	search_match_container matches ;
 	m_model->perform_search( matches, params ) ;
+
+	m_search_matches.m_params = params ;
 	m_search_matches.set_matches( matches ) ;
 }
 
@@ -5224,8 +5340,9 @@ long MemoryWindowFrame::get_num_matches()
 	return m_trans_matches.size() ;
 }
 
-void MemoryWindowFrame::add_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
+bool MemoryWindowFrame::add_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
 {
+	const DISPLAY_STATE previous_state = get_display_state() ;
 	set_display_state( static_cast< DISPLAY_STATE >( display_state ) ) ;
 	ATLASSERT( get_display_state() == display_state ) ;
 
@@ -5233,19 +5350,26 @@ void MemoryWindowFrame::add_edit_record( mem_engine::record_pointer new_record, 
 
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
 
-	m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
+	if (! m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
 		new_record,
-		true) ;
+		true))
+	{
+		// redrawing the view could replace the message
+		set_display_state( previous_state ) ;
+		return false ;
+	}
 
 #ifdef UNIT_TEST
-	return ;
+	return true ;
 #else
 	show_view_content() ;
+	return true ;
 #endif
 }
 
-void MemoryWindowFrame::edit_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
+bool MemoryWindowFrame::edit_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
 {
+	const DISPLAY_STATE previous_state = get_display_state() ;
 	set_display_state( static_cast< DISPLAY_STATE >( display_state ) ) ;
 	ATLASSERT( get_display_state() == display_state ) ;
 
@@ -5253,14 +5377,20 @@ void MemoryWindowFrame::edit_edit_record( mem_engine::record_pointer new_record,
 
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
 
-	m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
+	if (! m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
 		new_record,
-		false) ;
+		false))
+	{
+		// redrawing the view could replace the message
+		set_display_state( previous_state ) ;
+		return false ;
+	}
 
 #ifdef UNIT_TEST
-	return ;
+	return true ;
 #else
 	show_view_content() ;
+	return true ;
 #endif
 }
 

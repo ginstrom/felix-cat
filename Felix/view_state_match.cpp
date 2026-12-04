@@ -31,6 +31,13 @@ void ViewStateMatch::set_current( size_t num )
 	m_search_matches->set_current(num) ;
 }
 
+std::vector<mem_engine::memory_pointer> ViewStateMatch::get_editable_memories()
+{
+	std::vector<mem_engine::memory_pointer> memories ;
+	add_match_memories(memories, m_search_matches) ;
+	return memories ;
+}
+
 void ViewStateMatch::delete_match( size_t index )
 {
 	if ( m_search_matches->empty() )
@@ -45,6 +52,17 @@ void ViewStateMatch::delete_match( size_t index )
 		logging::log_warn("Match: match index out of range") ;
 #endif
 		m_window_listener->user_feedback(IDS_OUT_OF_RANGE) ;
+		return ;
+	}
+
+	// before the lock check, which would use the first open memory
+	if ( checks_closed_records() && refuse_if_closed(m_search_matches->at(index)->get_memory_id()) )
+	{
+		return ;
+	}
+
+	if ( refuse_match_if_locked(m_search_matches->at(index)) )
+	{
 		return ;
 	}
 
@@ -71,22 +89,109 @@ ViewStateMatch::ViewStateMatch() : m_search_matches(NULL), m_should_scroll(true)
 //////////////////////////////////////////////////////////////////////////
 // ViewStateMatchMain
 //////////////////////////////////////////////////////////////////////////
+// These must be the same matches that Edit Mode saves to.
+std::vector<mem_engine::memory_pointer> ViewStateMatchMain::get_editable_memories()
+{
+	std::vector<mem_engine::memory_pointer> memories ;
+	const edit_page page = get_edit_page() ;
+	FOREACH(search_match_ptr match, page.m_matches)
+	{
+		// not get_memory_from_match(): another memory's lock doesn't matter
+		memories.push_back(get_open_memory(match->get_memory_id())) ;
+	}
+	return memories ;
+}
+
+bool ViewStateMatchMain::has_closed_memory()
+{
+	const edit_page page = get_edit_page() ;
+	FOREACH(search_match_ptr match, page.m_matches)
+	{
+		if (! is_memory_open(match->get_memory_id()))
+		{
+			return true ;
+		}
+	}
+	return false ;
+}
+
+// The page can still be used if only the current match or the one-page setting
+// has changed.
+bool ViewStateMatchMain::is_page_out_of_date()
+{
+	if (m_drawn_page_id != m_view->get_page_id())
+	{
+		return true ;
+	}
+	if (! m_is_drawn)
+	{
+		return false ;
+	}
+	const edit_page::match_list &drawn = m_drawn_page.m_matches ;
+	const edit_page::match_list found = make_edit_page(true).m_matches ;
+	if (m_drawn_page.m_has_rows || drawn.empty())
+	{
+		return drawn != found ;
+	}
+	return std::find(found.begin(), found.end(), drawn[0]) == found.end() ;
+}
+
+// Only the current match is shown, unless all of them are on one page.
+edit_page ViewStateMatchMain::make_edit_page(bool is_single_page)
+{
+	edit_page page ;
+	page.m_lookup = m_search_matches ;
+	page.m_has_rows = is_single_page ;
+	if (! m_search_matches || m_search_matches->empty())
+	{
+		return page ;
+	}
+	if (! is_single_page)
+	{
+		page.m_matches.push_back(m_search_matches->current()) ;
+		return page ;
+	}
+	for (size_t i = 0 ; i < m_search_matches->size() ; ++i)
+	{
+		page.m_matches.push_back(m_search_matches->at(i)) ;
+	}
+	return page ;
+}
+
+edit_page ViewStateMatchMain::get_edit_page()
+{
+	const bool has_matches = m_search_matches && ! m_search_matches->empty() ;
+	if (m_is_drawn && has_matches)
+	{
+		return m_drawn_page ;
+	}
+	return make_edit_page(m_window_listener->is_single_page()) ;
+}
+
 void ViewStateMatchMain::handle_toggle_edit_mode()
 {
 	if ( ! m_view->is_edit_mode() ) // we are entering edit mode
 	{
+		if (refuse_edit_mode())
+		{
+			return ;
+		}
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
 
-		m_view->handle_enter_edit_mode_match(m_search_matches) ;
+		m_view->handle_enter_edit_mode_match(get_edit_page()) ;
 
 		m_window_listener->user_feedback( IDS_IN_EDIT_MODE ) ;
 	}
 	else
 	{
+		if (discard_edits_if_locked())
+		{
+			return ;
+		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
-		m_view->handle_leave_edit_mode_match( m_model, m_search_matches ) ;
+		save_match_page(get_edit_page()) ;
 
 		m_window_listener->user_feedback( IDS_LEFT_EDIT_MODE ) ;
 
@@ -107,9 +212,13 @@ void ViewStateMatchMain::handle_toggle_edit_mode()
 	}
 }
 
-void ViewStateMatchMain::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
+bool ViewStateMatchMain::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
 {
 	mem_engine::memory_pointer mem = m_model->get_memory_by_id(mem_id) ;
+	if (refuse_if_locked(mem))
+	{
+		return false ;
+	}
 	mem_engine::search_match_ptr current_match = m_window_listener->get_item_under_edit() ;
 	ATLASSERT( mem_id == current_match->get_memory_id() ) ;
 	const mem_engine::record_pointer old_rec = current_match->get_record() ;
@@ -124,8 +233,10 @@ void ViewStateMatchMain::retrieve_edit_record(size_t mem_id, mem_engine::record_
 	current_match->set_record(new_rec) ;
 	current_match->set_values_to_record() ;
 	m_window_listener->set_new_record(new_rec) ;
+	m_window_listener->set_new_record_memory_id(mem->get_id()) ;
 	m_window_listener->redo_lookup(current_match, true) ;
 	m_window_listener->user_feedback(IDS_CORRECTED_TRANS) ;
+	return true ;
 }
 
 void ViewStateMatchMain::show_content()
@@ -133,9 +244,15 @@ void ViewStateMatchMain::show_content()
 	const wstring content = get_view_content();
 
 	m_view->set_text( content ) ;
+	m_drawn_page_id = m_view->get_page_id() ;
 	m_window_listener->check_mousewheel() ;
 
 	m_view->ensure_document_complete() ;
+	if (m_view->is_edit_mode())
+	{
+		// or the marked differences would be saved
+		m_view->fill_page(get_edit_page()) ;
+	}
 	if ( m_window_listener->is_single_page() ) 
 	{
 		const wstring current_id = ulong2wstring( m_search_matches->current_pos() ) ;
@@ -208,7 +325,8 @@ wstring ViewStateMatchMain::get_view_content()
 		this->m_search_matches->m_params.set_source(source) ;
 	}
 
-	if ( m_window_listener->is_single_page() ) 
+	const bool is_single_page = m_window_listener->is_single_page() ;
+	if ( is_single_page )
 	{
 		content = m_search_matches->get_html_all() ;			
 	}
@@ -221,6 +339,8 @@ wstring ViewStateMatchMain::get_view_content()
 		content = m_search_matches->get_html_long() ;
 	}
 	m_search_matches->m_params.set_source(old_source) ;
+	m_drawn_page = make_edit_page(is_single_page) ;
+	m_is_drawn = true ;
 	return content ;
 }
 
@@ -231,13 +351,23 @@ void ViewStateMatchGloss::handle_toggle_edit_mode()
 {
 	if ( ! m_view->is_edit_mode() ) // we are entering edit mode
 	{
+		if (refuse_edit_mode())
+		{
+			return ;
+		}
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
+		// or marks and other text that isn't in the records would be saved
+		m_view->fill_page(make_rows_page(m_search_matches)) ;
 		m_view->handle_enter_edit_mode_new_record() ;
 		m_window_listener->user_feedback( IDS_IN_EDIT_MODE ) ;
 	}
 	else
 	{
+		if (discard_edits_if_locked())
+		{
+			return ;
+		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
 		if( false == m_view->handle_leave_edit_mode_concordance_glossary( m_model, m_search_matches ) )
@@ -255,8 +385,19 @@ void ViewStateMatchGloss::handle_toggle_edit_mode()
 	}
 }
 
-void ViewStateMatchGloss::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
+// Every match is on the page, and saving it removes each record from its memory
+bool ViewStateMatchGloss::has_closed_memory()
 {
+	return has_closed_match_memory(m_search_matches) ;
+}
+
+bool ViewStateMatchGloss::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
+{
+	// closed while the dialog was open: the first glossary mustn't be changed instead
+	if (refuse_if_closed(mem_id))
+	{
+		return false ;
+	}
 	memory_pointer mem ;
 	try
 	{
@@ -266,6 +407,10 @@ void ViewStateMatchGloss::retrieve_edit_record(size_t mem_id, mem_engine::record
 	{
 		logging::log_exception(e) ;
 		mem = m_model->get_first_memory() ;
+	}
+	if (refuse_if_locked(mem))
+	{
+		return false ;
 	}
 	mem_engine::search_match_ptr current_match = m_window_listener->get_item_under_edit() ;
 	if (is_add)
@@ -282,7 +427,9 @@ void ViewStateMatchGloss::retrieve_edit_record(size_t mem_id, mem_engine::record
 	current_match->set_record(new_rec) ;
 	current_match->set_values_to_record() ;
 	m_window_listener->set_new_record(new_rec) ;
+	m_window_listener->set_new_record_memory_id(mem->get_id()) ;
 	m_window_listener->user_feedback( is_add ? IDS_ADDED_TRANSLATION : IDS_UPDATED_ENTRY ) ;
+	return true ;
 }
 
 void ViewStateMatchGloss::show_content()
@@ -290,6 +437,10 @@ void ViewStateMatchGloss::show_content()
 	wstring html_content = get_match_html_content();
 
 	m_view->set_text(html_content) ;
+	if (! m_search_matches->empty() && m_view->is_edit_mode())
+	{
+		m_view->fill_page(make_rows_page(m_search_matches)) ;
+	}
 	if (m_should_scroll)
 	{
 		m_view->set_scroll_pos(0) ;

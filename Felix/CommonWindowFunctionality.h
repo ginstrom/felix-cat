@@ -74,7 +74,9 @@ public:
 		MERGE_CHOICE_SEPARATE
 	};
 	CFelixStatusBar m_statusbar ;
-	
+	//! The last text shown in the status bar's first pane
+	CString m_status_text ;
+
 
 	record_type		m_new_record ;	  // last added record
 	match_ptr		m_review_match ; // review mode
@@ -213,6 +215,7 @@ public:
 	bool user_feedback( const CString &feedback, int pane = 0) ;
 	bool user_feedback( const UINT id, int pane = 0) ;
 	bool user_feedback( const tstring &feedback, int pane = 0) ;
+	void remember_status_text( const CString &text, int pane ) ;
 	INT_PTR user_wants_to_save( const CString &f_name ) ;
 	INT_PTR check_save() ;
 

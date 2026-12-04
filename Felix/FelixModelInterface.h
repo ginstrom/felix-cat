@@ -24,6 +24,9 @@ public:
 	memory_type memory_at(size_t i);
 	mem_engine::memory_pointer get_memory_by_name(CString name);
 	virtual memory_type get_first_memory();
+	//! For lock checks: returns the memory if it's open and locked, and otherwise NULL.
+	//! Unlike get_memory_by_id(), it doesn't throw if the memory has been closed.
+	memory_type get_locked_memory(const size_t id);
 
 	// removing
 	void remove_memory(memory_type mem);

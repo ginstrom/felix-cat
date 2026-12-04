@@ -388,7 +388,8 @@ BOOST_AUTO_TEST_SUITE( view_state_concordance_test )
 		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[0]), "set_text") ;
 		BOOST_CHECK(vso.view.m_sensing_variable[1].find("<td class=\"match_content\" id=\"source\">source</td>") != string::npos) ;
 		BOOST_CHECK(vso.view.m_sensing_variable[1].find("<td class=\"match_content\" id=\"trans\">trans</td>") != string::npos) ;
-		BOOST_CHECK_EQUAL(2u, vso.view.m_sensing_variable.size()) ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[2]), "is_edit_mode") ;
+		BOOST_CHECK_EQUAL(3u, vso.view.m_sensing_variable.size()) ;
 
 		BOOST_CHECK_EQUAL(string(vso.listener.m_sensing_variable[1]), "user_feedback") ;
 	}
@@ -423,9 +424,10 @@ BOOST_AUTO_TEST_SUITE( view_state_concordance_gloss_test )
 
 		state.handle_toggle_edit_mode() ;
 
-		BOOST_CHECK_EQUAL(2u, vso.view.m_sensing_variable.size()) ;
+		BOOST_CHECK_EQUAL(3u, vso.view.m_sensing_variable.size()) ;
 		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[0]), "is_edit_mode") ;
-		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[1]), "handle_enter_edit_mode_new_record") ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[1]), "fill_page") ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[2]), "handle_enter_edit_mode_new_record") ;
 
 		BOOST_CHECK_EQUAL(2u, vso.listener.m_feedback_int.size()) ;
 		BOOST_CHECK_EQUAL(IDS_ENTERING_EDIT_MODE, vso.listener.m_feedback_int[0]) ;

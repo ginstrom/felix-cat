@@ -72,6 +72,58 @@ public:
 
 	//! Given a match, retrieves the containing TM
 	mem_engine::memory_pointer get_memory_from_match( mem_engine::search_match_ptr match );
+	//! Gets a memory, or the first one if `id` is 0 (not known). If the memory has
+	//! been closed, returns NULL: another memory mustn't be changed instead.
+	mem_engine::memory_pointer get_open_memory( size_t id );
+	//! If `mem` is locked, tells the user and returns true
+	bool refuse_if_locked( mem_engine::memory_pointer mem );
+	//! The same for a match's memory. If no memories are open, it doesn't open one.
+	bool refuse_match_if_locked( mem_engine::search_match_ptr match );
+	//! The memories whose records Edit Mode could change
+	virtual std::vector<mem_engine::memory_pointer> get_editable_memories() ;
+	//! Adds the memories of all the matches
+	void add_match_memories( std::vector<mem_engine::memory_pointer> &memories,
+		mem_engine::felix_query *matches );
+	mem_engine::memory_pointer get_locked_editable_memory();
+	//! True if the page no longer shows what this view would edit. Another view can
+	//! draw over it, and in compact view it isn't drawn.
+	virtual bool is_page_out_of_date() { return false ; }
+	//! True if Edit Mode would change a record whose memory has been closed. The
+	//! record can't be saved, and its settings went with the memory.
+	virtual bool has_closed_memory() { return false ; }
+	//! True if Edit Mode would change a record that's been removed from its memory,
+	//! even though the memory is still open. Edits to it wouldn't be saved.
+	virtual bool has_removed_record() { return false ; }
+	//! Call this after dropping edits, so that they aren't left on the page
+	virtual void show_dropped_edits() { show_content() ; }
+	//! True if the memory is open, or any is if `id` is 0. It doesn't open one.
+	bool is_memory_open( size_t id ) ;
+	//! True if one of the matches is from a memory that has been closed. Rule matches
+	//! aren't from a memory, so they don't count. It doesn't open a memory.
+	bool has_closed_match_memory( mem_engine::felix_query *matches ) ;
+	//! True if `id` is a memory that has been closed. Not for rule matches, or 0 (not
+	//! known) while a memory is open. It doesn't open a memory.
+	bool is_closed_memory( size_t id ) ;
+	//! If the memory has been closed, tells the user and returns true. An ID of 0 (not
+	//! known) is never refused, as before.
+	bool refuse_if_closed( size_t id ) ;
+	//! True if Delete and the Edit dialog are refused for a record whose memory has
+	//! been closed. The match, review, search and glossary views do this.
+	virtual bool checks_closed_records() { return false ; }
+	//! Draws the page again if it's out of date. Then, if Edit Mode could change a
+	//! locked memory or a closed one, tells the user and returns true. If the record
+	//! has been removed, it does that first, and doesn't draw the page.
+	bool refuse_edit_mode();
+	//! If one of those memories has been locked or closed since Edit Mode started,
+	//! the record has been removed, or the page is out of date, drops the edits, leaves Edit Mode, tells the
+	//! user and returns true
+	bool discard_edits_if_locked();
+	//! Leaves Edit Mode on a match page or in review, and saves the page's text in its
+	//! records. The memories of the records that changed then need saving.
+	void save_match_page( const edit_page &page );
+	//! The same for the page of a record that was just added. `mem` is the memory it
+	//! was added to, or NULL if that memory isn't open.
+	void save_new_record_page( mem_engine::memory_pointer mem, mem_engine::record_pointer &rec );
 	//! Removes `match` from TM
 	void erase_from_memory( mem_engine::search_match_ptr match );
 	//! Retrieves a pointer to the HTML view
@@ -90,7 +142,8 @@ public:
 	//! Set view state's content in the HTML window
 	virtual void show_content() = 0 ;
 	//! Puts the edited record in the TM
-	virtual void retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add) = 0 ;
+	//! Returns false, and changes nothing, if the memory is locked
+	virtual bool retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add) = 0 ;
 	//! Gets the current match
 	virtual mem_engine::search_match_ptr get_current_match() = 0 ;
 	//! Deletes the match at `index`

@@ -21,6 +21,11 @@ namespace action
 		m_mem->erase(m_rec) ;
 	}
 
+	mem_engine::memory_pointer ActionDeleteEntry::locked_memory()
+	{
+		return m_mem->is_locked() ? m_mem : mem_engine::memory_pointer() ;
+	}
+
 	wstring ActionDeleteEntry::name()
 	{
 		return R2WSTR(IDS_ACTION_DELETE_ENTRY) ;
