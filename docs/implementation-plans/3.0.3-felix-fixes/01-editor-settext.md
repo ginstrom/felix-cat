@@ -34,3 +34,11 @@ The hosted editor control in the dialogs (focus, cursor position, Undo, Editor/S
 - [ ] red, green and mutation results recorded below; suite `TestCSourceAndHtmlEdit` passes; index updated; committed.
 
 ## Execution record
+
+Evidence: `MAIN\qa-runs\3.0.3-felix-fixes\` (`red\`, `green\`, `mutation\`).
+
+- **Seam:** the HTML part of `SetText` moved unchanged into `set_editor_html` (C1) for the red run.
+- **Red** (red build of the seam, `red\tests\TestSetEditorHtml.*`): 6 new cases, **5 failed**, as the cause predicted: formatted then plain gave `<b>plain term</b>`; three formatted gave `<b><b><b>three</b></b></b>`; formatted then empty left `<i></i>`; a colour `<span>` stayed around `plain`; bold then italic gave `<b><i>italic</i></b>`. `formatted_keeps_own_tags` passed (normal behaviour). The first build failed on a missing `#include <atlsafe.h>` in the test; fixed before the red run.
+- **Green:** `set_editor_html` puts `text` into the body with `put_inner_html`, for empty text too. All 6 pass (`green\tests`, full run).
+- **Mutation** (`mutation\results.txt`): M1a, empty text through the old `put_text` path: killed by `formatted_then_empty_then_plain`. M1b, non-empty text through the old paste path: killed by 4 cases.
+- **Not covered:** the tests use a real MSHTML document without a window, not the dialogs' hosted editor; cursor position, Undo, focus and the Editor/Source tabs aren't tested. See the feature doc's app checks.

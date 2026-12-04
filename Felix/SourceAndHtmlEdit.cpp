@@ -214,20 +214,19 @@ void CSourceAndHtmlEdit::SetText( const _bstr_t &text )
 	return ;
 #else
 	this->ensure_document_complete() ;
-	html::CHtmlSelection selection = m_html_edit.get_selection() ;
-	html::CHtmlTextRange range = selection.create_text_range() ;
-	range.expand(L"Textedit") ;
-	if (text.length() == 0)
-	{
-		range.put_plain_text(text) ;
-	}
-	else
-	{
-		range.put_html_text(text) ;
-	}
+	set_editor_html(m_html_edit.get_document(), text) ;
 
 	m_text_edit.SetText( BSTR2wstring(text) ) ;
 #endif
+}
+
+void set_editor_html(html::document_ptr doc, const _bstr_t &text)
+{
+	// Pasting over the old text would put the new text inside the old text's
+	// elements, so replace the whole body, as load_source_into_html does.
+	html::CHtmlDocument document(doc) ;
+	html::CHtmlElement body = document.get_body() ;
+	body.put_inner_html(text) ;
 }
 
 

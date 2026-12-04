@@ -11,6 +11,9 @@
 
 #include "InputSymbolDlg.h"	// CInputSymbolDlg
 
+//! Makes `text` the editor document's whole content, so nothing is left from the text before it (#125).
+void set_editor_html(html::document_ptr doc, const _bstr_t &text) ;
+
 class CSourceAndHtmlEdit
 {
 	enum { TAB_VIEW_WYSIWYG, TAB_VIEW_SOURCE } ;
