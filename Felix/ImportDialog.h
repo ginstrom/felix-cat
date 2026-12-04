@@ -49,7 +49,7 @@ public:
 */
 class CExportDialog : 
 	public CDialogImpl<CExportDialog, CWindow>
-	, public CWindowExceptionHandler< CImportDialog >
+	, public CWindowExceptionHandler< CExportDialog >
 {
 VISIBLE_TO_TESTS
 	CComboBoxT<CWindow>		m_source_combo ;

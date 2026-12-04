@@ -194,8 +194,11 @@ void CExportDialog::set_languages_from_text(const tstring &source_text, const ts
 {
 	const string_map::const_iterator source = find_language(source_text) ;
 	const string_map::const_iterator trans = find_language(trans_text) ;
-	TRUE_ENFORCE( source != m_languages.end(), IDS_MSG_UNKNOWN_LANGUAGE ) ;
-	TRUE_ENFORCE( trans != m_languages.end(), IDS_MSG_UNKNOWN_LANGUAGE ) ;
+	// A typo is the user's mistake, not a program bug, so this is a plain exception
+	if ( source == m_languages.end() || trans == m_languages.end() )
+	{
+		throw except::CException( IDS_MSG_UNKNOWN_LANGUAGE ) ;
+	}
 
 	m_source_full = source->first ;
 	m_source = source->second ;

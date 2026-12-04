@@ -88,6 +88,24 @@ BOOST_AUTO_TEST_SUITE( TestCExportDialog )
 		BOOST_CHECK(dialog.get_source_plain().empty()) ;
 		BOOST_CHECK(dialog.get_trans_plain().empty()) ;
 	}
+	namespace
+	{
+		bool is_unknown_language_message(const except::CException &e)
+		{
+			return e.what() == CString(R2TS(IDS_MSG_UNKNOWN_LANGUAGE)) ;
+		}
+	}
+	// A resource DLL built before the string was added returns "" for it
+	BOOST_AUTO_TEST_CASE( unknown_language_message_is_in_the_resource_dll )
+	{
+		BOOST_CHECK(! CString(R2TS(IDS_MSG_UNKNOWN_LANGUAGE)).IsEmpty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( unknown_name_gives_the_unknown_language_message )
+	{
+		CExportDialog dialog ;
+		BOOST_CHECK_EXCEPTION(dialog.set_languages_from_text(_T("Klingon"), _T("Japanese")), except::CException, is_unknown_language_message) ;
+		BOOST_CHECK_EXCEPTION(dialog.set_languages_from_text(_T("Japanese"), _T("")), except::CException, is_unknown_language_message) ;
+	}
 	BOOST_AUTO_TEST_CASE( rejected_names_are_not_added_to_the_list )
 	{
 		CExportDialog dialog ;

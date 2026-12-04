@@ -11,6 +11,7 @@
 #include "felix_factory.h"
 #include "test_temp_dir.h"
 #include <fstream>
+#include <functional>
 
 #ifdef UNIT_TEST
 #include <boost/test/unit_test.hpp>
@@ -1853,6 +1854,8 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameForeignSaveCancel )
 	{
 		INT_PTR m_native_answer ;
 		INT_PTR m_export_answer ;
+		// What the "user" does in the export dialog before pressing OK (typing a language, say)
+		std::function<void(CExportDialog &)> m_dialog_action ;
 		int m_num_export_dialogs ;
 		ForeignSaveFrame() :
 			MemoryWindowFrame(FelixFactory::make_model_interface(app_props::get_props()), app_props::get_props()),
@@ -1865,9 +1868,13 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameForeignSaveCancel )
 		{
 			return m_native_answer ;
 		}
-		INT_PTR show_export_dialog(CExportDialog &)
+		INT_PTR show_export_dialog(CExportDialog & dialog)
 		{
 			++m_num_export_dialogs ;
+			if (m_dialog_action)
+			{
+				m_dialog_action(dialog) ;
+			}
 			return m_export_answer ;
 		}
 	} ;
@@ -1947,6 +1954,52 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameForeignSaveCancel )
 
 		BOOST_CHECK_EQUAL(1, frame->m_num_export_dialogs) ;
 		BOOST_CHECK_EQUAL(location_text(path), location_text(mem->get_location())) ;
+	}
+
+	// issues #70, #77: a language typed into the export dialog still gives the exported file its languages
+	namespace
+	{
+		// The file's bytes without NULs, so UTF-16 text can be searched for ASCII
+		string read_whole_file(const CString &path)
+		{
+			std::ifstream in(static_cast<LPCTSTR>(path), std::ios::binary) ;
+			string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>()) ;
+			text.erase(std::remove(text.begin(), text.end(), '\0'), text.end()) ;
+			return text ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( typed_languages_tmx_export_has_language_codes )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_native_answer = IDYES ; // Yes: save in the foreign format
+		frame->m_export_answer = IDOK ;
+		frame->m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("japanese"), _T("english")) ; } ;
+		const CString path = temp.path(_T("typed.tmx")) ;
+		memory_pointer mem = add_foreign_memory(*frame, path) ;
+
+		BOOST_CHECK_EQUAL(IDYES, frame->LetUserSaveMemory(mem)) ;
+
+		const string text = read_whole_file(path) ;
+		BOOST_CHECK(text.find("srclang=\"JA\"") != string::npos) ;
+		BOOST_CHECK(text.find("xml:lang=\"JA\"") != string::npos) ;
+		BOOST_CHECK(text.find("xml:lang=\"EN\"") != string::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( typed_languages_trados_export_has_language_codes )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_native_answer = IDYES ;
+		frame->m_export_answer = IDOK ;
+		frame->m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("japanese"), _T("english")) ; } ;
+		const CString path = temp.path(_T("typed.txt")) ;
+		memory_pointer mem = add_foreign_memory(*frame, path) ;
+
+		BOOST_CHECK_EQUAL(IDYES, frame->LetUserSaveMemory(mem)) ;
+
+		const string text = read_whole_file(path) ;
+		BOOST_CHECK(text.find("<Seg L=JA>") != string::npos) ;
+		BOOST_CHECK(text.find("<Seg L=EN>") != string::npos) ;
 	}
 
 	BOOST_AUTO_TEST_CASE( tmx_save_in_felix_format_closes )
