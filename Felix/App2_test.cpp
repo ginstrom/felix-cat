@@ -363,4 +363,201 @@ BOOST_AUTO_TEST_SUITE(TestApp2ActiveGlossary)
 
 BOOST_AUTO_TEST_SUITE_END()
 
+
+// #76: ActiveMemory and ActiveGlossary return the first loaded memory or glossary.
+BOOST_AUTO_TEST_SUITE( TestApp2ActiveLoaded )
+
+	using namespace mem_engine;
+
+	typedef CComObject< CApp2 > app2_obj ;
+	typedef CComPtr< app2_obj > app2_ptr ;
+
+	record_pointer make_active_record(const wstring source)
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_source(source) ;
+		rec->set_trans(source + L" trans") ;
+		return rec ;
+	}
+
+	memory_pointer add_memory_with(model_iface_ptr model, size_t num_records)
+	{
+		memory_pointer mem = model->add_memory() ;
+		for (size_t i = 0 ; i < num_records ; ++i)
+		{
+			mem->add_record(make_active_record(L"source " + int2wstring(static_cast<int>(i)))) ;
+		}
+		return mem ;
+	}
+
+	model_iface_ptr memory_model()
+	{
+		return app::get_app().get_model() ;
+	}
+	model_iface_ptr glossary_model()
+	{
+		return app::get_app().get_glossary_window()->get_model() ;
+	}
+
+	CComPtr<IMemory> active_memory(app2_ptr application)
+	{
+		CComPtr<IMemory> mem ;
+		BOOST_REQUIRE(SUCCEEDED(application->get_ActiveMemory(&mem))) ;
+		BOOST_REQUIRE(mem) ;
+		return mem ;
+	}
+	CComPtr<IMemory> active_glossary(app2_ptr application)
+	{
+		CComPtr<IMemory> mem ;
+		BOOST_REQUIRE(SUCCEEDED(application->get_ActiveGlossary(&mem))) ;
+		BOOST_REQUIRE(mem) ;
+		return mem ;
+	}
+
+	ULONG size_of(IMemory *mem)
+	{
+		ULONG size = 999 ;
+		BOOST_REQUIRE(SUCCEEDED(mem->GetSize(&size))) ;
+		return size ;
+	}
+	long records_count(IMemory *mem)
+	{
+		CComPtr<IRecords> records ;
+		BOOST_REQUIRE(SUCCEEDED(mem->get_Records(&records))) ;
+		long count = -1 ;
+		BOOST_REQUIRE(SUCCEEDED(records->get_Count(&count))) ;
+		return count ;
+	}
+	bool is_memory(IMemory *mem)
+	{
+		VARIANT_BOOL val = VARIANT_FALSE ;
+		BOOST_REQUIRE(SUCCEEDED(mem->get_IsMemory(&val))) ;
+		return val == VARIANT_TRUE ;
+	}
+
+	// CreateInstance gives an object with no references; the pointer takes the first one,
+	// so the object is freed when the test lets go of it.
+	app2_ptr make_app2()
+	{
+		app2_obj *raw = NULL ;
+		BOOST_REQUIRE(SUCCEEDED(app2_obj::CreateInstance( &raw ))) ;
+		return app2_ptr(raw) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( active_memory_is_first_loaded )
+	{
+		memory_model()->clear() ;
+		add_memory_with(memory_model(), 2) ;
+		app2_ptr application = make_app2() ;
+
+		CComPtr<IMemory> mem = active_memory(application) ;
+		BOOST_CHECK_EQUAL(size_of(mem), 2u) ;
+		BOOST_CHECK_EQUAL(records_count(mem), 2) ;
+		BOOST_CHECK(is_memory(mem)) ;
+		memory_model()->clear() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( active_glossary_is_first_loaded )
+	{
+		glossary_model()->clear() ;
+		add_memory_with(glossary_model(), 3) ;
+		app2_ptr application = make_app2() ;
+
+		CComPtr<IMemory> gloss = active_glossary(application) ;
+		BOOST_CHECK_EQUAL(size_of(gloss), 3u) ;
+		BOOST_CHECK_EQUAL(records_count(gloss), 3) ;
+		BOOST_CHECK(! is_memory(gloss)) ;
+		glossary_model()->clear() ;
+	}
+
+	// Decision 4: a blank object, as before; reading it must not add a memory
+	BOOST_AUTO_TEST_CASE( nothing_loaded_adds_no_memory )
+	{
+		memory_model()->clear() ;
+		app2_ptr application = make_app2() ;
+
+		CComPtr<IMemory> mem = active_memory(application) ;
+		BOOST_CHECK_EQUAL(size_of(mem), 0u) ;
+		BOOST_CHECK(memory_model()->empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( nothing_loaded_adds_no_glossary )
+	{
+		glossary_model()->clear() ;
+		app2_ptr application = make_app2() ;
+
+		CComPtr<IMemory> gloss = active_glossary(application) ;
+		BOOST_CHECK_EQUAL(size_of(gloss), 0u) ;
+		BOOST_CHECK(glossary_model()->empty()) ;
+	}
+
+	// A reference read earlier keeps pointing to the memory that was first then
+	BOOST_AUTO_TEST_CASE( earlier_memory_reference_keeps_its_memory )
+	{
+		memory_model()->clear() ;
+		add_memory_with(memory_model(), 2) ;
+		app2_ptr application = make_app2() ;
+		CComPtr<IMemory> earlier = active_memory(application) ;
+
+		add_memory_with(memory_model(), 1) ; // now first
+		CComPtr<IMemory> later = active_memory(application) ;
+
+		BOOST_CHECK_EQUAL(size_of(earlier), 2u) ;
+		BOOST_CHECK_EQUAL(size_of(later), 1u) ;
+		memory_model()->clear() ;
+	}
+	BOOST_AUTO_TEST_CASE( earlier_glossary_reference_keeps_its_glossary )
+	{
+		glossary_model()->clear() ;
+		add_memory_with(glossary_model(), 2) ;
+		app2_ptr application = make_app2() ;
+		CComPtr<IMemory> earlier = active_glossary(application) ;
+
+		add_memory_with(glossary_model(), 1) ; // now first
+		CComPtr<IMemory> later = active_glossary(application) ;
+
+		BOOST_CHECK_EQUAL(size_of(earlier), 2u) ;
+		BOOST_CHECK_EQUAL(size_of(later), 1u) ;
+		glossary_model()->clear() ;
+	}
+
+	// Release note: scripts that write through ActiveMemory change the loaded memory
+	BOOST_AUTO_TEST_CASE( add_record_reaches_loaded_memory )
+	{
+		memory_model()->clear() ;
+		memory_pointer loaded = add_memory_with(memory_model(), 1) ;
+		app2_ptr application = make_app2() ;
+		CComPtr<IMemory> mem = active_memory(application) ;
+
+		CComObject<CRecord> *rec_obj = NULL ;
+		BOOST_REQUIRE(SUCCEEDED(CComObject<CRecord>::CreateInstance(&rec_obj))) ;
+		CComPtr<IRecord> rec ;
+		BOOST_REQUIRE(SUCCEEDED(rec_obj->QueryInterface(&rec))) ;
+		rec->put_Source(CComBSTR(L"added source")) ;
+		rec->put_Trans(CComBSTR(L"added trans")) ;
+		BOOST_REQUIRE(SUCCEEDED(mem->AddRecord(rec))) ;
+
+		BOOST_CHECK_EQUAL(loaded->size(), 2u) ;
+		memory_model()->clear() ;
+	}
+	BOOST_AUTO_TEST_CASE( add_record_reaches_loaded_glossary )
+	{
+		glossary_model()->clear() ;
+		memory_pointer loaded = add_memory_with(glossary_model(), 1) ;
+		app2_ptr application = make_app2() ;
+		CComPtr<IMemory> gloss = active_glossary(application) ;
+
+		CComObject<CRecord> *rec_obj = NULL ;
+		BOOST_REQUIRE(SUCCEEDED(CComObject<CRecord>::CreateInstance(&rec_obj))) ;
+		CComPtr<IRecord> rec ;
+		BOOST_REQUIRE(SUCCEEDED(rec_obj->QueryInterface(&rec))) ;
+		rec->put_Source(CComBSTR(L"added source")) ;
+		rec->put_Trans(CComBSTR(L"added trans")) ;
+		BOOST_REQUIRE(SUCCEEDED(gloss->AddRecord(rec))) ;
+
+		BOOST_CHECK_EQUAL(loaded->size(), 2u) ;
+		glossary_model()->clear() ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif

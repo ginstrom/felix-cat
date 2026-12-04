@@ -35,3 +35,8 @@ Run `-Only TestApp2ActiveLoaded,TestApp2,TestApp2ActiveMemory,TestApp2ActiveGlos
 - [ ] Committed; index status and execution record updated.
 
 ## Execution record
+
+- **First red run invalid** (`qa-runs\3.0.3-com\red02`, `red02-cases`, `green02`, `diag02`): every run crashed with an access violation at 0xdddddde5. Checkpoints (`diag02`) put it in `application.Release()`. Cause: the test helper did `CreateInstance(&ccomptr)`, which leaves the object with no references, so the returned copy freed `CApp2` early. A test bug, not a product bug: the existing `App2_test.cpp` tests use the same pattern but never release the object, so they leak instead. Fixed with helpers that give the object its first reference (`make_app2`, and `make_mem`/`make_app2` in `TestComRecordsReread`, separate commit). The per-case runner (`cases.ps1`) was dropped: its filter didn't isolate cases.
+- **Red** (`red02b`): the two getters put back to the old behaviour from a backup (`return m_active_memory->QueryInterface(pVal)`), App2.cpp restored afterwards, checksum OK. `TestApp2ActiveLoaded`: 6 of 8 failed for the expected reasons (sizes 0, `IsMemory` true for the glossary, `AddRecord` didn't reach the loaded memory); the two `nothing_loaded_*` guards passed. No crash. `TestComRecordsReread` 4 of 4 passed with the reference fix.
+- **Green** (`green02b`): 14 suites, 65 cases, 0 failed.
+- Mutation: see the log (`qa-runs\3.0.3-com\mutation.txt`).
