@@ -11,3 +11,7 @@
 | red03 | tests without expected_failures | 1 | 0 | 2 (bug confirmed, not fixed) | `red03` |
 | expected03 | 5b18d00 | 3 | 17 | 0 (2 expected failures) | `expected03` |
 | final | 5b18d00, full rebuild | 386 (2 skipped as on main) | 2971 | 0 (2 expected failures) | `final-full\results` |
+| review-red | tests only (review round 1) | 2 | 12 | 2 (expected) | `review-red` |
+| review-green | 018a026 code, rebuild | 13 | 69 | 0 (2 expected failures) | `review-green` |
+| mutation (review) | 018a026 code | 8 | - | 9 caught, 0 missed, 0 invalid | `mutation-review.txt`; checksums OK |
+| final (review) | 018a026, full rebuild | 387 (2 skipped as on main) | 2978 | 0 (2 expected failures) | `final-review\results` |

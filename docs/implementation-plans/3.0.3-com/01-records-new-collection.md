@@ -41,3 +41,4 @@ Run `-Only TestComRecordsReread,TestComMemory,TestComRecords,TestComMemories,Tes
 - **Green** (fix, full rebuild after the header change): 13 suites (`TestComRecordsReread`, `TestComMemory`, `TestComRecords`, `TestComMemories`, all `TestApp2*`), 57 cases, 0 failed (`qa-runs\3.0.3-com\green01`).
 - Mutation: run together with step 02's, see the log and step 02's record.
 - Deviation: `get_Records` now checks for a NULL out pointer with `CHECK_OUT_PTR` (`E_POINTER`, as the old `QueryInterface` gave).
+- **Deviation (mutation):** the planned mutation "return the collection without its reference" was **not run**. It would free the collection while the test still uses it, so the result would be undefined behaviour (a crash or nothing), not a clean CAUGHT or MISSED. The two other planned mutations ran and were caught (`qa-runs\3.0.3-com\mutation.txt`).
