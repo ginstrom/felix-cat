@@ -104,7 +104,7 @@ The original 2.1.3 sources are kept, untouched, under `legacy/MemoryServes/` and
 - Users: `list_users()`, `get_user(id)`, `get_user_by_name(name)`, `create_user(name, role, password_hash, ip="")`, `update_user(id, fields)`, `delete_user(id)`.
 - Settings: `get_setting(key, default=None)`, `set_setting(key, value)` (JSON-serialisable values). Setting `normalize_*` calls `rebuild_match_cache()`. Setting `one_trans_per_source` to true collapses each memory to the most recently modified record per source, then rebuilds the cache, in the same transaction. Keys: `normalize_case`, `normalize_width`, `normalize_hira` (bool, default true), `one_trans_per_source` (bool, default false), `privileges` (C4 shape), `legacy_import_report` (C8 shape or absent), `data_folder` (str).
 - Log: `add_log(severity, message, user="")`, `list_log(limit=200) -> list[LogEntry]`.
-- `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the records, memories and users AUTOINCREMENT sequences past them, all in one transaction.
+- `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the records, memories and users AUTOINCREMENT sequences past them, all in one transaction. Clarification (maintainer decision 2026-12-04, step 06): `bulk_load(..., *, last_record_id=0)` advances the records sequence to at least `last_record_id`; the 2.x import passes `next_id - 1`, so record ids deleted in 2.x are never reissued. Memories and users have no 2.x counter and continue from their highest imported id.
 - Exceptions: `memoryserves.store.NotFound`, `memoryserves.store.KeyConflict`.
 - Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock. Record, memory and user ids are never reused.
 
@@ -217,6 +217,8 @@ Objects:
 - Returns None if there's no legacy data.
 - Otherwise it writes `store_path.with_suffix(".db.importing")` and renames it on success. On failure it raises `LegacyImportError` and leaves `store_path` absent.
 - `ImportReport(source: Literal["data.pk","data.db"], memories: int, glossaries: int, records: int, users: int, imported_at: datetime)` is stored as the setting `legacy_import_report` = `{"source","memories","glossaries","records","users","imported_at"}`.
+
+Search order (maintainer decision 2026-12-04, step 06): on first start, Retry and "Import 2.x data…", the importer looks in the data folder, then `%ProgramData%\MemoryServes\data`, then `%LOCALAPPDATA%\MemoryServes\data` (2.x's fallback); the first folder with 2.x data wins. `import-legacy <folder>` uses only the folder given. Repairs are logged per item plus one summary entry with counts. In import-failed mode, Retry and "Import 2.x data…" are allowed from the server computer itself (loopback address with a local Host header) or a logged-in `site_admin`.
 
 Hook: `memoryserves.app.run_legacy_import_if_needed(data_folder: Path, store_path: Path) -> ImportReport | None`. 05 creates it as a stub that returns None, marked `# STEP 06`, and 06 fills it in.
 
