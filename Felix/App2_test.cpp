@@ -2,6 +2,10 @@
 #include "App2.h"
 #include "FelixApp.h"
 #include "query.h"
+#include "felix_factory.h"
+
+// Defined in gloss_win_collection_test.cpp (uses the shared WindowWrapperFake)
+gloss_window_pointer make_gloss_window(app_props::props_ptr props, BOOL is_window) ;
 
 #include <boost/test/unit_test.hpp>
 
@@ -394,9 +398,17 @@ BOOST_AUTO_TEST_SUITE( TestApp2ActiveLoaded )
 	{
 		return app::get_app().get_model() ;
 	}
+	// The first glossary window, made a live (fake) window if it isn't one: windows
+	// in unit tests have no HWND, and closed windows don't count.
 	model_iface_ptr glossary_model()
 	{
-		return app::get_app().get_glossary_window()->get_model() ;
+		GlossWinCollection &windows = app::get_app().m_glossary_windows ;
+		if ( windows.empty() || ! windows.first()->is_window() )
+		{
+			windows.m_glossary_windows.clear() ;
+			windows.m_glossary_windows.push_back(make_gloss_window(FelixFactory().make_props(), TRUE)) ;
+		}
+		return windows.first()->get_model() ;
 	}
 
 	CComPtr<IMemory> active_memory(app2_ptr application)
@@ -558,6 +570,50 @@ BOOST_AUTO_TEST_SUITE( TestApp2ActiveLoaded )
 		glossary_model()->clear() ;
 	}
 
+	// Decision 4 (review): with no glossary window open, reading ActiveGlossary must not
+	// open one: a new window can load glossaries from the history.
+	BOOST_AUTO_TEST_CASE( no_glossary_window_gives_blank_and_opens_none )
+	{
+		app::get_app().m_glossary_windows.m_glossary_windows.clear() ;
+		app2_ptr application = make_app2() ;
+
+		CComPtr<IMemory> gloss = active_glossary(application) ;
+		BOOST_CHECK_EQUAL(size_of(gloss), 0u) ;
+		BOOST_CHECK(app::get_app().m_glossary_windows.empty()) ;
+	}
+	// A closed (destroyed) glossary window doesn't count as open
+	BOOST_AUTO_TEST_CASE( destroyed_glossary_window_gives_blank )
+	{
+		GlossWinCollection &windows = app::get_app().m_glossary_windows ;
+		windows.m_glossary_windows.clear() ;
+		gloss_window_pointer closed = make_gloss_window(FelixFactory().make_props(), FALSE) ;
+		windows.m_glossary_windows.push_back(closed) ;
+		add_memory_with(closed->get_model(), 2) ;
+		app2_ptr application = make_app2() ;
+
+		CComPtr<IMemory> gloss = active_glossary(application) ;
+		BOOST_CHECK_EQUAL(size_of(gloss), 0u) ;
+		BOOST_CHECK(windows.empty()) ;
+	}
+
+	// A1: with nothing loaded, every read returns the same blank object, as before
+	BOOST_AUTO_TEST_CASE( nothing_loaded_same_blank_memory )
+	{
+		memory_model()->clear() ;
+		app2_ptr application = make_app2() ;
+		CComPtr<IMemory> first = active_memory(application) ;
+		CComPtr<IMemory> second = active_memory(application) ;
+		BOOST_CHECK(first.IsEqualObject(second)) ;
+	}
+	BOOST_AUTO_TEST_CASE( nothing_loaded_same_blank_glossary )
+	{
+		glossary_model()->clear() ;
+		app2_ptr application = make_app2() ;
+		CComPtr<IMemory> first = active_glossary(application) ;
+		CComPtr<IMemory> second = active_glossary(application) ;
+		BOOST_CHECK(first.IsEqualObject(second)) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 
@@ -652,7 +708,8 @@ BOOST_AUTO_TEST_SUITE( TestApp2MemoriesReread )
 		{
 			++seen ;
 		}
-		BOOST_CHECK_EQUAL(seen, 2u) ;
+		// A REQUIRE, so a different failure isn't counted as the expected one
+		BOOST_REQUIRE_EQUAL(seen, 2u) ;
 	}
 
 	BOOST_AUTO_TEST_CASE( memories_reread_during_loop, * boost::unit_test::expected_failures(1) )

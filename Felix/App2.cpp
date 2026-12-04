@@ -136,7 +136,14 @@ STDMETHODIMP CApp2::get_ActiveGlossary(IMemory **pVal)
 	{
 		if ( m_active_glossary)
 		{
-			return get_first_loaded( app::get_app().get_glossary_window()->get_model(), m_active_glossary, pVal ) ;
+			// Only an open glossary window: get_glossary_window() would create one, which
+			// can load glossaries from the history (decision 4: reading adds none).
+			gloss_window_pointer gloss = app::get_app().m_glossary_windows.first_open() ;
+			if ( ! gloss )
+			{
+				return m_active_glossary->QueryInterface( pVal ) ;
+			}
+			return get_first_loaded( gloss->get_model(), m_active_glossary, pVal ) ;
 		}
 	}
 	FELIX_AUTO_CATCH("get_ActiveGlossary method of App2 class")

@@ -833,4 +833,36 @@ BOOST_AUTO_TEST_SUITE(TestGlossWinCollectionHasClashes)
 BOOST_AUTO_TEST_SUITE_END()
 
 
+
+// first_open(): the first glossary window still open, never creating one (#76 review)
+BOOST_AUTO_TEST_SUITE( TestGlossWinCollectionFirstOpen )
+
+	BOOST_AUTO_TEST_CASE(empty_gives_null)
+	{
+		GlossWinCollection collection ;
+		BOOST_CHECK(! collection.first_open()) ;
+		BOOST_CHECK(collection.m_glossary_windows.empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE(closed_only_gives_null_and_is_dropped)
+	{
+		GlossWinCollection collection ;
+		app_props::props_ptr props(new app_props::properties) ;
+		collection.m_glossary_windows.push_back(make_gloss_window(props, FALSE)) ;
+		BOOST_CHECK(! collection.first_open()) ;
+		BOOST_CHECK(collection.m_glossary_windows.empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE(skips_closed_window)
+	{
+		GlossWinCollection collection ;
+		app_props::props_ptr props(new app_props::properties) ;
+		gloss_window_pointer closed = make_gloss_window(props, FALSE) ;
+		gloss_window_pointer open = make_gloss_window(props, TRUE) ;
+		collection.m_glossary_windows.push_back(closed) ;
+		collection.m_glossary_windows.push_back(open) ;
+		BOOST_CHECK(collection.first_open() == open) ;
+		BOOST_CHECK_EQUAL(1u, collection.m_glossary_windows.size()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif
