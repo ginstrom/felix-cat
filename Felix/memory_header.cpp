@@ -392,7 +392,10 @@ namespace mem_engine
 
 	void memory_header::modified_by_current_user()
 	{
-		m_modified_by = this->get_current_user() ;
+		// The name saved at start-up and by Preferences. Reading it from the
+		// registry for every record made adding records slow (#28).
+		const wstring saved = get_record_username() ;
+		m_modified_by = saved.empty() ? this->get_current_user() : saved ;
 	}
 
 	void memory_header::set_is_memory( bool setting )

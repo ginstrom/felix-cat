@@ -32,3 +32,11 @@ Debug GUI timings and the hung Debug lookup (need a Debug Felix: pending checks 
 - [ ] red, green, mutation recorded; suites pass; index updated; committed.
 
 ## Execution record
+
+Evidence: `MAIN\qa-runs\3.0.3-felix-fixes\` (`red\`, `green\`, `green2\`, `mutation\`).
+
+- **Red** (`red\tests\TestDebugSpeedFollowUps.*`): 4 cases, **3 failed**: the saved name and the name changed in Preferences weren't used (the registry name was), and `CLeakChecker` set `_CRTDBG_CHECK_ALWAYS_DF` with no 1024 frequency. `modified_by_without_saved_name_reads_settings` passed (current behaviour).
+- **Green:** C5. `CLeakChecker::flags()` holds the flags; `perf_load_test.cpp`'s `debug_gui_heap_flags` uses it, so `TestPerfLoadDebugHeap` times what the Debug GUI now does.
+- **Test correction after the first green run:** `modified_by_uses_saved_name` set the name before creating the header, and creating a `memory_header` reads the settings and saves that name (`get_current_user`), so it failed for a reason that isn't the bug. The header is now created first. Mutation M3a (the old code) fails it.
+- **Mutation:** M3a (always read the settings) killed by 2 cases; M3b (no fallback when the saved name is empty) killed by 1. `CLeakChecker` wasn't mutated (a header in the precompiled header, so every mutation is a full rebuild); the red run, with the old flags, is the equivalent check.
+- **Pending (needs a Debug Felix, not built here):** rerun the 3.0.2 investigation's timings and the Debug lookup that hung in #28. #28 closes only if that lookup works.
