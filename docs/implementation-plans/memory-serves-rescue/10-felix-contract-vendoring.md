@@ -109,3 +109,43 @@ Paths below marked *(new)* are proposed by the plan. Everything else exists toda
 - [ ] The index's step 10 row shows status and commit(s). There's one commit for the step, with no AI attribution lines.
 
 ## Execution record
+
+### Engineer record (2026-12-05)
+
+Commits (felix-cat, `feature/memory-serves-client`): `da33c23` vendored copy, drift-check script, CI job, BUILDING.md, `.gitattributes`; `09c0c0d` `Felix/boost_json_impl.cpp`, `common/scoring_vectors_test.cpp` and the `Felix.vcxproj` entries; this record is a third, docs-only commit.
+
+**What was built**
+
+- `TestData/memory_serves/v1/`: 25 files from `contract/` (24 exchanges + `seed.json`), `scoring/vectors.json` (87 vectors), `PINNED_VERSION.txt` (`v3.0.0-api.1\n`), `README.md`. Copied with `git show v3.0.0-api.1:<path>` (blob bytes). `.gitattributes` has `TestData/memory_serves/** -text`; `git ls-files --eol` shows all 28 files `i/lf w/lf attr/-text`.
+- `tools/check-memory-serves-fixtures.ps1 [-Repo] [-LocalRepo] [-Vendored]`. Server files are read from git objects (`ls-tree`, `show`) as raw bytes, so autocrlf and `.gitattributes` can't change what is compared. `-LocalRepo` reads that repo in place. `-Repo` makes a shallow bare clone of `https://github.com/<Repo>.git` at the tag into a temp folder (removed in `finally`), so it needs no `gh` or token for a public repo. SHA-256 comparison in both directions: missing, extra, changed. Non-`.json` files under `contract/` (`.gitkeep`) are ignored on both sides.
+- `build.yml`: new job `memory-serves-fixtures` (`windows-latest`, `actions/checkout@v7`, `pwsh`, `-Repo ginstrom/memory-serves`) with `continue-on-error: true` and the comment "Remove this line once ginstrom/memory-serves is public and tagged." The `build` job is untouched.
+- `Felix/boost_json_impl.cpp` (only includer of `boost/json/src.hpp`, inside a `#pragma warning` push/pop for 4244/4267/4702; the Testing build with warnings-as-errors was clean) is in `Felix.vcxproj` for all configurations. `common/scoring_vectors_test.cpp` (suite `test_scoring_vectors`) is in `Felix.vcxproj` and `.filters`.
+- BUILDING.md: a paragraph in section 5 on the copy, the pin update and the drift check.
+
+**Verification** (runlog store; "state" is the runlog state string)
+
+| Check | Result | Run |
+|---|---|---|
+| Drift check, `-LocalRepo`, positive (before commit) | exit 0, `fixtures match v3.0.0-api.1` | direct run |
+| Drift check, negative: flipped one byte of `01-info.json`, deleted `05-memory-get.json`, added `99-stray.json` | exit 1, listed `changed`, `missing from the copy`, `extra in the copy`; files then restored, exit 0 | direct run |
+| Drift check at final code HEAD `09c0c0d`, clean | exit 0 | #13 |
+| Unicode_Debug resource DLLs + Felix | exit 0 | #7 |
+| `Testing|Win32` build | #8 failed: `common/scoring_vectors_test.cpp` had `#include "segment.h"`, which `common\` can't see (C4430 on `CmpMaker`); fixed to `"../Felix/segment.h"` | #8 red, #9 green (exit 0, no warnings from the new files) |
+| `-Only test_scoring_vectors` | pass: 2 test cases, 2087 assertions (shape case 1135, agreement case 952) | #10 |
+| Same, with `identical-ascii`'s `score` changed to 0.9 in the vendored file (reverted with `git checkout`) | exit 1, `vector identical-ascii: Felix's edist_score is 1, the vector says 0.90000000000000002` | #11 |
+| Full `tools\run-test-suites.ps1` at clean `09c0c0d` | exit 0, 313 suites, 2461 ran, 0 failed/crashed/timed out | #12 |
+
+**Deviations and notes**
+
+1. **No red before green for the C++ test.** The vectors agree with Felix on the first run (all 87 pass), so the suite was never red for a code reason. Its ability to fail is shown by run #11 (bad vector). The only red before that was the compile error in #8.
+2. **Assertion count differs from the task's "4 x vectors + shape checks".** There are 4 content checks per vector (`normalized_a`, `normalized_b`, `score`, `subscore`: 348 for 87 vectors), but Boost counts the `BOOST_REQUIRE` guards and per-field shape checks too, hence 952 and 1135.
+3. **Two commits for code, plus this record**, not one: the vendoring/script/CI/doc commit, then the C++ commit. Squash if you want exactly one.
+4. **The 24 exchanges and 87 vectors all agree with Felix**, so nothing goes back to server step 02. The negative-score rounding quirk (C3 refinement) is not exercised here beyond what the vectors hold.
+5. **The `-Repo` (GitHub) path is unverified end to end**: the repo doesn't exist. I checked only its mechanics: `git clone --quiet --bare --depth 1 --branch v3.0.0-api.1 file:///<server repo>` works and `ls-tree`/`show` read it. The CI job is unverified: YAML reviewed by eye only (no PyYAML here, nothing pushed), and it runs with `continue-on-error`.
+6. `pwsh` isn't installed here, so the script was run under Windows PowerShell 5.1 only. It avoids 5.1-only and 7-only constructs (found and fixed one: `[string]::Split([char]0, ...)` misbehaves in 5.1, so it uses `-split "`0"`).
+7. For the worktree build I added a git-ignored `Dependencies.local.props` (BoostDir `C:\local\boost_1_91_0`, WtlDir pointing at the main checkout's `third_party\wtl\Include`); the worktree has no `third_party\wtl`. Nothing tracked.
+8. A `Unicode_Debug` build refreshes `%LOCALAPPDATA%\Felix\html` (BUILDING.md says so); side effect on this machine only.
+
+**For later steps.** Step 11's `FakeTransport` can load `TestData/memory_serves/v1/contract/*.json` in file-name order, with the matching rule from step 07's hand-off. Boost.JSON is available: include `boost/json.hpp` only, and `boost_json_impl.cpp` supplies the library. `Felix/Felix.vcxproj` compiles it in every configuration, so Release builds now also compile Boost.JSON (about a minute extra). Test code outside `Felix\` includes Felix headers with a relative path (`../Felix/segment.h`).
+
+**Left open.** Index row for step 10 is not edited (brief says leave index.md and log.md to the orchestrator). Remove `continue-on-error` and run the `-Repo` path once the GitHub repo is public and tagged.
