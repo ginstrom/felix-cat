@@ -294,3 +294,32 @@ Status: **the Python 2.7 `data.pk` fixtures are made and committed; every fixtur
   - **At clean HEAD `b197a37` (runlog state `b197a37bd6ff`):** `tests/test_legacy_import.py` 117 passed, 1 skipped (#214). `pytest -q` 1308 passed, 230 skipped (#216). `ruff check .` clean (#218).
 - **VM:** powered off and restored to "Clean Windows 11" afterwards (state `saved`, the snapshot's lock screen).
 - Completion criteria 2 (all tests pass) and 3 (fixtures made with Python 2.7) are met. index.md is left to the orchestrator.
+
+### Review round 3 and landing (engineer, 2026-12-05)
+
+Review round 3: clean (reviewer runs #219, #221, #222 with 1308 passed, and #223, all at `b197a37`).
+
+**N1 (test-first).** `legacy_time`'s final `astimezone(UTC)` was outside the `try`. It raised `OverflowError` for times that fall outside years 1-9999 in UTC: for example `datetime(1,1,1)` in a zone east of UTC, `"0001-01-01T00:00:00+09:00"` or `"9999-12-31T23:59:59-09:00"`. Such a time is now treated like an unreadable one: it is stored as None, with a server-log warning ("outside the range of UTC times; left empty"). The tests cover four aware values (two strings, two datetimes), naive extreme values that must not raise, and a full import of a record with such a time. Red #224 (7 failed), green #226. The fix is commit `86206be` after the rebase (`00c2d8e` before it).
+
+**Landing 06.** `ms-06-legacy-import` was rebased onto main `830ea53` (step 05's jQuery commit) with **no conflicts**. Line endings of main's new files were checked under 06's `.gitattributes`: the vendored `.js`/`.css` are LF in the index and working tree, and the icons are binary. Full `pytest -q` at the rebased clean HEAD `86206be`: 1316 passed, 230 skipped (#227); `ruff` clean (#228). Then main was fast-forwarded to `86206be` in `memory-serves`.
+
+Rebased 06 commits (oldest first): `75eb46d` legacy_import, `b01b892` first-start import / import-failed mode / CLI, `0981aa0` ported 2.x tests + generator, `309e70f` VM script, `24b2063` LF back, `ef01daa` r1 B1, `9b3d657` .gitattributes, `41c1850` r1 N1, `ae70664` r1 N2, `df0b952` r1 N3, `dcdb2ce` r1 N4, `d41cb89` r1 N6, `3ce42ee` next_id, `eb1be69` ruff, `5c0fa3e` 2.x folders, `76b0ddc` r2 follow-ups, `a1e6efb` generator None-context fix, `6bb882c` Python 2.7 fixtures, `86206be` r3 N1.
+
+**Landing 07 and the integration.** `ms-07-api-v1` (`f8af570`) was rebased onto the new main with **no textual conflicts**. 07 and 06 touch different hunks in these files:
+- `app.py`: 07 changed `mount_routes`; 06 changed the store/import code and `web_config`.
+- `web/admin.py`: 07 changed `submitlogin`; 06 changed `importlegacy`/`index`.
+- `tests/conftest.py`: 07 changed `AppClient.request`; 06 added the autouse 2.x-folder fixture.
+- `tests/legacy/`: 07 deleted API test files; 06 rewrote the dataloader/legacy/model tests.
+
+Time handling stays consistent. 07's `model._in_utc` turns an out-of-range UTC conversion into `ValueError`, which the API answers with 400. 06's `legacy_time` has its own handling: an unreadable or out-of-range 2.x time is left empty on import.
+
+Rebased 07 commits: `71b7d94`, `89ea544`, `7652e97`, `b620b51`, `394a5d8`, `f133051`, `28d0874`, `2a346c5`, `7329fa1`, `1f33803`, `76d02de`.
+
+Integration commit `5ab9607` `[MS-07] Integrate step 06: ...`, test-first:
+- **Dispatch hook:** the `STEP 06 HOOK` in `api_v1.dispatch` is replaced by a call to `app.import_failed_api_error` *before routing*. Every `/api/v1` path except `GET`/`HEAD /info` therefore returns the C5 JSON 500 `internal` with the C8 message in import-failed mode, including unknown paths and wrong methods. Before this commit, 07 answered `POST /info` with 405 and an unknown path with 404 in that mode. `docs/api/v1.md` already said "every `/api/v1/` request except `GET /info`". 07's `test_import_failed_mode` still passes, and the web pages keep their 503.
+- **Unskipped test:** 06's `test_api_in_import_failed_mode_over_http` no longer skips and now checks five paths, the JSON body and `HEAD /info`.
+- **Store-swap tests:** `test_api_follows_the_store_swapped_in_by_a_retry` runs import-failed → web Retry import → API login and reads. `test_api_follows_the_store_swapped_in_by_an_admin_import` covers an empty running store replaced by the admin import. Both passed on first run: 07 already reads `state.store`/`state.tokens` per request.
+- **Tool docstring:** `tools.ms_import_failed` is kept, with its own test, but its docstring now says `/api/v1` calls the function directly.
+- **Runs:** red #230 (the HTTP test: `POST /info` 405), green #231. Full `pytest -q` at clean HEAD `5ab9607` (runlog state `5ab9607e0383`): 1546 passed, 117 skipped (#232); `ruff` clean (#233).
+
+**Main.** main in `memory-serves` was fast-forwarded to `5ab9607`. It carries the local annotated tag `v3.0.0-api.1` ("API v1 contract fixtures, first pin"), which points at `5ab9607e03836c8a3ca9b7bb6b02322643ce2094`. Nothing is pushed, and no branch or worktree was deleted.
