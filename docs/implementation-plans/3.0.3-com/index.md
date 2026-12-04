@@ -29,8 +29,8 @@ Purpose: fix two COM bugs without changing any interface (no IDL, no new strings
 | Step | File | Outcome | Depends on | Status |
 |---|---|---|---|---|
 | 01 | [01-records-new-collection.md](01-records-new-collection.md) | #114: `Records` gives a new collection on each read (K1) | baseline run | done, bcadb28 |
-| 02 | [02-active-memory-glossary.md](02-active-memory-glossary.md) | #76: `ActiveMemory`/`ActiveGlossary` connected to the first loaded one (K2) | 01 (same files' tests; order only) | done (commit below) |
-| 03 | [03-memories-reread-test.md](03-memories-reread-test.md) | `CMemories::load_memories` tested the same way; issue text drafted if it fails | 01 | pending |
+| 02 | [02-active-memory-glossary.md](02-active-memory-glossary.md) | #76: `ActiveMemory`/`ActiveGlossary` connected to the first loaded one (K2) | 01 (same files' tests; order only) | done, 4237f66 (test fix 9161b29) |
+| 03 | [03-memories-reread-test.md](03-memories-reread-test.md) | `CMemories::load_memories` tested the same way; issue text drafted if it fails | 01 | done (commit below) |
 | 04 | [04-final-run-and-app-checks.md](04-final-run-and-app-checks.md) | Full unit-test run on head; app-check scripts written (not run) | 01-03 | pending |
 
 Order: 01, 02, 03, 04, one at a time (one build at a time on this machine).

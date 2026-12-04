@@ -560,4 +560,125 @@ BOOST_AUTO_TEST_SUITE( TestApp2ActiveLoaded )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+
+// App2.Memories and App2.Glossaries return one shared CMemories, which
+// CMemories::load_memories clears and refills on every read, as
+// CComMemory::get_Records did before #114 was fixed. Reading the list again
+// during a For Each loop therefore breaks the loop. Not fixed in 3.0.3: the
+// release plan asks for a separate issue (workstream C draft:
+// qa-runs\3.0.3-com\issue-draft-memories-reread.md). These cases fail one
+// check each until that is fixed; then remove expected_failures. Each case
+// stops at that check, so it never uses an invalidated enumerator.
+BOOST_AUTO_TEST_SUITE( TestApp2MemoriesReread )
+
+	using namespace mem_engine;
+
+	typedef CComObject< CApp2 > app2_obj ;
+	typedef CComPtr< app2_obj > app2_ptr ;
+	typedef HRESULT (STDMETHODCALLTYPE CApp2::*list_getter)(IMemories **) ;
+
+	// CreateInstance gives an object with no references; the pointer takes the first one.
+	app2_ptr make_list_app2()
+	{
+		app2_obj *raw = NULL ;
+		BOOST_REQUIRE(SUCCEEDED(app2_obj::CreateInstance( &raw ))) ;
+		return app2_ptr(raw) ;
+	}
+
+	CComPtr<IMemories> read_list(app2_ptr application, list_getter getter)
+	{
+		CComPtr<IMemories> list ;
+		BOOST_REQUIRE(SUCCEEDED((application.p->*getter)(&list))) ;
+		BOOST_REQUIRE(list) ;
+		return list ;
+	}
+
+	long list_count(IMemories *list)
+	{
+		long count = -1 ;
+		BOOST_REQUIRE(SUCCEEDED(list->get_Count(&count))) ;
+		return count ;
+	}
+
+	CComPtr<IMemory> list_item(IMemories *list, long index)
+	{
+		CComPtr<IMemory> mem ;
+		BOOST_REQUIRE(SUCCEEDED(list->get_Item(index, &mem))) ;
+		BOOST_REQUIRE(mem) ;
+		return mem ;
+	}
+
+	bool next_memory(IEnumVARIANT *loop)
+	{
+		CComVariant item ;
+		ULONG fetched = 0 ;
+		if (loop->Next(1, &item, &fetched) != S_OK || fetched != 1)
+		{
+			return false ;
+		}
+		BOOST_REQUIRE_EQUAL(item.vt, VT_DISPATCH) ;
+		CComQIPtr<IMemory> mem(item.pdispVal) ;
+		BOOST_REQUIRE(mem) ;
+		return true ;
+	}
+
+	void check_reread_during_loop(app2_ptr application, list_getter getter)
+	{
+		CComPtr<IMemories> list = read_list(application, getter) ;
+		BOOST_REQUIRE_EQUAL(list_count(list), 2) ;
+		CComPtr<IMemory> first_item = list_item(list, 1) ;
+
+		CComPtr<IUnknown> unk ;
+		BOOST_REQUIRE(SUCCEEDED(list->get__NewEnum(&unk))) ;
+		CComQIPtr<IEnumVARIANT> loop(unk) ;
+		BOOST_REQUIRE(loop) ;
+		BOOST_REQUIRE(next_memory(loop)) ;
+
+		CComPtr<IMemories> again = read_list(application, getter) ;
+		BOOST_REQUIRE_EQUAL(list_count(again), 2) ;
+
+		// The loop's list must be untouched. Not a REQUIRE, so the case counts
+		// as one expected failure rather than an aborted test.
+		const bool unchanged = list_count(list) == 2
+			&& list_item(list, 1).IsEqualObject(first_item) ;
+		BOOST_CHECK_MESSAGE(unchanged, "the list a loop is using was refilled") ;
+		if (! unchanged)
+		{
+			return ;
+		}
+
+		size_t seen = 1 ;
+		while (next_memory(loop))
+		{
+			++seen ;
+		}
+		BOOST_CHECK_EQUAL(seen, 2u) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( memories_reread_during_loop, * boost::unit_test::expected_failures(1) )
+	{
+		model_iface_ptr model = app::get_app().get_model() ;
+		model->clear() ;
+		model->add_memory() ;
+		model->add_memory() ;
+		app2_ptr application = make_list_app2() ;
+
+		check_reread_during_loop(application, &CApp2::get_Memories) ;
+		model->clear() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( glossaries_reread_during_loop, * boost::unit_test::expected_failures(1) )
+	{
+		model_iface_ptr model = app::get_app().get_glossary_window()->get_model() ;
+		model->clear() ;
+		model->add_memory() ;
+		model->add_memory() ;
+		app2_ptr application = make_list_app2() ;
+
+		check_reread_during_loop(application, &CApp2::get_Glossaries) ;
+		model->clear() ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif
