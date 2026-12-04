@@ -26,6 +26,8 @@ public:
 	void import_multiterm_55_text(textstream_reader< char >& reader, const std::string& source_lang, const std::string& trans_lang, mem_engine::memory_pointer& mem);
 	const strcols get_multiterm55_line(textstream_reader< char > &reader) const;
 	bool next_is_record_separator(textstream_reader< char > &reader) const;
+	// The language names in a Multiterm 5.5 text (not "Notes", not "***")
+	std::set<tstring> get_multiterm55_languages(textstream_reader< char > &reader, size_t *num_lines = NULL) const;
 	const wstring massage_line(const string &line) const;
 
 	void import_multiterm6(const CString &file_name);

@@ -19,7 +19,7 @@ Purpose: fix five import and export bugs without changing file formats, defaults
 | 02 | [02-tmx-keep-tabs.md](02-tmx-keep-tabs.md) | #84: TMX export keeps tabs and still removes forbidden characters | none | pending |
 | 03 | [03-typed-export-languages.md](03-typed-export-languages.md) | #70, #77 (part): typed language names in the export dialog | none | done (see git log) |
 | 04 | [04-empty-import-files.md](04-empty-import-files.md) | #72: zero-byte Multiterm files give the "empty or corrupt" message; same check for Trados and TMX | none | done (see git log) |
-| 05 | [05-multiterm-language-list.md](05-multiterm-language-list.md) | #112: `***` isn't offered as a language | none | pending |
+| 05 | [05-multiterm-language-list.md](05-multiterm-language-list.md) | #112: `***` isn't offered as a language | none | done (see git log) |
 
 Execution order: 01, 02, 03, 04, 05. The steps edit different code and can run in parallel, except that 04 and 05 both edit `ImportMultitermFile.cpp` and its test file, so run them one after the other. Only step 03 touches resource files.
 
