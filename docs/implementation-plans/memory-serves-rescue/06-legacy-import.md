@@ -235,7 +235,7 @@ Status: **review round 1 findings fixed; still waiting on the VM for the Python 
 **Runs (runlog IDs, server repo)**
 
 - B1: red with `may_import` bypassed #165, green #166. N1: red #167, green #168. N2: red #170 (500 from the failed swap), green #172. N3: red #173 (3 failed: foreign `Host` accepted), green #174. N4: red #175, green #177. N6: red #178, green #180. `next_id`: red #181, green #182. 2.x folders: red #183, green #184.
-- **Final, clean HEAD `2c2b2db`: `pytest -q` 1292 passed, 240 skipped (#187); `ruff check .` clean (#189).** `tests/test_legacy_import.py` alone: 101 passed, 11 skipped (#184; the same 11 skips as before: 10 VM fixtures, 1 step 07 `/api`).
+- Engineer's last runs, #187 (`pytest -q` 1292 passed, 240 skipped) and #189 (`ruff check .` clean), were at `59e57e7` plus the then-uncommitted changes later committed as `c8e5948` and `2c2b2db`, not at a clean HEAD. **At clean HEAD `2c2b2db` the reviewer's runs: #192 `pytest` 1292 passed, #195 `ruff`, #199.** `tests/test_legacy_import.py` alone: 101 passed, 11 skipped (#184; the same 11 skips as before: 10 VM fixtures, 1 step 07 `/api`).
 - `ruff format --check` is not a gate in this repo: 34 files fail it at base `dc64df0`, 38 at HEAD (the step's new files follow the repo's `# fmt: skip` style).
 
 **Line endings (B2 and maintainer answer 3).** `.gitattributes` in its own commit `1b8722b`: `* text=auto eol=lf`, `*.cmd`/`*.bat` `eol=crlf`, `*.db`/`*.pk`/`*.pickle` and image, icon and installer types `binary`, `legacy/** -text`. `git add --renormalize .` touched: `.gitattributes`, `LICENSE`, `docs/manual/Makefile`, `docs/manual/make.bat`, `docs/manual/source/_templates/layout.html`, `docs/manual/source/{admin,conf,connecting-from-felix,downloading,faq,getting-started,index,memory-importer,search-and-replace,web-interface}.(rst|py)`, `fixtures/legacy/make_v2_pickles.cmd`, `src/memoryserves/static/reset-fonts-grids.css`, `src/memoryserves/static/style.css`. `git diff --ignore-cr-at-eol` over the commit shows only `.gitattributes`; nothing under `legacy/` and no fixture `.db` changed. `git ls-files --eol` at HEAD: 158 `i/lf w/lf`, 2 `i/lf w/crlf` (`docs/manual/make.bat`, `fixtures/legacy/make_v2_pickles.cmd`), 176 `i/crlf w/crlf` all under `legacy/` (`-text`, byte-for-byte), 67 `-text` binaries, 12 empty.
@@ -258,3 +258,16 @@ Status: **review round 1 findings fixed; still waiting on the VM for the Python 
 
 - Reverse proxy: Retry import / Import 2.x data trust a browser on the server computer (loopback). A reverse proxy on the same computer makes every request look local, so anyone who puts Memory Serves behind one must block `/admin/importlegacy` at the proxy (or not use one until the import is done). Requests whose `Host` header is not the computer's own name are refused anyway (DNS rebinding).
 - First start looks for 2.x data in `%ProgramData%\MemoryServes\data`, then `%LOCALAPPDATA%\MemoryServes\data` of the account the server runs as. Running the server as a service under another account means the 2.x data in a user's `%LOCALAPPDATA%` is not found: use `memoryserves import-legacy <folder>` instead.
+
+### Review round 2 (engineer, 2026-12-04)
+
+Review round 2: clean (reviewer runs #192, #195, #199 at `2c2b2db`). Follow-ups, test-first:
+
+- `b55776d` `[MS-06] Review r2 follow-ups: an empty Host name is not local; data.db records without a memory are counted in the repair summary and logged to the store`
+  - An empty `Host` name (no header, blanks, or only a port such as `:8765` or `[]:8765`) is never local, even if `state.host` is empty.
+  - `data.db` records naming a memory that doesn't exist are now a repair like the others: one store-log entry each ("record 10 names memory 99, which doesn't exist; skipped") and a count, "N records without a memory skipped", in the summary entry (after the repeated-key count). This supersedes "server log only" in deviation 6 above.
+- Runs: red #200 (7 failed), green #201. **Final at clean HEAD `b55776d` (runlog state `b55776d8b755`, no uncommitted changes): `pytest -q` 1298 passed, 240 skipped (#203); `ruff check .` clean (#205).**
+
+For step 09 (manual), in addition to the reverse-proxy and service-account notes above:
+
+- A custom `--data-folder` on first start still imports 2.x data found in `%ProgramData%\MemoryServes\data` or `%LOCALAPPDATA%\MemoryServes\data` (when the custom folder itself has none).
