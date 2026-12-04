@@ -431,9 +431,8 @@ BOOST_AUTO_TEST_SUITE( TestLockedMemoryWindows )
 	{
 		search_fixture fix ;
 		doc3_wrapper_ptr doc = replace_doc(L"source:source", L"edited") ;
-		fix.window.m_replace_matches.push_back(fix.match) ;
-		fix.window.m_replace_matches.push_back(fix.match) ;
-		fix.window.m_current_match = 1 ;
+		// Find shows the record; Replace changes the record shown (#111)
+		fix.window.handle_replace_find(doc) ;
 
 		fix.window.handle_replace_replace(doc) ;
 

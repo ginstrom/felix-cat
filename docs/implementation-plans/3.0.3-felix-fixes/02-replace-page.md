@@ -38,3 +38,29 @@ The real page (links, Enter key, message styling, Japanese page). App checks: th
 - [ ] red, green, mutation recorded; suites `TestCSearchWindow`, `test_handle_replace_all`, the new suite and the locked-memory suites pass; index updated; committed; #111 comment drafted in the execution record.
 
 ## Execution record
+
+Evidence: `MAIN\qa-runs\3.0.3-felix-fixes\` (`red\`, `green\`, `green3\`, `mutation\`, `mutation-run2\`).
+
+- C2 was added to `resource.h` and both `.rc` files before the red run, so the tests could compile; the handlers weren't changed.
+- **Red** (`red\tests\test_replace_page_find_replace.*`): 12 new cases, **7 failed**. Both problems the plan predicted were reproduced:
+  - **Replace does nothing on the last or only match:** `replace_only_match` (record unchanged), `replace_last_of_three` (record unchanged), `replace_two_that_still_match` (the second record was never changed).
+  - **Replace skips a match:** `replace_three_that_stop_matching` (after the first Replace the third match was shown and the second never offered; two of the three records were never changed).
+  - **#111 itself:** `find_past_last_then_first` and `find_one_match_twice_past_end` (no end message; the next Find didn't show `Match 1`).
+  - **Also found:** `replace_after_end`: after Find passed the end, with nothing on screen, Replace changed a record.
+  - Passed on the old code: rejected value, no match, Replace before any Find, after Replace All, after reopening the page. `TestLockedMemoryWindows`, `TestCSearchWindow`, `test_handle_replace_all` passed.
+- **Green:** C3 as planned (`find_replace_matches` split out of `handle_replace_find`; `show_replace_results` sets `m_replace_shown` and moves the position; Replace remembers the record after the shown one and continues from it; cleared by Replace All and by opening the page). `search_replace_one_says_locked` now reaches the record through Find (same expectations).
+- **Test corrections after red (expectations about my own guesses, not the bug):** `replace_two_that_still_match` checked `Match 2 of 2` after the first Replace; the replaced record still matches and is counted, so the next record's number depends on sort order. It now checks ` of 2`.
+- **Mutation:** run 1 killed M2a, M2b, M2c, M2f, M2g. Its script read "False" in the timeout column as true, so M2d and M2e were wrongly labelled killed: they **survived** (12 cases ran, none failed). Two tests were strengthened: `replace_after_replace_all` now checks the page and the record count, and `replace_last_that_still_matches` was added; M2d was redefined to "next position after the last match = the shown position" (the old one, `shown_pos + 1`, behaved the same as the fix whenever there is no next record). Run 2 (`mutation-run2\`): M2d and M2e killed.
+- **Not covered:** the fallback when the record after the shown one disappears during the Replace (it can only happen when the replacement's text collides with that record); the real page, its links and the Enter key.
+
+Draft comment for #111 (not posted):
+
+> Two more problems with the Replace button on the same page, found from the code and reproduced with unit tests (3.0.3 workstream E; not yet tried in Felix):
+> 1. **Replace does nothing on the last match, or on the only one.** Find has already moved its position past the match on screen, so Replace stops before changing anything.
+> 2. **Replace can skip a match, or change one that isn't on screen.** If the replaced record no longer matches, the list gets shorter but the position still moves on: with three matches, replacing the first shows the third, and the second is never offered. After Find has passed the end, with nothing on screen, Replace changes a record anyway.
+>
+> Unit tests on the unfixed code: 7 of 12 new cases failed. The 3.0.3 fix keeps the match on screen separate from the next position. Past the end, Find says "No more matches. Click Find to start again from the first match." and the next Find shows the first match. Replace changes exactly the record on screen and then shows the match after it. With nothing on screen, Replace changes nothing. Replace All is unchanged.
+>
+> Suggest raising this to P2: Replace can silently do nothing, or change a record the user didn't see.
+
+Recommendation: raise #111 to **P2** (data changed without being shown, or not changed when the user believes it was).
