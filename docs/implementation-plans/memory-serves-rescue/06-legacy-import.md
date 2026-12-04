@@ -271,3 +271,26 @@ Review round 2: clean (reviewer runs #192, #195, #199 at `2c2b2db`). Follow-ups,
 For step 09 (manual), in addition to the reverse-proxy and service-account notes above:
 
 - A custom `--data-folder` on first start still imports 2.x data found in `%ProgramData%\MemoryServes\data` or `%LOCALAPPDATA%\MemoryServes\data` (when the custom folder itself has none).
+
+### VM run: Python 2.7 fixtures (engineer, 2026-12-05)
+
+Status: **the Python 2.7 `data.pk` fixtures are made and committed; every fixture-dependent test passes.** The only skip left in `tests/test_legacy_import.py` is step 07's `/api` mount.
+
+- **Download (2026-12-04, host):** `python-2.7.18.amd64.msi` from python.org into the new folder `C:\VMs\FelixTest\downloads\py27\`. Size 20,598,784 bytes. MD5 `a425c758d38f8e28b56f4724b499239a`, matching python.org's 2.7.18 release page. SHA-256 `b74a3afa1e0bf2a6fc566a7b70d15c9bfabba3756fb077797d16fffa27800c05`. Authenticode Valid, signer CN=Python Software Foundation, issuer DigiCert SHA2 Assured ID Code Signing CA. Copied to `share\ms06\` with `make_v2_pickles.py`/`.cmd` and the 27 top-level `legacy/MemoryServes/*.py`.
+- **VM:** restored "Clean Windows 11", started, added the transient `results` share. The maintainer signed in. In an elevated Command Prompt (the UAC prompt was inside the VM) I ran `\\VBOXSVR\share\ms06\make_v2_pickles.cmd`, which installed Python 2.7.18 to `C:\Python27`.
+- **First run failed in the generator, not in the importer.** The generator reads each file back with 2.x's own `cPickle` and classes. That read-back raised `TypeError: coercing to Unicode: need string or buffer, NoneType found` in `model.MemoryRecord.__setstate__` → `__init__` → `make_unicode(context)`. The generator had set `rec2.context = None` after construction. 2.x itself cannot load a `data.pk` with a `None` context, so such a file can't be one 2.x ran on.
+  - **Fix (`309b457`):** the generator no longer sets it, so `rec2` keeps the default `u""` context.
+  - The importer's `None` handling is still tested on the stand-in pickle, whose `dataset()` keeps `context=None`.
+  - No importer code changed.
+  - The tests' expectation (`records[2].context == ""`) holds for both.
+- **Second run:** exit 0. Output: `v2-pickle: 3 memories (1 glossaries), 5 records, 3 users, 2 log entries, one_trans_per_source=False`, and the same for `v2-pickle-onetrans` with `True`. The counts match the expected `dataset()`. The full console log is in `fixtures/legacy/README.md`.
+- **Fixture SHA-256s** (committed in `b197a37` `[MS-06] Python 2.7 data.pk fixtures`; `.pk`/`.pickle` are `binary`, so `prefs.pickle` keeps its Windows text-mode CRLF):
+  - `v2-pickle/data.pk` `74a966875d16cb3102c86272d7075440a7e15ba4b7218bf7e5117252baac26a7` (3462 bytes)
+  - `v2-pickle/prefs.pickle` `60fb1fc3d18c586d098a887c86a3e1a379fedc48e6a393e6aaf4308f1dece2da` (759 bytes)
+  - `v2-pickle-onetrans/data.pk` `6d43acecc85172234a9013364fdf01bc379cea53655d5c86c136207e2395193a` (3387 bytes)
+  - `v2-pickle-onetrans/prefs.pickle` `1138e85b96920dfe57efd17ba6eed55ce2652a09555a3b9d225f119f94e5e6ac` (759 bytes)
+- **Runs:**
+  - Fixtures in the working tree: `tests/test_legacy_import.py` 117 passed, 1 skipped (#213). All 10 former fixture skips passed on the first run with the real 2.7 pickles.
+  - **At clean HEAD `b197a37` (runlog state `b197a37bd6ff`):** `tests/test_legacy_import.py` 117 passed, 1 skipped (#214). `pytest -q` 1308 passed, 230 skipped (#216). `ruff check .` clean (#218).
+- **VM:** powered off and restored to "Clean Windows 11" afterwards (state `saved`, the snapshot's lock screen).
+- Completion criteria 2 (all tests pass) and 3 (fixtures made with Python 2.7) are met. index.md is left to the orchestrator.
