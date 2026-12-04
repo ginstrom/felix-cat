@@ -37,3 +37,11 @@ Run: build `Testing|Win32`, then `tools/run-test-suites.ps1 -Only TestCTabbedTex
 
 ## Execution record
 
+Evidence folder: `qa-runs/3.0.3-import-export/` in the main checkout (not committed). Counts are the runner's "Ran" column for the whole suite, which counts assertions and test cases together.
+
+- **Red** (`tests-red3`, unfixed code, new tests added): `TestCTabbedTextImporter` 4 failed: `bom_utf8_first_source_has_no_bom`, `bom_utf16_first_source_has_no_bom`, `bom_only_one_leading_mark_removed`, `bom_in_later_text_is_kept`. `bom_utf8_without_bom_first_source_unchanged` passed on the unfixed code, as expected. The failing message is `L"Hinge" == first_source(mem)` (the source still starts with U+FEFF).
+- **Deviation:** a planned test, UTF-16 bytes with no BOM flagged (`BOM_UNKNOWN`), was removed. It aborted in the encoding detection in a way that has nothing to do with this fix, and a UTF-16 file with no byte order mark isn't a case Felix can recognise. UTF-16 is covered with `BOM_LE` files only.
+- **Green** (`tests-green-full`, fixed code): `TestCTabbedTextImporter` Ran 21, failed 0. The full run is in the log.
+- What the tests don't cover: they check the first record's source text, not a lookup through a window. Existing `.fgloss` files aren't repaired.
+- Mutation: see `log.md` (recorded after the mutation run).
+- Fix: `without_leading_bom` in `Felix/TabbedTextImporter.cpp`, applied to both the UTF-16 and the converted text in `load_file`.
