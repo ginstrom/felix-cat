@@ -28,3 +28,11 @@ Typing at the real scale in Felix. App checks: type `100` and click OK, reopen, 
 - [ ] red, green, mutation recorded; suite passes; index updated; committed.
 
 ## Execution record
+
+Evidence: `MAIN\qa-runs\3.0.3-felix-fixes\` (`red\`, `green\`, `mutation\`).
+
+- **Red** (`red\tests\TestScoreBoxTyping.*`, unfixed language DLLs): 4 cases, **4 failed**. Typing `100` over `84` gave **`10`** in the English Minimum fuzzy score box **and** in the English Minimum Match Score box, at this test process's scale (Felix isn't DPI-aware, so 96 DPI). In Japanese, typing gave `100` in both boxes; only the style check failed.
+- **Decision:** Minimum Match Score has the same problem in English, so `ES_AUTOHSCROLL` was added to `IDC_MIN_MATCH_EDIT` too, in both languages (the Japanese boxes are just as narrow, and 150% wasn't tested). Four `.rc` lines changed; nothing else in the dialogs.
+- **Green:** all 4 pass.
+- **Mutation:** M4a–M4d remove the style from one box at a time (one language DLL rebuilt each time): each killed by its own case. The script copied both DLLs after each build, so a mutated DLL of the other language stayed in place until it was rebuilt; that explains the extra failures listed in `mutation\results.txt`. Each case loads only its own language's DLL.
+- **Not covered:** 150% scale and the real Preferences sheet.
