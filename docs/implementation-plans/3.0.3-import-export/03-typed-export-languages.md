@@ -52,3 +52,11 @@ Not covered by unit tests: `OnOK` reading the real combo box and the message box
 
 ## Execution record
 
+Evidence folder: `qa-runs/3.0.3-import-export/` (main checkout, not committed). "Ran" is the runner's count for the suite (assertions and test cases together).
+
+- **Red** (`tests-red`, with an empty `set_languages_from_text` so the tests compile): `TestCExportDialog` 6 failed (`listed_names_give_codes`, `names_in_other_case_give_the_lists_spelling`, `unknown_source_name_throws_and_changes_nothing`, `unknown_trans_name_throws_and_changes_nothing`, `empty_names_throw`, `rejected_names_are_not_added_to_the_list`); `TestGlossaryFrameForeignSaveCancel` 2 failed (`typed_languages_multiterm_55_export_has_language_tags`, `typed_languages_multiterm_6_export_has_language_headings`). The frame tests failed because the typed names gave an empty language, as in the issue (no `<Japanese>` tag, no `Japanese` heading).
+- **Green** (`tests-green-full`): `TestCExportDialog` Ran 8, failed 0; `TestGlossaryFrameForeignSaveCancel` Ran 5, failed 0.
+- **Deviation 1:** TMX and Trados are checked through the dialog's codes only (`get_source_plain`/`get_trans_plain`, "JA" and "EN-US" in `listed_names_give_codes` and `names_in_other_case_give_the_lists_spelling`). `MemoryWindowFrame::set_exporter_src_and_target_langs` is private, and `export_tmx`/`export_trados` were not run in a test, so the TMX writer and Trados exporter calls themselves have no unit test. They are checked in the app (feature doc).
+- **Deviation 2:** `get_combo_sel` was removed (nothing else used it). `CExportDialog` got `VISIBLE_TO_TESTS` so a test can see `m_languages`. The message has no `%1`: `TRUE_ENFORCE` takes only a message id.
+- Not covered by unit tests: `OnOK` reading the real combo boxes, and the message box with the dialog staying open.
+- `.rc` check: each file differs from `HEAD` by exactly the one new line (the file with that line removed and CR dropped has the same MD5 as the original; `FelixJPN.rc` is still Shift-JIS).

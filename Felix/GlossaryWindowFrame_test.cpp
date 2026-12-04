@@ -7,6 +7,7 @@
 #include "GlossaryDlgListenerFake.h"
 #include "test_temp_dir.h"
 #include <fstream>
+#include <functional>
 
 #ifdef UNIT_TEST
 #include <boost/test/unit_test.hpp>
@@ -812,6 +813,8 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryFrameForeignSaveCancel )
 		INT_PTR m_native_answer ;
 		INT_PTR m_multiterm_answer ;
 		INT_PTR m_export_answer ;
+		// What the "user" does in the export dialog before pressing OK (typing a language, say)
+		std::function<void(CExportDialog &)> m_dialog_action ;
 		int m_num_export_dialogs ;
 		ForeignSaveGlossary(app_props::props_ptr props) :
 			GlossaryWindowFrame(props),
@@ -829,9 +832,13 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryFrameForeignSaveCancel )
 		{
 			return m_multiterm_answer ;
 		}
-		INT_PTR show_export_dialog(CExportDialog &)
+		INT_PTR show_export_dialog(CExportDialog & dialog)
 		{
 			++m_num_export_dialogs ;
+			if (m_dialog_action)
+			{
+				m_dialog_action(dialog) ;
+			}
 			return m_export_answer ;
 		}
 	} ;
@@ -907,6 +914,49 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryFrameForeignSaveCancel )
 
 		BOOST_CHECK_EQUAL(1, gloss.m_num_export_dialogs) ;
 		BOOST_CHECK_EQUAL(gloss_location_text(path), gloss_location_text(mem->get_location())) ;
+	}
+
+	// issues #70, #77: a language typed into the export dialog still gives the file its language tags
+	namespace
+	{
+		string read_text_file(const CString &path)
+		{
+			file::view fview ;
+			return string((LPSTR)fview.create_view(path)) ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( typed_languages_multiterm_55_export_has_language_tags )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ForeignSaveGlossary gloss(props) ;
+		gloss.m_export_answer = IDOK ;
+		gloss.m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("japanese"), _T("ENGLISH")) ; } ;
+		memory_pointer mem = add_foreign_glossary(gloss, temp.path(_T("imported.txt"))) ;
+		const CString out = temp.path(_T("typed55.txt")) ;
+
+		BOOST_CHECK(gloss.export_multiterm_55(mem, out)) ;
+
+		const string text = read_text_file(out) ;
+		BOOST_CHECK(text.find("<Japanese>source") != string::npos) ;
+		BOOST_CHECK(text.find("<English>trans") != string::npos) ;
+		BOOST_CHECK(text.find("<>") == string::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( typed_languages_multiterm_6_export_has_language_headings )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ForeignSaveGlossary gloss(props) ;
+		gloss.m_export_answer = IDOK ;
+		gloss.m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("japanese"), _T("ENGLISH")) ; } ;
+		memory_pointer mem = add_foreign_glossary(gloss, temp.path(_T("imported.txt"))) ;
+		const CString out = temp.path(_T("typed6.txt")) ;
+
+		BOOST_CHECK(gloss.export_multiterm_6(mem, out)) ;
+
+		file::view fview ;
+		const wstring text((LPWSTR)fview.create_view(out) + 1) ;
+		BOOST_CHECK(text.find(L"Japanese\tEnglish\tNotes") == 0u) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -146,11 +146,12 @@ LRESULT CExportDialog::OnOK(WORD, WORD wID, HWND, BOOL&)
 	SENSE("OnOK"); 
 	wID ;
 
-	m_source_full = get_combo_sel(m_source_combo) ;
-	m_source = m_languages[ m_source_full ]  ;
+	// The combo's text is the selected item or whatever the user typed (#70, #77).
+	CString source_text, trans_text ;
+	m_source_combo.GetWindowText( source_text ) ;
+	m_trans_combo.GetWindowText( trans_text ) ;
 
-	m_trans_full = get_combo_sel(m_trans_combo) ;
-	m_trans = m_languages[ m_trans_full ]  ;
+	set_languages_from_text( tstring( static_cast< LPCTSTR >( source_text ) ), tstring( static_cast< LPCTSTR >( trans_text ) ) ) ;
 
 	END_DLG ;
 }
@@ -174,11 +175,30 @@ const tstring CExportDialog::get_trans_plain() const
 {
 	return m_trans ;
 }
-
-// Get the text for the selected item in the combo box
-const tstring CExportDialog::get_combo_sel( CComboBoxT<CWindow> &combo ) const
+// The name in the list that matches `text` ignoring case, or end() if there is none.
+CExportDialog::string_map::const_iterator CExportDialog::find_language(const tstring &text) const
 {
-	CString text ;
-	combo.GetLBText(combo.GetCurSel(), text) ;
-	return tstring(static_cast<LPCTSTR>(text)) ;
+	for (string_map::const_iterator pos = m_languages.begin() ; pos != m_languages.end() ; ++pos)
+	{
+		if (0 == _tcsicmp(pos->first.c_str(), text.c_str()))
+		{
+			return pos ;
+		}
+	}
+	return m_languages.end() ;
+}
+
+// Accepts a name from the list, in any case. Anything else (including nothing)
+// is refused with a message, and the dialog stays open (#70, #77).
+void CExportDialog::set_languages_from_text(const tstring &source_text, const tstring &trans_text)
+{
+	const string_map::const_iterator source = find_language(source_text) ;
+	const string_map::const_iterator trans = find_language(trans_text) ;
+	TRUE_ENFORCE( source != m_languages.end(), IDS_MSG_UNKNOWN_LANGUAGE ) ;
+	TRUE_ENFORCE( trans != m_languages.end(), IDS_MSG_UNKNOWN_LANGUAGE ) ;
+
+	m_source_full = source->first ;
+	m_source = source->second ;
+	m_trans_full = trans->first ;
+	m_trans = trans->second ;
 }
