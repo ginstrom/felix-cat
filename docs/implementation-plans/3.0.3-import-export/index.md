@@ -15,11 +15,11 @@ Purpose: fix five import and export bugs without changing file formats, defaults
 
 | Step | Task file | Outcome | Depends on | Status |
 |---|---|---|---|---|
-| 01 | [01-tabbed-import-bom.md](01-tabbed-import-bom.md) | #78: the first term of a tab-delimited import has no byte order mark | none | done (see git log) |
-| 02 | [02-tmx-keep-tabs.md](02-tmx-keep-tabs.md) | #84: TMX export keeps tabs and still removes forbidden characters | none | done (see git log) |
-| 03 | [03-typed-export-languages.md](03-typed-export-languages.md) | #70, #77 (part): typed language names in the export dialog | none | done (see git log) |
-| 04 | [04-empty-import-files.md](04-empty-import-files.md) | #72: zero-byte Multiterm files give the "empty or corrupt" message; same check for Trados and TMX | none | done (see git log) |
-| 05 | [05-multiterm-language-list.md](05-multiterm-language-list.md) | #112: `***` isn't offered as a language | none | done (see git log) |
+| 01 | [01-tabbed-import-bom.md](01-tabbed-import-bom.md) | #78: the first term of a tab-delimited import has no byte order mark | none | done (4377ad9) |
+| 02 | [02-tmx-keep-tabs.md](02-tmx-keep-tabs.md) | #84: TMX export keeps tabs and still removes forbidden characters | none | done (6ecb50b) |
+| 03 | [03-typed-export-languages.md](03-typed-export-languages.md) | #70, #77 (part): typed language names in the export dialog | none | done (2ff478a) |
+| 04 | [04-empty-import-files.md](04-empty-import-files.md) | #72: zero-byte Multiterm files give the "empty or corrupt" message; same check for Trados and TMX | none | done (788d923) |
+| 05 | [05-multiterm-language-list.md](05-multiterm-language-list.md) | #112: `***` isn't offered as a language | none | done (9aa4d63) |
 
 Execution order: 01, 02, 03, 04, 05. The steps edit different code and can run in parallel, except that 04 and 05 both edit `ImportMultitermFile.cpp` and its test file, so run them one after the other. Only step 03 touches resource files.
 
