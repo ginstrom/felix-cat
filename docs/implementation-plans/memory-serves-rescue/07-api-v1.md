@@ -340,8 +340,35 @@ All *after* search results equalled the *before* scan for the same 50 queries, a
 
 **Hand-off.**
 
-- Step 10 vendors `fixtures/contract/seed.json` and `01-info.json`, `02-login-bad.json`, `03-login-ok.json`, `04-memories-list.json`, `05-memory-get.json`, `06-memory-get-404.json`, `07-records-page.json`, `08-record-get.json`, `09-record-add-new.json`, `10-record-add-existing.json`, `11-record-update.json`, `12-record-update-404.json`, `13-record-update-conflict.json`, `14-record-delete.json`, `15-record-delete-404.json`, `16-search-source.json`, `17-search-trans.json`, `18-gloss-exact.json`, `19-gloss-fuzzy.json`, `20-concordance-source.json`, `21-concordance-trans.json`, `22-forbidden-delete-anon.json`, `23-unauthenticated-bad-token.json`, `24-old-api-gone.json`, at tag `v3.0.0-api.1` once the orchestrator makes it. Exchanges with `"Authorization": "Bearer <token>"` expect the token from `login-ok`; `"<any>"` appears only in `token` and in record time fields. The fake should match requests on method + full path (with query string) + body.
+- Step 10 vendors `fixtures/contract/seed.json` and `01-info.json`, `02-login-bad.json`, `03-login-ok.json`, `04-memories-list.json`, `05-memory-get.json`, `06-memory-get-404.json`, `07-records-page.json`, `08-record-get.json`, `09-record-add-new.json`, `10-record-add-existing.json`, `11-record-update.json`, `12-record-update-404.json`, `13-record-update-conflict.json`, `14-record-delete.json`, `15-record-delete-404.json`, `16-search-source.json`, `17-search-trans.json`, `18-gloss-exact.json`, `19-gloss-fuzzy.json`, `20-concordance-source.json`, `21-concordance-trans.json`, `22-forbidden-delete-anon.json`, `23-unauthenticated-bad-token.json`, `24-old-api-gone.json`, at tag `v3.0.0-api.1` once the orchestrator makes it. Exchanges with `"Authorization": "Bearer <token>"` expect the token from `login-ok`; `"<any>"` appears only in `token` and in record time fields. The fake matches requests on method + full path (with query string) + body, as steps 11/12 say; headers are not compared, so every exchange has a distinct (method, path, body), which `test_no_two_exchanges_share_a_request` enforces (`15-record-delete-404` deletes record 999, which never existed; `23-unauthenticated-bad-token` reads `/api/v1/memories/2`, a path no other exchange uses). Within that rule, the token in the header can't select an exchange, so the fake's 401 for `unauthenticated-bad-token` comes from the path alone.
 - Step 08: the export rows return 404 now; add them to `ROUTES` in `api_v1.py` and their exchanges as `25-…`. `fixtures/contract` numbering leaves room.
 - Step 11/12 (client): 405 comes back as `bad_request`; record text can hold lone surrogates, sent as `\ud800` escapes.
 
 **Outside scope, noticed.** `ruff format --check` would reformat 36 files repo-wide (CI runs only `ruff check`). The benchmark synthetic glossary is adversarial for fuzzy gloss; a sample of a real glossary would give a more useful figure.
+
+### Review round 1 (2026-12-04)
+
+Reviewer (opus) at `b4065ca`: changes needed; 1 blocking, 6 non-blocking findings. All fixed except N5, which the orchestrator asked to document only.
+
+| Finding | Commit | Red | Green |
+|---|---|---|---|
+| **B1** `14-record-delete`/`15-record-delete-404` had the same request, and `05-memory-get`/`23-unauthenticated-bad-token` differed only by header; FakeTransport matches method + path + body. 15 now deletes record 999 (never existed); 23 reads `/api/v1/memories/2` (no other exchange uses it). New `test_no_two_exchanges_share_a_request`. Hand-off sentence above corrected; the matching rule and steps 11/12 unchanged. | `78bd6a2` | #190 (15 same as 14) | #191 (28 passed) |
+| **N1** deeply nested JSON (RecursionError) and `ref_count` ≥ 2^63 (OverflowError in SQLite) were 500 → 400. `ref_count` is bounded 0..2^63−1. | `d756c4b` | #193 (both 500) | #194 |
+| **N2** a non-empty body must be `Content-Type: application/json` (charset parameters allowed, media type case-insensitive); text/plain, forms, multipart, `application/jsonx` and no Content-Type are 400, and nothing is written. | `d756c4b` | #193 (201) | #194 |
+| **N3** the blanket `ValueError` → 400 is gone. Times are parsed in the API (`model.parse_time`, 400 naming the field; offsets are stored as UTC); memtype, reliability, ref_count, text types and non-empty keys were already checked there. Any other exception, a `ValueError` included, is 500 `internal`, logged, message not echoed. | `d756c4b` | #193 (400 with the text echoed; time messages didn't name the field) | #194 |
+| **N4** a body sent with `Transfer-Encoding` is 400 ("Send the request body with a Content-Length…") instead of being read as `{}`. Checked on a real cheroot server with curl: chunked → that 400; text/plain → 400; a 101 MB body → the API's JSON 400 (16 MiB limit). cheroot's own plain-text 413 for very large bodies is documented as a known edge. | `d756c4b` | #193 (200, body ignored) | #194 |
+| **N5** gloss never matches an entry whose normalized source is empty, even at `min_score` 0: documented in `docs/api/v1.md` (gloss section) and noted in `brute_gloss`. Behaviour unchanged. | `2316615` | – | – |
+| **N6** `test_any_stands_only_for_tokens_and_server_set_times`: `"<any>"` may appear only under `token`, `date_created`, `last_modified`, `created_on`, `modified_on`. It passes on the fixtures as they are, so the red run used a temporary edit (16-search-source's score set to `"<any>"`; restored). It checks the key, not that the time is server-set. | `2316615` | #196 (temporary edit) | #197 (29 passed) |
+
+`docs/api/v1.md` now states the content-type, Content-Length, nesting, integer-range and time rules, and the 400 row of the error table lists them. `app_client.request` takes `content_type` (`""` sends none).
+
+**Final runs at HEAD `2316615`, clean tree:** pytest #198 **1364 passed, 156 skipped**; `ruff check` #202 clean.
+
+**Benchmark table** (unchanged from run 1, copied here for log.md; Windows 11, Intel64 Family 6 Model 158, Python 3.12.10, 100,000 records of step 03's data, seed 3; step 06's tests were running on the same machine):
+
+| What | Before | After | Run |
+|---|---|---|---|
+| search at 0.7, 50 queries | full `matching.score` scan: p50 692 ms, p95 1,351 ms | `lookup.search` p50 36 ms, p95 63 ms; through the API p50 38 ms, p95 72 ms | #153 |
+| search, second run | p50 795 ms, p95 1,464 ms | p50 41 ms, p95 67 ms; API p95 72 ms | #157 |
+| gloss, 100,000 two-word terms, 108-char query | full `subscore` scan, 3 queries: p50 10.5 s (#153), 11.1 s (#157) | at 0.7: p50 297 ms, p95 835 ms (#157; 445/1,023 ms before the q-gram filter, #153); at 1.0: p50 15 ms, p95 23 ms | #153, #157 |
+| an upsert started 0.2 s into the first 100,000-record cache build | `dc64df0`: 5,452 / 6,153 / 5,981 ms | 35 / 7.8 / 7.8 ms (benchmark's own line: 13.1 ms, #157) | scratch script, 3 trials each |
