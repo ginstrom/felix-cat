@@ -213,3 +213,48 @@ The completion criterion's single commit `[MS-06] Legacy 2.x data import` became
 - Download `python-2.7.18.amd64.msi` from python.org (maintainer OKed), make `fixtures/legacy/v2-pickle/` and `v2-pickle-onetrans/` with `fixtures/legacy/make_v2_pickles.cmd` in the VM (steps in `fixtures/legacy/README.md`), commit them with the console log in the README, and rerun `pytest`: the 10 fixture skips must pass. Until then completion criteria 2 (all tests pass) and 3 (fixtures made with Python 2.7) are open, and index.md is not updated (the orchestrator owns it in this parallel run).
 
 **Ported 2.x tests.** `tests/legacy/server/test_dataloader.py` and `test_legacy.py` rewritten onto `legacy_import`/`model.parse_validated`; the step-06 classes in `test_model.py` (`TestModelFuncs`, `TestRecordModel`, `TestMassageRecords`, `TestMassageMemories`, `TestMemory`, `TestModelParsing`, `TestRecord`) ported to `legacy_import.legacy_time`, `record_from_2x`, `memory_from_2x` and `parse_pickled`; no `legacy_port` marker for step 06 remains. Dropped: `TestRecordModel.test_cmp*` (cmp values are the match cache, covered by `TestMemoryRecord`) and the `memory_id=None` case (a record's memory is the one holding it).
+
+### Review round 1 (engineer, 2026-12-04)
+
+Status: **review round 1 findings fixed; still waiting on the VM for the Python 2.7 `data.pk` fixtures** (unchanged from above). Every fix was test-first: red run, then green.
+
+**Commits (memory-serves, branch `ms-06-legacy-import`, on top of `495b4f3`)**
+
+- `0fe2723` `[MS-06] Back to LF line endings in the files step 06 rewrote as CRLF` (B2)
+- `61ab6cd` `[MS-06] Review r1 B1: remote import attempts with a valid CSRF token are refused by may_import`
+- `1b8722b` `[MS-06] .gitattributes: LF text, CRLF .cmd/.bat, binaries untouched, legacy/ kept byte-for-byte; renormalize`
+- `f6f9b9d` `[MS-06] Review r1 N1: a cyclic prefs pickle or an unremovable stale .importing file is a LegacyImportError`
+- `0511ad8` `[MS-06] Review r1 N2: a failed swap of the imported store reattaches the empty store and removes the temp file`
+- `896bf91` `[MS-06] Review r1 N3: trust loopback only when the Host header names this computer (DNS rebinding)`
+- `0e5a3e1` `[MS-06] Review r1 N4: one summary log entry counting the repairs; the admin import no longer logs the banner twice`
+- `7ebf87d` `[MS-06] Review r1 N6: decode a byte-string data_folder in the 2.x prefs with the ANSI code page (mbcs), falling back as before`
+- `59e57e7` `[MS-06] Review r1: seed the record id sequence from the 2.x next_id (C2 clarification)`
+- `c8e5948` `[MS-06] Review r1: ruff SIM102 in the record sequence seeding`
+- `2c2b2db` `[MS-06] Review r1: on first start look for 2.x data in %ProgramData%\MemoryServes\data, then %LOCALAPPDATA%\MemoryServes\data (injectable; tests never search the real folders)`
+
+**Runs (runlog IDs, server repo)**
+
+- B1: red with `may_import` bypassed #165, green #166. N1: red #167, green #168. N2: red #170 (500 from the failed swap), green #172. N3: red #173 (3 failed: foreign `Host` accepted), green #174. N4: red #175, green #177. N6: red #178, green #180. `next_id`: red #181, green #182. 2.x folders: red #183, green #184.
+- **Final, clean HEAD `2c2b2db`: `pytest -q` 1292 passed, 240 skipped (#187); `ruff check .` clean (#189).** `tests/test_legacy_import.py` alone: 101 passed, 11 skipped (#184; the same 11 skips as before: 10 VM fixtures, 1 step 07 `/api`).
+- `ruff format --check` is not a gate in this repo: 34 files fail it at base `dc64df0`, 38 at HEAD (the step's new files follow the repo's `# fmt: skip` style).
+
+**Line endings (B2 and maintainer answer 3).** `.gitattributes` in its own commit `1b8722b`: `* text=auto eol=lf`, `*.cmd`/`*.bat` `eol=crlf`, `*.db`/`*.pk`/`*.pickle` and image, icon and installer types `binary`, `legacy/** -text`. `git add --renormalize .` touched: `.gitattributes`, `LICENSE`, `docs/manual/Makefile`, `docs/manual/make.bat`, `docs/manual/source/_templates/layout.html`, `docs/manual/source/{admin,conf,connecting-from-felix,downloading,faq,getting-started,index,memory-importer,search-and-replace,web-interface}.(rst|py)`, `fixtures/legacy/make_v2_pickles.cmd`, `src/memoryserves/static/reset-fonts-grids.css`, `src/memoryserves/static/style.css`. `git diff --ignore-cr-at-eol` over the commit shows only `.gitattributes`; nothing under `legacy/` and no fixture `.db` changed. `git ls-files --eol` at HEAD: 158 `i/lf w/lf`, 2 `i/lf w/crlf` (`docs/manual/make.bat`, `fixtures/legacy/make_v2_pickles.cmd`), 176 `i/crlf w/crlf` all under `legacy/` (`-text`, byte-for-byte), 67 `-text` binaries, 12 empty.
+
+**Findings fixed**
+
+- **B1.** The remote-retry tests now post with a valid CSRF token taken on the server computer: 403 with "Only an admin, or a browser on the computer that runs Memory Serves, can import 2.x data.", no store. Same for an empty running store without a `site_admin`. Shown red with `may_import` forced true.
+- **N1.** `_decoded` runs inside the `loads` try (a cyclic prefs pickle is an `UnpicklingError`, so a `LegacyImportError`); removing a stale `.importing` is inside `run()`'s try.
+- **N2.** If swapping the imported temp store over the empty store fails, the empty store is reopened and attached, the temp file removed, and a `LegacyImportError` raised (the admin sees the error; the server keeps working). Tested with `os.replace` failing.
+- **N3.** Loopback is trusted only when the `Host` header names this computer: `localhost`, `*.localhost`, a loopback IP (v4 or `[::1]`), or `state.host` (the host Memory Serves shows in connection strings). A loopback request with any other `Host` (DNS rebinding) gets the 403. Module docstring in `web/import_failed.py` explains both caveats.
+- **N4.** Besides the per-item entries, the import log gets one summary entry: "Repairs made by the 2.x import: N records without a source or translation skipped, N records with a repeated key skipped, N record ids replaced, N memories renamed, N memory types changed, N users skipped, N user roles changed." ("…: none were needed." when there were none). The admin action's duplicate banner log entry is gone (`run()` writes it).
+- **N6.** A byte-string `data_folder` in the 2.x prefs is decoded with `mbcs` (the ANSI code page: cp932 on Japanese Windows); if that fails, or off Windows, as before (UTF-8, else Latin-1). Only that field; tested with cp932 bytes and an injected code page.
+
+**Maintainer answers implemented**
+
+- **`next_id` (C2 clarification).** 2.x `data.pk` stores `next_id`, the next record id 2.x would give; it never reused ids (memories and users have no counter: 2.x used `max(keys) + 1`). The import now sets the records AUTOINCREMENT sequence to `max(highest imported record id, next_id - 1)`, so the first new record gets `max(highest + 1, next_id)`; record ids repaired during the import start there too (so they never take an id 2.x gave to a deleted record). `Store.bulk_load` gained a keyword `last_record_id` for this. An unreadable `next_id` is ignored; `data.db` has none. Memories and users are unchanged (above the highest imported id). The existing repair test now expects the repaired ids 10 and 11 (the stand-in's `next_id` is 10) instead of 8 and 9.
+- **Where 2.x kept its data.** First start (and Retry / Import 2.x data) look for 2.x data in the data folder itself, then `%ProgramData%\MemoryServes\data`, then `%LOCALAPPDATA%\MemoryServes\data` of the user running the server, mirroring `loc.get_local_app_data_folder` + `data`. 2.x used ProgramData only if that folder existed, but 3.0 may have created it itself, so both are searched for 2.x data (`data.pk`, `data.db`, or the prefs' `data_folder`) and the first with data wins. Unreadable 2.x prefs in a folder count as data there, so the import fails loudly instead of skipping them. `app.legacy_2x_folders(env)` builds the list; an autouse fixture in `tests/conftest.py` replaces it so no test reads this computer's real folders. "No 2.x data found" names every folder searched. The CLI `import-legacy <folder>` still imports only from the folder given.
+
+**For step 09 (manual)**
+
+- Reverse proxy: Retry import / Import 2.x data trust a browser on the server computer (loopback). A reverse proxy on the same computer makes every request look local, so anyone who puts Memory Serves behind one must block `/admin/importlegacy` at the proxy (or not use one until the import is done). Requests whose `Host` header is not the computer's own name are refused anyway (DNS rebinding).
+- First start looks for 2.x data in `%ProgramData%\MemoryServes\data`, then `%LOCALAPPDATA%\MemoryServes\data` of the account the server runs as. Running the server as a service under another account means the 2.x data in a user's `%LOCALAPPDATA%` is not found: use `memoryserves import-legacy <folder>` instead.
