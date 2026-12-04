@@ -1490,7 +1490,7 @@ BEGIN
     IDS_NO_MORE_MATCHES     "No more matches"
     IDS_NOTHING_TO_REPLACE  "Nothing to replace: no match is selected"
     IDS_SELECT_MEMORY_FIRST "Select a memory in the list first"
-    IDS_GLOSSARY_EMPTY_NO_SAVE "The glossary is empty, so there is nothing to save"
+    IDS_GLOSSARY_EMPTY_NO_SAVE "No glossary is open"
     IDS_SCORE               "Score"
 END
 

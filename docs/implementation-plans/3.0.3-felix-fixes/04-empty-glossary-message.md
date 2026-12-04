@@ -31,3 +31,10 @@ The Save As dialog itself. App check: with no glossary open, the message reads a
 - [ ] red, green, mutation recorded; suite passes; index updated; committed.
 
 ## Execution record
+
+Evidence: `MAIN\qa-runs\3.0.3-felix-fixes\` (`red\`, `green\`, `mutation\`).
+
+- **Red** (`red\tests\TestNoGlossaryOpenMessage.*`): 4 cases, **2 failed** (both texts). `empty_open_glossary_is_not_refused` and `empty_open_glossary_saves` passed (behaviour kept, as required).
+- **Green:** C4 in both `.rc` files; all 4 pass, and the existing `test_save_as_empty_glossary_gives_feedback` still passes.
+- **Mutation:** M4e (English text back) and M4f (Japanese text changed) killed.
+- **Not covered:** the Save As dialog itself (a real file dialog); the save test uses `save_memory_as_file`, the step after the dialog.

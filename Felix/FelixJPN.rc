@@ -1523,7 +1523,7 @@ BEGIN
     IDS_NO_MORE_MATCHES     "これ以上一致するものはありません"
     IDS_NOTHING_TO_REPLACE  "置換する一致箇所が選択されていません"
     IDS_SELECT_MEMORY_FIRST "先にリストからメモリを選択してください"
-    IDS_GLOSSARY_EMPTY_NO_SAVE "用語集が空のため、保存するものがありません"
+    IDS_GLOSSARY_EMPTY_NO_SAVE "開いている用語集がありません"
     IDS_SCORE               "スコア"
 END
 
