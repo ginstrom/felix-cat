@@ -138,6 +138,21 @@ and exits with 1 if any did.
 - `Felix\test_data_files.h`: small Felix data files (a one-record memory,
   Japanese sample text).
 
+**Memory Serves contract copy.** `TestData\memory_serves\v1\` is a pinned, byte-for-byte
+copy of the Memory Serves server's API fixtures (`contract\`) and scoring vectors
+(`scoring\vectors.json`) at the git tag in `PINNED_VERSION.txt`. The `test_scoring_vectors`
+suite checks Felix's normalization and score against the vectors. Never edit the copy by
+hand: to update it, change `PINNED_VERSION.txt` and re-copy the files from that tag in a
+deliberate pull request. To check that the copy still matches its tag:
+
+```
+powershell -ExecutionPolicy Bypass -File tools\check-memory-serves-fixtures.ps1 -LocalRepo ..\memory-serves
+powershell -ExecutionPolicy Bypass -File tools\check-memory-serves-fixtures.ps1   # reads the tag from GitHub
+```
+
+Both exit 1 and list the differences if a file is missing, extra or changed. CI runs the
+second form (job `memory-serves-fixtures`).
+
 **Last run (VS 2026, Boost 1.91): 2282 passed, 14 skipped, 0 failed** (5016
 assertions). The 14 skipped are `test_memory_remote` and `test_record_remote`.
 They need the fake COM servers `Felix.RemoteMemoryFake` / `Felix.RemoteRecordFake`
