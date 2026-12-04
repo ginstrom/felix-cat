@@ -505,6 +505,21 @@ BOOST_AUTO_TEST_SUITE( TestComRecordsReread )
 	typedef CComObject< CApp2 > app2_obj ;
 	typedef CComPtr< app2_obj > app2_ptr ;
 
+	// CreateInstance gives an object with no references; the pointer takes the first one,
+	// so the object is freed when the test lets go of it.
+	mem_ptr make_mem()
+	{
+		mem_obj *raw = NULL ;
+		BOOST_REQUIRE(SUCCEEDED(mem_obj::CreateInstance( &raw ))) ;
+		return mem_ptr(raw) ;
+	}
+	app2_ptr make_app2()
+	{
+		app2_obj *raw = NULL ;
+		BOOST_REQUIRE(SUCCEEDED(app2_obj::CreateInstance( &raw ))) ;
+		return app2_ptr(raw) ;
+	}
+
 	record_pointer make_reread_record(const wstring source)
 	{
 		record_pointer rec(new record_local) ;
@@ -599,8 +614,7 @@ BOOST_AUTO_TEST_SUITE( TestComRecordsReread )
 
 	BOOST_AUTO_TEST_CASE( memory_reread_during_loop )
 	{
-		mem_ptr mem ;
-		BOOST_REQUIRE(SUCCEEDED(mem_obj::CreateInstance( &mem ))) ;
+		mem_ptr mem = make_mem() ;
 		memory_pointer memory = FelixFactory().make_memory() ;
 		add_three_records(memory) ;
 		mem->set_memory(memory) ;
@@ -615,8 +629,7 @@ BOOST_AUTO_TEST_SUITE( TestComRecordsReread )
 		model->clear() ;
 		add_three_records(model->add_memory()) ;
 
-		app2_ptr application ;
-		BOOST_REQUIRE(SUCCEEDED(app2_obj::CreateInstance( &application ))) ;
+		app2_ptr application = make_app2() ;
 		CComPtr<IMemories> glossaries ;
 		BOOST_REQUIRE(SUCCEEDED(application->get_Glossaries(&glossaries))) ;
 		CComPtr<IMemory> gloss ;
@@ -629,8 +642,7 @@ BOOST_AUTO_TEST_SUITE( TestComRecordsReread )
 
 	BOOST_AUTO_TEST_CASE( earlier_list_unchanged_when_memory_grows )
 	{
-		mem_ptr mem ;
-		BOOST_REQUIRE(SUCCEEDED(mem_obj::CreateInstance( &mem ))) ;
+		mem_ptr mem = make_mem() ;
 		memory_pointer memory = FelixFactory().make_memory() ;
 		add_three_records(memory) ;
 		mem->set_memory(memory) ;
@@ -648,8 +660,7 @@ BOOST_AUTO_TEST_SUITE( TestComRecordsReread )
 	// The loop keeps its collection alive after the script lets go of Records
 	BOOST_AUTO_TEST_CASE( loop_outlives_records_reference )
 	{
-		mem_ptr mem ;
-		BOOST_REQUIRE(SUCCEEDED(mem_obj::CreateInstance( &mem ))) ;
+		mem_ptr mem = make_mem() ;
 		memory_pointer memory = FelixFactory().make_memory() ;
 		add_three_records(memory) ;
 		mem->set_memory(memory) ;
