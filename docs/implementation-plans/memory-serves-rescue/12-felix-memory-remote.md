@@ -338,8 +338,8 @@ Found by step 13 in the VM: with a Memory Serves 3.0 memory connected, File › 
 
 **Root cause.** The suspicion that `memory_remote::perform_search` was at fault was wrong: the Search window never calls it. `CSearchWindow::get_search_matches` calls `search_runner::get_matches` only `if (mem->is_local())`, because `get_matches` walks `mem->get_records()`, which remote memories don't have (`get_records` throws). That check is in the imported 3.0.x source (`f5fa89e`), so the COM version never searched remote memories in this window either. It is not a step 12 regression. The window uses search terms (`m_search_runner`), not `search_query_params`; the terms are untagged text, `source:`, `trans:`, `context:`, `created-by:`, `modified-by:`, dates, numbers, `validated:`, `regex:` and `mem:`/`gloss:`. Local memories are filtered with `get_matcher` over every record.
 
-**Fix: best effort over v1.** v1 has no call that lists a memory's records (C7 has no `records-page` method) and no regex search. So `search_runner::get_remote_matches` works like this:
-- It takes the **first plain-text term**: untagged, `source:` or `trans:`, not `regex:`, not empty or `*`.
+**Fix: best effort over v1.** The C7 client has no method that lists a memory's records. The server has one: a paged `GET /api/v1/memories/{id}/records` (contract fixture `07-records-page`). It is not used here, because every search refresh would download the whole memory. v1 also has no regex search. So `search_runner::get_remote_matches` works like this:
+- It takes the **longest plain-text term** (round 2; it was the first): untagged, `source:` or `trans:`, not `regex:`, not empty or `*`. On a tie, the first one wins. A longer term narrows the server's answer most, so the `max_results` cap cuts less.
 - It asks the memory's `perform_search` with it. That means concordance on source, on trans, or both for an untagged term.
 - It drops duplicates by record id, then filters the candidates with **every** term, exactly as for local memories, and builds matches as `get_matches` does: memory id, location and trans markup.
 - `CSearchWindow::get_search_matches` calls it for non-local memories.
@@ -347,10 +347,14 @@ Found by step 13 in the VM: with a Memory Serves 3.0 memory connected, File › 
 Failures are logged by `perform_search` and give no results (R17).
 
 **Limits (documented in `match_filters.h`):**
-- Concordance returns at most the server's `max_results` records per field (20 in the fixtures), first by id, so a remote search can miss records.
+- Concordance returns at most the server's `max_results` records per field (20 in the fixtures), first by id, so a remote search can miss records. Since round 2, `memory_remote` logs a warning, "remote search results may be incomplete (server result limit reached)", when a field's answer has `max_results` records or more.
 - An untagged term matches context locally, but the server searches only source and trans.
+- A memory with `normalize_case` off matches case-sensitively on the server, while the local filter ignores case. A term in the wrong case can find nothing remotely.
+- The server matches tag-stripped text, so a term containing markup (for example `<b>`) finds nothing remotely.
 - A search made only of tag terms or regex terms asks the server nothing and shows nothing from remote memories. That is the old behaviour.
 - Replace (`get_replace_matches`) is unchanged and still local only.
+- Inactive remote memories are not searched: `memory_remote::perform_search` returns at once when the memory is not active. That matches concordance. The maintainer chose to leave it as documented.
+- The window waits for the server. In the worst case it freezes until the transport timeouts end the request. The maintainer chose to leave it as documented.
 
 **Tests:** new suite `test_search_window_remote` in `Felix/SearchWindow_test.cpp`, 8 cases. It drives `CSearchWindow::get_search_matches` with a `memory_remote` on `FakeTransport::from_fixtures()` in a `FelixModelInterfaceFake`.
 - "please" → concordance source (scripted empty) and trans (the `concordance-trans` fixture) → 3 matches with the memory's id and name.
@@ -378,3 +382,24 @@ F-B final runs at clean `7fa79d7`:
 - Full `tools\run-test-suites.ps1` #113: 316 suites, 2611 cases passed, 8155 assertions, 0 failed, **0 skipped**.
 
 Installer for the step 13 recheck: `tools\build-installer.ps1 -Unsigned -NoRegister` at `7fa79d7`, runlog #114 (exit 0, 3m53s). The result is `setup\Output\Felix_Setup_3.0.2.exe`, 28,831,705 bytes, SHA-256 `fdca5e4ebd011568692008a03d957c7dd959d22781a49f8cedd9103e88cdbf74`. It is unsigned. The version is 3.0.2 because `FelixSetup.iss` is not bumped.
+
+### F-B round 2 (2026-12-05)
+
+Maintainer decision: keep the best-effort remote search, with these changes, test-first.
+
+1. **Longest term.** `get_remote_matches` sends the longest plain, `source:` or `trans:` term, not the first. Tests: `the_longest_text_term_goes_to_the_server` ("tray", "please" sends "please") and `a_longer_tagged_term_beats_a_shorter_plain_one` ("tray", `trans:please` sends one trans request). `every_term_filters_the_server_candidates` now uses "turn", "please", `reliability-gt:1`, so the longer "please" is sent.
+2. **Result-limit note.** The client learns `max_results` from `GET /info`. Concordance requests send no limit: the server applies its own. `memory_serves_client` gains `size_t max_results() const` (0 until `check_server` has read a positive number). This is an addition to C7. `memory_remote::perform_search` logs the warning above when a concordance answer has at least `max_results` records. Tests:
+   - `test_memory_serves_client`: `check_server_learns_max_results` (0 before, 20 from the fixture), `max_results_stays_unknown_without_a_number`;
+   - `test_memory_remote`: `a_concordance_at_the_server_limit_logs_a_note` (source), `a_trans_concordance_at_the_server_limit_logs_a_note`, `a_concordance_under_the_server_limit_logs_no_note` (19 records).
+3. **Limits.** The `normalize_case` and markup limits are added to `match_filters.h` and to the list above.
+4. **Test gaps.** `a_term_the_server_cant_search_is_skipped_for_a_later_one` (`trans:regex:^Please`, then "please"), `a_mem_filter_naming_this_memory_still_asks_the_server` (`mem:printer`), and `a_failed_server_search_gives_no_matches` now checks that an error is logged. These three passed before the fix: they cover existing behaviour.
+5. **Record wording.** The "records list" sentence above is corrected.
+6. **No change.** The timeout-bounded freeze and the inactive-memory skip are recorded above.
+
+| What | Result | Run |
+|---|---|---|
+| Red: build with the new tests and a `max_results()` stub returning 0 | ok | #119 |
+| Red: the five suites | 6 failed: the 3 longest-term cases in `test_search_window_remote` (first term sent), the 2 at-limit note cases in `test_memory_remote`, `check_server_learns_max_results` | #120 |
+| Green: build; the five suites | ok; 178 cases, 0 failed | #121, #122 |
+
+Commit: `da3326d`.
