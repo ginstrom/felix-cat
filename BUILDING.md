@@ -152,7 +152,7 @@ powershell -ExecutionPolicy Bypass -File tools\check-memory-serves-fixtures.ps1 
 Both exit 1 and list the differences if a file is missing, extra or changed. CI runs the
 second form (job `memory-serves-fixtures`).
 
-**Last run (VS 2026, Boost 1.91): 2603 passed, 0 skipped, 0 failed** (8119
+**Last run (VS 2026, Boost 1.91): 2603 passed, 0 skipped, 0 failed** (8124
 assertions, 315 suites). The remote-memory tests (`test_memory_remote`, and
 `test_memory_serves_client` for the HTTP client under it) run against
 `FakeTransport` (`Felix\fake_transport.h`) and the vendored fixtures in

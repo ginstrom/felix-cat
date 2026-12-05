@@ -329,3 +329,5 @@ Both mutations were applied together for one red build (#94) and run (#95): exac
 Maintainer decision recorded above (deviation 3): for 3.0 a failed write showing the existing error is acceptable; the §4.4 credentials prompt is not required. `docs/CODE_SIGNING_POLICY.md` was reworded by the orchestrator (`24832eb`), not in this step's commits.
 
 Commits: `ce24c20` tests and filters tab; `382acb3` `requires_prog_id` deleted; plus this record.
+
+Final runs at clean `68fbd6b`: Testing build #98 (up to date, built from this source in #96); `test_memory_remote`, `test_connection_string`, `test_memory_serves_client` #99 (136 cases, 0 failed); full `tools\run-test-suites.ps1` #100 (315 suites, 2603 cases passed, 8124 assertions, 0 failed, **0 skipped**). BUILDING.md's assertion count is updated to 8124 in the docs-only commit that adds this paragraph.
