@@ -269,7 +269,7 @@ Commits (felix-cat, `feature/memory-serves-client`): `fb06fc2` WinHTTP helpers, 
 
 Exchanges the client never sends (`memories-list`, `records-page`, `old-api-gone`) are loaded but not exercised; a 410 is covered by a scripted response.
 
-`test_winhttp_transport` (4 cases, 16 assertions): a one-shot Winsock listener thread on `127.0.0.1:<ephemeral>` (winsock.h from `Windows.h`, `ws2_32.lib`). POST with headers and a UTF-8 body → status 200 and body back; the listener saw the request line with the query, both headers, `Content-Length: 15`, no `Transfer-Encoding`, `User-Agent: Felix/`, and the exact body bytes. A 302 is returned, not followed. A closed loopback port throws `CException`. `https://` throws naming `http://`. Not flaky across 6 runs of the suite (#25 excepted, which was the stub).
+`test_winhttp_transport` (4 cases, 16 assertions): a one-shot Winsock listener thread on `127.0.0.1:<ephemeral>` (winsock.h from `Windows.h`, `ws2_32.lib`). POST with headers and a UTF-8 body → status 200 and body back; the listener saw the request line with the query, both headers, `Content-Length: 15`, no `Transfer-Encoding`, `User-Agent: Felix/`, and the exact body bytes. A 302 is returned, not followed. A closed loopback port throws `CException`. `https://` throws naming `http://`. Green in all 4 runs after the stub (#27, #36, #38, #39), so it stays enabled.
 
 **Runs** (runlog store; state = commit[+dirty hash])
 
