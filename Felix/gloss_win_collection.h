@@ -18,6 +18,9 @@ public:
 	bool empty();
 	size_t size();
 	gloss_window_pointer first();
+	// The first glossary window that is still open, after dropping closed ones; NULL if
+	// none. Unlike MemoryWindowFrame::get_glossary_window(), it never creates one.
+	gloss_window_pointer first_open();
 
 	// Remove glossary windows that have been destroyed.
 	void remove_destroyed_gloss_windows();

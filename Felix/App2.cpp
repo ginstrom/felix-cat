@@ -81,13 +81,47 @@ STDMETHODIMP CApp2::get_GlossaryWindow(IMemoryWindow **pVal)
 }
 
 // active memory/glossary
+namespace
+{
+	// #76: each read gets a new object connected to the model's first memory, so a
+	// reference a script read earlier doesn't switch to another memory. If nothing is
+	// loaded, the blank object is returned as before (decision 4), because
+	// get_first_memory() would add a memory.
+	HRESULT get_first_loaded( model_iface_ptr model, CComObject<CComMemory> *blank, IMemory **pVal )
+	{
+		if ( model->empty() )
+		{
+			return blank->QueryInterface( pVal ) ;
+		}
+		CComObject<CComMemory> *mem = NULL ;
+		HRESULT hr = CComObject<CComMemory>::CreateInstance( &mem ) ;
+		if ( FAILED( hr ) )
+		{
+			return hr ;
+		}
+		// The holder takes the first reference, so the object is freed if anything fails.
+		CComPtr< IMemory > holder ;
+		hr = mem->QueryInterface( &holder ) ;
+		if ( FAILED( hr ) )
+		{
+			delete mem ;
+			return hr ;
+		}
+		mem->set_memory( model->get_first_memory() ) ;
+		*pVal = holder.Detach() ;
+		return S_OK ;
+	}
+}
+
 STDMETHODIMP CApp2::get_ActiveMemory(IMemory **pVal)
 {
+	CHECK_OUT_PTR( pVal ) ;
+
 	try
 	{
 		if (m_active_memory)
 		{
-			return m_active_memory->QueryInterface(pVal) ;
+			return get_first_loaded( app::get_app().get_model(), m_active_memory, pVal ) ;
 		}
 	}
 	FELIX_AUTO_CATCH("get_ActiveMemory method of App2 class")
@@ -96,11 +130,20 @@ STDMETHODIMP CApp2::get_ActiveMemory(IMemory **pVal)
 }
 STDMETHODIMP CApp2::get_ActiveGlossary(IMemory **pVal)
 {
+	CHECK_OUT_PTR( pVal ) ;
+
 	try
 	{
 		if ( m_active_glossary)
 		{
-			return m_active_glossary->QueryInterface(pVal) ;
+			// Only an open glossary window: get_glossary_window() would create one, which
+			// can load glossaries from the history (decision 4: reading adds none).
+			gloss_window_pointer gloss = app::get_app().get_open_glossary_window() ;
+			if ( ! gloss )
+			{
+				return m_active_glossary->QueryInterface( pVal ) ;
+			}
+			return get_first_loaded( gloss->get_model(), m_active_glossary, pVal ) ;
 		}
 	}
 	FELIX_AUTO_CATCH("get_ActiveGlossary method of App2 class")

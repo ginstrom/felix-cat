@@ -176,6 +176,16 @@ gloss_window_pointer GlossWinCollection::first()
 	return m_glossary_windows[0] ;
 }
 
+gloss_window_pointer GlossWinCollection::first_open()
+{
+	remove_destroyed_gloss_windows() ;
+	if ( m_glossary_windows.empty() )
+	{
+		return gloss_window_pointer() ;
+	}
+	return m_glossary_windows[0] ;
+}
+
 void GlossWinCollection::show_view_content()
 {
 	FOREACH( gloss_window_pointer gloss_win, m_glossary_windows)

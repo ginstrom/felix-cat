@@ -83,11 +83,14 @@ foreach ($s in $suites) {
 
   $ran     = ([regex]::Matches($text, '(?m)^    Test case .* has passed with:')).Count
   $bare    = ([regex]::Matches($text, '(?m)^    Test case .* has passed\s*$')).Count
+  # Expected failures (Boost expected_failures), counted per test case
+  $expected = ([regex]::Matches($text, '(?m)^      (\d+) expected failures?\s*$') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
+
   $failed  = [regex]::Matches($text, '(?m)^    Test case "([^"]+)" (has failed|was aborted)') | ForEach-Object { $_.Groups[1].Value + ' (' + $_.Groups[2].Value + ')' }
   $crash   = ([regex]::Matches($dbg, 'memory access violation|stack overflow|unknown type|Assertion failed')) | ForEach-Object { $_.Value } | Select-Object -Unique
   # A crash is suspect if later cases in the suite were reported bare.
   $summary += [pscustomobject]@{
-    Suite = $s; Ran = $ran; Bare = $bare; Failed = ($failed -join '; ');
+    Suite = $s; Ran = $ran; Bare = $bare; Expected = [int]$expected; Failed = ($failed -join '; ');
     Crash = ($crash -join ','); Timeout = (-not $done)
   }
   if ($dbg) { [IO.File]::WriteAllText("$OutDir\$safe.debug.txt", $dbg) }
@@ -98,6 +101,7 @@ Remove-Item Env:BOOST_TEST_RUN_FILTERS -ErrorAction SilentlyContinue
 $summary | Export-Csv "$OutDir\summary.csv" -NoTypeInformation
 "total ran (with assertions): " + ($summary | Measure-Object Ran -Sum).Sum
 "total bare passes:           " + ($summary | Measure-Object Bare -Sum).Sum
+"total expected failures:     " + ($summary | Measure-Object Expected -Sum).Sum
 $bad = @($summary | Where-Object { $_.Failed -or $_.Crash -or $_.Timeout })
 "suites with failures/crashes/timeouts: $($bad.Count)"
 $bad | Format-Table -AutoSize -Wrap | Out-String -Width 300
