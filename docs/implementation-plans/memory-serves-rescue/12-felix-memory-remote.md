@@ -308,3 +308,10 @@ Not tested automatically: the 10-second expiry itself (no injectable clock; it i
 | Build after the Python cleanup | ok | #82 |
 | Full suites (uncommitted tree) | 315 suites, 2603 cases passed, 0 failed, **0 skipped**, 8119 assertions | #83 |
 | `Unicode_Release\|Win32` (uncommitted tree, same code) | exit 0; no warnings in the new or rewritten files | #84 |
+| **At clean `31ea345`**: Testing build | exit 0 (up to date: the binaries were built from this source in #82) | #85 |
+| `-Only test_memory_remote,test_connection_string,test_memory_serves_client` | 136 cases (62 + 11 + 63), 0 failed, 0 skipped | #86 |
+| Full `tools\run-test-suites.ps1` | 315 suites, 2603 cases passed (the runner prints 2602: it lists the top-level case `fileTestCase_bom_size` with Ran 0), 8119 assertions, 0 failed/crashed/timed out, **0 skipped** (A11; was 14) | #87 |
+
+A11 evidence: nothing in the C++ tree or project files names `python_tools`, and `git grep -n "record_remote\|Felix.RemoteMemory\|Felix.RemoteRecord\|MemoryEngine"` matches only files under `docs/`. One of those, `docs/CODE_SIGNING_POLICY.md` (lines 90–93), still says remote memories are handled by the separately installed `Felix.RemoteMemory` component; that is now wrong, but it is published policy text, so it's left for the maintainer.
+
+**Commits:** `ed1843b` client `/info` without token; `6a22b33` `connection_string`, `memory_remote` rewrite, tests, `record_remote` deleted; `c5b625a` Python COM servers removed, BUILDING.md; `31ea345` this record; and the docs-only commit adding these final runs.
