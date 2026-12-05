@@ -132,7 +132,7 @@ and exits with 1 if any did.
 - `common\test_paths.h`: `%LOCALAPPDATA%`, the Felix app data folder, the
   login name, and paths in the source tree (`repo_path`, worked out from the
   test exe's location). Also `requires_prog_id`, which skips a suite when a COM
-  class isn't registered.
+  class isn't registered (no suite uses it now).
 - `common\test_temp_dir.h`: a scratch folder under `%TEMP%`, deleted afterwards,
   for tests that need real files (raw bytes, UTF-16, or any code page).
 - `Felix\test_data_files.h`: small Felix data files (a one-record memory,
@@ -153,11 +153,11 @@ powershell -ExecutionPolicy Bypass -File tools\check-memory-serves-fixtures.ps1 
 Both exit 1 and list the differences if a file is missing, extra or changed. CI runs the
 second form (job `memory-serves-fixtures`).
 
-**Last run (VS 2026, Boost 1.91): 2282 passed, 14 skipped, 0 failed** (5016
-assertions). The 14 skipped are `test_memory_remote` and `test_record_remote`.
-They need the fake COM servers `Felix.RemoteMemoryFake` / `Felix.RemoteRecordFake`
-from `python_tools\MemoryEngineFake.py`, a Python 2 + pywin32 script that has
-to be registered, and they run automatically when it is.
+**Last run (VS 2026, Boost 1.91): 2603 passed, 0 skipped, 0 failed** (8119
+assertions, 315 suites). The remote-memory tests (`test_memory_remote`, and
+`test_memory_serves_client` for the HTTP client under it) run against
+`FakeTransport` (`Felix\fake_transport.h`) and the vendored fixtures in
+`TestData\memory_serves\v1\`, with no Python, COM server or network needed.
 
 (An earlier version of this file said "2288 of 2294 passed". That was wrong: a
 crash early in the run meant most tests never ran.)
@@ -390,6 +390,14 @@ whether to check automatically, and saves the answer under
 `HKCU\Software\AssistantSuite\Felix\UPDATE_CHECK`. Delete that key to be asked
 again. The code is in `Felix\update_check.cpp`.
 
+**Proxies.** The WinHTTP transport that Felix uses for Memory Serves
+(`common\winhttp_transport.cpp`) never uses a proxy
+(`WINHTTP_ACCESS_TYPE_NO_PROXY`): Memory Serves is plain HTTP on the local
+network, so a proxy would see the password and tokens, and the proxy's
+`<local>` bypass doesn't cover dotted IP addresses. The update check keeps the
+automatic proxy (`WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY`), because it goes out to
+GitHub.
+
 ## Source file encoding
 
 Source files are **UTF-8 with a byte order mark** (or, for three files,
@@ -434,7 +442,6 @@ the narrow-string encoding this also sets doesn't change any existing string.
 
 - `Unicode_Release` builds and runs, but with about 220 compiler warnings
   (mostly the newer-compiler warnings that `Testing` exempts). Worth cleaning up.
-- The 14 remote-memory tests are skipped unless the fake COM server in `python_tools\MemoryEngineFake.py` (Python 2 + pywin32) is registered. See section 5.
 - The Word add-in has been tried in Word (lookup works end to end); the Excel
   and PowerPoint add-ins load-tested only through their test programs so far.
 - Some features still call Python 2 tools in `python_tools\` (the Rule

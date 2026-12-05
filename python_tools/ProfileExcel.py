@@ -57,7 +57,7 @@ class TestTransHistoryExcel(object):
         assert self.history.App() == app, self.history.App()
 
     def test_felix(self):
-        server = d("Felix.RemoteRecordFake")
+        server = d("FakeFelix.App")
         self.history.SetFelix(server)
         assert self.history.Felix() == server, self.history.App()
 
@@ -98,7 +98,6 @@ class TestTransHistoryExcelSetTrans(object):
         self.felix = d("FakeFelix.App")
         self.felix.App2 = d("FakeFelix.App2")
         self.felix.App2.CurrentMatch = d("FakeFelix.Match")
-        self.felix.App2.CurrentMatch.Record = d("Felix.RemoteRecordFake")
 
         self.felix_obj = history_utils.FelixObject(self.felix)
 
@@ -192,7 +191,6 @@ class TestTransHistoryExcelSetTrans(object):
         app2 = FakeFelix.FelixApp2Fake()
         felix._app2 = d(util.wrap(app2))
         felix._app2.CurrentMatch = d("FakeFelix.Match")
-        felix._app2.CurrentMatch.Record = d("Felix.RemoteRecordFake")
         self.history._felix = d(util.wrap(felix))
 
         return app2

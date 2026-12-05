@@ -1,6 +1,7 @@
 # coding: UTF8
 """
-Create executable MemoryEngine COM server
+Create the executables and COM servers for the Python tools
+(the Memory Serves COM servers were removed: Felix talks to Memory Serves 3 itself)
 
 You will need to supply the MS CRT DLLs, and modify DLL_PATH to point to them
 """
@@ -8,7 +9,6 @@ You will need to supply the MS CRT DLLs, and modify DLL_PATH to point to them
 import sys
 from distutils.core import setup
 import py2exe
-import MemoryEngine
 import FelixUtilities
 import WordHistory
 import ExcelHistory
@@ -23,7 +23,7 @@ import traceback
 
 from win32com.shell import shell, shellcon
 
-DESCRIPTION = "Felix Memory Engine COM server"
+DESCRIPTION = "Felix Python tools"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 # Locaton of MS CRT files
 DLL_PATH = r'D:\dev\cpp\Common DLLs'
@@ -84,22 +84,15 @@ def main():
                 "win32ui",
                 "Tkconstants", "Tkinter", "tcl"]
     options = dict(optimize=2,
-                   dist_dir="MemoryEngine",
+                   dist_dir="PythonTools",
                    excludes=excludes,
                    packages="winpaths wx.lib.activex email lxml gzip win32api wx".split(),
                    dll_excludes="POWRPROF.dll MSVCP90.dll".split(),)
 
-    CleanDir("MemoryEngine")
-
-    memory_serves_engine = ComTarget(
-        MemoryEngine,
-        description="Memory Serves COM interface",
-        # use module name for win32com exe/dll server
-        modules=["FelixMemoryServes.MemoryEngine"],
-    )
+    CleanDir("PythonTools")
 
     felix_prefs = ComTarget(
-        MemoryEngine,
+        FelixUtilities,
         description="Preference Editors for Felix",
         # use module name for win32com exe/dll server
         modules=["FelixPrefEditors.FelixPrefs"],
@@ -189,10 +182,10 @@ def main():
 
     try:
         setup(
-            name="MemoryEngine",
+            name="PythonTools",
             # the following two parameters embed support files within exe/dll file
             options={"py2exe": options},
-            version=MemoryEngine.__version__,
+            version=FelixUtilities.__version__,
             description=DESCRIPTION,
             # author, maintainer, contact go here:
             author="Ryan Ginstrom",
@@ -206,8 +199,7 @@ def main():
                      abbrev,
                      shortcut,
                      rule_manager],
-            com_server=[memory_serves_engine,
-                        felix_utils,
+            com_server=[felix_utils,
                         trans_history_word,
                         trans_history_excel,
                         felix_prefs],

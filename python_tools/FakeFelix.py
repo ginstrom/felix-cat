@@ -43,7 +43,7 @@ class FelixMatchFake(object):
     
     def __init__(self):
         """Data will be the values we get from MemoryServes"""
-        self._record = Dispatch("Felix.RemoteRecordFake")
+        self._record = None
         self._score = 0.0
     
     def Record(self):

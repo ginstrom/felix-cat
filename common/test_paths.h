@@ -95,7 +95,7 @@ namespace test_paths
 //! Boost.Test precondition: skip a suite (reported as skipped, with this
 //! message) unless the given COM ProgID is registered. Usage:
 //!   BOOST_AUTO_TEST_SUITE( name, * boost::unit_test::precondition(
-//!       test_paths::requires_prog_id(L"Felix.RemoteMemoryFake")) )
+//!       test_paths::requires_prog_id(L"Some.ProgID")) )
 namespace test_paths
 {
 	struct requires_prog_id
@@ -108,7 +108,7 @@ namespace test_paths
 			if (! result)
 			{
 				result.message() << "COM class " << std::string(CW2A(m_prog_id))
-					<< " is not registered (see python_tools\\MemoryEngineFake.py)" ;
+					<< " is not registered" ;
 			}
 			return result ;
 		}
