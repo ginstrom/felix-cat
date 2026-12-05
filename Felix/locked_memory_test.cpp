@@ -3685,4 +3685,176 @@ BOOST_AUTO_TEST_SUITE( TestSaveSearchResults )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+//////////////////////////////////////////////////////////////////////////
+// #121: Replace, and editing a blank glossary record, stored ID 0
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestReplaceKeepsIds )
+
+	// A record with no ID gets one that no other record has.
+	BOOST_AUTO_TEST_CASE( replace_gives_unused_id )
+	{
+		memory_pointer mem = FelixFactory().make_memory() ;
+		record_pointer old_rec = add_lock_test_record(mem, L"source", L"trans") ;
+		record_pointer other = add_lock_test_record(mem, L"other", L"record") ;
+		record_pointer new_rec = lock_test_record(L"new", L"text") ;
+		BOOST_REQUIRE_EQUAL(0u, new_rec->get_id()) ;
+
+		BOOST_CHECK(mem->replace(old_rec, new_rec)) ;
+		record_pointer added = add_lock_test_record(mem, L"added", L"later") ;
+
+		BOOST_CHECK_EQUAL(2u + 1u, mem->size()) ;
+		BOOST_CHECK(new_rec->get_id() != 0) ;
+		BOOST_CHECK(new_rec->get_id() != other->get_id()) ;
+		BOOST_CHECK(new_rec->get_id() != added->get_id()) ;
+		BOOST_CHECK(stored_with_id(mem, new_rec->get_id()) == new_rec) ;
+	}
+	// A record that has an ID keeps it, and a later record doesn't get it.
+	BOOST_AUTO_TEST_CASE( replace_keeps_id )
+	{
+		memory_pointer mem = FelixFactory().make_memory() ;
+		record_pointer old_rec = add_lock_test_record(mem, L"source", L"trans") ;
+		record_pointer new_rec = lock_test_record(L"new", L"text") ;
+		const size_t id = old_rec->get_id() + 1 ;	// not used yet
+		new_rec->set_id(id) ;
+
+		BOOST_CHECK(mem->replace(old_rec, new_rec)) ;
+		BOOST_CHECK_EQUAL(id, new_rec->get_id()) ;
+		record_pointer added = add_lock_test_record(mem, L"added", L"later") ;
+
+		BOOST_CHECK_EQUAL(id, new_rec->get_id()) ;
+		BOOST_CHECK(added->get_id() != id) ;
+		BOOST_CHECK(stored_with_id(mem, id) == new_rec) ;
+	}
+	// #75: a deleted record's ID isn't given to the new record
+	BOOST_AUTO_TEST_CASE( replace_does_not_reuse_deleted_id )
+	{
+		memory_pointer mem = FelixFactory().make_memory() ;
+		record_pointer old_rec = add_lock_test_record(mem, L"source", L"trans") ;
+		record_pointer deleted = add_lock_test_record(mem, L"deleted", L"record") ;
+		const size_t deleted_id = deleted->get_id() ;
+		BOOST_REQUIRE(mem->erase(deleted)) ;
+		record_pointer new_rec = lock_test_record(L"new", L"text") ;
+
+		BOOST_CHECK(mem->replace(old_rec, new_rec)) ;
+
+		BOOST_CHECK(new_rec->get_id() != 0) ;
+		BOOST_CHECK(new_rec->get_id() != deleted_id) ;
+		BOOST_CHECK(new_rec->get_id() != old_rec->get_id()) ;
+	}
+
+	// An edit in each view keeps the ID. A new record with no ID, as when a blank
+	// glossary record is edited, gets an unused one.
+	template<class STATE>
+	void check_edit_ids(bool is_memory)
+	{
+		{
+			state_fixture<STATE> fix(is_memory) ;
+			record_pointer edited = lock_test_record(L"source", L"edited") ;
+			edited->set_id(fix.id) ;
+			fix.state.retrieve_edit_record(fix.vso.mem->get_id(), edited, false) ;
+			check_only_record(fix.vso.mem, edited, fix.id, "source", "edited") ;
+		}
+		{
+			state_fixture<STATE> fix(is_memory) ;
+			record_pointer edited = lock_test_record(L"source", L"edited") ;
+			fix.state.retrieve_edit_record(fix.vso.mem->get_id(), edited, false) ;
+			BOOST_REQUIRE_EQUAL(1u, fix.vso.mem->size()) ;
+			BOOST_CHECK(fix.vso.mem->get_record_at(0) == edited) ;
+			BOOST_CHECK(edited->get_id() != 0) ;
+			record_pointer added = add_lock_test_record(fix.vso.mem, L"added", L"later") ;
+			BOOST_CHECK(added->get_id() != edited->get_id()) ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( edit_in_each_view )
+	{
+		check_edit_ids<ViewStateMatchMain>(true) ;
+		check_edit_ids<ViewStateMatchGloss>(false) ;
+		check_edit_ids<ViewStateConcordanceMain>(true) ;
+		check_edit_ids<ViewStateConcordanceGloss>(false) ;
+		check_edit_ids<ViewStateNewMain>(true) ;
+		check_edit_ids<ViewStateNewGloss>(false) ;
+		check_edit_ids<ViewStateReview>(true) ;
+		check_edit_ids<ViewStateInitialMain>(true) ;
+		check_edit_ids<ViewStateInitialGloss>(false) ;
+	}
+
+	// Search Replace keeps the record's ID, so ReflectChanges with that ID still
+	// updates it instead of adding another record.
+	struct replace_fixture
+	{
+		CSearchWindow window ;
+		CComPtr< CComObject< CApp2 > > application ;
+		memory_pointer mem ;
+		record_pointer rec ;
+		size_t id ;
+
+		replace_fixture()
+		{
+			app::get_app().clear_memory() ;
+			CComObject< CApp2 >::CreateInstance( &application ) ;
+			BOOST_REQUIRE(application) ;
+			rec = lock_test_record(L"aaa source", L"aaa trans") ;
+			app::get_app().add_record(rec) ;
+			mem = app::get_app().get_memory_model()->get_first_memory() ;
+			id = rec->get_id() ;
+			BOOST_REQUIRE(id != 0) ;
+			window.set_mem_controller(app::get_app().get_memory_model()) ;
+		}
+		~replace_fixture()
+		{
+			app::get_app().clear_memory() ;
+		}
+		doc3_wrapper_ptr make_doc(const wstring &from, const wstring &to)
+		{
+			doc3_wrapper_fake *wrapper = new doc3_wrapper_fake() ;
+			const wchar_t *names[] = { L"filterbox", L"replacelinks", L"searchresults", L"replacefrom", L"replaceto" } ;
+			FOREACH(const wchar_t *name, names)
+			{
+				wrapper->add_element(name, element_wrapper_ptr(new element_wrapper_fake())) ;
+			}
+			wrapper->get_element_by_id(L"replacefrom")->set_attribute(L"value", from) ;
+			wrapper->get_element_by_id(L"replaceto")->set_attribute(L"value", to) ;
+			return doc3_wrapper_ptr(wrapper) ;
+		}
+		void check_reflect_changes()
+		{
+			BOOST_REQUIRE_EQUAL(1u, mem->size()) ;
+			BOOST_CHECK_EQUAL(id, mem->get_record_at(0)->get_id()) ;
+			check_text(mem->get_record_at(0), "bbb source", "aaa trans") ;
+
+			application->ReflectChanges((ULONG)id, CComBSTR(L"reflected source"), CComBSTR(L"reflected trans")) ;
+
+			BOOST_REQUIRE_EQUAL(1u, mem->size()) ;
+			BOOST_CHECK_EQUAL(id, mem->get_record_at(0)->get_id()) ;
+			check_text(mem->get_record_at(0), "reflected source", "reflected trans") ;
+		}
+	} ;
+	BOOST_AUTO_TEST_CASE( replace_then_reflect_changes )
+	{
+		replace_fixture fix ;
+		search_match_ptr match = lock_test_match(fix.mem, fix.rec) ;
+		BOOST_CHECK(fix.window.replace_in_memory(match, L"source:aaa", L"bbb")) ;
+		fix.check_reflect_changes() ;
+	}
+	// The Replace link on the Replace page
+	BOOST_AUTO_TEST_CASE( replace_page_then_reflect_changes )
+	{
+		replace_fixture fix ;
+		doc3_wrapper_ptr doc = fix.make_doc(L"source:aaa", L"bbb") ;
+		fix.window.m_replace_matches.push_back(lock_test_match(fix.mem, fix.rec)) ;
+		fix.window.m_replace_matches.push_back(lock_test_match(fix.mem, fix.rec)) ;
+		fix.window.m_current_match = 1 ;
+		fix.window.handle_replace_replace(doc) ;
+		fix.check_reflect_changes() ;
+	}
+	BOOST_AUTO_TEST_CASE( replace_all_then_reflect_changes )
+	{
+		replace_fixture fix ;
+		doc3_wrapper_ptr doc = fix.make_doc(L"source:aaa", L"bbb") ;
+		fix.window.handle_replace_all(doc, L"{$message}", L"") ;
+		fix.check_reflect_changes() ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif

@@ -559,6 +559,13 @@ namespace mem_engine
 		new_rec->get_modified_by() ;
 
 		new_rec->set_cmp_maker(&m_cmp_maker) ;
+		// Keep the record's ID: scripts may use it. Only a record with none gets one,
+		// and that ID isn't given to another record (#121).
+		if ( ! new_rec->get_id() )
+		{
+			new_rec->set_id( get_next_id() ) ;
+		}
+		m_ids.insert( new_rec->get_id() ) ;
 		store_record( new_rec ) ;
 
 		// memory is now dirty
