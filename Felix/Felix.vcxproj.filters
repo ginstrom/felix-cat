@@ -711,7 +711,13 @@
     <ClCompile Include="memory_remote.cpp">
       <Filter>Source Files\mem_engine</Filter>
     </ClCompile>
+    <ClCompile Include="memory_serves_client.cpp">
+      <Filter>Source Files\mem_engine</Filter>
+    </ClCompile>
     <ClCompile Include="memory_remote_test.cpp">
+      <Filter>Source Files\mem_engine</Filter>
+    </ClCompile>
+    <ClCompile Include="memory_serves_client_test.cpp">
       <Filter>Source Files\mem_engine</Filter>
     </ClCompile>
     <ClCompile Include="query.cpp">
@@ -1585,6 +1591,12 @@
       <Filter>Header Files\mem_engine</Filter>
     </ClInclude>
     <ClInclude Include="memory_remote.h">
+      <Filter>Header Files\mem_engine</Filter>
+    </ClInclude>
+    <ClInclude Include="fake_transport.h">
+      <Filter>Header Files\mem_engine</Filter>
+    </ClInclude>
+    <ClInclude Include="memory_serves_client.h">
       <Filter>Header Files\mem_engine</Filter>
     </ClInclude>
     <ClInclude Include="query.h">

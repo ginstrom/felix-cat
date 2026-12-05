@@ -895,7 +895,9 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     </ClCompile>
     <ClCompile Include="memory_model_test.cpp" />
     <ClCompile Include="memory_remote.cpp" />
+    <ClCompile Include="memory_serves_client.cpp" />
     <ClCompile Include="memory_remote_test.cpp" />
+    <ClCompile Include="memory_serves_client_test.cpp" />
     <ClCompile Include="query.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Testing|Win32'">Disabled</Optimization>
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Testing|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -1225,6 +1227,8 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClInclude Include="memory_local.h" />
     <ClInclude Include="memory_model.h" />
     <ClInclude Include="memory_remote.h" />
+    <ClInclude Include="fake_transport.h" />
+    <ClInclude Include="memory_serves_client.h" />
     <ClInclude Include="query.h" />
     <ClInclude Include="record.h" />
     <ClInclude Include="record_local.h" />
