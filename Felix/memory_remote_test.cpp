@@ -264,6 +264,13 @@ BOOST_AUTO_TEST_SUITE( test_memory_remote )
 		BOOST_CHECK_EQUAL(count_requests(*fake, "PUT /api/v1/memories/1/records/1"), 1u) ;
 		BOOST_CHECK_EQUAL(count_requests(*fake, "POST /api/v1/memories/1/records"), 0u) ;
 
+		// The PUT carries the new source and translation.
+		BOOST_REQUIRE(fake->requests.size() >= 2) ;
+		const http_request &put = fake->requests[fake->requests.size() - 2] ;	// before the info read
+		BOOST_REQUIRE_EQUAL(method_and_path(put), "PUT /api/v1/memories/1/records/1") ;
+		BOOST_CHECK_EQUAL(body_of(put).at("source").as_string(), "source") ;
+		BOOST_CHECK_EQUAL(body_of(put).at("trans").as_string(), "trans") ;
+
 		BOOST_CHECK_EQUAL((int)record->get_id(), 1) ;
 		BOOST_CHECK(L"source" == record->get_source_rich()) ;
 		BOOST_CHECK(L"trans" == record->get_trans_rich()) ;
@@ -838,7 +845,10 @@ BOOST_AUTO_TEST_SUITE( test_memory_remote )
 		record_pointer rec = make_record(L"spam", L"eggs") ;
 		rec->set_id(16) ;
 		fake->script(fake->fixture("record-update-conflict").response) ;
-		BOOST_CHECK_THROW(mem.replace(rec, rec), CException) ;
+		const std::string message = error_of([&] { mem.replace(rec, rec) ; }) ;
+		BOOST_CHECK(message.find("Another record in this memory has that key") != std::string::npos) ;
+		// A conflict isn't a missing record: nothing is added instead.
+		BOOST_CHECK_EQUAL(count_requests(*fake, "POST /api/v1/memories/1/records"), 0u) ;
 	}
 
 	BOOST_FIXTURE_TEST_CASE( erase_sends_delete, connected_fixture )

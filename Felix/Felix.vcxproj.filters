@@ -259,7 +259,7 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="connection_string_test.cpp">
-      <Filter>Source Files	ests</Filter>
+      <Filter>Source Files\tests</Filter>
     </ClCompile>
     <ClCompile Include="update_check.cpp">
       <Filter>Source Files</Filter>
