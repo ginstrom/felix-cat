@@ -17,3 +17,6 @@ Evidence folders are under `qa-runs\3.0.3-records\` in the main checkout (not co
 | | Commits | | 0680883 (test follow-up), 24237e8 (C4840) | |
 | 19:06-19:26 | Full Testing run | 24237e8 | 390 suites, 3050 cases ran, 0 failed, 2 expected failures, 0 crashes, 0 timeouts | `final2` |
 | 19:26-19:33 | `Unicode_Release\|Win32` rebuild | 24237e8 | exit 0, 0 errors, 1505 C4 warnings (none from H); Felix.exe SHA-256 `C792AC84...637A0B6` | `release-build2` |
+| 19:41-19:43 | Red check of review nit N2 | f69a6fe's test change on 24237e8, with 122h and 122j | unmutated: changed suites 32/32, 2/2, 8/8 pass; each mutation: the new `strip_empty_source_first`/`_last` abort; checksums match | `rednits` |
+| | Commit | | f69a6fe (review nits N2-N4) | |
+| 19:43-19:57 | Full Testing run | f69a6fe | 390 suites, 3052 cases ran, 0 failed, 2 expected failures, 0 crashes, 0 timeouts | `final3` |
