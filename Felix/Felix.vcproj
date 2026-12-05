@@ -2288,14 +2288,6 @@
 					>
 				</File>
 				<File
-					RelativePath=".\record_remote.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\record_remote_test.cpp"
-					>
-				</File>
-				<File
 					RelativePath=".\record_test.cpp"
 					>
 				</File>
@@ -3258,10 +3250,6 @@
 				</File>
 				<File
 					RelativePath=".\record_local.h"
-					>
-				</File>
-				<File
-					RelativePath=".\record_remote.h"
 					>
 				</File>
 				<File

@@ -255,6 +255,12 @@
     <ClCompile Include="text_templates.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="connection_string.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="connection_string_test.cpp">
+      <Filter>Source Files	ests</Filter>
+    </ClCompile>
     <ClCompile Include="update_check.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -733,12 +739,6 @@
       <Filter>Source Files\mem_engine</Filter>
     </ClCompile>
     <ClCompile Include="record_local_test.cpp">
-      <Filter>Source Files\mem_engine</Filter>
-    </ClCompile>
-    <ClCompile Include="record_remote.cpp">
-      <Filter>Source Files\mem_engine</Filter>
-    </ClCompile>
-    <ClCompile Include="record_remote_test.cpp">
       <Filter>Source Files\mem_engine</Filter>
     </ClCompile>
     <ClCompile Include="record_test.cpp">
@@ -1374,6 +1374,9 @@
     <ClInclude Include="text_templates.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="connection_string.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="update_check.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -1606,9 +1609,6 @@
       <Filter>Header Files\mem_engine</Filter>
     </ClInclude>
     <ClInclude Include="record_local.h">
-      <Filter>Header Files\mem_engine</Filter>
-    </ClInclude>
-    <ClInclude Include="record_remote.h">
       <Filter>Header Files\mem_engine</Filter>
     </ClInclude>
     <ClInclude Include="search_match.h">

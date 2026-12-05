@@ -1,36 +1,50 @@
+/*!
+	@brief A memory or glossary on a Memory Serves 3 server (API v1).
+
+	Built on memory_serves_client (contract C7); no COM and no Python.
+	- Lookups (search, gloss, concordance) that fail are logged and give no
+	  remote results; they never show a dialog (R17).
+	- Writes (add, update, delete) that fail throw except::CException, which the
+	  UI shows: the change wasn't saved (R17).
+	- The memory's info (GET /memories/{id}) is cached for 10 seconds and the
+	  cache is cleared on every write.
+	- m_conn_str is the user's original connection string: the key for Felix's
+	  history and for the credentials in Windows Credential Manager (R15, R16).
+ */
 #pragma once
 
 #include "TranslationMemory.h"
-#include "DispatchWrapper.h"
-#include "record_remote.h"
 #include "memory_info.h"
+#include "memory_serves_client.h"
 
 namespace mem_engine
 {
 
-	class memory_remote : 
+	class memory_remote :
 			public CTranslationMemory,
 			public MemoryInfo
 	{
 	public:
-		CDispatchWrapper m_engine ;
+		//! How long the memory info is kept before it is read again.
+		static const DWORD INFO_LIFETIME_MS = 10000 ;
+
 		CString m_conn_str ;
 
+		//! A null transport means the real one (WinHTTP).
 		memory_remote(app_props::props_ptr props,
-					  double min_score=0.5f, 
-					  LPCWSTR server_name = L"Felix.RemoteMemory") : 
-		  CTranslationMemory(props, min_score), m_engine(server_name)
-		{
-			m_match_maker.set_minimum_score(min_score) ;
-			m_is_saved = true ;
-		}
-	
-		  // We really need to plug this leak, but for right now I can't find it!
-	    ~memory_remote()
+					  double min_score = 0.5f,
+					  transport_ptr transport = transport_ptr()) ;
+
+		~memory_remote()
 		{
 		}
 
+		//! Parses the connection string, checks that the server speaks v1,
+		//! logs in if username isn't empty, and reads the memory. Throws
+		//! except::CException with a message for the user on failure.
 		bool connect(CString conn_str, CString username = _T(""), CString password = _T(""));
+		//! Logs in again (with a new client, so a failed login as another
+		//! user doesn't keep the old user's token).
 		bool login(CString username, CString password);
 
 		/************************************************************************/
@@ -54,9 +68,12 @@ namespace mem_engine
 
 		wstring get_creator() const;
 		wstring get_field() const;
+		//! The server's UTC time, shown as local time in Felix's usual
+		//! "yyyy/MM/dd HH:mm:ss" form (as local memories store it).
 		wstring get_created_on() const;
 
 		wstring get_modified_by() const;
+		//! As get_created_on.
 		wstring get_modified_on() const;
 
 		wstring get_source_language() const;
@@ -122,18 +139,17 @@ namespace mem_engine
 		bool clear_memory();
 
 		bool erase( const record_pointer record );
-		void get_match_candidates(trans_set &candidates, 
+		void get_match_candidates(trans_set &candidates,
 			const wstring query,
 			double min_score);
-		void get_rmatch_candidates(trans_set &candidates, 
+		void get_rmatch_candidates(trans_set &candidates,
 			const wstring query,
 			double min_score);
 
-		void convert_candidates(trans_set &candidates, CComVariant disp);
 		double get_best_match_score( const wstring query );
-		bool get_glossary_matches( search_match_container &matches, 
+		bool get_glossary_matches( search_match_container &matches,
 									const search_query_params &params );
-		bool perform_search( search_match_container &matches, 
+		bool perform_search( search_match_container &matches,
 			const search_query_params &params );
 
 		record_pointer add_by_id(size_t recid, const wstring source, const wstring trans);
@@ -141,6 +157,26 @@ namespace mem_engine
 		// load
 		bool load( const CString &file_name );
 		size_t get_perfect_matches(search_match_container &matches, const wstring &query);
+
+	private:
+		transport_ptr m_transport ;
+		std::shared_ptr<memory_serves_client> m_client ;
+		wstring m_base_url ;
+		long m_remote_id ;
+
+		// The info cache (mutable: the MemoryInfo getters are const).
+		mutable remote_memory_info m_info ;
+		mutable DWORD m_info_tick ;
+		mutable bool m_info_read ;
+
+		//! The connected client; throws except::CException if not connected.
+		std::shared_ptr<memory_serves_client> client() const ;
+		//! The cached memory info, read again when older than INFO_LIFETIME_MS.
+		//! A failed read is logged and keeps the last info.
+		const remote_memory_info &info() const ;
+		void clear_info_cache() ;
+		void add_candidates(trans_set &candidates, const std::vector<remote_match> &matches) ;
+		void add_candidates(trans_set &candidates, const std::vector<record_pointer> &records) ;
 	};
 
 }
