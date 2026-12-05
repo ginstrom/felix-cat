@@ -45,6 +45,107 @@ namespace mem_search
 		
 	}
 
+	namespace
+	{
+		//! The text a remote memory's concordance can search for, and in
+		//! which fields. False if term isn't plain text in source/trans.
+		bool server_query(const wstring &term, wstring &text, bool &on_source, bool &on_trans)
+		{
+			const wstring REGEX_TAG = L"regex:" ;
+			matcher_ptr matcher = get_matcher(term) ;
+			wstring rest ;
+			if (dynamic_cast<matcher_generic*>(matcher.get()))
+			{
+				rest = term ;
+				on_source = on_trans = true ;
+			}
+			else if (dynamic_cast<matcher_source*>(matcher.get()))
+			{
+				rest = getrest(term, L"source:") ;
+				on_source = true ;
+				on_trans = false ;
+			}
+			else if (dynamic_cast<matcher_trans*>(matcher.get()))
+			{
+				rest = getrest(term, L"trans:") ;
+				on_source = false ;
+				on_trans = true ;
+			}
+			else
+			{
+				return false ;
+			}
+			if (boost::starts_with(rest, REGEX_TAG) || boost::trim_copy(rest).empty())
+			{
+				return false ;
+			}
+			text = rest ;
+			return true ;
+		}
+	}
+
+	void search_runner::get_remote_matches( memory_pointer mem, search_match_container& matches )
+	{
+		set_matchers();
+
+		if (! is_wanted_mem(mem))
+		{
+			return ;
+		}
+
+		wstring text ;
+		bool on_source = false ;
+		bool on_trans = false ;
+		bool found_query = false ;
+		FOREACH(wstring term, m_terms)
+		{
+			if (boost::starts_with(term, L"mem:") || boost::starts_with(term, L"gloss:"))
+			{
+				continue ;
+			}
+			if (server_query(term, text, on_source, on_trans))
+			{
+				found_query = true ;
+				break ;
+			}
+		}
+		if (! found_query)
+		{
+			return ;
+		}
+
+		// perform_search logs a failed lookup and gives no results (R17).
+		search_match_container candidates ;
+		if (on_source)
+		{
+			search_query_params params ;
+			params.m_source = text ;
+			mem->perform_search(candidates, params) ;
+		}
+		if (on_trans)
+		{
+			search_query_params params ;
+			params.m_trans = text ;
+			mem->perform_search(candidates, params) ;
+		}
+
+		std::set<size_t> seen ;
+		FOREACH(search_match_ptr candidate, candidates)
+		{
+			record_pointer rec = candidate->get_record() ;
+			if (! seen.insert(rec->get_id()).second || ! is_match(rec))
+			{
+				continue ;
+			}
+			search_match_ptr match(new search_match) ;
+			match->set_record(rec) ;
+			match->get_markup()->SetTrans( rec->get_trans_rich() ) ;
+			match->set_memory_location(wstring(mem->get_location())) ;
+			match->set_memory_id(mem->get_id()) ;
+			matches.insert(match) ;
+		}
+	}
+
 	bool search_runner::is_wanted_mem( memory_pointer mem )
 	{
 		if (! m_required_name.empty())

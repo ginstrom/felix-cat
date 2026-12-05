@@ -12,6 +12,8 @@
 #include "document_wrapper_fake.h"
 #include "felix_model_fake.h"
 #include "frame_listener_fake.h"
+#include "memory_remote.h"
+#include "fake_transport.h"
 
 
 BOOST_AUTO_TEST_SUITE( TestCSearchWindow )
@@ -743,6 +745,188 @@ BOOST_AUTO_TEST_SUITE( test_invalid_date_rendering )
 	{
 		misc_wrappers::date bad(2026, 2, 30, 10, 5, 0) ;
 		BOOST_CHECK_EQUAL(wstring(L"2026/02/30 10:05:00"), wstring(bad.get_date_time_string().c_str())) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+
+// The Search Memory window on a remote memory (step 12, defect F-B).
+// Remote memories have no record list, so the window asks the server for
+// candidates (concordance) and filters them with the search terms.
+BOOST_AUTO_TEST_SUITE( test_search_window_remote )
+
+	using namespace mem_engine ;
+	typedef std::vector<mem_engine::search_match_ptr> match_vec ;
+
+	namespace
+	{
+		http_response records_response(const std::string &records_json)
+		{
+			http_response r ;
+			r.status = 200 ;
+			r.body = "{\"records\":" + records_json + "}" ;
+			return r ;
+		}
+
+		std::string field_of(const http_request &req)
+		{
+			return boost::json::value_to<std::string>(boost::json::parse(req.body).at("field")) ;
+		}
+
+		std::string query_of(const http_request &req)
+		{
+			return boost::json::value_to<std::string>(boost::json::parse(req.body).at("query")) ;
+		}
+
+		//! A Search window whose only memory is remote memory 1 of the
+		//! contract fixtures, connected as the fixture user.
+		struct remote_search_fixture
+		{
+			std::shared_ptr<FakeTransport> fake ;
+			memory_remote *remote ;
+			memory_pointer mem ;
+			CSearchWindow window ;
+			size_t connect_requests ;
+
+			remote_search_fixture() :
+				fake(FakeTransport::from_fixtures()),
+				remote(new memory_remote(app_props::get_props(), .5, fake)),
+				mem(remote)
+			{
+				remote->connect(L"http://localhost:8765/api/mems/1/", L"translator", L"translator-pass") ;
+				connect_requests = fake->requests.size() ;
+				model_iface_ptr model(new FelixModelInterfaceFake) ;
+				model->insert_memory(mem) ;
+				window.set_mem_controller(model) ;
+			}
+
+			//! The concordance requests sent since connecting.
+			std::vector<http_request> concordance_requests() const
+			{
+				std::vector<http_request> found ;
+				for (size_t i = connect_requests ; i < fake->requests.size() ; ++i)
+				{
+					if (FakeTransport::path_of(fake->requests[i].url) == "/api/v1/memories/1/concordance")
+					{
+						found.push_back(fake->requests[i]) ;
+					}
+				}
+				return found ;
+			}
+		} ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_plain_term_searches_source_and_trans_on_the_server, remote_search_fixture )
+	{
+		fake->script(records_response("[]")) ;	// source: nothing; trans: the concordance-trans fixture
+		window.m_search_runner.add_term(L"please") ;
+
+		match_vec matches ;
+		window.get_search_matches(matches) ;
+
+		const std::vector<http_request> sent = concordance_requests() ;
+		BOOST_REQUIRE_EQUAL(sent.size(), 2u) ;
+		BOOST_CHECK_EQUAL(field_of(sent[0]), "source") ;
+		BOOST_CHECK_EQUAL(query_of(sent[0]), "please") ;
+		BOOST_CHECK_EQUAL(field_of(sent[1]), "trans") ;
+		BOOST_CHECK_EQUAL(query_of(sent[1]), "please") ;
+
+		BOOST_REQUIRE_EQUAL(matches.size(), 3u) ;	// records 2, 3 and 9
+		FOREACH(search_match_ptr match, matches)
+		{
+			BOOST_CHECK_EQUAL(match->get_memory_id(), mem->get_id()) ;
+			BOOST_CHECK(match->get_memory_location() == L"Printer manual") ;
+			BOOST_CHECK(match->get_markup()->GetTrans() == match->get_record()->get_trans_rich()) ;
+		}
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_source_term_searches_only_the_source, remote_search_fixture )
+	{
+		// "source:用紙トレイ" (paper tray): the concordance-source fixture, records 1 and 9.
+		window.m_search_runner.add_term(L"source:\x7528\x7d19\x30c8\x30ec\x30a4") ;
+
+		match_vec matches ;
+		window.get_search_matches(matches) ;
+
+		const std::vector<http_request> sent = concordance_requests() ;
+		BOOST_REQUIRE_EQUAL(sent.size(), 1u) ;
+		BOOST_CHECK_EQUAL(field_of(sent[0]), "source") ;
+		BOOST_CHECK_EQUAL(matches.size(), 2u) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_trans_term_searches_only_the_trans, remote_search_fixture )
+	{
+		window.m_search_runner.add_term(L"trans:please") ;
+
+		match_vec matches ;
+		window.get_search_matches(matches) ;
+
+		const std::vector<http_request> sent = concordance_requests() ;
+		BOOST_REQUIRE_EQUAL(sent.size(), 1u) ;
+		BOOST_CHECK_EQUAL(field_of(sent[0]), "trans") ;
+		BOOST_CHECK_EQUAL(matches.size(), 3u) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( every_term_filters_the_server_candidates, remote_search_fixture )
+	{
+		fake->script(records_response("[]")) ;
+		window.m_search_runner.add_term(L"please") ;
+		window.m_search_runner.add_term(L"printer") ;
+		window.m_search_runner.add_term(L"reliability-gt:1") ;
+
+		match_vec matches ;
+		window.get_search_matches(matches) ;
+
+		BOOST_CHECK_EQUAL(concordance_requests().size(), 2u) ;	// only the first text term goes to the server
+		BOOST_REQUIRE_EQUAL(matches.size(), 1u) ;	// record 3, "Please turn on the printer."
+		BOOST_CHECK_EQUAL(matches[0]->get_record()->get_id(), 3u) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_record_found_in_source_and_trans_is_shown_once, remote_search_fixture )
+	{
+		const std::string record = "[{\"id\":7,\"source\":\"spam\",\"trans\":\"spam\"}]" ;
+		fake->script(records_response(record)) ;
+		fake->script(records_response(record)) ;
+		window.m_search_runner.add_term(L"spam") ;
+
+		match_vec matches ;
+		window.get_search_matches(matches) ;
+		BOOST_CHECK_EQUAL(matches.size(), 1u) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( tag_only_and_regex_only_terms_ask_the_server_nothing, remote_search_fixture )
+	{
+		// No v1 call lists a memory's records, and concordance has no regex.
+		window.m_search_runner.add_term(L"reliability-gt:1") ;
+		window.m_search_runner.add_term(L"regex:^Please") ;
+		window.m_search_runner.add_term(L"source:*") ;
+
+		match_vec matches ;
+		window.get_search_matches(matches) ;
+		BOOST_CHECK_EQUAL(concordance_requests().size(), 0u) ;
+		BOOST_CHECK_EQUAL(matches.size(), 0u) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_mem_filter_for_another_memory_asks_the_server_nothing, remote_search_fixture )
+	{
+		window.m_search_runner.add_term(L"mem:spam") ;
+		window.m_search_runner.add_term(L"please") ;
+
+		match_vec matches ;
+		window.get_search_matches(matches) ;
+		BOOST_CHECK_EQUAL(concordance_requests().size(), 0u) ;
+		BOOST_CHECK_EQUAL(matches.size(), 0u) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_failed_server_search_gives_no_matches, remote_search_fixture )
+	{
+		fake->fail_next(L"WinHTTP: timed out") ;
+		fake->fail_next(L"WinHTTP: timed out") ;
+		window.m_search_runner.add_term(L"please") ;
+
+		match_vec matches ;
+		BOOST_CHECK_NO_THROW(window.get_search_matches(matches)) ;
+		BOOST_CHECK_EQUAL(matches.size(), 0u) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -25,6 +25,13 @@ namespace mem_search
 
 		// Get all the matches for a given memory
 		void get_matches(memory_pointer mem, search_match_container& matches);
+		// The same for a remote memory, which has no record list: the server's
+		// concordance gives the candidates for the first plain-text term
+		// (untagged, source: or trans:; not regex:), and every term filters
+		// them. Without such a term, nothing is asked and nothing matches.
+		// Concordance returns at most the server's max_results records per
+		// field, so a remote search can miss records.
+		void get_remote_matches(memory_pointer mem, search_match_container& matches);
 
 		void set_matchers();
 		bool is_wanted_mem(memory_pointer mem);

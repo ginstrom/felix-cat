@@ -482,6 +482,10 @@ void CSearchWindow::get_search_matches( std::vector<mem_engine::search_match_ptr
 		{
 			m_search_runner.get_matches(mem, matchset) ;
 		}
+		else
+		{
+			m_search_runner.get_remote_matches(mem, matchset) ;
+		}
 	}
 	matches.assign(matchset.begin(), matchset.end()) ;
 	m_paginator.set_num_records(matches.size()) ;
