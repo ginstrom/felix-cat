@@ -205,3 +205,17 @@ Left as it is, as asked: F5 (file-name length cap) and the in-memory ZIP.
 **Red/green.** Red #259 (17 failed, 25 passed: parity, control characters, creators, reserved names, FFFE, log). Green #268 (133 passed, 22 skipped: export, API, CLI, web, TMX tests). Intermediate reds #260-#267 were my patch-script mistakes.
 
 **Final runs at HEAD `52d32db`, clean tree:** pytest #269 **1645 passed, 93 skipped**; `ruff check` #270 clean.
+
+### Review round 2 (2026-12-05)
+
+Reviewer at `52d32db`: clean (#271 pytest 1645 passed, #272 ruff). Felix's `load_extra` accepts the per-record creator/modified_by there; a real LF in CDATA and TMX passes through. Three non-blocking follow-ups, server commit `52f6df0`:
+
+- **F7 (warning flood).** `export._RecordCleaner` logs the first `MAX_LOGGED_RECORDS` = 20 affected records per export call (memory and record id, fields), then at the end one summary WARNING per memory ("N records of memory M (the first 20 are listed above)"). Exactly 20 affected records give no summary. Each memory in the ZIP is its own call, so it has its own cap. Tests: `test_the_first_20_affected_records_are_logged_then_one_summary`, `test_exactly_20_affected_records_need_no_summary`, `test_each_memory_in_the_zip_has_its_own_cap_and_summary` (red #274: 2 failed on the cap tests).
+- **F6 (end to end).** `test_nasty_characters_export_as_parsable_files_through_the_api_and_the_web` exports the "every nasty character" data through `GET /api/v1/memories/{id}/export` (felix and tmx) and `/memories/download/{id}` and `/memories/download-tmx/{id}`, parses each body with ElementTree, and validates the TMX. It passed when written (the behavior already existed from round 1); it is a regression test, not a red-first one.
+- **F8 (reserved names).** The pattern is now CON, PRN, AUX, NUL, COM0-9 and LPT0-9 (also the superscript digits U+00B9, U+00B2, U+00B3), CONIN$ and CONOUT$, case-insensitive, on the stem before the first dot. The `lpt0` case now expects `_lpt0.ftm`; new cases cover `com0`, `COM¹`, `lpt²`, `COM³`, `CONIN$`, `conout$`, and `CONIN` unchanged. Red: #274 (7 failed on names); green #276 (121 passed in the export, API, CLI and web tests).
+
+One fix on the way: a record with only a joined surrogate pair (nothing replaced) must still be returned cleaned; `_RecordCleaner` returns the cleaned copy in that case too (caught by `test_nothing_is_logged_when_nothing_is_replaced`, #275).
+
+**Final runs at HEAD `52f6df0`, clean tree:** pytest #277 **1656 passed, 93 skipped**; `ruff check` #278 clean.
+
+**Landed on server main** by `git merge --ff-only ms-08-export` in `memory-serves`: main went from `5ab9607` to `52f6df0`. No tag (felix-cat stays pinned to `v3.0.0-api.1`; the Felix client doesn't use export, so steps 10-12 need no change for the three new exchanges 25-27 until they are vendored). No push; the branch and the `memory-serves-08` worktree are kept.
