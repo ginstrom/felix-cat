@@ -88,8 +88,8 @@ namespace mem_engine
 			return local ;
 		}
 
-		//! The Ex conversions look the zone up by its registry key name. A zone
-		//! without one (a custom zone) is converted with its fixed rules.
+		//! The zone's own fields as a TIME_ZONE_INFORMATION, for the classic
+		//! conversions.
 		TIME_ZONE_INFORMATION fixed_rules(const DYNAMIC_TIME_ZONE_INFORMATION &zone)
 		{
 			TIME_ZONE_INFORMATION fixed = {} ;
@@ -102,18 +102,24 @@ namespace mem_engine
 			fixed.DaylightBias = zone.DaylightBias ;
 			return fixed ;
 		}
+
+		//! The Ex conversions look the zone up by its registry key name and
+		//! apply that year's DST rules, even when the zone says automatic DST is
+		//! off. So they are used only for a named zone with automatic DST on;
+		//! anything else, or an Ex failure (a key name Windows doesn't know),
+		//! uses the zone's fixed rules.
+		bool use_year_rules(const DYNAMIC_TIME_ZONE_INFORMATION &zone)
+		{
+			return zone.TimeZoneKeyName[0] && ! zone.DynamicDaylightTimeDisabled ;
+		}
 	}
 
 	bool utc_to_local(const misc_wrappers::date &utc, misc_wrappers::date &local, const DYNAMIC_TIME_ZONE_INFORMATION *zone)
 	{
 		const DYNAMIC_TIME_ZONE_INFORMATION rules = zone_or_local(zone) ;
 		SYSTEMTIME result = {} ;
-		BOOL converted = FALSE ;
-		if (rules.TimeZoneKeyName[0])
-		{
-			converted = ::SystemTimeToTzSpecificLocalTimeEx(&rules, &utc, &result) ;
-		}
-		else
+		BOOL converted = use_year_rules(rules) && ::SystemTimeToTzSpecificLocalTimeEx(&rules, &utc, &result) ;
+		if (! converted)
 		{
 			const TIME_ZONE_INFORMATION fixed = fixed_rules(rules) ;
 			converted = ::SystemTimeToTzSpecificLocalTime(&fixed, &utc, &result) ;
@@ -135,12 +141,8 @@ namespace mem_engine
 		}
 		const DYNAMIC_TIME_ZONE_INFORMATION rules = zone_or_local(zone) ;
 		SYSTEMTIME result = {} ;
-		BOOL converted = FALSE ;
-		if (rules.TimeZoneKeyName[0])
-		{
-			converted = ::TzSpecificLocalTimeToSystemTimeEx(&rules, &local, &result) ;
-		}
-		else
+		BOOL converted = use_year_rules(rules) && ::TzSpecificLocalTimeToSystemTimeEx(&rules, &local, &result) ;
+		if (! converted)
 		{
 			const TIME_ZONE_INFORMATION fixed = fixed_rules(rules) ;
 			converted = ::TzSpecificLocalTimeToSystemTime(&fixed, &local, &result) ;

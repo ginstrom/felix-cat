@@ -879,6 +879,31 @@ BOOST_AUTO_TEST_SUITE( test_memory_serves_client )
 		check_eastern_2026(fixed_eastern_zone()) ;
 	}
 
+	BOOST_AUTO_TEST_CASE( times_keep_standard_time_when_automatic_dst_is_off )
+	{
+		// "Adjust for daylight saving time automatically" off: Windows still
+		// reports the key name, but with DynamicDaylightTimeDisabled set and no
+		// transition dates. The time is then UTC-5 all year.
+		DYNAMIC_TIME_ZONE_INFORMATION zone = registry_eastern_zone() ;
+		zone.DynamicDaylightTimeDisabled = TRUE ;
+		SYSTEMTIME none = {} ;
+		zone.DaylightDate = none ;
+		zone.StandardDate = none ;
+		misc_wrappers::date local, utc ;
+		BOOST_REQUIRE(utc_to_local(misc_wrappers::date(2026, 7, 1, 12, 0, 0), local, &zone)) ;
+		BOOST_CHECK(same_time(local, misc_wrappers::date(2026, 7, 1, 7, 0, 0))) ;
+		BOOST_REQUIRE(local_to_utc(misc_wrappers::date(2026, 7, 1, 7, 0, 0), utc, &zone)) ;
+		BOOST_CHECK(same_time(utc, misc_wrappers::date(2026, 7, 1, 12, 0, 0))) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( a_key_name_windows_doesnt_know_falls_back_to_the_zone_rules )
+	{
+		DYNAMIC_TIME_ZONE_INFORMATION zone = fixed_eastern_zone() ;
+		wcscpy_s(zone.TimeZoneKeyName, L"No Such Zone For Felix Tests") ;
+		zone.DynamicDaylightTimeDisabled = FALSE ;
+		check_eastern_2026(zone) ;
+	}
+
 	BOOST_AUTO_TEST_CASE( times_use_the_rules_of_their_own_year )
 	{
 		// US DST began on the first Sunday of April until 2006 (second Sunday of
