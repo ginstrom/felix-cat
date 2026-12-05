@@ -213,3 +213,86 @@ New files are proposed. The paths match C7.
 - [ ] The execution record notes the date/time conversion choice, and anything step 12 must know (for example, how `remote_memory_info` dates are formatted).
 
 ## Execution record
+
+### Engineer record (2026-12-05)
+
+Commits (felix-cat, `feature/memory-serves-client`): `fb06fc2` WinHTTP helpers, `http_transport`, `winhttp_transport` and its tests; `c597435` `memory_serves_client`, `FakeTransport` and the client tests; `98284c1` refactor (one JSON parse helper, one `not_v1` error); this record is a fourth, docs-only commit.
+
+**What was built**
+
+- `common/winhttp_handle.h`: `winhttp::internet_handle` and `winhttp::last_error`, moved unchanged from `update_check.cpp`'s anonymous namespace (the `#pragma comment(lib, "winhttp.lib")` moved with them). `update_check.cpp` pulls them in with `using` declarations; `update_check_test.cpp` is untouched.
+- `common/http_transport.h`: the C7 declarations exactly.
+- `common/winhttp_transport.{h,cpp}`: `WinHttpCrackUrl`; any scheme but `http` throws `CException` ("Memory Serves addresses must start with http:// (HTTPS isn't supported)."); timeouts 5000/5000/15000/15000; `WINHTTP_OPTION_REDIRECT_POLICY_NEVER`; headers and body sent as given, with the total length so WinHTTP sends `Content-Length` (never chunked); user agent `Felix/<VERSION>`; every WinHTTP failure throws `CException` with `last_error`'s text. A response over 64 MiB throws too. One session per request (no connection reuse).
+- `Felix/memory_serves_client.{h,cpp}`: the C7 class, `memory_serves_error`, `remote_memory_info`, `remote_match`. Also four public helpers step 12 may use: `parse_wire_time`, `format_wire_time`, `utc_to_local`, `local_to_utc`.
+- `Felix/fake_transport.h`: the C7 `FakeTransport`, plus `exchanges`, `fixture(name)` (a test can script a fixture's response) and `path_of(url)`.
+- All files are in `Felix\Felix.vcxproj` and `.filters` (common files as `..\common\…`, Felix files under `mem_engine`).
+
+**Date/time choice.** Records hold Felix's usual **local** time (`record_local::create` uses `GetLocalTime`), so the client converts:
+
+- in: `"2026-11-02T11:00:00Z"` → `misc_wrappers::date` (UTC) → `SystemTimeToTzSpecificLocalTime(NULL, …)` → `set_created`/`set_modified`. Felix shows local time, using the Windows zone rules for that date (so DST is right for each date).
+- out: `TzSpecificLocalTimeToSystemTime(NULL, …)` → `"YYYY-MM-DDTHH:MM:SSZ"`. A time that isn't valid (all zero, `SystemTimeToFileTime` fails) is left out of the body, so the server keeps or fills its own.
+- `parse_wire_time` accepts exactly the server's form (`dddd-dd-ddTdd:dd:ddZ`, a real date). A missing, null or other-form time leaves the record's construction time (now) in place; the record is still returned.
+- **`remote_memory_info` keeps the server's UTC text unchanged** (`created_on == L"2026-11-01T08:00:00Z"`). Step 12 formats it if Felix shows it.
+
+**Other behaviour step 12 should know**
+
+- Every request sends `Content-Type: application/json; charset=utf-8` and `Accept: application/json`; after `login`, `Authorization: Bearer <token>`, **except `/login` itself**, which never sends a token: the server answers 401 to any unknown token before routing (`api_v1.dispatch`), so a re-login carrying the expired token would always fail. Test `a_401_logs_in_again_once_and_retries` checks this.
+- 401 re-login: on a 401 from any path but `/login`, when `login` has succeeded before, the client logs in again once (its own 401 throws) and resends once; a second 401 throws. `check_server` uses the same send path but never sees a 401 from `/info`. The password is held in memory (`m_pass`) for this.
+- Bodies sent for add/update: `source`, `trans`, `context` (the rich text), `reliability`, `validated`, `ref_count`, `created_by` and `modified_by` (left out when empty, so the server attributes the caller), `date_created`, `last_modified`. `add_record` sends no `id`; `update_record` sends `id` too (the server ignores it). `add_record` returns a new record from the response and doesn't change its argument: step 12 copies the id.
+- `record_by_id` returns nullptr and `delete_record` returns quietly on **any** 404, including an unknown memory.
+- Errors: non-2xx with `{"error":{"code","message"}}` → `memory_serves_error(status, code, message)`; non-JSON → `bad_response`; a 2xx that isn't JSON or lacks the expected shape (`matches`/`records` not a list, a record without `id`) → `bad_response`. Transport failures propagate as the transport's `CException` (C7), not as `memory_serves_error` (design §7 says the latter; the plan's C7 wins).
+- `check_server` → `not_v1` for 404, 410, a 2xx that isn't JSON, or `api_version` missing or not 1. Other errors map as above (a 5xx HTML page is `bad_response`).
+- UTF-8: converted with `WideCharToMultiByte`/`MultiByteToWideChar` and explicit lengths, not the repo's `string2wstring`/`string2string`: those use `std::codecvt_utf8<wchar_t>`, which is UCS-2 on Windows (it breaks surrogate pairs such as emoji and throws on bad bytes). Lone surrogates become U+FFFD both ways (`allow_invalid_utf16` on parse).
+- Proxy: `WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY`, as the update check uses (system proxy settings; local addresses normally bypass them).
+
+**Tests**
+
+`test_memory_serves_client` (51 cases, 212 assertions) against `FakeTransport::from_fixtures()`:
+
+| Area | Cases | Fixtures used |
+|---|---|---|
+| Fake itself | loads 24 exchanges in file-name order with `<any>` → `fake-token`; unmatched → 599 `fake_unmatched` naming method and path; scripted response and `fail_next` come first, in order, then fixtures | all |
+| `check_server` | accepts `info` (GET, URL, empty body); `not_v1` for scripted 404 HTML, 410, HTML 200, `api_version: 2`, no `api_version` | `info` |
+| Requests | JSON headers on every request; base URL; trailing `/` on the base dropped | `info`, `memory-get` |
+| `login` | body bytes, no `Authorization` on `/login`, `Bearer fake-token` afterwards, none before login; `login-bad` → 401 `unauthenticated`, not retried; nothing with the password or token reaches the log (`StringLoggerTester`) | `login-ok`, `login-bad`, `memory-get` |
+| 401 re-login | scripted 401 → login (no stale token, same password) → retry succeeds, 4 requests; second consecutive 401 throws (login, get, login, get); no credentials → no retry; failed re-login throws its 401 | `unauthenticated-bad-token`, `login-ok`, `memory-get` |
+| Errors | `fail_next` propagates as `CException`, not `memory_serves_error`; JSON 500 → status, `internal`, message; HTML 502 → `bad_response`; 200 non-JSON → `bad_response`; wrong shape → `bad_response` | scripted |
+| `get_memory` | every field of `memory-get`; `memory-get-404` → 404 `not_found` | both |
+| `search` | `field` source/trans, `min_score`, 3 keys only; ids, scores, every record field incl. local times; Japanese query bytes asserted exactly | `search-source`, `search-trans` |
+| `gloss` | order kept (11, 13 / 14, 15), scores, no `field` | `gloss-exact`, `gloss-fuzzy` |
+| `concordance` | `field`, no `min_score`, ids in order | `concordance-source`, `concordance-trans` |
+| `record_by_id` | full mapping incl. times; scripted 404 → nullptr; 403 throws | `record-get` |
+| `add_record` | POST, no `id`, server id 16 / 2, server times; argument unchanged; every field sent incl. UTC times worked out in the test with the Windows API; empty names and zero times left out; U+1F600 sent as `F0 9F 98 80` | `record-add-new`, `record-add-existing` |
+| `update_record` | PUT to `/records/16`; 404 `not_found`; 409 `conflict` | `record-update`, `record-update-404`, `record-update-conflict` |
+| `delete_record` | DELETE, empty body; 404 quiet; anonymous 403 `forbidden` | `record-delete`, `record-delete-404`, `forbidden-delete-anon` |
+| Times | parse/format; malformed forms rejected (space, offset, month 13, 30 February, trailing text); local↔UTC round trip; zero date rejected; an unparseable record time keeps the record | – |
+
+Exchanges the client never sends (`memories-list`, `records-page`, `old-api-gone`) are loaded but not exercised; a 410 is covered by a scripted response.
+
+`test_winhttp_transport` (4 cases, 16 assertions): a one-shot Winsock listener thread on `127.0.0.1:<ephemeral>` (winsock.h from `Windows.h`, `ws2_32.lib`). POST with headers and a UTF-8 body → status 200 and body back; the listener saw the request line with the query, both headers, `Content-Length: 15`, no `Transfer-Encoding`, `User-Agent: Felix/`, and the exact body bytes. A 302 is returned, not followed. A closed loopback port throws `CException`. `https://` throws naming `http://`. Not flaky across 6 runs of the suite (#25 excepted, which was the stub).
+
+**Runs** (runlog store; state = commit[+dirty hash])
+
+| What | Result | Run |
+|---|---|---|
+| Baseline at `08f0b0d`: Testing build; `TestUpdateCheck` | build ok; 19 cases pass | #22, #23 |
+| winhttp red (stub `send` throws) | 3 of 4 fail (POST and redirect aborted, https failed). `a_closed_port_throws` passed against the stub, so it was never red | #24, #25 |
+| winhttp green + `TestUpdateCheck` after the helper move | 4 + 19 pass | #26, #27 |
+| client red (stub methods throw, helpers return false) | 47 of 51 fail. Passing: the 3 `fake_` cases (the fake was written with them, so never red) and `malformed_wire_times_are_rejected` (a stub returning false passes it) | #28, #29 |
+| client, first real build | 48 pass, 3 aborted: a test defect (bodies no fixture matches got the fake's 599). Those 3 tests now script `record-add-new`'s response first | #30, #31 |
+| client green | 51 pass | #32, #33 |
+| Live check (temporary test case, reverted, not committed) | 25 assertions pass: real `winhttp_transport` + client against Memory Serves `main` `5ab9607` on `127.0.0.1:18765` (temp data folder, user `translator`, memory 1): `check_server`; `/api` base → `not_v1` (410); bad login 401; login; `get_memory`; `add_record` with every field, U+1F600 and local times → same creator, modifier, local times, reliability, ref_count, validated come back; `record_by_id` hit and 404; search source/trans, concordance source/trans, gloss at 1.0; `update_record` and its 404; `get_memory(42)` `not_found`; delete twice (second is 404, quiet). Server stopped and the data folder removed | #34 (build) |
+| Refactor: build; client, winhttp, update_check suites | ok; 74 cases pass | #35, #36 |
+| **At clean `98284c1`**: Testing build | exit 0, no warnings | #37 |
+| `-Only test_memory_serves_client,test_winhttp_transport,TestUpdateCheck` | 74 cases (51 + 4 + 19), 0 failed, none skipped within the suites | #38 |
+| Full `tools\run-test-suites.ps1` | 315 suites, 2516 ran, 0 failed/crashed/timed out (step 10's #12: 313 suites, 2461). `test_memory_remote` and `test_record_remote` still ran 0 cases (skipped by their precondition) | #39 |
+
+Diff review (verification 4): no `TRACE`, `logging::` or other output in `common/winhttp_*`, `common/http_transport.h`, `Felix/memory_serves_client.*` or `Felix/fake_transport.h`; request bodies and headers are never written anywhere. The log test above passes because the client logs nothing, so it could not be red.
+
+**Deviations**
+
+1. **`FakeTransport` body matching is "every fixture field matches", not exact equality.** `09-record-add-new` sends `{source, trans, context, reliability, validated:false}` and `10-record-add-existing` sends `{source, trans, reliability}` (no `context`, no `validated`), so no single serialisation of a record can equal both, and this step's guidance says to send the whole record. A fixture object now matches a request object that has each fixture key with a matching value; extra request keys are allowed. Arrays still match element by element, numbers by value, `null` only an empty body, `"<any>"` anything. Exchanges stay distinct under this rule (each differs from the others with the same method and path in a fixture value). The header comment of `fake_transport.h` states the rule. C7's wording ("method, path and body match") should say this; I haven't edited index.md.
+2. UTF-8 helpers: Win32 calls instead of `string2wstring`/`string2string` (reason above).
+3. Extra public names beyond C7 (time helpers; `FakeTransport::exchanges`, `fixture`, `path_of`). `remote_memory_info` and `remote_match` use default member initialisers (`id = 0`, `size = 0`, `score = 0.0`); they're still aggregates.
+4. `winhttp_transport` caps responses at 64 MiB (not in the plan).
+5. Totals are recorded here, not in log.md (the brief leaves index.md and log.md to the orchestrator).
