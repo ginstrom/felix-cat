@@ -176,3 +176,14 @@ No product code changes. No Japanese manual pages. No pushing, tagging or publis
 - [ ] index.md status for 13 is updated with commits, and a summary line (pass counts, open defects) is added to [log.md](log.md).
 
 ## Execution record
+
+### Phase 1 (no VM), engineer, 2026-12-05
+
+Status: **Phase 1 done; the VM phase (A1-A9, spot checks, must-checks) has not run.**
+
+- **Felix build:** `tools\build-installer.ps1 -Unsigned -NoRegister` at `00061c4`, runlog #105 (exit 0, 10m19s). `setup\Output\Felix_Setup_3.0.2.exe`, 28,829,923 bytes, SHA-256 `eb959f06f2992e799fd880e59aef3de5ce7ed6caeea44e04d0982ee8c86dc1a1`. Version 3.0.2 because `FelixSetup.iss` is not bumped.
+- **Memory Serves installer:** step 09 did not ask for a rebuild. `MemoryServes-Setup-3.0.0.exe` from `memory-serves-09\packaging\Output` hashes to `2d184852...607e`, equal to its `SHA256SUMS.txt`.
+- **Manual:** both Connect pages updated; new `docs/manual/en/sharing-memories.html`, linked from both, `index.html` and the sidebar of 66 other English pages. Commit `2d05dfb`. Not yet opened in a browser (VM phase).
+- **Run sheet and VM script:** `qa-runs/memory-serves-3.0/` (git-ignored folder, added with `git add -f`), commit `a43d9f0`.
+- **Artifacts** in `C:\VMs\FelixTest\share\ms13\` with hashes in `SHA256-ms13.txt`.
+- No pushes, tags or releases; `index.md` and `log.md` untouched (orchestrator).
