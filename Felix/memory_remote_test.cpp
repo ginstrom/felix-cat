@@ -919,6 +919,47 @@ BOOST_AUTO_TEST_SUITE( test_memory_remote )
 		BOOST_CHECK_EQUAL(count_requests(*fake, "POST /api/v1/memories/1/records"), 0u) ;
 	}
 
+	// update_record (Correct Translation, add_by_id) keeps the record's ID, as
+	// 3.0.3 does for local memories (#75): one PUT, not a delete and an add.
+	BOOST_FIXTURE_TEST_CASE( update_record_keeps_the_id, connected_fixture )
+	{
+		record_pointer rec = add(L"spam", L"eggs", 7) ;
+
+		fake->script(json_response(200, record_json(7, L"spam", L"ham"))) ;
+		BOOST_CHECK_NO_THROW(BOOST_CHECK(mem.update_record(rec, L"spam", L"ham"))) ;
+
+		BOOST_CHECK_EQUAL(count_requests(*fake, "DELETE /api/v1/memories/1/records/7"), 0u) ;
+		BOOST_CHECK_EQUAL(count_requests(*fake, "POST /api/v1/memories/1/records"), 1u) ;	// only add()
+		BOOST_CHECK_EQUAL(method_and_path(last()), "PUT /api/v1/memories/1/records/7") ;
+		BOOST_CHECK_EQUAL(body_of(last()).at("trans").as_string(), "ham") ;
+		BOOST_CHECK_EQUAL(rec->get_id(), 7u) ;
+		BOOST_CHECK(rec->get_trans_rich() == L"ham") ;
+	}
+
+	// Empty text is refused before anything is sent, so the record isn't lost (#75).
+	BOOST_FIXTURE_TEST_CASE( update_record_with_empty_text_changes_nothing, connected_fixture )
+	{
+		record_pointer rec = add(L"spam", L"eggs", 7) ;
+		const size_t before = fake->requests.size() ;
+
+		BOOST_CHECK_THROW(mem.update_record(rec, L"spam", L""), CException) ;
+
+		BOOST_CHECK_EQUAL(fake->requests.size(), before) ;
+		BOOST_CHECK(rec->get_trans_rich() == L"eggs") ;
+		BOOST_CHECK_EQUAL(rec->get_id(), 7u) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_failed_update_record_throws_and_keeps_the_record, connected_fixture )
+	{
+		record_pointer rec = add(L"spam", L"eggs", 7) ;
+		fake->fail_next(L"WinHTTP: timed out") ;
+
+		BOOST_CHECK_THROW(mem.update_record(rec, L"spam", L"ham"), CException) ;
+
+		BOOST_CHECK(rec->get_trans_rich() == L"eggs") ;
+		BOOST_CHECK_EQUAL(rec->get_id(), 7u) ;
+	}
+
 	BOOST_FIXTURE_TEST_CASE( erase_sends_delete, connected_fixture )
 	{
 		record_pointer rec = make_record(L"spam", L"eggs") ;

@@ -128,6 +128,8 @@ namespace mem_engine
 		record_collection_type& get_records();
 		bool add_record ( record_pointer record );
 		bool replace(const record_pointer old_rec, record_pointer new_rec);
+		//! One PUT, so the record keeps its ID (3.0.3 #75).
+		bool update_record(record_pointer record, const wstring source, const wstring trans);
 		size_t size();
 		bool empty();
 		bool save_memory();

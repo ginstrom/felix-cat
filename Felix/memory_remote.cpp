@@ -506,6 +506,27 @@ namespace mem_engine
 		return true ;
 	}
 
+	// Correct Translation and add_by_id: update the record in place with one
+	// PUT, so it keeps its ID (3.0.3 #75), instead of the base class's delete
+	// and add. Empty text is refused before anything is sent, and `record` is
+	// changed only once the server has the change.
+	bool memory_remote::update_record( record_pointer record, const wstring source, const wstring trans )
+	{
+		if ( source.empty() || trans.empty() )
+		{
+			throw except::CBadRecordException( IDS_TRANS_OR_SOURCE_EMPTY ) ;
+		}
+		record_pointer updated = record->clone() ;
+		updated->set_source( source ) ;
+		updated->set_trans( trans ) ;
+		this->replace( record, updated ) ;	// throws if it wasn't saved
+
+		record->set_source( source ) ;
+		record->set_trans( trans ) ;
+		record->set_id( updated->get_id() ) ;	// a new ID only if it had gone from the server
+		return true ;
+	}
+
 	mem_engine::record_pointer memory_remote::add_by_id( size_t recid, const wstring source, const wstring trans )
 	{
 		record_pointer record ;
