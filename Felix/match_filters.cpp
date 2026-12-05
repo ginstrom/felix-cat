@@ -94,7 +94,7 @@ namespace mem_search
 		}
 
 		// The longest term the server can search narrows its answer most
-		// (ties: the first).
+		// (ties: the first; spaces at the ends don't count).
 		wstring text ;
 		bool on_source = false ;
 		bool on_trans = false ;
@@ -109,7 +109,7 @@ namespace mem_search
 			bool term_source = false ;
 			bool term_trans = false ;
 			if (server_query(term, term_text, term_source, term_trans)
-				&& (! found_query || term_text.size() > text.size()))
+				&& (! found_query || boost::trim_copy(term_text).size() > boost::trim_copy(text).size()))
 			{
 				text = term_text ;
 				on_source = term_source ;

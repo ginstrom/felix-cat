@@ -900,6 +900,38 @@ BOOST_AUTO_TEST_SUITE( test_search_window_remote )
 		BOOST_CHECK_EQUAL(matches[0]->get_record()->get_id(), 9u) ;
 	}
 
+	BOOST_FIXTURE_TEST_CASE( of_two_terms_the_same_length_the_first_goes_to_the_server, remote_search_fixture )
+	{
+		fake->script(records_response("[]")) ;
+		fake->script(records_response("[]")) ;
+		window.m_search_runner.add_term(L"tray") ;
+		window.m_search_runner.add_term(L"turn") ;
+
+		match_vec matches ;
+		window.get_search_matches(matches) ;
+
+		const std::vector<http_request> sent = concordance_requests() ;
+		BOOST_REQUIRE_EQUAL(sent.size(), 2u) ;
+		BOOST_CHECK_EQUAL(query_of(sent[0]), "tray") ;
+		BOOST_CHECK_EQUAL(query_of(sent[1]), "tray") ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( trailing_spaces_dont_make_a_term_longer, remote_search_fixture )
+	{
+		fake->script(records_response("[]")) ;
+		fake->script(records_response("[]")) ;
+		window.m_search_runner.add_term(L"turn") ;
+		window.m_search_runner.add_term(L"tray   ") ;
+
+		match_vec matches ;
+		window.get_search_matches(matches) ;
+
+		const std::vector<http_request> sent = concordance_requests() ;
+		BOOST_REQUIRE_EQUAL(sent.size(), 2u) ;
+		BOOST_CHECK_EQUAL(query_of(sent[0]), "turn") ;
+		BOOST_CHECK_EQUAL(query_of(sent[1]), "turn") ;
+	}
+
 	BOOST_FIXTURE_TEST_CASE( a_longer_tagged_term_beats_a_shorter_plain_one, remote_search_fixture )
 	{
 		window.m_search_runner.add_term(L"tray") ;

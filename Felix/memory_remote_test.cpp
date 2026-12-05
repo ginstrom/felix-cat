@@ -819,6 +819,19 @@ BOOST_AUTO_TEST_SUITE( test_memory_remote )
 		BOOST_CHECK(log.has_text(LIMIT_NOTE)) ;
 	}
 
+	BOOST_FIXTURE_TEST_CASE( after_login_a_concordance_at_the_server_limit_logs_a_note, connected_fixture )
+	{
+		BOOST_REQUIRE(mem.login(USER, PASS)) ;
+		StringLoggerTester log ;
+		fake->script(concordance_response(20)) ;
+		search_match_container matches ;
+		search_query_params params ;
+		params.m_source = L"spam" ;
+		mem.perform_search(matches, params) ;
+		BOOST_CHECK_EQUAL(matches.size(), 20u) ;
+		BOOST_CHECK(log.has_text(LIMIT_NOTE)) ;
+	}
+
 	BOOST_FIXTURE_TEST_CASE( a_concordance_under_the_server_limit_logs_no_note, connected_fixture )
 	{
 		StringLoggerTester log ;

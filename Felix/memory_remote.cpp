@@ -35,6 +35,27 @@ namespace mem_engine
 			throw CException(CString(message.c_str())) ;
 		}
 
+		//! GET /info: checks for a v1 server and learns its max_results.
+		void check_server(memory_serves_client &client, const wstring &base_url)
+		{
+			try
+			{
+				client.check_server() ;
+			}
+			catch (memory_serves_error &e)
+			{
+				if (e.code() == "not_v1")
+				{
+					throw CException(_T("This server is Memory Serves 2.x or older. Felix 3 needs Memory Serves 3.0 or later.")) ;
+				}
+				throw ;
+			}
+			catch (CException &)
+			{
+				unreachable(base_url) ;
+			}
+		}
+
 		//! A failed login or memory read during connect, as the user sees it
 		//! (design 4.3). Other errors keep the server's message.
 		__declspec(noreturn) void connect_failed(memory_serves_error &e, long memory_id)
@@ -108,23 +129,7 @@ namespace mem_engine
 		// A new client for every connect: a failed login as another user must
 		// not leave the previous user's token in use.
 		m_client = std::make_shared<memory_serves_client>(m_transport, m_base_url) ;
-
-		try
-		{
-			m_client->check_server() ;
-		}
-		catch (memory_serves_error &e)
-		{
-			if (e.code() == "not_v1")
-			{
-				throw CException(_T("This server is Memory Serves 2.x or older. Felix 3 needs Memory Serves 3.0 or later.")) ;
-			}
-			throw ;
-		}
-		catch (CException &)
-		{
-			unreachable(m_base_url) ;
-		}
+		check_server(*m_client, m_base_url) ;
 
 		try
 		{
@@ -158,6 +163,7 @@ namespace mem_engine
 		// A new client, so a failed login as another user drops the old token.
 		m_client = std::make_shared<memory_serves_client>(m_transport, m_base_url) ;
 		clear_info_cache() ;
+		check_server(*m_client, m_base_url) ;
 		try
 		{
 			m_client->login(static_cast<LPCWSTR>(CT2W(username)), static_cast<LPCWSTR>(CT2W(password))) ;
