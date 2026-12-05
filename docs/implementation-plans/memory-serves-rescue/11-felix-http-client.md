@@ -229,7 +229,7 @@ Commits (felix-cat, `feature/memory-serves-client`): `fb06fc2` WinHTTP helpers, 
 
 **Date/time choice.** Records hold Felix's usual **local** time (`record_local::create` uses `GetLocalTime`), so the client converts:
 
-- in: `"2026-11-02T11:00:00Z"` → `misc_wrappers::date` (UTC) → `SystemTimeToTzSpecificLocalTimeEx` with this computer's zone (`GetDynamicTimeZoneInformation`) → `set_created`/`set_modified`. Felix shows local time, using the zone's rules for the date's own year (since review round 1, N5b; before that, `SystemTimeToTzSpecificLocalTime(NULL, …)` applied the current rules to every year).
+- in: `"2026-11-02T11:00:00Z"` → `misc_wrappers::date` (UTC) → `SystemTimeToTzSpecificLocalTimeEx` with this computer's zone (`GetDynamicTimeZoneInformation`) → `set_created`/`set_modified`. Felix shows local time, using the zone's rules for the date's own year (since review round 1, N5b; before that, `SystemTimeToTzSpecificLocalTime(NULL, …)` applied the current rules to every year). Since review round 2, the Ex APIs are used only when the zone has a key name and automatic DST is on. With automatic DST off, or if the Ex call fails, the classic `SystemTimeToTzSpecificLocalTime` runs with the zone's own fields.
 - out: `TzSpecificLocalTimeToSystemTimeEx`, same zone → `"YYYY-MM-DDTHH:MM:SSZ"`. A time that isn't valid (all zero, `SystemTimeToFileTime` fails) is left out of the body, so the server keeps or fills its own.
 - `parse_wire_time` accepts exactly the server's form (`dddd-dd-ddTdd:dd:ddZ`, a real date). A missing, null or other-form time leaves the record's construction time (now) in place; the record is still returned.
 - **`remote_memory_info` keeps the server's UTC text unchanged** (`created_on == L"2026-11-01T08:00:00Z"`). Step 12 formats it if Felix shows it.
@@ -324,3 +324,19 @@ Runs:
 - #57/#58: B1 red, with the `login()` fix temporarily reverted.
 - #59/#60: fix restored; green again, 84 cases.
 - The final runs at the clean HEAD come after this record and are in the report to the coordinator.
+- Final round 1 runs, at the clean `d956c9c`: Testing build #61; relevant suites #62 (84 cases, 0 failed); full suites #63 (315 suites, 2526 ran, 0 failed).
+
+### Review round 2 (2026-12-05)
+
+Reviewer verdict: changes needed, with 1 blocking and 1 non-blocking finding. Both are fixed in `50003df`; `/info` and the token are left alone, as the coordinator asked.
+
+| Finding | Fix | Test | Red | Green |
+|---|---|---|---|---|
+| **Blocking:** with "Adjust for daylight saving time automatically" off, `GetDynamicTimeZoneInformation` still returns the key name, but sets `DynamicDaylightTimeDisabled`. The Ex APIs then still applied the registry's DST rules (the reviewer turned 2026-07-01 12:00Z into 08:00 Eastern, not 07:00). | A new `use_year_rules(zone)` is true only when the zone has a key name **and** `! DynamicDaylightTimeDisabled`. Only then are the Ex APIs used, in both directions. Otherwise the classic call runs with `fixed_rules(zone)`. | `times_keep_standard_time_when_automatic_dst_is_off`: "Eastern Standard Time", Disabled set, both transition dates zeroed. 2026-07-01 12:00Z is 07:00, and 07:00 goes back to 12:00Z. | #68: both checks failed (the Ex APIs applied DST) | #70 |
+| **Non-blocking:** an Ex failure (for example error 2, a key name Windows doesn't know) returned false. | If the Ex call fails, the classic call runs with `fixed_rules(zone)`. | `a_key_name_windows_doesnt_know_falls_back_to_the_zone_rules`: the fixed Eastern rules under the key name "No Such Zone For Felix Tests" give summer UTC-4 and winter UTC-5 in both directions. | #68: `utc_to_local` returned false | #70 |
+
+Runs:
+
+- #67/#68: red build and run.
+- #69/#70: fix build and green run. 86 cases: 62 client, 5 winhttp, 19 update_check.
+- The final runs at the clean HEAD are in the report to the coordinator.
