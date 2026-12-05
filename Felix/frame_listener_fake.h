@@ -14,9 +14,12 @@ public:
 		SENSE("set_window_title") ;
 		return true ;
 	}
-	void save_memory_as(mem_engine::memory_pointer)
+	//! The memory passed to save_memory_as(). Nothing is saved, as when the user cancels.
+	mem_engine::memory_pointer m_saved_as ;
+	void save_memory_as(mem_engine::memory_pointer mem)
 	{
 		SENSE("save_memory_as") ;
+		m_saved_as = mem ;
 	}
 	void get_qc_messages(mem_engine::record_pointer, std::vector<wstring> &){}
 	INT_PTR m_check_save_result{IDOK} ;

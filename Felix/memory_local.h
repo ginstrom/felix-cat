@@ -51,6 +51,7 @@ namespace mem_engine
 		  void check_bail_from_load( bool was_saved, except::CException &e, const CString& file_name );
 		  // TranslationMemory
 		  bool add_record(record_pointer record) ;
+		  bool restore_record(record_pointer record) ;
 
 		  void perform_add( key_type &key, record_pointer record );
 		  bool should_add(key_type &key, record_pointer record);

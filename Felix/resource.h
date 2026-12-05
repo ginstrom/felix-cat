@@ -693,6 +693,7 @@
 #define IDS_UPDATE_AVAILABLE            33103
 #define IDS_UPDATE_FAILED               33104
 #define IDS_MSG_UNKNOWN_LANGUAGE        33200
+#define IDS_TRIM_SPACES_LEFT            33300
 #define IDC_SOURCE_LANG_STATIC          -1
 
 // Next default values for new objects

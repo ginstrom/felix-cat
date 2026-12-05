@@ -1093,6 +1093,11 @@ END
 
 STRINGTABLE
 BEGIN
+    IDS_TRIM_SPACES_LEFT "Records left as they were, because the source or translation is empty or would be empty after trimming: %1"
+END
+
+STRINGTABLE
+BEGIN
     ID_APP_ABOUT            "Display program information, version number and copyright\nAbout"
     ID_APP_EXIT             "Quit the application; prompts to save documents\nExit"
     ID_HELP                 "View the help file\nHelp"
