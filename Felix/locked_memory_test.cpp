@@ -2469,6 +2469,9 @@ BOOST_AUTO_TEST_SUITE_END()
 
 // Correct Translation kept the old translation and added another record, if the stored
 // record had been replaced by one with the same text and another ID.
+// Since #121, Search Replace keeps the record's ID, so the Search Replace cases expect the
+// stored copy to have the shown record's ID. The merge cases still cover a stored record
+// with another ID.
 BOOST_AUTO_TEST_SUITE( TestCorrectReplacedRecord )
 
 	struct replaced_fixture
@@ -2499,14 +2502,24 @@ BOOST_AUTO_TEST_SUITE( TestCorrectReplacedRecord )
 			}
 			return record_pointer() ;
 		}
-		void correct_and_check()
+		// same_id: the stored copy has the shown record's ID (Search Replace, #121);
+		// otherwise it has another ID (merge).
+		void correct_and_check(bool same_id)
 		{
 			record_pointer stored = find(L"trans") ;
 			BOOST_REQUIRE(stored) ;
 			BOOST_REQUIRE(stored != shown) ;
 			BOOST_REQUIRE_EQUAL(2u, mem->size()) ;
 			const size_t stored_id = stored->get_id() ;
-			BOOST_REQUIRE(stored_id != shown->get_id()) ;
+			if (same_id)
+			{
+				BOOST_REQUIRE(stored_id != 0) ;
+				BOOST_REQUIRE_EQUAL(shown->get_id(), stored_id) ;
+			}
+			else
+			{
+				BOOST_REQUIRE(stored_id != shown->get_id()) ;
+			}
 
 			BOOST_CHECK(frame->correct_trans(L"corrected")) ;
 
@@ -2514,7 +2527,7 @@ BOOST_AUTO_TEST_SUITE( TestCorrectReplacedRecord )
 			BOOST_CHECK(! find(L"trans")) ;
 			record_pointer corrected = find(L"corrected") ;
 			BOOST_REQUIRE(corrected) ;
-			if (stored_id)
+			if (same_id || stored_id)
 			{
 				BOOST_CHECK_EQUAL(stored_id, corrected->get_id()) ;
 			}
@@ -2530,7 +2543,7 @@ BOOST_AUTO_TEST_SUITE( TestCorrectReplacedRecord )
 		CSearchWindow window ;
 		window.set_mem_controller(fix.frame->get_model()) ;
 		BOOST_REQUIRE(window.replace_in_memory(lock_test_match(fix.mem, fix.shown), from, to)) ;
-		fix.correct_and_check() ;
+		fix.correct_and_check(true) ;
 	}
 	BOOST_AUTO_TEST_CASE( replaced_reliability_match ) { check_after_search_replace(L"reliability:0", L"5", WindowListener::MATCH_DISPLAY_STATE) ; }
 	BOOST_AUTO_TEST_CASE( replaced_reliability_new ) { check_after_search_replace(L"reliability:0", L"5", WindowListener::NEW_RECORD_DISPLAY_STATE) ; }
@@ -2550,7 +2563,7 @@ BOOST_AUTO_TEST_SUITE( TestCorrectReplacedRecord )
 		}
 		replaced_fixture fix(state) ;
 		BOOST_REQUIRE(fix.frame->merge_file_into(fix.mem, path)) ;
-		fix.correct_and_check() ;
+		fix.correct_and_check(false) ;
 	}
 	BOOST_AUTO_TEST_CASE( merged_newer_copy_match ) { check_after_merge(WindowListener::MATCH_DISPLAY_STATE) ; }
 	BOOST_AUTO_TEST_CASE( merged_newer_copy_new ) { check_after_merge(WindowListener::NEW_RECORD_DISPLAY_STATE) ; }
