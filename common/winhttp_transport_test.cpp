@@ -222,6 +222,20 @@ BOOST_AUTO_TEST_SUITE( test_winhttp_transport )
 		BOOST_CHECK_THROW(transport.send(req), except::CException) ;
 	}
 
+	BOOST_AUTO_TEST_CASE( sessions_never_use_a_proxy )
+	{
+		// Memory Serves is plain HTTP on the LAN: a system proxy would see the
+		// password and tokens, and "<local>" doesn't cover dotted IP addresses.
+		winhttp::internet_handle session(winhttp_transport::open_session()) ;
+		BOOST_REQUIRE(session) ;
+		WINHTTP_PROXY_INFO info = {} ;
+		DWORD size = sizeof(info) ;
+		BOOST_REQUIRE(::WinHttpQueryOption(session, WINHTTP_OPTION_PROXY, &info, &size)) ;
+		BOOST_CHECK_EQUAL(info.dwAccessType, static_cast<DWORD>(WINHTTP_ACCESS_TYPE_NO_PROXY)) ;
+		if (info.lpszProxy) { ::GlobalFree(info.lpszProxy) ; }
+		if (info.lpszProxyBypass) { ::GlobalFree(info.lpszProxyBypass) ; }
+	}
+
 	BOOST_AUTO_TEST_CASE( https_is_rejected )
 	{
 		http_request req ;

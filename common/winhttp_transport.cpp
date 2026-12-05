@@ -34,6 +34,21 @@ namespace
 	}
 }
 
+HINTERNET winhttp_transport::open_session()
+{
+	std::wstring agent(L"Felix/") ;
+	agent += CA2W(VERSION) ;
+
+	// Never a proxy: Memory Serves is plain HTTP on the LAN, so a proxy would
+	// see the password and tokens, and the "<local>" bypass doesn't cover
+	// dotted IP addresses. (The update check, to GitHub, does use the proxy.)
+	return ::WinHttpOpen(agent.c_str(),
+		WINHTTP_ACCESS_TYPE_NO_PROXY,
+		WINHTTP_NO_PROXY_NAME,
+		WINHTTP_NO_PROXY_BYPASS,
+		0) ;
+}
+
 http_response winhttp_transport::send(const http_request &req)
 {
 	URL_COMPONENTS parts = {} ;
@@ -58,16 +73,7 @@ http_response winhttp_transport::send(const http_request &req)
 		path = L"/" ;
 	}
 
-	std::wstring agent(L"Felix/") ;
-	agent += CA2W(VERSION) ;
-
-	// Automatic proxy uses the system/IE proxy settings, as the update check
-	// does; local addresses normally bypass the proxy.
-	internet_handle session(::WinHttpOpen(agent.c_str(),
-		WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
-		WINHTTP_NO_PROXY_NAME,
-		WINHTTP_NO_PROXY_BYPASS,
-		0)) ;
+	internet_handle session(open_session()) ;
 	if (! session)
 	{
 		fail(last_error("WinHttpOpen")) ;

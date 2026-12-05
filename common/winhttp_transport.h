@@ -7,9 +7,12 @@
 #pragma once
 
 #include "http_transport.h"
+#include "winhttp_handle.h"
 
 class winhttp_transport : public http_transport
 {
 public:
 	http_response send(const http_request &req) ;
+	//! The WinHTTP session send uses (the caller closes it); NULL on failure.
+	static HINTERNET open_session() ;
 } ;
