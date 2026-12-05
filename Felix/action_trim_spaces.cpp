@@ -6,22 +6,21 @@ namespace action
 {
 	//! Trims the spaces from all records in the TM.
 	//! Backs up TM so it can be undone.
+	//! A record whose source or translation is empty, or would be empty after
+	//! trimming, is left as it was (#122).
 	void ActionTrimSpaces::redo()
 	{
-		using namespace mem_engine;
-		if (m_new->is_locked())
-		{
-			return ;
-		}
-		mem_engine::trans_set records ;
-		this->back_up_tm(records, trim_text) ;
+		this->change_records(trim_text, LEAVE_AS_IT_WAS) ;
+	}
 
-		m_new->clear_memory() ;
-		mem_engine::copy_mem_info(m_old, m_new) ;
-		FOREACH(mem_engine::record_pointer rec, records)
+	//! Says how many records were left as they were, if any
+	wstring ActionTrimSpaces::notice()
+	{
+		if (! m_done || ! m_num_left)
 		{
-			m_new->add_record(rec) ;
+			return wstring() ;
 		}
+		return wstring(static_cast<LPCWSTR>(system_message_w(IDS_TRIM_SPACES_LEFT, int_arg_w(static_cast<int>(m_num_left))))) ;
 	}
 
 	//! Returns string value of resource ID (for localization)

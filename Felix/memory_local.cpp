@@ -144,6 +144,34 @@ namespace mem_engine
 		return was_added ;
 	}
 
+	// Undo uses this to put records back exactly as they were (#122). Unlike add_record(),
+	// it keeps a record whose source or translation is empty, doesn't drop a record
+	// because another one has the same text, and doesn't change its context.
+	bool memory_local::restore_record( record_pointer record )
+	{
+		if ( m_header.is_locked() )
+		{
+			return false ;
+		}
+		record->set_cmp_maker( &m_cmp_maker ) ;
+		// Any free key will do: find_stored() doesn't rely on the key.
+		key_type key = get_key( record ) ;
+		while ( m_records.find( key ) != m_records.end() )
+		{
+			key.second += L' ' ;
+		}
+		m_records[key] = record ;
+
+		const size_t recid = record->get_id() ;
+		if ( ! recid || m_ids.find( recid ) != m_ids.end() )
+		{
+			record->set_id( get_next_id() ) ;
+		}
+		m_ids.insert( record->get_id() ) ;
+		make_dirty() ;
+		return true ;
+	}
+
 	//! Finds match candidates using the fast version of the edit distance algorithm.
 	//! First applies the bag matching algorithm to filter out very dissimilar strings.age
 	void memory_local::get_match_candidates( trans_set &candidates, const wstring query, double min_score )

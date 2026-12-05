@@ -1133,6 +1133,11 @@ END
 
 STRINGTABLE
 BEGIN
+    IDS_TRIM_SPACES_LEFT "原文または訳文が空、または空白の削除で空になるため、そのままにしたエントリ：%1"
+END
+
+STRINGTABLE
+BEGIN
     IDS_POPUP_ADD_TO_MEMORY "メモリに追加(&A)"
     IDS_SAVE_GLOSSARY       "現在の用語集を保存します\n現在の用語集を保存します"
     IDS_SAVE_MEMORY         "現在のメモリを保存します\n現在のメモリを保存します"

@@ -31,6 +31,7 @@
 #include "view_state_review.h"
 #include "view_state_test_utils.h"
 #include <fstream>
+#include <boost/type_traits/is_same.hpp>
 
 #include <boost/test/unit_test.hpp>
 
@@ -2943,11 +2944,12 @@ BOOST_AUTO_TEST_SUITE( TestFailedAddKeepsMemory )
 BOOST_AUTO_TEST_SUITE_END()
 
 // If Trim Spaces or Strip Tags stopped partway through its backup, Undo failed and lost
-// the memory's location.
+// the memory's location. Then it lost the records that weren't backed up (#122): now the
+// backup can't stop at an empty record, and Undo puts back all three.
 BOOST_AUTO_TEST_SUITE( TestUndoAfterInterruptedBackup )
 
 	template<class ACTION>
-	void check_undo()
+	void check_undo(size_t size_after_action)
 	{
 		memory_pointer mem = FelixFactory().make_memory() ;
 		const CString location = _T("C:\\felix-test\\mem.ftm") ;
@@ -2957,17 +2959,21 @@ BOOST_AUTO_TEST_SUITE( TestUndoAfterInterruptedBackup )
 		mem->set_location(location) ;
 		b->set_trans(L"") ;	// as a direct edit can
 		ACTION action(mem) ;
-		BOOST_CHECK_THROW(action.redo(), except::CException) ;
+		BOOST_CHECK_NO_THROW(action.redo()) ;
+		BOOST_CHECK_EQUAL(size_after_action, mem->size()) ;
 
 		BOOST_CHECK_NO_THROW(action.undo()) ;
 
 		BOOST_CHECK(mem->get_location() == location) ;
-		// As at d6bb737, Undo loses the records that weren't backed up. That's a separate bug.
-		BOOST_REQUIRE_EQUAL(1u, mem->size()) ;
+		BOOST_REQUIRE_EQUAL(3u, mem->size()) ;
 		check_text(mem->get_record_at(0), "a", "1") ;
+		BOOST_CHECK(mem->get_record_at(1) == b) ;
+		check_text(b, "b", "") ;
+		check_text(mem->get_record_at(2), "c", "3") ;
 	}
-	BOOST_AUTO_TEST_CASE( trim_spaces ) { check_undo<action::ActionTrimSpaces>() ; }
-	BOOST_AUTO_TEST_CASE( strip_tags ) { check_undo<action::ActionStripTags>() ; }
+	// Trim Spaces leaves the empty record as it was; Strip Tags drops it
+	BOOST_AUTO_TEST_CASE( trim_spaces ) { check_undo<action::ActionTrimSpaces>(3u) ; }
+	BOOST_AUTO_TEST_CASE( strip_tags ) { check_undo<action::ActionStripTags>(2u) ; }
 
 BOOST_AUTO_TEST_SUITE_END()
 
@@ -3069,6 +3075,489 @@ BOOST_AUTO_TEST_SUITE( TestBlankGlossaryRecord )
 		BOOST_CHECK_EQUAL(0u, fix.a->size()) ;
 		fix.check_blank() ;
 	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+
+//////////////////////////////////////////////////////////////////////////
+// #122: Undo and Trim Spaces could lose records
+//////////////////////////////////////////////////////////////////////////
+namespace
+{
+	// A record that can't be copied, so a backup fails when it reaches it.
+	struct unclonable_record : public record_local
+	{
+		bool m_refuse ;
+		unclonable_record() : m_refuse(true) {}
+		record_pointer clone()
+		{
+			if (m_refuse)
+			{
+				throw except::CException(IDS_TRANS_SET_FAILED) ;
+			}
+			return record_local::clone() ;
+		}
+	} ;
+
+	// A memory whose add_record() fails on the given call, counting from when it's set.
+	struct failing_add_memory : public memory_local
+	{
+		int m_fail_at ;
+		int m_calls ;
+		failing_add_memory() : memory_local(app_props::get_props()), m_fail_at(0), m_calls(0) {}
+		bool add_record(record_pointer rec)
+		{
+			if (m_fail_at && ++m_calls == m_fail_at)
+			{
+				throw except::CException(IDS_TRANS_SET_FAILED) ;
+			}
+			return memory_local::add_record(rec) ;
+		}
+	} ;
+
+	// Three records and how they were before the action.
+	struct bulk_records
+	{
+		memory_pointer mem ;
+		std::vector<record_pointer> recs ;
+		std::vector<size_t> ids ;
+		std::vector<wstring> sources ;
+		std::vector<wstring> transes ;
+		CString location ;
+
+		bulk_records(memory_pointer m = FelixFactory().make_memory()) : mem(m)
+		{
+			location = _T("C:\\felix-test\\bulk.ftm") ;
+			mem->set_location(location) ;
+		}
+		record_pointer add(const wstring &source, const wstring &trans, record_pointer rec = record_pointer())
+		{
+			if (! rec)
+			{
+				rec = record_pointer(new record_local) ;
+			}
+			rec->set_source(source) ;
+			rec->set_trans(trans) ;
+			mem->add_record(rec) ;
+			recs.push_back(rec) ;
+			return rec ;
+		}
+		// Takes the "before" picture, after any direct edits.
+		void snapshot()
+		{
+			FOREACH(record_pointer rec, recs)
+			{
+				ids.push_back(rec->get_id()) ;
+				sources.push_back(rec->get_source_rich()) ;
+				transes.push_back(rec->get_trans_rich()) ;
+			}
+		}
+		// Record i is in the memory, as itself, with its ID.
+		void check_held(size_t i)
+		{
+			BOOST_CHECK_MESSAGE(mem->holds_record(recs[i]), "record " << i << " isn't in the memory") ;
+			BOOST_CHECK_EQUAL(ids[i], recs[i]->get_id()) ;
+			BOOST_CHECK(stored_with_id(mem, ids[i]) == recs[i]) ;
+		}
+		void check_unchanged(size_t i)
+		{
+			check_held(i) ;
+			BOOST_CHECK_EQUAL(string2string(sources[i]), string2string(recs[i]->get_source_rich())) ;
+			BOOST_CHECK_EQUAL(string2string(transes[i]), string2string(recs[i]->get_trans_rich())) ;
+		}
+		// Everything is as it was before the action.
+		void check_all_unchanged()
+		{
+			BOOST_CHECK_EQUAL(recs.size(), mem->size()) ;
+			for (size_t i = 0 ; i < recs.size() ; ++i)
+			{
+				check_unchanged(i) ;
+			}
+			BOOST_CHECK(mem->get_location() == location) ;
+		}
+	} ;
+
+	enum position { FIRST, MIDDLE, LAST } ;
+	enum emptied_field { EMPTY_SOURCE, EMPTY_TRANS } ;
+
+	// Adds three records whose text the action changes. The one at `pos` then has its
+	// source or translation emptied directly, as a script can.
+	template<class ACTION>
+	size_t add_with_empty(bulk_records &recs, position pos, emptied_field field)
+	{
+		const bool trim = boost::is_same<ACTION, action::ActionTrimSpaces>::value ;
+		const wchar_t *sources[] = { L"apple", L"banana", L"cherry" } ;
+		for (size_t i = 0 ; i < 3 ; ++i)
+		{
+			const wstring source = trim ? wstring(sources[i]) + L"  " : L"<b>" + wstring(sources[i]) + L"</b>" ;
+			recs.add(source, trim ? L" trans " : L"<i>trans</i>") ;
+		}
+		const size_t empty = pos == FIRST ? 0 : (pos == MIDDLE ? 1 : 2) ;
+		BOOST_REQUIRE(recs.mem->get_record_at(empty) == recs.recs[empty]) ;
+		if (field == EMPTY_SOURCE)
+		{
+			recs.recs[empty]->set_source(L"") ;
+		}
+		else
+		{
+			recs.recs[empty]->set_trans(L"") ;
+		}
+		recs.snapshot() ;
+		return empty ;
+	}
+
+	// Trim Spaces leaves the empty record as it was, and trims the others.
+	void check_trim_with_empty(position pos, emptied_field field)
+	{
+		bulk_records recs ;
+		const size_t empty = add_with_empty<action::ActionTrimSpaces>(recs, pos, field) ;
+		action::ActionTrimSpaces action(recs.mem) ;
+
+		BOOST_REQUIRE_NO_THROW(action.redo()) ;
+
+		BOOST_CHECK_EQUAL(3u, recs.mem->size()) ;
+		BOOST_CHECK_EQUAL(1u, action.m_num_left) ;
+		for (size_t i = 0 ; i < 3 ; ++i)
+		{
+			if (i == empty)
+			{
+				recs.check_unchanged(i) ;
+			}
+			else
+			{
+				recs.check_held(i) ;
+				BOOST_CHECK_EQUAL(string2string(boost::trim_copy(recs.sources[i])), string2string(recs.recs[i]->get_source_rich())) ;
+				BOOST_CHECK_EQUAL("trans", string2string(recs.recs[i]->get_trans_rich())) ;
+			}
+		}
+		BOOST_CHECK(recs.mem->get_location() == recs.location) ;
+
+		BOOST_REQUIRE_NO_THROW(action.undo()) ;
+		recs.check_all_unchanged() ;
+	}
+
+	// Strip Tags still drops the empty record, but Undo puts it back.
+	void check_strip_with_empty(position pos, emptied_field field)
+	{
+		bulk_records recs ;
+		const size_t empty = add_with_empty<action::ActionStripTags>(recs, pos, field) ;
+		action::ActionStripTags action(recs.mem) ;
+
+		BOOST_REQUIRE_NO_THROW(action.redo()) ;
+
+		BOOST_CHECK_EQUAL(2u, recs.mem->size()) ;
+		BOOST_CHECK(! recs.mem->holds_record(recs.recs[empty])) ;
+		for (size_t i = 0 ; i < 3 ; ++i)
+		{
+			if (i != empty)
+			{
+				recs.check_held(i) ;
+				BOOST_CHECK_EQUAL("trans", string2string(recs.recs[i]->get_trans_rich())) ;
+			}
+		}
+
+		BOOST_REQUIRE_NO_THROW(action.undo()) ;
+		recs.check_all_unchanged() ;
+	}
+
+	// A source or a translation of only spaces would be empty after trimming.
+	void check_trim_only_spaces(const wstring &source, const wstring &trans, size_t left)
+	{
+		bulk_records recs ;
+		recs.add(L"  apple  ", L" ringo ") ;
+		recs.add(source, trans) ;
+		recs.add(L"  cherry  ", L" sakuranbo ") ;
+		recs.snapshot() ;
+		BOOST_REQUIRE(recs.mem->get_record_at(left) == recs.recs[1]) ;
+		action::ActionTrimSpaces action(recs.mem) ;
+
+		BOOST_REQUIRE_NO_THROW(action.redo()) ;
+
+		BOOST_CHECK_EQUAL(3u, recs.mem->size()) ;
+		BOOST_CHECK_EQUAL(1u, action.m_num_left) ;
+		recs.check_unchanged(1) ;
+		recs.check_held(0) ;
+		recs.check_held(2) ;
+		check_text(recs.recs[0], "apple", "ringo") ;
+		check_text(recs.recs[2], "cherry", "sakuranbo") ;
+
+		BOOST_REQUIRE_NO_THROW(action.undo()) ;
+		recs.check_all_unchanged() ;
+	}
+
+	// The backup fails at the record in position `pos`.
+	template<class ACTION>
+	void check_failed_backup(position pos)
+	{
+		bulk_records recs ;
+		const wchar_t *sources[] = { L" apple ", L" banana ", L" cherry " } ;
+		const size_t bad = pos == FIRST ? 0 : (pos == MIDDLE ? 1 : 2) ;
+		for (size_t i = 0 ; i < 3 ; ++i)
+		{
+			recs.add(sources[i], L" <b>trans</b> ",
+				i == bad ? record_pointer(new unclonable_record) : record_pointer()) ;
+		}
+		recs.snapshot() ;
+		BOOST_REQUIRE(recs.mem->get_record_at(bad) == recs.recs[bad]) ;
+		recs.mem->set_saved_flag(true) ;
+		ACTION action(recs.mem) ;
+
+		BOOST_CHECK_THROW(action.redo(), except::CException) ;
+		recs.check_all_unchanged() ;
+		BOOST_CHECK(recs.mem->is_saved()) ;
+
+		// there is nothing to undo
+		action.undo() ;
+		recs.check_all_unchanged() ;
+	}
+
+	// Adding the changed records back fails at the given call.
+	template<class ACTION>
+	void check_failed_add(int fail_at)
+	{
+		failing_add_memory *failing = new failing_add_memory ;
+		bulk_records recs((memory_pointer(failing))) ;
+		recs.add(L" apple ", L" <b>ringo</b> ") ;
+		recs.add(L" banana ", L" <b>banana</b> ") ;
+		recs.add(L" cherry ", L" <b>sakuranbo</b> ") ;
+		recs.snapshot() ;
+		failing->m_fail_at = fail_at ;
+		recs.mem->set_saved_flag(true) ;
+		ACTION action(recs.mem) ;
+
+		BOOST_CHECK_THROW(action.redo(), except::CException) ;
+		recs.check_all_unchanged() ;
+		BOOST_CHECK(recs.mem->is_saved()) ;
+
+		action.undo() ;
+		recs.check_all_unchanged() ;
+	}
+}
+
+BOOST_AUTO_TEST_SUITE( TestBulkActionKeepsRecords )
+
+	// A record that's already empty: Trim Spaces leaves it as it was
+	BOOST_AUTO_TEST_CASE( trim_empty_trans_first ) { check_trim_with_empty(FIRST, EMPTY_TRANS) ; }
+	BOOST_AUTO_TEST_CASE( trim_empty_trans_middle ) { check_trim_with_empty(MIDDLE, EMPTY_TRANS) ; }
+	BOOST_AUTO_TEST_CASE( trim_empty_trans_last ) { check_trim_with_empty(LAST, EMPTY_TRANS) ; }
+	BOOST_AUTO_TEST_CASE( trim_empty_source_first ) { check_trim_with_empty(FIRST, EMPTY_SOURCE) ; }
+	BOOST_AUTO_TEST_CASE( trim_empty_source_middle ) { check_trim_with_empty(MIDDLE, EMPTY_SOURCE) ; }
+	BOOST_AUTO_TEST_CASE( trim_empty_source_last ) { check_trim_with_empty(LAST, EMPTY_SOURCE) ; }
+
+	// Strip Tags drops it, and Undo puts it back
+	BOOST_AUTO_TEST_CASE( strip_empty_trans_first ) { check_strip_with_empty(FIRST, EMPTY_TRANS) ; }
+	BOOST_AUTO_TEST_CASE( strip_empty_trans_middle ) { check_strip_with_empty(MIDDLE, EMPTY_TRANS) ; }
+	BOOST_AUTO_TEST_CASE( strip_empty_trans_last ) { check_strip_with_empty(LAST, EMPTY_TRANS) ; }
+	BOOST_AUTO_TEST_CASE( strip_empty_source_middle ) { check_strip_with_empty(MIDDLE, EMPTY_SOURCE) ; }
+
+	// A record that would become empty: Trim Spaces leaves it as it was
+	BOOST_AUTO_TEST_CASE( trim_source_only_spaces ) { check_trim_only_spaces(L"   ", L" kara ", 0) ; }
+	BOOST_AUTO_TEST_CASE( trim_trans_only_spaces ) { check_trim_only_spaces(L" banana ", L"   ", 2) ; }
+
+	// With one translation per source, a record left as it was can have the same key as
+	// a trimmed one: both are kept
+	BOOST_AUTO_TEST_CASE( trim_one_trans_per_source_keeps_left_record )
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		props->m_mem_props.m_data.m_one_trans_per_source = TRUE ;
+		bulk_records recs(memory_pointer(new memory_local(props))) ;
+		recs.add(L"x", L"   ") ;
+		recs.add(L" x ", L"y") ;
+		recs.snapshot() ;
+		action::ActionTrimSpaces action(recs.mem) ;
+
+		BOOST_REQUIRE_NO_THROW(action.redo()) ;
+
+		BOOST_CHECK_EQUAL(2u, recs.mem->size()) ;
+		recs.check_unchanged(0) ;
+		recs.check_held(1) ;
+		check_text(recs.recs[1], "x", "y") ;
+		action.undo() ;
+		recs.check_all_unchanged() ;
+	}
+
+	// strip_makes_empty, with Undo
+	BOOST_AUTO_TEST_CASE( strip_makes_empty_then_undo )
+	{
+		bulk_records recs ;
+		recs.add(L"<b></b>", L"blarg") ;
+		recs.add(L"bip", L"blarg") ;
+		recs.snapshot() ;
+		action::ActionStripTags action(recs.mem) ;
+		action.redo() ;
+		BOOST_CHECK_EQUAL(1u, recs.mem->size()) ;
+		action.undo() ;
+		recs.check_all_unchanged() ;
+	}
+
+	// If the backup fails, nothing is changed and there is nothing to undo
+	BOOST_AUTO_TEST_CASE( trim_backup_fails_first ) { check_failed_backup<action::ActionTrimSpaces>(FIRST) ; }
+	BOOST_AUTO_TEST_CASE( trim_backup_fails_middle ) { check_failed_backup<action::ActionTrimSpaces>(MIDDLE) ; }
+	BOOST_AUTO_TEST_CASE( trim_backup_fails_last ) { check_failed_backup<action::ActionTrimSpaces>(LAST) ; }
+	BOOST_AUTO_TEST_CASE( strip_backup_fails_first ) { check_failed_backup<action::ActionStripTags>(FIRST) ; }
+	BOOST_AUTO_TEST_CASE( strip_backup_fails_middle ) { check_failed_backup<action::ActionStripTags>(MIDDLE) ; }
+	BOOST_AUTO_TEST_CASE( strip_backup_fails_last ) { check_failed_backup<action::ActionStripTags>(LAST) ; }
+
+	// If adding a changed record back fails, the memory is put back as it was
+	BOOST_AUTO_TEST_CASE( trim_add_fails_first ) { check_failed_add<action::ActionTrimSpaces>(1) ; }
+	BOOST_AUTO_TEST_CASE( trim_add_fails_last ) { check_failed_add<action::ActionTrimSpaces>(3) ; }
+	BOOST_AUTO_TEST_CASE( strip_add_fails_first ) { check_failed_add<action::ActionStripTags>(1) ; }
+	BOOST_AUTO_TEST_CASE( strip_add_fails_last ) { check_failed_add<action::ActionStripTags>(3) ; }
+
+	// A Redo that fails after an Undo leaves nothing to undo either
+	BOOST_AUTO_TEST_CASE( failed_redo_after_undo )
+	{
+		bulk_records recs ;
+		unclonable_record *bad = new unclonable_record ;
+		bad->m_refuse = false ;
+		recs.add(L" apple ", L" ringo ") ;
+		recs.add(L" banana ", L" banana ", record_pointer(bad)) ;
+		recs.snapshot() ;
+		action::ActionTrimSpaces action(recs.mem) ;
+		action.redo() ;
+		action.undo() ;
+		recs.check_all_unchanged() ;
+
+		bad->m_refuse = true ;
+		BOOST_CHECK_THROW(action.redo(), except::CException) ;
+		recs.check_all_unchanged() ;
+
+		recs.mem->erase(recs.recs[0]) ;
+		action.undo() ;	// must not bring back the record deleted since
+		BOOST_CHECK_EQUAL(1u, recs.mem->size()) ;
+		recs.check_unchanged(1) ;
+	}
+
+	// A record still on screen is still the one in the memory after Undo
+	BOOST_AUTO_TEST_CASE( shown_record_after_undo )
+	{
+		frame_ptr frame = make_frame() ;
+		memory_pointer mem = frame->get_model()->add_memory() ;
+		bulk_records recs(mem) ;
+		recs.add(L" apple ", L" ringo ") ;
+		recs.add(L"banana", L" ") ;
+		recs.add(L" cherry ", L" sakuranbo ") ;
+		recs.recs[1]->set_trans(L"") ;
+		recs.snapshot() ;
+		show_in_frame(frame, mem, recs.recs[2], WindowListener::MATCH_DISPLAY_STATE) ;
+		action::ActionTrimSpaces action(mem) ;
+		action.redo() ;
+		action.undo() ;
+		recs.check_all_unchanged() ;
+
+		BOOST_CHECK(frame->correct_trans(L"corrected")) ;
+
+		BOOST_CHECK_EQUAL(3u, mem->size()) ;
+		check_stored(mem, recs.ids[2], " cherry ", "corrected") ;
+		recs.check_unchanged(0) ;
+		recs.check_unchanged(1) ;
+	}
+
+	// The Manager window: the message says how many records were left; a failed action
+	// offers no Undo
+	// Keeps the messages that pages show (showing one uses it up).
+	struct message_recording_window : public CManagerWindow
+	{
+		std::vector<wstring> m_shown ;
+		message_recording_window() : CManagerWindow(app_props::props_ptr(new app_props::properties)) {}
+		wstring get_message()
+		{
+			const wstring message = CManagerWindow::get_message() ;
+			m_shown.push_back(message) ;
+			return message ;
+		}
+	} ;
+	struct manager_fixture
+	{
+		message_recording_window window ;
+		FrameListenerFake listener ;
+		model_iface_ptr mem_model ;
+		model_iface_ptr gloss_model ;
+		memory_pointer mem ;
+
+		manager_fixture() :
+			mem_model(new FelixModelInterfaceFake),
+			gloss_model(new FelixModelInterfaceFake)
+		{
+			window.m_listener = &listener ;
+			window.set_mem_model(mem_model) ;
+			window.set_gloss_model(gloss_model) ;
+			window.m_current_state = mgrview::mgr_ptr(new mgrview::ManagerViewFake) ;
+			mem = mem_model->add_memory() ;
+		}
+		std::vector<string> tokens(string command)
+		{
+			std::vector<string> tokens ;
+			tokens.push_back(command) ;
+			tokens.push_back("mem") ;
+			tokens.push_back("0") ;
+			return tokens ;
+		}
+		// The message waiting to be shown, or else the last one shown
+		wstring message()
+		{
+			if (! window.m_message.empty() || window.m_shown.empty())
+			{
+				return window.m_message ;
+			}
+			return window.m_shown.back() ;
+		}
+		bool says(const wstring &text) { return message().find(text) != wstring::npos ; }
+	} ;
+	wstring left_notice(size_t num)
+	{
+		return wstring(static_cast<LPCWSTR>(system_message_w(IDS_TRIM_SPACES_LEFT, int_arg_w(num)))) ;
+	}
+	BOOST_AUTO_TEST_CASE( manager_says_how_many_were_left )
+	{
+		manager_fixture fix ;
+		add_lock_test_record(fix.mem, L" apple ", L"   ") ;
+		add_lock_test_record(fix.mem, L" banana ", L" banana ") ;
+		add_lock_test_record(fix.mem, L"   ", L" kara ") ;
+		fix.window.m_undo = action::undo_action_ptr(new action::ActionTrimSpaces(fix.mem)) ;
+
+		BOOST_REQUIRE_NO_THROW(fix.window.redo(fix.tokens("redo"))) ;
+
+		BOOST_CHECK_EQUAL(3u, fix.mem->size()) ;
+		BOOST_CHECK(fix.says(L"/0/mem/undo")) ;
+		BOOST_CHECK(fix.says(left_notice(2))) ;
+		BOOST_CHECK(left_notice(2).find(L"2") != wstring::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( manager_says_nothing_when_none_left )
+	{
+		manager_fixture fix ;
+		add_lock_test_record(fix.mem, L" banana ", L" banana ") ;
+		action::ActionTrimSpaces *action = new action::ActionTrimSpaces(fix.mem) ;
+		fix.window.m_undo = action::undo_action_ptr(action) ;
+
+		fix.window.redo(fix.tokens("redo")) ;
+
+		BOOST_CHECK_EQUAL(0u, action->m_num_left) ;
+		BOOST_CHECK(fix.message() == fix.window.create_undo_msg(fix.tokens("redo"))) ;
+	}
+	template<class ACTION>
+	void check_manager_failed_action()
+	{
+		manager_fixture fix ;
+		bulk_records recs(fix.mem) ;
+		recs.add(L" apple ", L" <b>ringo</b> ") ;
+		recs.add(L" banana ", L" <b>banana</b> ", record_pointer(new unclonable_record)) ;
+		recs.add(L" cherry ", L" <b>sakuranbo</b> ") ;
+		recs.snapshot() ;
+		fix.window.m_undo = action::undo_action_ptr(new ACTION(fix.mem)) ;
+
+		BOOST_CHECK_THROW(fix.window.redo(fix.tokens("redo")), except::CException) ;
+
+		recs.check_all_unchanged() ;
+		BOOST_CHECK(! fix.says(L"/0/mem/undo")) ;
+		BOOST_CHECK(fix.window.m_shown.empty()) ;
+
+		// the link isn't shown, but following it anyway changes nothing
+		fix.window.undo(fix.tokens("undo")) ;
+		recs.check_all_unchanged() ;
+	}
+	BOOST_AUTO_TEST_CASE( manager_failed_trim ) { check_manager_failed_action<action::ActionTrimSpaces>() ; }
+	BOOST_AUTO_TEST_CASE( manager_failed_strip ) { check_manager_failed_action<action::ActionStripTags>() ; }
 
 BOOST_AUTO_TEST_SUITE_END()
 

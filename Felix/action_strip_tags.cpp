@@ -1,43 +1,14 @@
 #include "stdafx.h"
 #include "action_strip_tags.h"
 #include "tag_stripper.h"
-#include "logging.h"
 
 namespace action
 {
+	//! Strips the tags from all records in the TM.
+	//! A record whose source or translation becomes empty is dropped; Undo puts it back.
 	void ActionStripTags::redo()
 	{
-		using namespace mem_engine;
-
-		if (m_new->is_locked())
-		{
-			return ;
-		}
-		mem_engine::trans_set records ;
-		this->back_up_tm(records, strip_tags_only) ;
-		m_new->clear_memory() ;
-		try
-		{
-			mem_engine::copy_mem_info(m_old, m_new) ;
-			FOREACH(mem_engine::record_pointer rec, records)
-			{
-				try
-				{
-					m_new->add_record(rec) ;
-				}
-				catch (except::CBadRecordException& e)
-				{
-					string msg(CT2A(e.what())) ;
-					logging::log_warn(string("Failed to save stripped record: ") + msg) ;
-				}
-			}
-		}
-		catch (...)
-		{
-			// restore memory
-			m_new = m_old ;
-			throw ;
-		}
+		this->change_records(strip_tags_only, DROP) ;
 	}
 
 	wstring ActionStripTags::name()

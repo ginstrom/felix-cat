@@ -23,6 +23,8 @@ namespace action
 		virtual void redo() = 0 ;
 		//! A locked memory that undo() or redo() would change, or NULL if there isn't one
 		virtual mem_engine::memory_pointer locked_memory() { return mem_engine::memory_pointer() ; }
+		//! Anything to add to the message after redo(), or empty
+		virtual wstring notice() { return wstring() ; }
 	};
 
 	typedef std::shared_ptr<UndoableAction> undo_action_ptr ;

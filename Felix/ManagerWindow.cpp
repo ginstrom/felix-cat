@@ -1284,8 +1284,14 @@ bool CManagerWindow::redo(const std::vector<string> &tokens)
 	{
 		return true ;
 	}
-	m_message = create_undo_msg(tokens) ;
+	// only once it has worked: a failed action has nothing to undo (#122)
 	m_undo->redo() ;
+	m_message = create_undo_msg(tokens) ;
+	const wstring notice = m_undo->notice() ;
+	if (! notice.empty())
+	{
+		m_message += L" " + notice ;
+	}
 	std::vector<string> nav_tokens ;
 	nav_tokens += "view", tokens[1], tokens[2] ;
 	nav_view(nav_tokens) ;
