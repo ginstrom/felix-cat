@@ -229,7 +229,7 @@ First start = `store_path` absent. The banner text is `Imported {memories} memor
 
 **C9. Server data folder and release outputs** (produced by 05/09; consumed by 06, 13)
 - Data folder: `%ProgramData%\Memory Serves 3\data`; the store is `memoryserves.db` there. 3.x never creates 2.x's `MemoryServes` folders, because 2.1.3 uses `%ProgramData%\MemoryServes` whenever it exists (maintainer decision 2026-12-06; supersedes the `%ProgramData%\MemoryServes` text quoted in step files 05, 06, 09 and 13).
-- Logs: `%ProgramData%\Memory Serves 3\logs\memoryserves.log`. Compiled templates: `%LOCALAPPDATA%\Memory Serves 3	emplates-<version>`.
+- Logs: `%ProgramData%\Memory Serves 3\logs\memoryserves.log`. Compiled templates: `%LOCALAPPDATA%\Memory Serves 3\templates-<version>`.
 - Executables: `memoryserves.exe` (windowed tray app) and `memoryserves-cli.exe` (console: `serve`, `import-legacy`, `reset-admin`, `export`).
 - Installer: `packaging\Output\MemoryServes-Setup-<version>.exe` plus `SHA256SUMS.txt` (`<lowercase sha256><two spaces><name>`, LF line endings).
 
