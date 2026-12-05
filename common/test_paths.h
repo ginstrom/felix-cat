@@ -82,36 +82,4 @@ namespace test_paths
 	{
 		return std::string(CT2A(text)) ;
 	}
-
-	//! True if a COM class with this ProgID is registered on this machine.
-	inline bool prog_id_registered(LPCOLESTR prog_id)
-	{
-		CLSID clsid ;
-		return SUCCEEDED(::CLSIDFromProgID(prog_id, &clsid)) ;
-	}
 }
-
-#ifdef BOOST_TEST_DECORATOR
-//! Boost.Test precondition: skip a suite (reported as skipped, with this
-//! message) unless the given COM ProgID is registered. Usage:
-//!   BOOST_AUTO_TEST_SUITE( name, * boost::unit_test::precondition(
-//!       test_paths::requires_prog_id(L"Some.ProgID")) )
-namespace test_paths
-{
-	struct requires_prog_id
-	{
-		LPCOLESTR m_prog_id ;
-		explicit requires_prog_id(LPCOLESTR prog_id) : m_prog_id(prog_id) {}
-		boost::test_tools::assertion_result operator()(boost::unit_test::test_unit_id) const
-		{
-			boost::test_tools::assertion_result result(prog_id_registered(m_prog_id)) ;
-			if (! result)
-			{
-				result.message() << "COM class " << std::string(CW2A(m_prog_id))
-					<< " is not registered" ;
-			}
-			return result ;
-		}
-	} ;
-}
-#endif // BOOST_TEST_DECORATOR

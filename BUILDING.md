@@ -131,8 +131,7 @@ and exits with 1 if any did.
 
 - `common\test_paths.h`: `%LOCALAPPDATA%`, the Felix app data folder, the
   login name, and paths in the source tree (`repo_path`, worked out from the
-  test exe's location). Also `requires_prog_id`, which skips a suite when a COM
-  class isn't registered (no suite uses it now).
+  test exe's location).
 - `common\test_temp_dir.h`: a scratch folder under `%TEMP%`, deleted afterwards,
   for tests that need real files (raw bytes, UTF-16, or any code page).
 - `Felix\test_data_files.h`: small Felix data files (a one-record memory,
