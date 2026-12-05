@@ -47,6 +47,18 @@ BOOST_AUTO_TEST_SUITE( test_trados_data_importer )
 		BOOST_CHECK_EQUAL( expected, actual ) ;		
 	}
 
+	// issue #72: a zero-byte Trados file is reported as empty or corrupt
+	BOOST_AUTO_TEST_CASE( zero_byte_file_is_corrupt )
+	{
+		CMockListener dummy ;
+		trados_data_importer importer(&dummy) ;
+		TestTempDir temp ;
+		const CString filename = temp.write_file(_T("empty.txt"), "", 0) ;
+
+		BOOST_CHECK_EXCEPTION(importer.open_data_source( filename ), except::CException,
+			[](const except::CException &e) { return e.what() == CString(resource_string(IDS_CORRUPT_FILE)) ; }) ;
+	}
+
 	/*
 	process lines:
 	<CrD>13122002, 01:55:01

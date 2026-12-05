@@ -30,6 +30,17 @@ static bool is_blank_line(const wstring &line)
 	return true ;
 }
 
+// The byte order mark that starts some files isn't part of the first term (#78).
+// Only one is removed; any other U+FEFF is text.
+static wstring without_leading_bom(const wstring &text)
+{
+	if (! text.empty() && text[0] == 0xFEFF)
+	{
+		return text.substr(1) ;
+	}
+	return text ;
+}
+
 void CTabbedTextImporter::add_record( const wstring line )
 {
 	std::vector<wstring> items ;
@@ -89,7 +100,7 @@ void CTabbedTextImporter::load_file( const CString filename, input_device_ptr in
 
 	if (encoding == CP_UNICODE)
 	{
-		add_records(wstring(reinterpret_cast<wchar_t*>(raw_text), fsize/2)) ;
+		add_records(without_leading_bom(wstring(reinterpret_cast<wchar_t*>(raw_text), fsize/2))) ;
 	}
 	else
 	{
@@ -106,6 +117,6 @@ void CTabbedTextImporter::load_file( const CString filename, input_device_ptr in
 		wide_buffer.GetBuffer()[len_needed] = 0 ;
 		wide_buffer.ReleaseBuffer(len_needed) ;
 
-		add_records(wstring(dest)) ;
+		add_records(without_leading_bom(wstring(dest))) ;
 	}
 }

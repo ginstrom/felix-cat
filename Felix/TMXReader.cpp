@@ -198,6 +198,12 @@ memory_pointer CTMXReader::load_tmx_memory(const CString & file_name, input_devi
 {
 	logging::log_debug(string("Loading TMX memory file ") + static_cast<LPCSTR>(CT2A(file_name))) ;
 
+	// A zero-byte file can't be mapped into memory (#72)
+	if ( input->get_size(file_name) == 0 )
+	{
+		throw except::CException( IDS_CORRUPT_FILE ) ;
+	}
+
 	switch ( get_bom(file_name, input) )
 	{
 	case file::BOM_LE:

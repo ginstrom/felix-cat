@@ -25,6 +25,13 @@ void CImportMultitermFile::import( const CString &file_name, input_device_ptr in
 {
 	input->ensure_file_exists(file_name);
 
+	// A zero-byte file can't be mapped into memory (#72); this covers both versions,
+	// because an empty file has no byte order mark to tell them apart.
+	if ( input->get_size(file_name) == 0 )
+	{
+		throw except::CException( IDS_CORRUPT_FILE ) ;
+	}
+
 	// multiterm 6 file?
 	if ( input->get_file_bom(file_name) == file::BOM_LE )
 	{
@@ -54,18 +61,9 @@ void CImportMultitermFile::import_multiterm55( const CString &file_name )
 
 	CWaitCursor wait_cursor ;
 
-	int num_lines = 0 ;
-	std::set< tstring > languages ;
-	string col1, col2 ;
-	while ( reader.empty() == false )
-	{
-		boost::tie(col1, col2) = get_multiterm55_line(reader) ;
-		if ( col1 != "Notes" && col2.find("***") == string::npos) 
-		{
-			languages.insert( string2wstring( col1 ) ) ;
-		}
-		++num_lines ;
-	}
+	size_t line_count = 0 ;
+	std::set< tstring > languages = get_multiterm55_languages(reader, &line_count) ;
+	int num_lines = static_cast<int>(line_count) ;
 	if ( num_lines )
 	{
 		--num_lines ;
@@ -344,4 +342,34 @@ const wstring CImportMultitermFile::massage_line( const string &line ) const
 	boost::replace_all( tmp, "<", "&lt;" ) ;
 	boost::replace_all( tmp, ">", "&gt;" ) ;
 	return string2wstring(tmp) ;
+}
+
+//! The language names in a Multiterm 5.5 text. Counts the lines read in *num_lines.
+std::set<tstring> CImportMultitermFile::get_multiterm55_languages(textstream_reader< char > &reader, size_t *num_lines) const
+{
+	std::set< tstring > languages ;
+	size_t lines = 0 ;
+	string col1, col2 ;
+	while ( reader.empty() == false )
+	{
+		// Skip record separators the way the import does (#112)
+		if ( next_is_record_separator(reader) )
+		{
+			reader.find( "***", true ) ;
+			reader.eat_whitespace() ;
+			continue ;
+		}
+
+		boost::tie(col1, col2) = get_multiterm55_line(reader) ;
+		if ( col1 != "Notes" )
+		{
+			languages.insert( string2wstring( col1 ) ) ;
+		}
+		++lines ;
+	}
+	if ( num_lines )
+	{
+		*num_lines = lines ;
+	}
+	return languages ;
 }

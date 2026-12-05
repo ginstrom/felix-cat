@@ -181,5 +181,69 @@ BOOST_AUTO_TEST_SUITE( TestCTabbedTextImporter )
 		BOOST_CHECK_EQUAL(importer.m_memory->size(), 1u) ;
 	}
 
+	// issue #78: the byte order mark must not end up in the first term
+	namespace
+	{
+		// Load `bytes` (a whole file) through the importer with the given byte order mark.
+		memory_pointer import_bytes(const string &bytes, file::BYTE_ORDER_MARK bom)
+		{
+			CMockListener listener ;
+			CTabbedTextImporter importer(&listener, app_props::get_props()) ;
+			InputDeviceFake *device = new InputDeviceFake ;
+			device->m_bom = bom ;
+			device->m_view_char = boost::shared_array<char>(new char[bytes.size()+2]) ;
+			memcpy(device->m_view_char.get(), bytes.data(), bytes.size()) ;
+			device->m_view_char[bytes.size()] = 0 ;
+			device->m_view_char[bytes.size()+1] = 0 ;
+			device->m_size = static_cast<unsigned int>(bytes.size()) ;
+			input_device_ptr input(device) ;
+			importer.load_file(CString(_T("C:/test/bom.txt")), input) ;
+			return importer.m_memory ;
+		}
+		// The bytes of a UTF-16 LE file holding `text`
+		string utf16_bytes(const wstring &text)
+		{
+			return string(reinterpret_cast<const char*>(text.data()), text.size() * 2) ;
+		}
+		wstring first_source(memory_pointer mem)
+		{
+			return mem->get_record_at(0)->get_source_plain() ;
+		}
+		const char UTF8_BOM[] = "\xEF\xBB\xBF" ;
+	}
+	BOOST_AUTO_TEST_CASE( bom_utf8_first_source_has_no_bom )
+	{
+		memory_pointer mem = import_bytes(string(UTF8_BOM) + "Hinge\tdoor part\r\nLatch\tcatch\r\n", file::BOM_UTF8) ;
+		BOOST_REQUIRE_EQUAL(2u, mem->size()) ;
+		BOOST_CHECK(L"Hinge" == first_source(mem)) ;
+	}
+	BOOST_AUTO_TEST_CASE( bom_utf16_first_source_has_no_bom )
+	{
+		memory_pointer mem = import_bytes(utf16_bytes(L"\xFEFF" L"Hinge\tdoor part\r\nLatch\tcatch\r\n"), file::BOM_LE) ;
+		BOOST_REQUIRE_EQUAL(2u, mem->size()) ;
+		BOOST_CHECK(L"Hinge" == first_source(mem)) ;
+	}
+	BOOST_AUTO_TEST_CASE( bom_utf8_without_bom_first_source_unchanged )
+	{
+		memory_pointer mem = import_bytes("Hinge\tdoor part\r\nLatch\tcatch\r\n", file::BOM_UNKNOWN) ;
+		BOOST_REQUIRE_EQUAL(2u, mem->size()) ;
+		BOOST_CHECK(L"Hinge" == first_source(mem)) ;
+	}
+	BOOST_AUTO_TEST_CASE( bom_only_one_leading_mark_removed )
+	{
+		memory_pointer mem = import_bytes(utf16_bytes(L"\xFEFF\xFEFF" L"Hinge\tdoor part\r\n"), file::BOM_LE) ;
+		BOOST_REQUIRE_EQUAL(1u, mem->size()) ;
+		BOOST_CHECK(L"\xFEFF" L"Hinge" == first_source(mem)) ;
+	}
+	BOOST_AUTO_TEST_CASE( bom_in_later_text_is_kept )
+	{
+		memory_pointer mem = import_bytes(utf16_bytes(L"\xFEFF" L"Hin\xFEFF" L"ge\tdoor part\r\n\xFEFF" L"Latch\tcatch\r\n"), file::BOM_LE) ;
+		BOOST_REQUIRE_EQUAL(2u, mem->size()) ;
+		std::set<wstring> sources ;
+		for (size_t i = 0 ; i < 2 ; ++i) sources.insert(mem->get_record_at(i)->get_source_plain()) ;
+		BOOST_CHECK(sources.count(L"Hin\xFEFF" L"ge") == 1u) ;
+		BOOST_CHECK(sources.count(L"\xFEFF" L"Latch") == 1u) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 #endif

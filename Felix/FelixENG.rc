@@ -1088,6 +1088,7 @@ BEGIN
     IDS_UPDATE_LATEST       "You have the latest version of Felix (%1)."
     IDS_UPDATE_AVAILABLE    "A new version of Felix is available: %1\nYou have version %2.\n\nOpen the download page?"
     IDS_UPDATE_FAILED       "Felix couldn't check for updates. Check your internet connection, or try again later.\n\n(%1)"
+    IDS_MSG_UNKNOWN_LANGUAGE "That isn't one of the languages in the list. Choose a language from the list."
 END
 
 STRINGTABLE
