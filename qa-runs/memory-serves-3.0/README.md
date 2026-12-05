@@ -81,3 +81,17 @@ Maintainer decisions after part 1:
 - F-A: decided: document. The firewall rule stays private-only; the fix is a separate docs change (step 09 and the manual), not part of step 13.
 - N-1: decided: keep Felix's user name as `created_by`, matching 2.x. A1 passes as recorded.
 - F-B: the step 12 engineer is fixing it test-first on the host. Do not rerun the Search Memory check until a new Felix build is supplied.
+
+## Phase 2 results so far (VM, Part 2: 2.1.3 upgrade path, in progress)
+
+State built on a restored "Clean Windows 11" snapshot (evidence in `evidence/part2/`):
+
+- 2.1.3 (`MemoryServes_Setup_2.1.3.exe`, sha256 `829f09de...6b30`, silent) installs to `C:\Program Files (x86)\MemoryServes\` and writes one key, `HKLM\SOFTWARE\WOW6432Node\...\Uninstall\Memory Serves_is1`, version 2.1.3. 32-bit mode confirmed: same folder and key view as 3.0.
+- 2.1.3 keeps its data in `%LOCALAPPDATA%\MemoryServes` (`data\data.db`, `settings.cfg`, `modules\`, logs), not `%ProgramData%`. `C:\ProgramData\MemoryServes` does not exist before 3.0.
+- 2.1.3 creates `C:\Users\felix-pc\Desktop\Memory Serves.lnk` (per user; target `MemoryServes.exe`, icon `...\media\MemoryServes.ico`) and Start menu entries (Memory Serves, Memory Importer, Clear Users, Uninstall).
+- 2.1.3 binds to the machine IP (`10.0.2.15:8765`), not `localhost`.
+- Windows Firewall prompted for the 2.1.3 server on first run; the maintainer clicked Cancel (`a2-firewall-prompt-2.1.3.png`).
+- Fixture `v2-pickle` (`data.pk`, `prefs.pickle`) copied over 2.1.3's data folder after stopping it; sha256 identical to the share copy (`p2d.log`): data.pk `74a96687...26a7`, prefs.pickle `60fb1fc3...e2da`. 2.1.3 then showed its "Welcome, create admin" page rather than the fixture's memories. Likely cause: the fixture's `prefs.pickle` names a `data_folder` that does not exist (fixtures README), so 2.1.3 loads from there. The upgrade check is the importer reading the files, so this is recorded, not a defect.
+- `settings.cfg` edited to `max_matches=25` (was 20) so F3 can tell whether it survives; copy at `evidence/part2/settings.cfg.2.1.3`, sha256 `f41cd084...4f41`. Inventory label `a2-before-upgrade` is in `evidence/inventory.txt`. 2.1.3 is left running.
+- 2b: Felix 3.0.2 (released): File > Connect with `http://10.0.2.15:8765/api/mems/1/` fails with "COM Exception ... Invalid class string 0x800401F3" (expected, no Python COM); screenshot `a3-felix302-connect-com-error.png`. 3.0.2 saves neither a history entry nor a credential on a failed connect (`felix302-prefs.fprefx` has an empty `loaded_remote_mems`; the credential is written only after a successful connect). So the history entry, the saved-credential record and the vault entry were seeded by hand (`p2e.log`; vault target is the connection string, user `admin`). Seeded, not produced by Felix.
+- Felix upgrade to the step 12 build (`Felix_Setup_3.0.2-ms13build.exe`): history entry, prefs credential and vault entry all survived (`after-felix-upgrade.txt`).
