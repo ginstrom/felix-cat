@@ -195,6 +195,7 @@ Objects:
     - `memory_serves_client(transport_ptr transport, wstring base_url);` (base ends in `/api/v1`)
     - `void check_server();` (`GET /info`; throws `memory_serves_error` code `not_v1` if `api_version != 1` or the response isn't v1 JSON)
     - `void login(wstring user, wstring pass);` (remembers the credentials for one re-login on 401)
+    - `size_t max_results() const;` (the server's `max_results` from the last `check_server`; 0 until known. Added 2026-12-05 for F-B: the Search window logs a note when a remote concordance field reaches it)
     - `remote_memory_info get_memory(long id);`
     - `std::vector<remote_match> search(long id, wstring query, double min_score, bool on_trans);`
     - `std::vector<remote_match> gloss(long id, wstring query, double min_score);`
