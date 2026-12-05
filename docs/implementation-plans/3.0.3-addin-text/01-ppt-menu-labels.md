@@ -35,7 +35,7 @@ In both languages and both modes, at startup and after a mode switch, a language
 - [x] red, green, mutation recorded; PowerPointAssist builds; committed.
 
 ## Execution record
-Evidence: `MAINqa-runs.0.3-addin-text` (`baselineddins`, `redddins`, `greenddins-ppt`, `mutationmutation-PPT.txt`, `finalddins`).
+Evidence: `MAIN\qa-runs\3.0.3-addin-text\` (`baseline\addins`, `red\addins`, `green\addins-ppt`, `mutation\mutation-PPT.txt`, `final\addins`).
 
 - **Baseline** (9ef408b): Test_PPT 114 of 114 (373 assertions).
 - **Red:** 13 new cases; **12 failed** (44 assertions). Only `saved_english_is_not_japanese` passed, as expected. The 114 old cases passed.
