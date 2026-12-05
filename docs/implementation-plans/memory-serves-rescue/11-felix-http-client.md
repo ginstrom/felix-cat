@@ -229,8 +229,8 @@ Commits (felix-cat, `feature/memory-serves-client`): `fb06fc2` WinHTTP helpers, 
 
 **Date/time choice.** Records hold Felix's usual **local** time (`record_local::create` uses `GetLocalTime`), so the client converts:
 
-- in: `"2026-11-02T11:00:00Z"` → `misc_wrappers::date` (UTC) → `SystemTimeToTzSpecificLocalTime(NULL, …)` → `set_created`/`set_modified`. Felix shows local time, using the Windows zone rules for that date (so DST is right for each date).
-- out: `TzSpecificLocalTimeToSystemTime(NULL, …)` → `"YYYY-MM-DDTHH:MM:SSZ"`. A time that isn't valid (all zero, `SystemTimeToFileTime` fails) is left out of the body, so the server keeps or fills its own.
+- in: `"2026-11-02T11:00:00Z"` → `misc_wrappers::date` (UTC) → `SystemTimeToTzSpecificLocalTimeEx` with this computer's zone (`GetDynamicTimeZoneInformation`) → `set_created`/`set_modified`. Felix shows local time, using the zone's rules for the date's own year (since review round 1, N5b; before that, `SystemTimeToTzSpecificLocalTime(NULL, …)` applied the current rules to every year).
+- out: `TzSpecificLocalTimeToSystemTimeEx`, same zone → `"YYYY-MM-DDTHH:MM:SSZ"`. A time that isn't valid (all zero, `SystemTimeToFileTime` fails) is left out of the body, so the server keeps or fills its own.
 - `parse_wire_time` accepts exactly the server's form (`dddd-dd-ddTdd:dd:ddZ`, a real date). A missing, null or other-form time leaves the record's construction time (now) in place; the record is still returned.
 - **`remote_memory_info` keeps the server's UTC text unchanged** (`created_on == L"2026-11-01T08:00:00Z"`). Step 12 formats it if Felix shows it.
 
@@ -238,12 +238,13 @@ Commits (felix-cat, `feature/memory-serves-client`): `fb06fc2` WinHTTP helpers, 
 
 - Every request sends `Content-Type: application/json; charset=utf-8` and `Accept: application/json`; after `login`, `Authorization: Bearer <token>`, **except `/login` itself**, which never sends a token: the server answers 401 to any unknown token before routing (`api_v1.dispatch`), so a re-login carrying the expired token would always fail. Test `a_401_logs_in_again_once_and_retries` checks this.
 - 401 re-login: on a 401 from any path but `/login`, when `login` has succeeded before, the client logs in again once (its own 401 throws) and resends once; a second 401 throws. `check_server` uses the same send path but never sees a 401 from `/info`. The password is held in memory (`m_pass`) for this.
-- Bodies sent for add/update: `source`, `trans`, `context` (the rich text), `reliability`, `validated`, `ref_count`, `created_by` and `modified_by` (left out when empty, so the server attributes the caller), `date_created`, `last_modified`. `add_record` sends no `id`; `update_record` sends `id` too (the server ignores it). `add_record` returns a new record from the response and doesn't change its argument: step 12 copies the id.
+- Bodies sent for add/update: `source`, `trans`, `context` (the rich text), `reliability`, `validated`, `ref_count`, `created_by` and `modified_by` (left out when empty, so the server attributes the caller), `date_created` (add only: since review round 1, N5a, `update_record` leaves it out), `last_modified`. `add_record` sends no `id`; `update_record` sends `id` too (the server ignores it). `add_record` returns a new record from the response and doesn't change its argument: step 12 copies the id.
 - `record_by_id` returns nullptr and `delete_record` returns quietly on **any** 404, including an unknown memory.
 - Errors: non-2xx with `{"error":{"code","message"}}` → `memory_serves_error(status, code, message)`; non-JSON → `bad_response`; a 2xx that isn't JSON or lacks the expected shape (`matches`/`records` not a list, a record without `id`) → `bad_response`. Transport failures propagate as the transport's `CException` (C7), not as `memory_serves_error` (design §7 says the latter; the plan's C7 wins).
 - `check_server` → `not_v1` for 404, 410, a 2xx that isn't JSON, or `api_version` missing or not 1. Other errors map as above (a 5xx HTML page is `bad_response`).
 - UTF-8: converted with `WideCharToMultiByte`/`MultiByteToWideChar` and explicit lengths, not the repo's `string2wstring`/`string2string`: those use `std::codecvt_utf8<wchar_t>`, which is UCS-2 on Windows (it breaks surrogate pairs such as emoji and throws on bad bytes). Lone surrogates become U+FFFD both ways (`allow_invalid_utf16` on parse).
-- Proxy: `WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY`, as the update check uses (system proxy settings; local addresses normally bypass them).
+- Proxy: none. Since review round 1 (N2), `winhttp_transport` opens its session with `WINHTTP_ACCESS_TYPE_NO_PROXY`. The update check keeps `WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY`.
+- Failed login (since review round 1, B1): the old token stays, and a 401 from `/login` drops the held credentials. Later calls then carry the old token, get a 401 from the server and throw it, so step 12 can ask for credentials again. They never go out anonymously.
 
 **Tests**
 
@@ -296,3 +297,30 @@ Diff review (verification 4): no `TRACE`, `logging::` or other output in `common
 3. Extra public names beyond C7 (time helpers; `FakeTransport::exchanges`, `fixture`, `path_of`). `remote_memory_info` and `remote_match` use default member initialisers (`id = 0`, `size = 0`, `score = 0.0`); they're still aggregates.
 4. `winhttp_transport` caps responses at 64 MiB (not in the plan).
 5. Totals are recorded here, not in log.md (the brief leaves index.md and log.md to the orchestrator).
+
+### Review round 1 (2026-12-05)
+
+Reviewer (opus) at `7c9b2c4`: changes needed, with 1 blocking and 6 non-blocking findings. I fixed all of them and disputed none. Commits: `da5504c` (N2) and `b30df4f` (B1, N3, N4, N5a, N5b, N7). The coordinator paused Felix runs between #53 and #55, and nothing ran in that gap.
+
+| Finding | Fix | Tests | Red | Green |
+|---|---|---|---|---|
+| **B1** A failed login (a re-login after a 401, or an explicit bad login after a good one) cleared the token but kept the credentials. Later calls then went out as anonymous and never saw another 401. | `login()` replaces `m_token` only when it succeeds. Keeping the old token is safe because `/login` never sends it. A 401 from `/login` clears `m_user`, `m_pass` and `m_has_credentials`. | `after_a_failed_re_login_calls_keep_the_token_and_dont_log_in_again`, `a_bad_login_after_a_good_one_keeps_the_token_and_drops_the_credentials` | #58, with the fix temporarily reverted. In the first test, the next call had no `Authorization`. In the second, the client logged in again with the old credentials (5 requests, not 3), so the call succeeded instead of throwing 401. In #51 the first test failed for a different reason (the test expected 5 requests; the right count is 4), so #58 is its valid red. | #56, #60 |
+| **N2** The transport used the automatic proxy, so a manual system proxy would see the password and tokens. | `winhttp_transport::open_session()` opens with `WINHTTP_ACCESS_TYPE_NO_PROXY`. The update check is unchanged. I didn't add this to BUILDING.md, because step 12 owns that file; it's recorded here instead. | `sessions_never_use_a_proxy`: `WINHTTP_OPTION_PROXY` on the session reports `NO_PROXY`. | **Never red.** This machine has no system proxy, so the automatic setting also reports `NO_PROXY` (#51 passed). Only the code change shows the fix. | #56, #60 |
+| **N3** The fake ignored headers. `unauthenticated-bad-token` answered 401 even after a good login, and `forbidden-delete-anon` answered 403 even with a token. | The fake now matches `Authorization`. A fixture `Bearer <token>` matches any Bearer token, a literal value matches only itself, and a fixture without the header matches only a request without one. The rule is in the header comment of `fake_transport.h`. | `fake_matches_the_authorization_header` (fixtures 23, 05, 22). Adjusted tests: `a_second_401_throws` and `a_401_without_credentials_throws_at_once` script their 401s. `requests_before_login_carry_no_token` scripts the `memory-get` response. `a_japanese_query_is_sent_as_utf8` logs in first. `every_request_sends_json_headers_and_the_base_url` calls `check_server` before logging in: the `info` fixture has no header, and the client sends its token to `/info` too (the server ignores it). | #51 | #56 |
+| **N4** Subset body matching stays. | – | `fake_body_needs_every_fixture_field`: a missing field doesn't match, nor does a different value; an extra field does. | Never red: subset matching was already in place. | #56 |
+| **N5a** `update_record` re-sent `date_created`, so a time in a repeated DST hour could move on every update. | `date_created` is left out of the PUT body; the server keeps its own. | `update_record_leaves_out_date_created` | #51 | #56 |
+| **N5b** Times were converted with the current zone rules for every year. | `utc_to_local` and `local_to_utc` take an optional `const DYNAMIC_TIME_ZONE_INFORMATION *zone`; NULL means this computer's zone, from `GetDynamicTimeZoneInformation`. They use the `...Ex` APIs, which apply the rules for the date's own year. The Ex APIs look the zone up by `TimeZoneKeyName` and fail with error 2 when it's empty (checked from PowerShell). A zone without a key name therefore falls back to the classic APIs with its fixed rules. | `times_convert_with_a_registry_zone` ("Eastern Standard Time") and `times_convert_with_a_zone_that_has_no_key_name` (the same rules filled in by hand): summer 2026 is UTC-4 and winter UTC-5, with the expected values written out. `times_use_the_rules_of_their_own_year`: 20 March 2006 is UTC-5, because US DST began in April before 2007; today's rules would give UTC-4. This machine is in Tokyo Standard Time, so code that ignores the zone fails these tests. | #51 (the original zone test, with the zone parameter ignored). The year-rule test was added after #51, and nothing showed it red before the Ex change. | #56 |
+| **N7** No test read non-BMP text from a response. | – | `text_outside_the_bmp_is_read_from_utf8_and_escapes`: raw UTF-8 bytes and a JSON surrogate-pair escape both read as U+1F600. | Never red: the Win32 conversion was already correct. | #56 |
+
+Runs:
+
+- #50/#51: red build and run. 5 tests failed.
+- #52/#53: first green attempt, with 3 failures, each now fixed:
+  - the `/info` token ordering;
+  - the B1 request count (4, not 5);
+  - the Ex APIs need a key name.
+- #54: build only, during the pause.
+- #55/#56: green. 84 cases: 60 client, 5 winhttp, 19 update_check.
+- #57/#58: B1 red, with the `login()` fix temporarily reverted.
+- #59/#60: fix restored; green again, 84 cases.
+- The final runs at the clean HEAD come after this record and are in the report to the coordinator.
