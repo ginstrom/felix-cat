@@ -41,6 +41,6 @@ Mutations: no ID given when there is none; ID always replaced; ID not added to `
 - **Red (`qa-runs\3.0.3-records\red`):** `TestReplaceKeepsIds` 7 of 7 failed (4 failed: the replaced record had ID 0, or a later record got the same ID; 3 aborted: `ReflectChanges` added a second record).
 - **Green:** passes in the 13-suite run; `TestRecordIdsKept`, `TestLockedMemory`, `TestCSearchWindow`, `test_handle_replace_all` pass.
 - **Mutations:** 4 tried, 4 caught: no ID when there is none (121a), ID always replaced (121b, caught by `TestLockedMemory`), ID not added to `m_ids` (121c), Search Replace doesn't keep the ID (121d).
-- **Full run (step 04):** `TestCorrectReplacedRecord` (workstream A's) fails 4 of 8 cases: its setup expects Search Replace to give the record another ID, which this step stops. Not changed; waiting for a decision (see step 04).
+- **Full run (step 04):** `TestCorrectReplacedRecord` (workstream A's) fails 4 of 8 cases: its setup expects Search Replace to give the record another ID, which this step stops. Fixed in 0680883 after the coordinator's go-ahead: the Search Replace cases now expect the same ID (red with 121d and 121b, see step 04).
 - **Commit:** a11513c "3.0.3 H #121: replace() and Search Replace keep record IDs".
 - [x] Red count recorded, green all pass, mutations caught. [x] Committed.

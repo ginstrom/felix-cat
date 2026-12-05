@@ -39,8 +39,8 @@ A record whose source or translation is empty, or would become empty after trimm
 |---|---|---|---|---|
 | 01 | [01-bulk-actions-keep-records.md](01-bulk-actions-keep-records.md) | #122: Trim Spaces and Strip Tags lose no records; a failed action changes nothing and offers no Undo (K1-K3) | baseline | done, 58f38a5 |
 | 02 | [02-save-results-copies.md](02-save-results-copies.md) | #120: Save Results adds copies with their IDs (K5) | 01 (same test file; order only) | done, 1723c22 |
-| 03 | [03-replace-keeps-ids.md](03-replace-keeps-ids.md) | #121: `replace()` and Search Replace keep or give IDs (K4) | 02 (order only) | done, a11513c; full run shows `TestCorrectReplacedRecord` failing (step 04) |
-| 04 | [04-final-run.md](04-final-run.md) | Full Testing run, Release build, manual check steps | 01-03 | full run and Release build done; one suite failing, waiting for a decision |
+| 03 | [03-replace-keeps-ids.md](03-replace-keeps-ids.md) | #121: `replace()` and Search Replace keep or give IDs (K4) | 02 (order only) | done, a11513c; test follow-up 0680883 |
+| 04 | [04-final-run.md](04-final-run.md) | Full Testing run, Release build, manual check steps | 01-03 | done: full run on 24237e8 passes, Release 0 errors |
 
 Order: 01, 02, 03, 04, one at a time (one build at a time on this machine).
 

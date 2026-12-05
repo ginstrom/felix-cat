@@ -13,3 +13,7 @@ Evidence folders are under `qa-runs\3.0.3-records\` in the main checkout (not co
 | | Commits | | 58f38a5 (#122), 1723c22 (#120), a11513c (#121) | |
 | 18:35-18:50 | Final full Testing run | a11513c | 390 suites, 3046 cases ran, 2 expected failures, **`TestCorrectReplacedRecord` 4 of 8 aborted** (precondition expects Search Replace to change the ID; see step 04), 0 crashes, 0 timeouts | `final` |
 | 18:50-19:02 | `Unicode_Release\|Win32` rebuild | a11513c | exit 0, 0 errors (one new C4840 warning at `action_trim_spaces.cpp(23)`); Felix.exe SHA-256 `F80922B1...5B67A06` | `release-build` |
+| 19:04-19:06 | Red check of the changed `TestCorrectReplacedRecord` cases | test change on a11513c, with 121d and 121b mutations | unmutated 8 of 8 pass; each mutation: the 4 changed cases abort at the same-ID check, merge cases pass; checksums match | `redcorrect` |
+| | Commits | | 0680883 (test follow-up), 24237e8 (C4840) | |
+| 19:06-19:26 | Full Testing run | 24237e8 | 390 suites, 3050 cases ran, 0 failed, 2 expected failures, 0 crashes, 0 timeouts | `final2` |
+| 19:26-19:33 | `Unicode_Release\|Win32` rebuild | 24237e8 | exit 0, 0 errors, 1505 C4 warnings (none from H); Felix.exe SHA-256 `C792AC84...637A0B6` | `release-build2` |
