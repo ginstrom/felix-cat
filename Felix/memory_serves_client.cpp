@@ -447,7 +447,8 @@ namespace mem_engine
 		req.headers.push_back(std::make_pair(wstring(L"Content-Type"), wstring(L"application/json; charset=utf-8"))) ;
 		req.headers.push_back(std::make_pair(wstring(L"Accept"), wstring(L"application/json"))) ;
 		// /login never carries a token: the server answers 401 to a stale one.
-		if (! m_token.empty() && path != L"/login")
+		// /info needs none, so it never carries one either.
+		if (! m_token.empty() && path != L"/login" && path != L"/info")
 		{
 			req.headers.push_back(std::make_pair(wstring(L"Authorization"),
 				L"Bearer " + from_utf8(json::string(m_token)))) ;

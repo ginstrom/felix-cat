@@ -236,6 +236,13 @@ BOOST_AUTO_TEST_SUITE( test_memory_serves_client )
 		BOOST_CHECK_EQUAL(error_of([&] { client.check_server() ; }).second, "not_v1") ;
 	}
 
+	BOOST_FIXTURE_TEST_CASE( check_server_after_login_sends_no_token, client_fixture )
+	{
+		log_in() ;
+		BOOST_CHECK_NO_THROW(client.check_server()) ;	// the info fixture has no Authorization
+		BOOST_CHECK(header(last(), L"Authorization") == L"<none>") ;
+	}
+
 	// ---------------------------------------------------------------- requests
 
 	BOOST_FIXTURE_TEST_CASE( every_request_sends_json_headers_and_the_base_url, client_fixture )
