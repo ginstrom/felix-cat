@@ -111,6 +111,7 @@ public:
 	// replace page nav handlers
 	void handle_replace_find(doc3_wrapper_ptr doc);
 	void find_replace_matches(doc3_wrapper_ptr doc);
+	wstring get_replace_criteria(const wstring &replace_from);
 	void handle_replace_replace(doc3_wrapper_ptr doc);
 	void handle_replace_all(doc3_wrapper_ptr doc, 
 							wstring search_template,

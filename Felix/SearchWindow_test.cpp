@@ -1076,6 +1076,40 @@ BOOST_AUTO_TEST_SUITE( test_replace_page_find_replace )
 		fix.find() ;
 		BOOST_CHECK(fix.shows(L"Match 1 of 2")) ;
 	}
+	// Review of b7bc7a1: Replace after the From text or a filter changed,
+	// without Find, changes no record and shows the first match, as Find would.
+	BOOST_AUTO_TEST_CASE( replace_new_from_without_find )
+	{
+		replace_page fix(L"pear", L"fig") ;
+		add_fruit(fix) ;
+		const std::vector<wstring> before = fix.sources() ;
+
+		fix.find() ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 2 of 3")) ;
+		set_from(fix, L"p") ;
+		fix.replace() ;
+
+		BOOST_CHECK(fix.sources() == before) ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 5")) ;
+		fix.replace() ;
+		BOOST_CHECK(fix.sources() != before) ;
+	}
+	BOOST_AUTO_TEST_CASE( replace_new_filter_without_find )
+	{
+		replace_page fix(L"pear", L"fig") ;
+		add_fruit(fix) ;
+		const std::vector<wstring> before = fix.sources() ;
+
+		fix.find() ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 2 of 3")) ;
+		fix.window.m_search_runner.add_term(L"source:t") ;
+		fix.replace() ;
+
+		BOOST_CHECK(fix.sources() == before) ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 2")) ;
+	}
 	// App check s39 (D3): past the last match, the page doesn't also say no records match.
 	BOOST_AUTO_TEST_CASE( no_more_matches_without_no_records )
 	{

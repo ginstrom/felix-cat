@@ -805,17 +805,26 @@ void CSearchWindow::find_replace_matches( doc3_wrapper_ptr doc )
 		this->get_replace_matches(m_replace_matches, replace_from) ;
 	}
 
-	wstring criteria = replace_from ;
-	FOREACH(const wstring &term, m_search_runner.get_terms())
-	{
-		criteria += L"\n" + term ;
-	}
+	const wstring criteria = get_replace_criteria(replace_from) ;
 	if (criteria != m_replace_criteria)
 	{
 		m_replace_criteria = criteria ;
 		m_current_match = 0 ;
 		m_replace_shown.reset() ;
 	}
+}
+
+/*
+ The From text and the filters, to tell when they change (app check s39).
+ */
+wstring CSearchWindow::get_replace_criteria( const wstring &replace_from )
+{
+	wstring criteria = replace_from ;
+	FOREACH(const wstring &term, m_search_runner.get_terms())
+	{
+		criteria += L"\n" + term ;
+	}
+	return criteria ;
 }
 
 /*
@@ -927,6 +936,16 @@ void CSearchWindow::handle_replace_replace( doc3_wrapper_ptr doc )
 	{
 		return;
 	}
+	element_wrapper_ptr replacefrom_box = doc->get_element_by_id(L"replacefrom") ;
+	const wstring replace_from = replacefrom_box->get_attribute(L"value") ;
+	// The From text or a filter changed since the last Find: the record shown
+	// isn't a match of this search. Change nothing and show the first match,
+	// as Find does (#111).
+	if (get_replace_criteria(replace_from) != m_replace_criteria)
+	{
+		handle_replace_find(doc) ;
+		return ;
+	}
 	search_match_ptr match = m_replace_shown ;
 	// The match after the shown one. The list is found again after the
 	// replacement, and the replaced record may leave it or move in it.
@@ -936,9 +955,6 @@ void CSearchWindow::handle_replace_replace( doc3_wrapper_ptr doc )
 	{
 		next = m_replace_matches[m_current_match]->get_record() ;
 	}
-
-	element_wrapper_ptr replacefrom_box = doc->get_element_by_id(L"replacefrom") ;
-	const wstring replace_from = replacefrom_box->get_attribute(L"value") ;
 
 	element_wrapper_ptr replaceto_box = doc->get_element_by_id(L"replaceto") ;
 	const wstring replace_to = replaceto_box->get_attribute(L"value") ;

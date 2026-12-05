@@ -65,3 +65,4 @@ Draft comment for #111 (not posted):
 
 Recommendation: raise #111 to **P2** (data changed without being shown, or not changed when the user believes it was).
 - **App check s39 (D2, D3):** Find now starts at the first match when the From text or the filters change (4 tests, 3 failed red; the mutation without filters was killed), and past the last match the page no longer also says "No records match your criteria." (1 test, failed red). Evidence: `s39-fixes\`.
+- **Review of b7bc7a1:** Replace after the From text or a filter changed (no Find) now changes nothing and shows match 1 of the new search. 2 tests, both failed red; mutation (From text only) killed. Evidence: `review2-replace\`.
