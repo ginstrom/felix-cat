@@ -101,7 +101,7 @@ The original 2.1.3 sources are kept, untouched, under `legacy/MemoryServes/` and
   - `delete_record(memory_id, record_id) -> bool`
   - `find_records(memory_id, predicate, limit) -> list[Record]` for the web UI's search/replace.
 - Match cache: `match_entries(memory_id) -> Sequence[tuple[int, str, str]]`, which is `(record_id, source_cmp, trans_cmp)` with cmp from `matching.normalize` under the current settings. It's kept current on writes and rebuilt by `rebuild_match_cache()` when normalization settings change.
-- Users: `list_users()`, `get_user(id)`, `get_user_by_name(name)`, `create_user(name, role, password_hash, ip="")`, `update_user(id, fields)`, `delete_user(id)`.
+- Users: `list_users()`, `get_user(id)`, `get_user_by_name(name)`, `create_user(name, role, password_hash, ip="")`, `create_first_user(name, role, password_hash, ip="")` (creates the user only while there are no users, check and insert in one write transaction; `KeyConflict` otherwise; the welcome page uses it; review fix 2026-12-06), `update_user(id, fields)`, `delete_user(id)`.
 - Settings: `get_setting(key, default=None)`, `set_setting(key, value)` (JSON-serialisable values). Setting `normalize_*` calls `rebuild_match_cache()`. Setting `one_trans_per_source` to true collapses each memory to the most recently modified record per source, then rebuilds the cache, in the same transaction. Keys: `normalize_case`, `normalize_width`, `normalize_hira` (bool, default true), `one_trans_per_source` (bool, default false), `privileges` (C4 shape), `legacy_import_report` (C8 shape or absent), `data_folder` (str).
 - Log: `add_log(severity, message, user="")`, `list_log(limit=200) -> list[LogEntry]`.
 - `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the records, memories and users AUTOINCREMENT sequences past them, all in one transaction. Clarification (maintainer decision 2026-12-04, step 06): `bulk_load(..., *, last_record_id=0)` advances the records sequence to at least `last_record_id`; the 2.x import passes `next_id - 1`, so record ids deleted in 2.x are never reissued. Memories and users have no 2.x counter and continue from their highest imported id.
@@ -130,14 +130,14 @@ Refinement (accepted): below min_score, score() returns Felix's value or 0.0 (ma
   - anon: `tm_read`, `rec_read`, `rec_create`, `rec_update`
 - `hash_password(pw) -> str`. The format is `scrypt$32768$8$1$<salt b64>$<hash b64>`, with a 16-byte salt and 32-byte key. Imported hashes use the form `md5$<hex>`.
 - `verify_password(pw, stored) -> tuple[bool, bool]` returns `(ok, needs_rehash)`.
-- `TokenStore(store, ttl: timedelta = timedelta(hours=12), clock=time.monotonic)` (in memory, thread-safe, sliding expiry; `lookup` re-reads the user from `store`, so a deleted or demoted user takes effect at once): `issue(user) -> str` (`secrets.token_urlsafe(32)`), `lookup(token) -> User | None`, `revoke(token)`.
+- `TokenStore(store, ttl: timedelta = timedelta(hours=12), clock=time.monotonic)` (in memory, thread-safe, sliding expiry; `lookup` re-reads the user from `store`, so a deleted user's tokens end at once; a token, and a web session, ends when its user's password or role changes (`auth.credential_stamp(user)`, SHA-256 of role and password hash, stored with each token and session; a rename keeps them; privileges are per role and re-read on every request; review fix 2026-12-06)): `issue(user) -> str` (`secrets.token_urlsafe(32)`), `lookup(token) -> User | None`, `revoke(token)`.
 - `role_for(user: User | None) -> str`; `has_priv(role, priv, privileges) -> bool`.
 - `attribute_user(request_user: User | None, remote_ip: str, store) -> str`: the user's name, else the name of a user whose `ip` matches, else `"anonymous"`.
 - Errors `Unauthenticated` and `Forbidden(priv)`.
 
 **C5. JSON API v1** (produced by 07, with the export endpoints by 08; consumed by 10–12)
 Base `http://<host>:<port>/api/v1`; the default port is 8765. Requests and responses use `application/json; charset=utf-8`. The optional header is `Authorization: Bearer <token>`; without it the caller is `anon`. Times are ISO 8601 UTC with `Z` (`2026-11-30T08:00:00Z`). Clients ignore unknown response fields; the server ignores unknown request fields.
-Errors: `{"error":{"code":"<code>","message":"<text>"}}`, with 400 `bad_request`, 401 `unauthenticated`, 403 `forbidden`, 404 `not_found`, 409 `conflict` or `languages_required`, 410 `gone`, 500 `internal`. Never HTML.
+Errors: `{"error":{"code":"<code>","message":"<text>"}}`, with 400 `bad_request`, 401 `unauthenticated`, 403 `forbidden`, 404 `not_found`, 409 `conflict` or `languages_required`, 410 `gone`, 500 `internal`. Never HTML. 400 `bad_request` also when the `Host` header names a host the server doesn't answer to (allowed: IP literals, `localhost`, the computer's short or full name, the configured host, the `allowed_hosts` setting; a request without `Host` is served). Changing a user's password or role (web or `reset-admin`) ends all that user's tokens (401). (Review fixes 2026-12-06.)
 Objects:
 - Memory: `{"id","name","memtype":"m"|"g","size","creator","created_on","client","notes","source_language","target_language","modified_by","modified_on"}`
 - Record: `{"id","memory_id","source","trans","context","created_by","modified_by","date_created","last_modified","reliability":0-9,"validated":bool,"ref_count"}`
@@ -161,7 +161,7 @@ Objects:
 | `POST /memories/{id}/search` | rec_read | `{"query","min_score","field":"source"\|"trans"}` | `{"matches":[Match]}`: top `max_results`, score desc, ties by id asc |
 | `POST /memories/{id}/gloss` | rec_read | `{"query","min_score"}` | `{"matches":[Match]}`: min_score 1.0 → normalized source is a substring of the normalized query; else `subscore ≥ min_score`. Longest source first, top `max_results` |
 | `POST /memories/{id}/concordance` | rec_read | `{"query","field"}` | `{"records":[Record]}`: normalized substring, first `max_results` by id |
-| `GET /memories/{id}/export?format=felix\|tmx` | tm_read | – | attachment · 409 `languages_required` (TMX without language codes) |
+| `GET /memories/{id}/export?format=felix\|tmx` | tm_read, rec_read | – | attachment · 409 `languages_required` (TMX without language codes) |
 | `GET /export/all.zip` | site_admin | – | attachment, ZIP of Felix XML files |
 
 `/api/<anything else>` and `/jsonapi/<anything>` return 410 `gone` with the message `Memory Serves 3 uses /api/v1/. Update Felix to 3.1 or later.` An unknown path under `/api/v1/` returns 404 `not_found` (JSON), which is what the export rows return until step 08 adds them.
@@ -217,7 +217,7 @@ Objects:
 `memoryserves.legacy_import.run(data_folder: Path, store_path: Path) -> ImportReport | None`:
 - Returns None if there's no legacy data.
 - Otherwise it writes `store_path.with_suffix(".db.importing")` and renames it on success. On failure it raises `LegacyImportError` and leaves `store_path` absent.
-- `ImportReport(source: Literal["data.pk","data.db"], memories: int, glossaries: int, records: int, users: int, imported_at: datetime)` is stored as the setting `legacy_import_report` = `{"source","memories","glossaries","records","users","imported_at"}`.
+- `ImportReport(source: Literal["data.pk","data.db"], memories: int, glossaries: int, records: int, users: int, imported_at: datetime, anon_site_admin: bool = False)` is stored as the setting `legacy_import_report` = `{"source","memories","glossaries","records","users","imported_at","anon_site_admin"}`.
 
 Search order (maintainer decision 2026-12-04, step 06): on first start, Retry and "Import 2.x data…", the importer looks in the data folder, then `%ProgramData%\MemoryServes\data`, then `%LOCALAPPDATA%\MemoryServes\data` (2.x's fallback); the first folder with 2.x data wins. `import-legacy <folder>` uses only the folder given. Repairs are logged per item plus one summary entry with counts. In import-failed mode, Retry and "Import 2.x data…" are allowed from the server computer itself (loopback address with a local Host header) or a logged-in `site_admin`.
 
@@ -225,11 +225,11 @@ Hook: `memoryserves.app.run_legacy_import_if_needed(data_folder: Path, store_pat
 
 Import-failed mode: if the hook raises `LegacyImportError`, the app starts without a store. Every web page shows the error with a **Retry import** button (admin), the API behaves as in C5, and `GET /info` still works.
 
-First start = `store_path` absent. The banner text is `Imported {memories} memories, {glossaries} glossaries, {records} records and {users} users from Memory Serves 2.x on {date}. The original files were not changed.` The CLI is `memoryserves-cli import-legacy <data_folder> [--db <path>]`.
+First start = `store_path` absent. The banner text is `Imported {memories} memories, {glossaries} glossaries, {records} records and {users} users from Memory Serves 2.x on {date}. The original files were not changed.` When the kept 2.x permissions give the anon role `site_admin`, the banner adds a warning linking to Users > Permissions, and every page shows a warning to users with `site_admin` until it is fixed (review fix 2026-12-06). The CLI is `memoryserves-cli import-legacy <data_folder> [--db <path>]`.
 
 **C9. Server data folder and release outputs** (produced by 05/09; consumed by 06, 13)
-- Data folder: `%ProgramData%\MemoryServes\data` (2.x's default); the store is `memoryserves.db` there.
-- Logs: `%ProgramData%\MemoryServes\logs\memoryserves.log`.
+- Data folder: `%ProgramData%\Memory Serves 3\data`; the store is `memoryserves.db` there. 3.x never creates 2.x's `MemoryServes` folders, because 2.1.3 uses `%ProgramData%\MemoryServes` whenever it exists (maintainer decision 2026-12-06; supersedes the `%ProgramData%\MemoryServes` text quoted in step files 05, 06, 09 and 13).
+- Logs: `%ProgramData%\Memory Serves 3\logs\memoryserves.log`. Compiled templates: `%LOCALAPPDATA%\Memory Serves 3	emplates-<version>`.
 - Executables: `memoryserves.exe` (windowed tray app) and `memoryserves-cli.exe` (console: `serve`, `import-legacy`, `reset-admin`, `export`).
 - Installer: `packaging\Output\MemoryServes-Setup-<version>.exe` plus `SHA256SUMS.txt` (`<lowercase sha256><two spaces><name>`, LF line endings).
 
