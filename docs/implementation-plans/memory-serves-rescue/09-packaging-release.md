@@ -243,3 +243,19 @@ Engineer: Sonnet, 2026-12-05. Worktree `memory-serves-09`, branch `ms-09-packagi
 - `ruff format --check` would still reformat many files (noted by step 06; CI runs only `ruff check`).
 - Unknown: whether 2.1.3's installer is really a 32-bit Inno installer; that is read from its `.iss` (removed from the repo; still at the upstream commit), not from the installer binary. Step 13 settles it.
 - No `pwsh` on this machine (see check 6); PyInstaller emits a warning list for conditionally imported modules (none missing at run time in the checks above).
+
+### Review round 1 follow-ups (2026-12-05)
+
+Reviewer verdict clean at `bbe94bd` (#286, #287). Follow-ups, in `f23b712` and `897262c`:
+
+- **F1 (fixed, test-first).** `presentation.usable_module_directory()` creates the Mako folder and probes a write; on `OSError` it logs a warning and returns None, so templates compile in memory and pages don't 500. Red: 3 new tests failed (no such function); green: 145 passed in the three affected files.
+- **B (fixed, test-first).** `import-legacy --db <path>` creates missing parent folders. Red: `test_cli_db_option_creates_the_missing_parent_folders` failed; green after `target.parent.mkdir(parents=True, exist_ok=True)`.
+- **F6.** `installing.rst`: logs follow a custom data folder (`<parent>\logs`), and the installer sets no permissions there, so both must be writable by the server's account.
+- **F7.** `PROVENANCE.md` (two passages reworded to the past tense, pointing at `26d16f8`), `.gitattributes` (`legacy/** -text` removed), `.gitignore` (`!legacy/**/*.db` removed). `git add --renormalize .` changed nothing else.
+- **Final at clean HEAD `897262c`** (state `897262cab8f9`, no `+`): `pytest -q` **1721 passed, 37 skipped** (#291); `ruff check` clean (#292). Bundle rebuilt (#289, the manual is bundled) and ISCC (#290, exit 0, no warnings): `MemoryServes-Setup-3.0.0.exe` 17,049,088 bytes, SHA-256 `2d184852679d39c5dabf35fb74cbdf9521d1b8512d42a9c5ee2a60a765bd607e` (supersedes the hash above).
+- **Landed:** `git merge --ff-only ms-09-packaging` in `memory-serves`: main `52f6df0` to `897262c`. No tag, no push; branch and worktree kept.
+
+**Step 13 additions (must-check)**
+
+- **F3, shared uninstall log.** Installing 3.0 over 2.1.3 under the same AppId merges 2.1.3's uninstall log into 3.0's. Uninstalling 3.0 may therefore remove files 2.1.3 installed into `{commonappdata}\MemoryServes` (for example `settings.cfg`, which holds `port=` and may have been edited, `msversion.txt`, `MITLicense*.txt`, `media\`, `templates\`, `modules\`), even though the 3.0 script never deletes data. Compare a listing of `%ProgramData%\MemoryServes` and `%LOCALAPPDATA%\MemoryServes` (names, sizes, SHA-256) before the upgrade, after the upgrade, and after uninstalling 3.0. The data files (`data.pk`, `data.db`, `prefs.pickle`) must survive all three; report any other file that disappears. A rollback to 2.1.3 needs its `settings.cfg` to still exist.
+- **F2.** 2.1.3's desktop shortcut (`{userdesktop}\Memory Serves`) points at `{app}\MemoryServes.exe` with icon `{app}\media\MemoryServes.ico`. After the upgrade `media\` is deleted, so the shortcut may show a blank icon (the target still works). Look and record.
