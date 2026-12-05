@@ -138,7 +138,7 @@ STDMETHODIMP CApp2::get_ActiveGlossary(IMemory **pVal)
 		{
 			// Only an open glossary window: get_glossary_window() would create one, which
 			// can load glossaries from the history (decision 4: reading adds none).
-			gloss_window_pointer gloss = app::get_app().m_glossary_windows.first_open() ;
+			gloss_window_pointer gloss = app::get_app().get_open_glossary_window() ;
 			if ( ! gloss )
 			{
 				return m_active_glossary->QueryInterface( pVal ) ;

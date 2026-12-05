@@ -504,6 +504,9 @@ public:
 
 	void show_view_content();
 	gloss_window_pointer get_glossary_window();
+	// The first glossary window still open, or NULL; unlike get_glossary_window(), it never
+	// creates one (a new window can load glossaries from the history).
+	gloss_window_pointer get_open_glossary_window();
 
 	double get_score(const short index = -1);
 	bool register_trans_to_glossary(const wstring trans) ;

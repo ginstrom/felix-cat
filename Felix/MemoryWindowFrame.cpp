@@ -1917,6 +1917,11 @@ gloss_window_pointer MemoryWindowFrame::get_glossary_window()
 	return m_glossary_windows.first() ;
 }
 
+gloss_window_pointer MemoryWindowFrame::get_open_glossary_window()
+{
+	return m_glossary_windows.first_open() ;
+}
+
 /** Show the view content.
 */
 void MemoryWindowFrame::show_view_content()
