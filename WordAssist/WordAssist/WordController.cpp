@@ -31,6 +31,7 @@
 
 #include "HtmlHelp.h"
 #include "word_boundary_marks.h"
+#include "translation_commands.h"
 #pragma message("   automatic link to HtmlHelp.lib")
 #pragma comment(lib, "HtmlHelp.lib")
 
@@ -50,14 +51,239 @@ using namespace except ;
 //////////////////////////////////////////////////////////////////////
 
 
+// Connects translation_commands to Word and Felix.
+class WordController::command_host : public translation_host
+{
+	WordController &m_controller ;
+
+public:
+	explicit command_host( WordController &controller ) : m_controller( controller ) {}
+
+	selection_extent get_selection_extent()
+	{
+		MSWord::RangePtr range = m_controller.m_word_object.get_selection()->Range ;
+		selection_extent extent ;
+		extent.start = range->Start ;
+		extent.end = range->End ;
+		if ( extent.start == extent.end )
+		{
+			return extent ;
+		}
+		extent.num_tables = range->Tables->Count ;
+		if ( extent.num_tables > 0 )
+		{
+			MSWord::CellsPtr cells = range->Cells ;
+			extent.num_cells = cells->Count ;
+			if ( extent.num_cells == 1 )
+			{
+				MSWord::RangePtr cell = cells->Item( 1 )->Range ;
+				extent.cell_start = cell->Start ;
+				extent.cell_end = cell->End ;
+			}
+		}
+		return extent ;
+	}
+	void show_cell_boundary_message()
+	{
+		logging::log_warn("Nothing written: the selection crosses a table cell boundary") ;
+		const bool is_japanese = m_controller.m_properties.get_preferred_gui_lang() == PREF_LANG_JAPANESE ;
+		CStringW message ;
+		message.LoadString( is_japanese ? IDS_CELL_BOUNDARY_J : IDS_CELL_BOUNDARY_E ) ;
+		m_controller.m_word_object.put_status_bar( (LPCWSTR)message ) ;
+	}
+	long get_selection_start()
+	{
+		return m_controller.m_word_object.get_selection()->Start ;
+	}
+	bool selection_is_empty()
+	{
+		return m_controller.m_word_object.selection_is_empty() ;
+	}
+	void move_to( long position )
+	{
+		MSWord::SelectionPtr sel = m_controller.m_word_object.get_selection() ;
+		sel->Start = position ;
+		sel->End = position ;
+		sel->Select() ;
+	}
+	void write_over_selection( const wstring &text, bool as_plaintext )
+	{
+		m_controller.write_over_selection( text, as_plaintext ) ;
+	}
+	bool escape_is_pressed()
+	{
+		return m_controller.escape_is_pressed() ;
+	}
+	void set_auto_off()
+	{
+		m_controller.m_is_auto = false ;
+	}
+
+	felix_match get_match()
+	{
+		Felix::IAppPtr app = m_controller.getAssistant( ) ;
+		felix_match match ;
+		match.trans = BSTR2wstring( app->Trans ) ;
+		match.score = app->Score ;
+		return match ;
+	}
+	double get_score()
+	{
+		Felix::IAppPtr app = m_controller.getAssistant( ) ;
+		return app->Score ;
+	}
+	void record_history( bool as_plaintext )
+	{
+		if (m_controller.m_properties.get_use_trans_hist())
+		{
+			m_controller.m_word2html->set_plaintext(as_plaintext) ;
+			CComPtr<IDispatch> parser ;
+			m_controller.m_word2html->QueryInterface(&parser);
+			m_controller.set_parser(parser) ;
+			m_controller.ensure_trans_history();
+			m_controller.m_trans_history->method(L"RecordTrans") ;
+		}
+	}
+
+	bool get( bool as_plaintext ) { return m_controller.OnGetAction( as_plaintext ) ; }
+	bool restore( bool as_plaintext ) { return m_controller.OnRestoreAction( as_plaintext ) ; }
+	bool set( bool as_plaintext ) { return m_controller.OnSetAction( as_plaintext ) ; }
+	bool look_up_next( bool as_plaintext ) { return m_controller.OnLookupNextAction( as_plaintext ) ; }
+	bool look_up_next_trans( bool as_plaintext ) { return m_controller.OnLookupNextTransAction( as_plaintext ) ; }
+} ;
+
+// Auto Translate Selection: the segments up to the end of the original selection.
+class WordController::selection_segments : public auto_segments
+{
+	WordController			&m_controller ;
+	Felix::IAppPtr			m_app ;
+	MSWord::RangePtr		m_end_range ;
+	MSWord::SelectionPtr	m_selection ;
+
+public:
+	selection_segments( WordController &controller, Felix::IAppPtr app, MSWord::RangePtr end_range ) :
+		m_controller( controller ),
+		m_app( app ),
+		m_end_range( end_range ),
+		m_selection( controller.m_word_object.get_selection() )
+	{
+	}
+	bool has_more()
+	{
+		return m_selection->End < m_end_range->End && m_selection->Start < m_end_range->End ;
+	}
+	bool select_next()
+	{
+		return m_controller.select_next_sentence() ;
+	}
+	bool look_up( bool as_plaintext )
+	{
+		ATLASSERT ( m_controller.get_query_start() >= 0 ) ;
+		m_controller.set_query_start(m_selection->Start) ;
+		m_app->Query = m_controller.get_selection_text( as_plaintext ) ;
+
+		m_selection = m_controller.m_word_object.get_selection() ;
+		if ( m_selection->End >= m_end_range->End )
+		{
+			m_end_range->Start = m_end_range->End ;
+			m_end_range->Select() ;
+			return false ;
+		}
+		return true ;
+	}
+	double get_score()
+	{
+		return m_app->Score ;
+	}
+	void collapse_to_end()
+	{
+		m_selection = m_controller.m_word_object.get_selection() ;
+		_variant_t direction( (int)MSWord::wdCollapseEnd ) ;
+		m_selection->Collapse( &direction ) ;
+	}
+} ;
+
+// Memory-to-document translation: the segments from the selection on.
+class WordController::document_segments : public trans_segments
+{
+	WordController				&m_controller ;
+	WordSelection				m_selection ;
+	std::shared_ptr<WordParser>	m_parser ;
+	word_writer					m_writer ;
+	Felix::IAppPtr				m_app ;
+
+public:
+	explicit document_segments( WordController &controller ) :
+		m_controller( controller ),
+		m_selection( controller.m_word_object.get_selection() ),
+		m_parser( new WordParser( m_selection, &controller.m_properties, &controller.m_abbreviations ) ),
+		m_writer( m_selection )
+	{
+		controller.configure_writer_font_settings( m_writer ) ;
+		m_app = controller.getAssistant( ) ;
+	}
+	void release_parser()
+	{
+		try
+		{
+			m_parser = std::shared_ptr<WordParser>() ;
+		}
+		catch (CException& e)
+		{
+			logging::log_error("Error destroying WordParser object") ;
+			logging::log_exception(e) ;
+		}
+	}
+	bool select_next()
+	{
+		return m_parser->select_next_sentence( ) ;
+	}
+	bool look_up( bool as_plaintext )
+	{
+		_bstr_t text = m_controller.get_selection_text( as_plaintext ) ;
+		if ( text.length() == 0 )
+		{
+			return false ;
+		}
+		m_app->LookupTrans( text ) ;
+		return true ;
+	}
+	felix_match get_match()
+	{
+		felix_match match ;
+		match.trans = BSTR2wstring( m_app->Trans ) ;
+		match.score = m_app->Score ;
+		return match ;
+	}
+	long get_start() { return m_selection.get_start() ; }
+	long get_end() { return m_selection.get_end() ; }
+	void select( long start, long end )
+	{
+		WordRange range = m_selection.get_range() ;
+		range.select_range( start, end ) ;
+	}
+	void write_over_selection( const wstring &text, bool as_plaintext )
+	{
+		if ( as_plaintext )
+		{
+			m_writer.write_plaintext( wstring( text ) ) ;
+		}
+		else
+		{
+			m_writer.write_html( text ) ;
+		}
+	}
+} ;
+
 WordController::WordController(LPCWSTR history_server) :
 	m_is_trans_mode(true),
-	m_isAndSetAction(false),
 	m_history_name(history_server),
 	m_trans_history(NULL),
 	m_app(NULL),
 	m_is_auto(false),
-	m_query_start(0)
+	m_query_start(0),
+	m_host(new command_host(*this)),
+	m_commands(new translation_commands(*m_host))
 {
 	logging::log_debug("Initializing Word controller") ;
 	m_properties.read_from_registry() ;
@@ -180,65 +406,8 @@ bool WordController::OnAutoTransAction ( bool as_plaintext )
 
 		//	While Selection.End <= ActiveDocument.Bookmarks("EndAutoRange").Range.start
 
-		selection = m_word_object.get_selection() ;
-		while( selection->End < endRange->End && selection->Start < endRange->End )
-		{
-			TRACE( endRange->End ) ;
-			//	EatWhiteSpace
-			//	oParser.SelectNextSentence
-
-			bool success = select_next_sentence() ;
-
-			//	' some minimal error checking
-			//	If IsAtEndOfStory Then
-			//	ActiveDocument.Bookmarks("EndAutoRange").Delete
-			//	Exit Sub
-			//	End If
-
-			if ( ! success )
-			{
-				return true ;
-			}
-
-			TRACE( selection->End ) ;
-
-			ATLASSERT ( get_query_start() >= 0 ) ; 
-			set_query_start(selection->Start) ;
-
-
-			app->Query = get_selection_text( as_plaintext ) ;
-
-			selection = m_word_object.get_selection() ;
-			if ( selection->End >= endRange->End )
-			{
-				endRange->Start = endRange->End ;
-				endRange->Select() ;
-				return true ;
-			}
-			//	If oAssistant.score = 1 Then
-			//	oParser.WriteTranslation oAssistant.Translation
-			//	End If
-
-			double score = app->Score ;
-
-			if ( FLOAT_EQ( score, 1.0 ) )
-			{
-				OnGetAction( as_plaintext ) ;
-			}
-
-			//	Selection.Collapse direction:=wdCollapseEnd
-			selection = m_word_object.get_selection() ;
-			_variant_t direction( (int)MSWord::wdCollapseEnd ) ;
-			selection->Collapse( &direction ) ;
-
-			if (escape_is_pressed())
-			{
-				m_is_auto = false ;
-				return true ;
-			}
-		}
-		m_is_auto = false ;
-
+		selection_segments segments( *this, app, endRange ) ;
+		return m_commands->translate_selection( segments, as_plaintext ) ;
 	}
 	CATCH_ALL("Action: Auto translating current selection")
 
@@ -408,38 +577,7 @@ bool WordController::OnAutoTransFuzzyAction(  bool as_plaintext  )
 			return OnTrans2MemAction( as_plaintext ) ;
 		}
 		
-		while ( true ) 
-		{
-			bool success = OnLookupNextAction( as_plaintext ) ;
-
-			if ( ! success )
-			{
-				return true ;
-			}
-			
-			if ( m_word_object.selection_is_empty() )
-			{
-				return true ;
-			}
-
-			Felix::IAppPtr app = getAssistant( ) ;
-			double score = app->Score ;
-
-			if ( FLOAT_EQ( score, 1.0 ) )
-			{
-				OnGetAction( as_plaintext ) ;
-			}
-			else
-			{
-				return true ;
-			}
-			
-			if (escape_is_pressed())
-			{
-				m_is_auto = false ;
-				return true ;
-			}
-		} 
+		return m_commands->translate_to_fuzzy( as_plaintext ) ;
 	}	
 	CATCH_ALL("Action: Auto translating until next fuzzy segment")
 		
@@ -454,34 +592,7 @@ bool WordController::OnRestoreAction( bool as_plaintext )
 {
 	try
 	{
-		
-		Felix::IAppPtr app = getAssistant( ) ;
-
-		long startPos = m_word_object.get_selection()->Start ;
-
-		wstring trans = BSTR2wstring( app->Trans ) ;
-		write_translation( trans, as_plaintext ) ;
-
-		if ( ! FLOAT_EQ( 1.f, app->Score ) && ! m_isAndSetAction)
-		{
-			MSWord::SelectionPtr sel = m_word_object.get_selection() ;
-			sel->Start = startPos ;
-			sel->End = startPos ;
-			sel->Select() ;
-		}
-		else if (m_isAndSetAction)
-		{
-			if (m_properties.get_use_trans_hist())
-			{
-				m_word2html->set_plaintext(as_plaintext) ;
-				CComPtr<IDispatch> parser ;
-				m_word2html->QueryInterface(&parser); 
-				this->set_parser(parser) ;
-				ensure_trans_history();
-				m_trans_history->method(L"RecordTrans") ;
-			}
-		}
-
+		return m_commands->insert( as_plaintext ) ;
 	}
 	CATCH_ALL("Action: Restoring the Felix translation to the Word file")
 		
@@ -496,19 +607,7 @@ bool WordController::OnRestoreAndNextAction( bool as_plaintext )
 {
 	try
 	{
-		m_isAndSetAction = true ;
-		bool success = OnRestoreAction(as_plaintext) ;
-		m_isAndSetAction = false ;
-
-		if(! success)
-		{
-			return false ;
-		}
-
-		if ( ! OnLookupNextTransAction(as_plaintext) ) 
-		{
-			return false ;
-		}
+		return m_commands->restore_and_next( as_plaintext ) ;
 	}
 	CATCH_ALL("Action: Restoring translation and selecting next segment")
 	
@@ -530,34 +629,7 @@ bool WordController::OnGetAction( bool as_plaintext )
 			return OnRestoreAction(as_plaintext) ;
 		}
 
-		// Line 1: dim app as object 
-		Felix::IAppPtr app = getAssistant( ) ;
-
-		long startPos = m_word_object.get_selection()->Start ;
-
-		wstring trans = BSTR2wstring( app->Trans ) ;
-		write_translation( trans, as_plaintext ) ;
-
-		if ( ! FLOAT_EQ( 1.f, app->Score ) && ! m_isAndSetAction)
-		{
-			MSWord::SelectionPtr sel = m_word_object.get_selection() ;
-			sel->Start = startPos ;
-			sel->End = startPos ;
-			sel->Select() ;
-		}
-		else if (m_isAndSetAction)
-		{
-			if (m_properties.get_use_trans_hist())
-			{
-				m_word2html->set_plaintext(as_plaintext) ;
-				CComPtr<IDispatch> parser ;
-				m_word2html->QueryInterface(&parser); 
-				this->set_parser(parser) ;
-				ensure_trans_history();
-				m_trans_history->method(L"RecordTrans") ;
-			}
-		}
-	
+		return m_commands->insert( as_plaintext ) ;
 	}
 	CATCH_ALL("Action: Retrieving translation from Felix")
 		
@@ -636,19 +708,7 @@ bool WordController::OnGetAndNextAction( bool as_plaintext )
 			return OnRestoreAndNextAction(as_plaintext) ;
 		}
 	
-		m_isAndSetAction = true ;
-		OnGetAction( as_plaintext ) ;
-		m_isAndSetAction = false ;
-
-		Felix::IAppPtr app = getAssistant( ) ;
-		if (! FLOAT_EQ(app->Score, 1.0))
-		{
-			if (! OnSetAction( as_plaintext ))
-			{
-				return false ;
-			}
-		}
-		OnLookupNextAction( as_plaintext ) ;
+		return m_commands->get_and_next( as_plaintext ) ;
 	}
 	CATCH_ALL("Action: Retrieving translation and selecting next segment")
 		
@@ -1896,134 +1956,10 @@ bool WordController::OnToMaruAction(bool as_plaintext)
 bool WordController::OnMem2TransAction(bool as_plaintext)
 {
 	m_is_auto = true ;
-	WordSelection selection = m_word_object.get_selection() ;
-
-	std::shared_ptr<WordParser> parser 
-		= std::shared_ptr<WordParser>(new WordParser( selection, &m_properties, &m_abbreviations )) ;
-
-	word_writer writer( selection ) ;
-	
-	configure_writer_font_settings(writer);	
-
-	Felix::IAppPtr app = getAssistant( ) ;
-
-	while ( parser->select_next_sentence( ) )
-	{
-		_bstr_t sel_text = get_selection_text( as_plaintext ) ;
-
-		if ( sel_text.length() == 0 )
-		{
-			try
-			{
-				parser = std::shared_ptr<WordParser>() ;
-			}
-			catch (CException& e)
-			{
-				logging::log_error("Error destroying WordParser object") ;
-				logging::log_exception(e) ;
-			}
-			return false ;
-		}
-
-		app->LookupTrans( sel_text ) ;
-
-		double trans_score = app->Score ;
-
-		if ( trans_score >= 0.80 ) 
-		{
-			wstring text = BSTR2wstring( app->Trans ) ;
-			
-			if ( as_plaintext )
-			{
-				writer.write_plaintext( wstring( text ) ) ;
-			}
-			else
-			{
-				writer.write_html( text ) ;
-			}
-		}
-		else
-		{
-			long old_start = selection.get_start() ;
-			long old_end = selection.get_end() ;
-			parser->select_next_sentence() ;
-			long end_pos = selection.get_end() ;
-			WordRange range = selection.get_range() ;
-			if ( end_pos == old_end ) 
-			{
-				range.select_range(end_pos, end_pos) ;
-				try
-				{
-					parser = std::shared_ptr<WordParser>() ;
-				}
-				catch (CException& e)
-				{
-					logging::log_error("Error destroying WordParser object") ;
-					logging::log_exception(e) ;
-				}
-				return true ;
-			}
-			range.select_range(old_start, end_pos) ;
-			app->LookupTrans( get_selection_text( as_plaintext ) ) ;
-
-			double trans_score_2 = app->Score ;
-			if ( trans_score_2 >= 0.80 ) 
-			{
-				wstring text = BSTR2wstring( app->Trans ) ;
-				if ( as_plaintext )
-				{
-					writer.write_plaintext( wstring( text ) ) ;
-				}
-				else
-				{
-					writer.write_html( text ) ;
-				}
-			}
-			else if ( trans_score < trans_score_2 ) // try again
-			{
-				parser->select_next_sentence() ;
-				end_pos = selection.get_end() ;
-				range = selection.get_range() ;
-				range.select_range(old_start, end_pos) ;
-				
-				app->LookupTrans( get_selection_text( as_plaintext ) ) ; 
-
-				double trans_score_3 = app->Score ;
-				if ( trans_score_3 >= 0.80 ) 
-				{
-					wstring text = BSTR2wstring( app->Trans ) ;
-					if ( as_plaintext )
-					{
-						writer.write_plaintext( wstring( text ) ) ;
-					}
-					else
-					{
-						writer.write_html( text ) ;
-					}
-				}
-				else
-				{
-					range.select_range( old_end, old_end ) ;
-				}
-				
-			}
-			else
-			{
-				range.select_range( old_end, old_end ) ;
-			}
-		}
-	}
-	try
-	{
-		parser = std::shared_ptr<WordParser>() ;
-	}
-	catch (CException& e)
-	{
-		logging::log_error("Error destroying WordParser object") ;
-		logging::log_exception(e) ;
-	}
-
-	return true ;
+	document_segments segments( *this ) ;
+	const bool result = m_commands->memory_to_document( segments, as_plaintext ) ;
+	segments.release_parser() ;
+	return result ;
 }
 
 void WordController::configure_writer_font_settings(word_writer& writer)
@@ -2210,7 +2146,12 @@ static void exclude_boundary_marks( MSWord::SelectionPtr sel )
 	}
 }
 
-void WordController::write_translation(const wstring& text, bool as_plaintext )
+bool WordController::write_translation(const wstring& text, bool as_plaintext )
+{
+	return m_commands->write( text, as_plaintext ) ;
+}
+
+void WordController::write_over_selection(const wstring& text, bool as_plaintext )
 {
 	// set_status_bar_text( IDS_MENU_GET_TT ) ;
 	exclude_boundary_marks( m_word_object.get_selection() ) ;
