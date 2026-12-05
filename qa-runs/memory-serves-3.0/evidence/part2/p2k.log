@@ -1,0 +1,13 @@
+﻿[2026-12-05T20:44:15] installing \\VBOXSVR\share\ms13\MemoryServes_Setup_2.1.3.exe /SILENT /SUPPRESSMSGBOXES
+[2026-12-05T20:44:30] installer exit 0
+[2026-12-05T20:44:30] HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall | Memory Serves_is1 | 2.1.3 | C:\Program Files (x86)\MemoryServes\
+[2026-12-05T20:44:30] sha256 C:\Users\felix-pc\AppData\Local\MemoryServes\data\data.pk 74a966875d16cb3102c86272d7075440a7e15ba4b7218bf7e5117252baac26a7
+[2026-12-05T20:44:30] sha256 C:\Users\felix-pc\AppData\Local\MemoryServes\data\prefs.pickle 60fb1fc3d18c586d098a887c86a3e1a379fedc48e6a393e6aaf4308f1dece2da
+[2026-12-05T20:44:30] settings.cfg exists: True
+[2026-12-05T20:44:30]   [General]
+[2026-12-05T20:44:30]   port=8765
+[2026-12-05T20:44:30]   num_threads=6
+[2026-12-05T20:44:30]   max_matches=20
+[2026-12-05T20:44:30] ProgramData\MemoryServes still exists: True
+[2026-12-05T20:44:30] app files: media, templates, _internal, API-MS-Win-Core-LocalRegistry-L1-1-0.dll, bz2.pyd, ClearUsers.exe, edist.pyd, gdiplus.dll, library.zip, lxml.etree.pyd, lxml.objectify.pyd, markupsafe._speedups.pyd, MemoryImporter.exe, MemoryServes.exe, MemoryServes.exe.log, MITLicense.txt, MITLicenseJ.txt, MPR.dll, MSVCP90.dll, MSVCR90.DLL, normalizer.pyd, perfmon.pyd, pyexpat.pyd, python27.dll, pywintypes27.dll, select.pyd, servicemanager.pyd, simplejson._speedups.pyd, sqlalchemy.cprocessors.pyd, sqlalchemy.cresultproxy.pyd, sqlite3.dll, unicodedata.pyd, unins000.dat, unins000.exe, win32api.pyd, win32event.pyd, win32evtlog.pyd, win32gui.pyd, win32pipe.pyd, win32service.pyd, win32wnet.pyd, wx._controls_.pyd, wx._core_.pyd, wx._gdi_.pyd, wx._misc_.pyd, wx._windows_.pyd, wxbase30u_net_vc90.dll, wxbase30u_vc90.dll, wxmsw30u_adv_vc90.dll, wxmsw30u_core_vc90.dll, wxmsw30u_html_vc90.dll, _ctypes.pyd, _hashlib.pyd, _socket.pyd, _sqlite3.pyd, _ssl.pyd, _win32sysloader.pyd
+[2026-12-05T20:44:55] 2.1.3 http: 200

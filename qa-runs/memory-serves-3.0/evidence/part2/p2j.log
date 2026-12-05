@@ -1,0 +1,13 @@
+﻿[2026-12-05T20:43:02] before reinstall: running memoryserves 5780
+[2026-12-05T20:43:03] installing \\VBOXSVR\share\ms13\MemoryServes-Setup-3.0.0.exe /SILENT /SUPPRESSMSGBOXES
+[2026-12-05T20:43:08] installer exit 5
+[2026-12-05T20:43:18] after reinstall: running memoryserves 5780
+[2026-12-05T20:43:21] info: 200
+[2026-12-05T20:43:21] log: 2026-12-05 20:43:06.080   Setup command line: /SL5="$1203C4,15760376,1000448,\\VBoxSvr\share\ms13\MemoryServes-Setup-3.0.0.exe" /SILENT /SUPPRESSMSGBOXES /LOG="\\VBOXSVR\results\ms13\a2-reinstall-over-running-3.0.log"
+[2026-12-05T20:43:21] log: 2026-12-05 20:43:06.269   Found 53 files to register with RestartManager.
+[2026-12-05T20:43:21] log: 2026-12-05 20:43:06.269   Calling RestartManager's RmGetList.
+[2026-12-05T20:43:21] log: 2026-12-05 20:43:06.695   RestartManager found an application using one of our files: Memory Serves (tray app)
+[2026-12-05T20:43:21] log: 2026-12-05 20:43:06.695   Can use RestartManager to avoid reboot? Yes (0)
+[2026-12-05T20:43:21] log: 2026-12-05 20:43:06.907   Defaulting to Abort for suppressed message box (Abort/Retry/Ignore):
+[2026-12-05T20:43:21] log: Setup was unable to automatically close all applications. It is recommended that you close all applications using files that need to be updated by Setup before continuing.
+[2026-12-05T20:43:21] log: 2026-12-05 20:43:08.460   Log closed.

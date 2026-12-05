@@ -187,3 +187,14 @@ Status: **Phase 1 done; the VM phase (A1-A9, spot checks, must-checks) has not r
 - **Run sheet and VM script:** `qa-runs/memory-serves-3.0/` (git-ignored folder, added with `git add -f`), commit `a43d9f0`.
 - **Artifacts** in `C:\VMs\FelixTest\share\ms13\` with hashes in `SHA256-ms13.txt`.
 - No pushes, tags or releases; `index.md` and `log.md` untouched (orchestrator).
+
+### Phase 2 (VM), engineer, 2026-12-05
+
+Status: **Part 1 (clean install) and Part 2 (2.1.3 upgrade) run on the VM; the F-B recheck waits for the final Felix build. Full results, evidence and reproductions: `qa-runs/memory-serves-3.0/README.md` (git-ignored; `git add -f`).**
+
+- **Passed:** A1 (A1c Word step deferred), A2, A3, A4, A5, A6, A7 (browse page), A8, A9; must-checks glossary root `<memory>`, DST-off times, system proxy, 32-bit installer mode, F3 (confirmed), F2, one uninstall entry, rollback to 2.1.3. A10 and A11 are evidence-only, A12 waits for the maintainer.
+- **A2 detail:** the importer read the 2.1.3 default data folder `%LOCALAPPDATA%\MemoryServes\data` (the fixture's `prefs.pickle` names a missing `data_folder`); banner and counts 2 memories, 1 glossary, 5 records, 3 users match the fixture; `data.pk` and `prefs.pickle` SHA-256 identical after the upgrade.
+- **Candidate defects, not fixed:** F-C (step 09: Restart Manager cannot close the running server or tray app; GUI upgrade errors with "DeleteFile failed; code 5", silent upgrade exits 5, silent uninstall leaves the running app's files); F-D (step 09: about 30 py2exe files such as `python27.dll` and `*.pyd` stay in the app folder after the upgrade); F-B (step 12: Search Memory window; being fixed on the host, recheck pending a new build). F2: the old desktop shortcut shows a blank icon but still works.
+- **Decisions recorded:** F-A firewall rule stays private-only and gets documented (separate docs change, step 09 and the manual); N-1 `created_by` stays Felix's user name.
+- **Observations:** Felix 3.0.2 saves no history entry or credential on a failed connect (seeded by hand for A3); A3 reconnect needs the "load previous memories on startup" preference, off by default; 2.1.3 binds to the machine IP, not localhost, and keeps its data in `%LOCALAPPDATA%`.
+- **Commits:** `5367693`, `4ff782e`, `c9026ed`, `a5ea178` and the Part 2 results commit that follows this entry. No pushes, tags or releases.

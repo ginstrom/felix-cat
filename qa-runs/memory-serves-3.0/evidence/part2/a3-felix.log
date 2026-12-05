@@ -1,0 +1,16 @@
+INFO	2026-12-05 20:36:11	Launching Felix
+INFO	2026-12-05 20:36:11	Loading Scintilla library
+INFO	2026-12-05 20:36:11	Loading Windows libraries
+INFO	2026-12-05 20:36:11	Initializing COM server
+INFO	2026-12-05 20:36:11	Window is not visible; ignoring menu checkmark.
+INFO	2026-12-05 20:36:11	Window is not visible; ignoring menu checkmark.
+INFO	2026-12-05 20:36:11	Creating mainframe window
+ERROR	2026-12-05 20:36:11	File does not exist.
+INFO	2026-12-05 20:36:11	Initializing mainframe view
+INFO	2026-12-05 20:36:11	Setting up the glossary window
+INFO	2026-12-05 20:36:11	Initializing glossary dialog
+INFO	2026-12-05 20:36:11	Checking load history
+INFO	2026-12-05 20:36:11	Checking command line
+INFO	2026-12-05 20:36:11	Setting the doc UI handler
+INFO	2026-12-05 20:36:11	Doing post-launch checks
+INFO	2026-12-05 20:36:35	User turned off automatic update checks

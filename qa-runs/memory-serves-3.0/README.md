@@ -21,7 +21,7 @@ All files are copied to `C:\VMs\FelixTest\share\ms13\` (the VM sees `\\VBOXSVR\s
 | `MemoryServes_Setup_2.1.3.exe` (Wayback capture 20150329212755; Authenticode valid, CN=Ryan Ginstrom) | 18,437,384 | `829f09de09d0c8125ce7683ef0c264f4982cf2b566947274074cada77c006b30`, as recorded in the feature record |
 | `fixtures\v2-pickle\data.pk` (server commit `6bb882c`) | 3,462 | `74a966875d16cb3102c86272d7075440a7e15ba4b7218bf7e5117252baac26a7` |
 | `fixtures\v2-pickle\prefs.pickle` | 759 | `60fb1fc3d18c586d098a887c86a3e1a379fedc48e6a393e6aaf4308f1dece2da` |
-| `ms13-inventory.ps1` (also in [scripts/](scripts/)) | | `9db1fc9f7c2101c1548968f6df1c8c5669a3ce8477829f22d114f9e4fbbb8d22` |
+| `ms13-inventory.ps1` (also in [scripts/](scripts/)) | | `2aa90340006b1b97ba97d61cdff2655668e0fc7fd3e0bf876058bf9ad2783db4` |
 
 Also on the share from earlier runs: `Felix_Setup_3.0.1.exe`, `Felix_Setup_3.0.2.exe` (released builds, used for the "old Felix" history in A3).
 The Felix build is version 3.0.2 because `setup\FelixSetup.iss` has not been bumped; it contains the native client.
@@ -31,8 +31,8 @@ The Felix build is version 3.0.2 because `setup\FelixSetup.iss` has not been bum
 | # | Scenario | Result | Evidence |
 |---|---|---|---|
 | A1 | Clean install, admin, memory, connect from Felix, register, `created_by` (Word paragraph on the host) | PASS (A1c Word step deferred by the maintainer); see findings F-A, F-B | `evidence/a1-*` |
-| A2 | Real 2.1.3 upgrade: counts, scrypt, `data.pk` byte-identical | NOT RUN (VM phase) | |
-| A3 | Felix reconnects at startup to a remembered `api/mems/<id>/` | NOT RUN (VM phase) | |
+| A2 | Real 2.1.3 upgrade: counts, scrypt, `data.pk` byte-identical | PASS (counts 2/1/5/3, hashes identical); defects F-C, F-D | `evidence/part2/` (see Phase 2 results) |
+| A3 | Felix reconnects at startup to a remembered `api/mems/<id>/` | PASS, needs "load previous memories on startup" on (default off) | `evidence/part2/a3-*` |
 | A4 | Server restart: one transparent re-login | PASS: 401, one `POST /login` 200, concordance succeeded (restart by kill and explorer, not tray Quit) | `evidence/a4-*` |
 | A5 | Server stopped: no matches, no dialog, error in log; edit says not saved | PASS; note N-3 on the wording | `evidence/a5-*` |
 | A6 | Kill after add, record survives | PASS | `evidence/a6*.log` |
@@ -73,7 +73,7 @@ Findings and observations (not fixed; for the maintainer to triage):
 - N-3: write failure with the server down says "Check your username and password" for an unreachable server (existing wording accepted by the maintainer).
 - N-4: LF inside a record is collapsed to a space in Felix's HTML view and not written as CRLF on export.
 - N-5: a TMX exported straight to the VirtualBox shared folder was locked (error 32) when Felix reopened it; the same file exported to a local folder opened fine. Treated as a share artifact.
-- `scripts/ms13-inventory.ps1` was fixed during the run (hashes files with shared read, fixed uninstall-entry loop); the hash in the artifacts table above is stale for that file.
+- `scripts/ms13-inventory.ps1` was fixed during the run (hashes files with shared read, fixed uninstall-entry loop); the artifacts table now carries the fixed script's hash.
 
 Not yet run: A2, A3, F2, F3, Restart Manager, silent-install defaults, rollback to 2.1.3 (part 2, needs a snapshot restore and sign-in); the manual pages in the VM browser.
 
@@ -82,7 +82,7 @@ Maintainer decisions after part 1:
 - N-1: decided: keep Felix's user name as `created_by`, matching 2.x. A1 passes as recorded.
 - F-B: the step 12 engineer is fixing it test-first on the host. Do not rerun the Search Memory check until a new Felix build is supplied.
 
-## Phase 2 results so far (VM, Part 2: 2.1.3 upgrade path, in progress)
+## Part 2 build-up (VM, 2.1.3 state and Felix 3.0.x)
 
 State built on a restored "Clean Windows 11" snapshot (evidence in `evidence/part2/`):
 
@@ -95,3 +95,35 @@ State built on a restored "Clean Windows 11" snapshot (evidence in `evidence/par
 - `settings.cfg` edited to `max_matches=25` (was 20) so F3 can tell whether it survives; copy at `evidence/part2/settings.cfg.2.1.3`, sha256 `f41cd084...4f41`. Inventory label `a2-before-upgrade` is in `evidence/inventory.txt`. 2.1.3 is left running.
 - 2b: Felix 3.0.2 (released): File > Connect with `http://10.0.2.15:8765/api/mems/1/` fails with "COM Exception ... Invalid class string 0x800401F3" (expected, no Python COM); screenshot `a3-felix302-connect-com-error.png`. 3.0.2 saves neither a history entry nor a credential on a failed connect (`felix302-prefs.fprefx` has an empty `loaded_remote_mems`; the credential is written only after a successful connect). So the history entry, the saved-credential record and the vault entry were seeded by hand (`p2e.log`; vault target is the connection string, user `admin`). Seeded, not produced by Felix.
 - Felix upgrade to the step 12 build (`Felix_Setup_3.0.2-ms13build.exe`): history entry, prefs credential and vault entry all survived (`after-felix-upgrade.txt`).
+
+## Phase 2 results (VM, Part 2: 2.1.3 upgrade path, finished)
+
+Evidence is in `evidence/part2/`. Upgrade was run through the visible wizard.
+
+**A2 PASS (with defects F-C, F-D).**
+- Banner on first start of 3.0: "Imported 2 memories, 1 glossaries, 5 records and 3 users from Memory Serves 2.x on 2026-12-05. The original files were not changed." Counts match the fixture (`a2-import-banner.png`, `p2f.log`).
+- Which folder the importer read: the fixture's `prefs.pickle` names a `data_folder` that does not exist, and the log does not name the source folder. 2.1.3's data folder is `%LOCALAPPDATA%\MemoryServes\data`, holding `data.pk` (the fixture, 3462 bytes), `prefs.pickle` and a schema-only `data.db` (11264 bytes, no rows). The 2/1/5/3 counts can only have come from `data.pk`, so the importer read `%LOCALAPPDATA%\MemoryServes\data` (the default folder, `data.pk` winning over `data.db`) and fell back from the missing `data_folder`. Log lines: `WARNING memoryserves.legacy_import Legacy import: user 'guest' has the unknown role 'superuser'; imported as 'user'`, then `INFO memoryserves.app Imported ...`, then `Memory Serves 3.0.0 listening on 0.0.0.0:8765 (data folder C:\ProgramData\MemoryServes\data)`.
+- `data.pk` and `prefs.pickle` SHA-256 identical before and after (`74a96687...26a7`, `60fb1fc3...e2da`), and `settings.cfg` unchanged (`f41cd084...4f41`) after the upgrade.
+- One uninstall entry (`WOW6432Node ... Memory Serves_is1`, version 3.0.0), same install folder.
+- Logins with the fixture passwords: admin, taro and guest each 200; a wrong password 401 (`p2g-output.txt`). Hash prefix: the main database file still holds the 3 `md5$` hashes until the WAL is checkpointed, and the WAL holds `scrypt$` records after the logins (`before logins: md5=3 scrypt=0`; after: wal scrypt>0). I did not read the hashes out row by row, so "scrypt after login" is shown at file level only.
+- py2exe files removed from the app folder: `library.zip`, `w9xpopen.exe`, `ClearUsers.exe`, `MemoryImporter.exe`, `media\`, `templates\`, `modules\`, `msversion.txt`.
+- **F-D (candidate defect, step 09 installer):** about 30 py2exe files are left in the app folder after the upgrade: `python27.dll`, `*.pyd` (lxml, sqlalchemy, win32*, `_ssl`, ...), `MSVCP90.dll`, `MSVCR90.DLL`, `wx*30u_*.dll`, `sqlite3.dll`, `gdiplus.dll`, `pywintypes27.dll` and a `MemoryServes.exe.log`. The must-check expected `*.pyd` and `python27.dll` gone. They are removed by uninstalling 3.0 (the uninstall log is merged), but not by the upgrade (`a2-after-upgrade` in `inventory.txt`, `p2f.log`). Fix: `[InstallDelete]` entries for the 2.x files.
+- The 3.0 install wizard (visible) offered two tasks, both ticked by default: start with Windows, and the Private-profile firewall rule for TCP 8765 (`a2-wizard-tasks.png`); no folder page on an upgrade; finish page offers "Launch Memory Serves" ticked. No SmartScreen or security warning appeared for an installer started from the share; no firewall prompt appeared after the upgrade (the rule is Private only, `a2-firewall-after.txt`).
+
+**F-C (candidate defect, step 09 installer): Restart Manager cannot close the running Memory Serves server or tray app.**
+- Upgrade over running 2.1.3 (GUI): the close-applications page listed "Server for networked access to Felix memories" with "Automatically close the applications" selected (`a2-restart-manager-page.png`). On Next: "Setup was unable to automatically close all applications" (Try again / Ignore / Cancel; Try again repeated it, `a2-restart-manager-cannot-close.png`). Ignore led to "DeleteFile failed; code 5. Access is denied." on `C:\Program Files (x86)\MemoryServes\memoryserves.exe` (`a2-replace-exe-access-denied.png`). I then killed 2.1.3 by hand and Try again completed the install.
+- Silent installer (`/SILENT /SUPPRESSMSGBOXES`) over a running 3.0: RestartManager found "Memory Serves (tray app)" and could use it, then "Defaulting to Abort for suppressed message box", installer exit code 5, 3.0 still running (`a2-reinstall-over-running-3.0.log`, `p2j.log`).
+- Silent uninstall of 3.0 while it was running: exit 0, but the server kept running and `memoryserves.exe` plus `_internal\` were left in the app folder (`p2i.log`).
+- Caveat: the server was started from an elevated command prompt (2.1.3 by hand, 3.0 by the wizard's launch step). I did not repeat this with a non-elevated app started from the Start menu or by logon.
+
+**F2 (old desktop shortcut icon):** the per-user `Memory Serves.lnk` made by 2.1.3 shows a blank white-page icon after the upgrade (its icon `...\media\MemoryServes.ico` was removed), but double-clicking it still works: it opened the browser at the running 3.0 (`a2-desktop-shortcut-blank-icon.png`, `a2-desktop-shortcut-doubleclick.png`). Candidate for a docs or installer note (recreate the shortcut with `IconFilename` of the new exe).
+
+**F3 CONFIRMED:** uninstalling 3.0 after an upgrade over 2.1.3 removes 2.1.3's files too. `%LOCALAPPDATA%\MemoryServes\settings.cfg` is gone (edited `max_matches=25` lost), along with `media\`, `modules\`, the licence files and `msversion.txt`. Kept: `data\data.pk`, `prefs.pickle`, `data.db`, the logs and `templates-3.0.0\`. `%ProgramData%\MemoryServes` (3.0's data) is kept. The firewall rule and the shortcuts were removed (`p2i.log`).
+
+**Rollback to 2.1.3: PASS.** Reinstalling 2.1.3 over the leftovers exits 0, one uninstall entry (2.1.3), starts and answers HTTP 200 on `10.0.2.15:8765`. `data.pk` and `prefs.pickle` hashes are still the fixture's. `settings.cfg` is back to the defaults (`max_matches=20`). Edits made under 3.0 are not in it, as documented (`p2k.log`).
+
+**A3 PASS, with a precondition.** With the step 12 Felix and a remembered `http://10.0.2.15:8765/api/mems/1/` (history entry, saved credential and vault entry, all seeded because 3.0.2 does not write them on a failed connect) Felix reconnected at startup with no dialog and no error in the log ("Loading remote from history: ..."), the window title read "Memory [日本語 TM]" and Memory Manager listed "日本語 TM" with size 3 (`a3-felix-reconnected-title.png`, `a3b-felix.log`).
+- Precondition: it only reconnects when the preference "load previous memories on startup" is on. It defaults to off in a fresh install (`load_prev_mem_on_startup=false`); the first start with it off did not reconnect. I turned it on by editing the prefs file (`p2h.log`). Segment lookup was not repeated here (F-B recheck is waiting for the final Felix build).
+- A "Felix Updates" consent dialog ("Should Felix check online for new versions automatically?") appears on the first launch after the Felix upgrade; it is unrelated to the connect, answered No (`a3-felix-updates-dialog.png`).
+
+Other facts: silent install defaults (both tasks on) were seen in part 1 (`a1-*`: startup shortcut and Private rule for TCP 8765 created). The three manual pages were not opened in the VM browser (the Start menu has `Memory Serves Manual.lnk` after the 3.0 install, `p2f.log`).
