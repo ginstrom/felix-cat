@@ -87,10 +87,11 @@ It opens web pages only when you ask. Help and FAQ in Felix, and the help
 buttons in the add-ins, open the online manual (`ginstrom.github.io/felix-cat`)
 in your browser.
 
-Remote memories and glossaries are handled by a separately installed component
-(`Felix.RemoteMemory`), not part of Felix's release. If you add one, the
-address and any user name and password you enter go to that component, which
-connects to the server you named.
+If you connect to a remote memory or glossary on a Memory Serves server, Felix
+connects directly to the server address you entered, over plain HTTP, and to
+no other address. The user name and password you enter are sent to that server
+to log in. Felix keeps them in Windows Credential Manager so it can reconnect.
+These connections never go through a proxy.
 
 Felix displays entries with Windows' built-in HTML engine. If an entry or a
 template you customize refers to a web address (for example an image), Windows
