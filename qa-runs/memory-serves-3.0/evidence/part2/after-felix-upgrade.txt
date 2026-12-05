@@ -1,0 +1,4 @@
+		<save_credentials>true</save_credentials><credentials><credential><connection>http://10.0.2.15:8765/api/mems/1/</connection><username>admin</username></credential></credentials>
+		<loaded_remote_mems><filename>http://10.0.2.15:8765/api/mems/1/</filename></loaded_remote_mems>
+    Target: LegacyGeneric:target=http://10.0.2.15:8765/api/mems/1/
+MemoryServes.exe              1324 Console                    1     38,660 K

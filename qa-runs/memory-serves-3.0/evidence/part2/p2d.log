@@ -1,0 +1,11 @@
+﻿[2026-12-05T20:10:27] sha256 data\data.pk 74a966875d16cb3102c86272d7075440a7e15ba4b7218bf7e5117252baac26a7
+[2026-12-05T20:10:27] sha256 data\prefs.pickle 60fb1fc3d18c586d098a887c86a3e1a379fedc48e6a393e6aaf4308f1dece2da
+[2026-12-05T20:10:27] sha256 fixture data.pk 74a966875d16cb3102c86272d7075440a7e15ba4b7218bf7e5117252baac26a7
+[2026-12-05T20:10:27] sha256 fixture prefs.pickle 60fb1fc3d18c586d098a887c86a3e1a379fedc48e6a393e6aaf4308f1dece2da
+[2026-12-05T20:10:27] settings.cfg(edited): [General]
+[2026-12-05T20:10:27] settings.cfg(edited): port=8765
+[2026-12-05T20:10:27] settings.cfg(edited): num_threads=6
+[2026-12-05T20:10:27] settings.cfg(edited): max_matches=25
+[2026-12-05T20:10:27] sha256 settings.cfg f41cd0849584aaa4cb4fdda42bf4fc750fb6a9b3849bd06937bbfca53fc64f41
+[2026-12-05T20:10:27] running: MemoryServes 1324
+[2026-12-05T20:10:35] inventory a2-before-upgrade

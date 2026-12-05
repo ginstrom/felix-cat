@@ -1,0 +1,12 @@
+
+Currently stored credentials:
+
+    Target: WindowsLive:target=virtualapp/didlogical
+    Type: Generic 
+    User: 02axhagcgbtyjvtn
+    Local machine persistence
+    
+C:\Users\felix-pc\AppData\Local\Felix\logs
+C:\Users\felix-pc\AppData\Local\Felix\prefs
+C:\Users\felix-pc\AppData\Local\Felix\logs\felix.log
+C:\Users\felix-pc\AppData\Local\Felix\prefs\felix_prefs.fprefx

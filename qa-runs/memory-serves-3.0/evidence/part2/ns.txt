@@ -1,0 +1,11 @@
+  TCP    10.0.2.15:8765         0.0.0.0:0              LISTENING       1324
+  TCP    10.0.2.15:8765         10.0.2.15:61461        FIN_WAIT_2      1324
+  TCP    10.0.2.15:8765         10.0.2.15:62498        FIN_WAIT_2      1324
+  TCP    10.0.2.15:61461        10.0.2.15:8765         CLOSE_WAIT      3368
+  TCP    10.0.2.15:62498        10.0.2.15:8765         CLOSE_WAIT      3368
+MemoryServes.exe              1324 Console                    1     38,628 K
+[05/Dec/2026:20:06:15] ENGINE Bus STARTING
+[05/Dec/2026:20:06:16] ENGINE Started monitor thread '_TimeoutMonitor'.
+[05/Dec/2026:20:06:16] ENGINE Serving on http://10.0.2.15:8765
+[05/Dec/2026:20:06:16] ENGINE Bus STARTED
+[05/Dec/2026:20:06:16] ENGINE Started monitor thread 'Session cleanup'.
