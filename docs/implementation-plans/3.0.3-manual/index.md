@@ -16,7 +16,7 @@ Purpose: correct four documentation issues in the manual, English first, then th
 |---|---|---|---|
 | 01 | [01-issue-104-excel-scan.md](01-issue-104-excel-scan.md) | Excel next-cell scan stops at the end of the used area | done, 201b0e6 (EN and JP); check A1 pending |
 | 02 | [02-issue-113-formats.md](02-issue-113-formats.md) | About lists memory and glossary formats separately | EN done, ef4f3ee; JP for #86; check A2 pending |
-| 03 | [03-issue-115-preferences.md](03-issue-115-preferences.md) | Segmentation controls, five pages, spaces | EN done, 2b34092; JP count and separator done, 0aa1c1b; JP controls for #86; check A3 pending |
+| 03 | [03-issue-115-preferences.md](03-issue-115-preferences.md) | Segmentation controls, five pages, spaces | EN done, 2b34092; JP count and separator done, 0aa1c1b; JP controls for #86; A3 run: controls pass, Abbreviations... fails (0x800401F3, Felix.Preferences not registered), sentence reworded, issue being drafted |
 | 04 | [04-issue-116-word-review.md](04-issue-116-word-review.md) | Review Mode names, delete prompt, FAQ, backticks | EN done (item 3 unchanged), 4d8261e; JP Wordfast and tab count, d893caa; rest for #86; check A4 pending |
 
 Tasks are independent and were done in order 01 to 04.
