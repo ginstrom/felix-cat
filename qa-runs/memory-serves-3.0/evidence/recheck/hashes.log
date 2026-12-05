@@ -1,0 +1,8 @@
+﻿[2026-12-06T01:56:59] missing C:\Users\felix-pc\AppData\Local\MemoryServes\settings.cfg
+[2026-12-06T01:56:59] missing C:\Users\felix-pc\AppData\Local\MemoryServes\data\data.pk
+[2026-12-06T01:56:59] missing C:\Users\felix-pc\AppData\Local\MemoryServes\data\prefs.pickle
+[2026-12-06T01:56:59] missing C:\Users\felix-pc\AppData\Local\MemoryServes\data\data.db
+[2026-12-06T01:56:59] 2x-backup exists: False
+[2026-12-06T01:56:59] LA media exists: False modules: False templates: False
+[2026-12-06T01:56:59] ProgramData\MemoryServes exists: True
+[2026-12-06T01:57:00] firewall:  No rules match the specified criteria. 

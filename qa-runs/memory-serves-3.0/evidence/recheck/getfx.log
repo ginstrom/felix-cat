@@ -1,0 +1,19 @@
+﻿[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Launching Felix
+[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Loading Scintilla library
+[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Loading Windows libraries
+[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Initializing COM server
+[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Window is not visible; ignoring menu checkmark.
+[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Window is not visible; ignoring menu checkmark.
+[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Creating mainframe window
+[2026-12-06T02:14:43] ERROR	2026-12-06 02:09:27	File does not exist.
+[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Initializing mainframe view
+[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Setting up the glossary window
+[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Initializing glossary dialog
+[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Checking load history
+[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Checking command line
+[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Setting the doc UI handler
+[2026-12-06T02:14:43] INFO	2026-12-06 02:09:27	Doing post-launch checks
+[2026-12-06T02:14:43] INFO	2026-12-06 02:14:11	saving credential: http://10.0.2.15:8765/api/v1/memories/1::ms13admin
+[2026-12-06T02:14:43] INFO	2026-12-06 02:14:11	Connection dialog: connection chosen
+[2026-12-06T02:14:43] INFO	2026-12-06 02:14:21	saving credential: http://10.0.2.15:8765/api/v1/memories/1::ms13admin
+[2026-12-06T02:14:43] INFO	2026-12-06 02:14:21	saving credential: http://10.0.2.15:8765/api/v1/memories/1::ms13admin

@@ -1,0 +1,757 @@
+﻿2026-12-06 02:04:27.300   Log opened. (Time zone: UTC+09:00)
+2026-12-06 02:04:27.300   Setup version: Inno Setup version 6.7.3
+2026-12-06 02:04:27.300   Original Setup EXE: \\VBoxSvr\share\ms13\Felix_Setup_3.0.2-ms13build-fb2.exe
+2026-12-06 02:04:27.300   Setup command line: /SL5="$2402F4,27618144,893952,\\VBoxSvr\share\ms13\Felix_Setup_3.0.2-ms13build-fb2.exe" /SILENT /SUPPRESSMSGBOXES /LOG="\\VBOXSVR\results\ms13\r7-felix-fb2.log" 
+2026-12-06 02:04:27.300   Windows version: 10.0.26300
+2026-12-06 02:04:27.302   Windows architecture: x64 (64-bit)
+2026-12-06 02:04:27.302   Machine types supported by system: x86 x64
+2026-12-06 02:04:27.302   User privileges: Administrative
+2026-12-06 02:04:27.306   Administrative install mode: Yes
+2026-12-06 02:04:27.306   Install mode root key: HKEY_LOCAL_MACHINE
+2026-12-06 02:04:27.308   64-bit install mode: Yes
+2026-12-06 02:04:27.308   RedirectionGuard status for current process: Enabled in enforcing mode
+2026-12-06 02:04:27.310   Created protected temporary directory: C:\Users\felix-pc\AppData\Local\Temp\is-5KYKGAW64T.tmp
+2026-12-06 02:04:27.489   Extracting temporary file: C:\Users\felix-pc\AppData\Local\Temp\is-5KYKGAW64T.tmp\vc_redist.x86.exe
+2026-12-06 02:04:30.385   Extracting temporary file: C:\Users\felix-pc\AppData\Local\Temp\is-5KYKGAW64T.tmp\vc_redist.x64.exe
+2026-12-06 02:04:33.157   Found 7 files to register with RestartManager.
+2026-12-06 02:04:33.157   Calling RestartManager's RmGetList.
+2026-12-06 02:04:33.161   RmGetList finished successfully.
+2026-12-06 02:04:33.163   RestartManager found no applications using one of our files.
+2026-12-06 02:04:33.173   Starting the installation process.
+2026-12-06 02:04:33.177   Creating directory: C:\Program Files\Felix
+2026-12-06 02:04:33.179   Directory for uninstall files: C:\Program Files\Felix
+2026-12-06 02:04:33.181   Creating new uninstall log: C:\Program Files\Felix\unins000.dat
+2026-12-06 02:04:33.200   -- File entry --
+2026-12-06 02:04:33.200   Dest filename: C:\Program Files\Felix\unins000.exe
+2026-12-06 02:04:33.200   Non-default bitness: 32-bit
+2026-12-06 02:04:33.204   Time stamp of our file: 2026-12-06 02:04:26.154
+2026-12-06 02:04:33.204   Installing the file.
+2026-12-06 02:04:33.216   Successfully installed the file.
+2026-12-06 02:04:33.216   -- File entry --
+2026-12-06 02:04:33.216   Dest filename: C:\Program Files\Felix\Felix.exe
+2026-12-06 02:04:33.218   Non-default bitness: 32-bit
+2026-12-06 02:04:33.218   Time stamp of our file: 2026-12-05 20:18:38.000
+2026-12-06 02:04:33.218   Installing the file.
+2026-12-06 02:04:33.334   Successfully installed the file.
+2026-12-06 02:04:33.334   -- File entry --
+2026-12-06 02:04:33.336   Dest filename: C:\Program Files\Felix\Felix.tlb
+2026-12-06 02:04:33.336   Time stamp of our file: 2026-12-05 15:02:10.000
+2026-12-06 02:04:33.336   Installing the file.
+2026-12-06 02:04:33.338   Successfully installed the file.
+2026-12-06 02:04:33.340   -- File entry --
+2026-12-06 02:04:33.340   Dest filename: C:\Program Files\Felix\lang\EngResource.dll
+2026-12-06 02:04:33.340   Non-default bitness: 32-bit
+2026-12-06 02:04:33.340   Time stamp of our file: 2026-12-05 16:51:56.000
+2026-12-06 02:04:33.342   Installing the file.
+2026-12-06 02:04:33.342   Creating directory: C:\Program Files\Felix\lang
+2026-12-06 02:04:33.351   Successfully installed the file.
+2026-12-06 02:04:33.353   -- File entry --
+2026-12-06 02:04:33.353   Dest filename: C:\Program Files\Felix\lang\JpnResource.dll
+2026-12-06 02:04:33.353   Non-default bitness: 32-bit
+2026-12-06 02:04:33.355   Time stamp of our file: 2026-12-05 16:51:56.000
+2026-12-06 02:04:33.355   Installing the file.
+2026-12-06 02:04:33.361   Successfully installed the file.
+2026-12-06 02:04:33.361   -- File entry --
+2026-12-06 02:04:33.361   Dest filename: C:\Program Files\Felix\SciLexer.dll
+2026-12-06 02:04:33.363   Non-default bitness: 32-bit
+2026-12-06 02:04:33.363   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.363   Installing the file.
+2026-12-06 02:04:33.385   Successfully installed the file.
+2026-12-06 02:04:33.385   -- File entry --
+2026-12-06 02:04:33.385   Dest filename: C:\Program Files\Felix\html\jquery-ui-1.7.2.custom.css
+2026-12-06 02:04:33.387   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.387   Installing the file.
+2026-12-06 02:04:33.387   Creating directory: C:\Program Files\Felix\html
+2026-12-06 02:04:33.389   Successfully installed the file.
+2026-12-06 02:04:33.391   -- File entry --
+2026-12-06 02:04:33.391   Dest filename: C:\Program Files\Felix\html\jquery-ui-1.8.10.custom.css
+2026-12-06 02:04:33.393   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.393   Installing the file.
+2026-12-06 02:04:33.395   Successfully installed the file.
+2026-12-06 02:04:33.395   -- File entry --
+2026-12-06 02:04:33.395   Dest filename: C:\Program Files\Felix\html\style.css
+2026-12-06 02:04:33.397   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.397   Installing the file.
+2026-12-06 02:04:33.399   Successfully installed the file.
+2026-12-06 02:04:33.399   -- File entry --
+2026-12-06 02:04:33.399   Dest filename: C:\Program Files\Felix\html\en\about.html
+2026-12-06 02:04:33.401   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.401   Installing the file.
+2026-12-06 02:04:33.401   Creating directory: C:\Program Files\Felix\html\en
+2026-12-06 02:04:33.403   Successfully installed the file.
+2026-12-06 02:04:33.403   -- File entry --
+2026-12-06 02:04:33.403   Dest filename: C:\Program Files\Felix\html\en\filter_list.txt
+2026-12-06 02:04:33.403   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.405   Installing the file.
+2026-12-06 02:04:33.405   Successfully installed the file.
+2026-12-06 02:04:33.405   -- File entry --
+2026-12-06 02:04:33.407   Dest filename: C:\Program Files\Felix\html\en\gloss_matches.txt
+2026-12-06 02:04:33.407   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.407   Installing the file.
+2026-12-06 02:04:33.409   Successfully installed the file.
+2026-12-06 02:04:33.409   -- File entry --
+2026-12-06 02:04:33.409   Dest filename: C:\Program Files\Felix\html\en\gloss_matches0.txt
+2026-12-06 02:04:33.411   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.411   Installing the file.
+2026-12-06 02:04:33.413   Successfully installed the file.
+2026-12-06 02:04:33.415   -- File entry --
+2026-12-06 02:04:33.415   Dest filename: C:\Program Files\Felix\html\en\gloss_matches0_simple.txt
+2026-12-06 02:04:33.415   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.415   Installing the file.
+2026-12-06 02:04:33.417   Successfully installed the file.
+2026-12-06 02:04:33.417   -- File entry --
+2026-12-06 02:04:33.419   Dest filename: C:\Program Files\Felix\html\en\gloss_matches_simple.txt
+2026-12-06 02:04:33.419   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.419   Installing the file.
+2026-12-06 02:04:33.421   Successfully installed the file.
+2026-12-06 02:04:33.421   -- File entry --
+2026-12-06 02:04:33.421   Dest filename: C:\Program Files\Felix\html\en\gloss_match_new.txt
+2026-12-06 02:04:33.423   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.423   Installing the file.
+2026-12-06 02:04:33.425   Successfully installed the file.
+2026-12-06 02:04:33.425   -- File entry --
+2026-12-06 02:04:33.425   Dest filename: C:\Program Files\Felix\html\en\item_info.txt
+2026-12-06 02:04:33.427   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.427   Installing the file.
+2026-12-06 02:04:33.429   Successfully installed the file.
+2026-12-06 02:04:33.429   -- File entry --
+2026-12-06 02:04:33.429   Dest filename: C:\Program Files\Felix\html\en\matches_all.txt
+2026-12-06 02:04:33.431   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.431   Installing the file.
+2026-12-06 02:04:33.431   Successfully installed the file.
+2026-12-06 02:04:33.433   -- File entry --
+2026-12-06 02:04:33.433   Dest filename: C:\Program Files\Felix\html\en\match_fuzzy.txt
+2026-12-06 02:04:33.433   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.435   Installing the file.
+2026-12-06 02:04:33.435   Successfully installed the file.
+2026-12-06 02:04:33.437   -- File entry --
+2026-12-06 02:04:33.437   Dest filename: C:\Program Files\Felix\html\en\match_fuzzy_full.txt
+2026-12-06 02:04:33.437   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.439   Installing the file.
+2026-12-06 02:04:33.439   Successfully installed the file.
+2026-12-06 02:04:33.441   -- File entry --
+2026-12-06 02:04:33.441   Dest filename: C:\Program Files\Felix\html\en\match_new.txt
+2026-12-06 02:04:33.441   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.441   Installing the file.
+2026-12-06 02:04:33.443   Successfully installed the file.
+2026-12-06 02:04:33.443   -- File entry --
+2026-12-06 02:04:33.445   Dest filename: C:\Program Files\Felix\html\en\match_none.txt
+2026-12-06 02:04:33.445   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.447   Installing the file.
+2026-12-06 02:04:33.448   Successfully installed the file.
+2026-12-06 02:04:33.448   -- File entry --
+2026-12-06 02:04:33.448   Dest filename: C:\Program Files\Felix\html\en\match_perfect.txt
+2026-12-06 02:04:33.451   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.451   Installing the file.
+2026-12-06 02:04:33.452   Successfully installed the file.
+2026-12-06 02:04:33.452   -- File entry --
+2026-12-06 02:04:33.452   Dest filename: C:\Program Files\Felix\html\en\match_perfect_full.txt
+2026-12-06 02:04:33.452   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.455   Installing the file.
+2026-12-06 02:04:33.455   Successfully installed the file.
+2026-12-06 02:04:33.457   -- File entry --
+2026-12-06 02:04:33.457   Dest filename: C:\Program Files\Felix\html\en\mem_concordance.txt
+2026-12-06 02:04:33.457   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.459   Installing the file.
+2026-12-06 02:04:33.459   Successfully installed the file.
+2026-12-06 02:04:33.460   -- File entry --
+2026-12-06 02:04:33.460   Dest filename: C:\Program Files\Felix\html\en\mem_concordance0.txt
+2026-12-06 02:04:33.460   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.463   Installing the file.
+2026-12-06 02:04:33.464   Successfully installed the file.
+2026-12-06 02:04:33.464   -- File entry --
+2026-12-06 02:04:33.464   Dest filename: C:\Program Files\Felix\html\en\next_nav.txt
+2026-12-06 02:04:33.464   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.466   Installing the file.
+2026-12-06 02:04:33.468   Successfully installed the file.
+2026-12-06 02:04:33.468   -- File entry --
+2026-12-06 02:04:33.468   Dest filename: C:\Program Files\Felix\html\en\pagination.txt
+2026-12-06 02:04:33.485   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.487   Installing the file.
+2026-12-06 02:04:33.489   Successfully installed the file.
+2026-12-06 02:04:33.489   -- File entry --
+2026-12-06 02:04:33.491   Dest filename: C:\Program Files\Felix\html\en\pagination_qc.txt
+2026-12-06 02:04:33.491   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.491   Installing the file.
+2026-12-06 02:04:33.492   Successfully installed the file.
+2026-12-06 02:04:33.492   -- File entry --
+2026-12-06 02:04:33.494   Dest filename: C:\Program Files\Felix\html\en\replacelinks.txt
+2026-12-06 02:04:33.494   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.494   Installing the file.
+2026-12-06 02:04:33.497   Successfully installed the file.
+2026-12-06 02:04:33.497   -- File entry --
+2026-12-06 02:04:33.499   Dest filename: C:\Program Files\Felix\html\en\replace_match.txt
+2026-12-06 02:04:33.499   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.499   Installing the file.
+2026-12-06 02:04:33.501   Successfully installed the file.
+2026-12-06 02:04:33.501   -- File entry --
+2026-12-06 02:04:33.503   Dest filename: C:\Program Files\Felix\html\en\review.txt
+2026-12-06 02:04:33.503   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.503   Installing the file.
+2026-12-06 02:04:33.505   Successfully installed the file.
+2026-12-06 02:04:33.505   -- File entry --
+2026-12-06 02:04:33.507   Dest filename: C:\Program Files\Felix\html\en\review_full.txt
+2026-12-06 02:04:33.507   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.507   Installing the file.
+2026-12-06 02:04:33.508   Successfully installed the file.
+2026-12-06 02:04:33.510   -- File entry --
+2026-12-06 02:04:33.510   Dest filename: C:\Program Files\Felix\html\en\search_matches.txt
+2026-12-06 02:04:33.510   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.512   Installing the file.
+2026-12-06 02:04:33.512   Successfully installed the file.
+2026-12-06 02:04:33.514   -- File entry --
+2026-12-06 02:04:33.514   Dest filename: C:\Program Files\Felix\html\en\start.html
+2026-12-06 02:04:33.514   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.516   Installing the file.
+2026-12-06 02:04:33.516   Successfully installed the file.
+2026-12-06 02:04:33.516   -- File entry --
+2026-12-06 02:04:33.518   Dest filename: C:\Program Files\Felix\html\en\start_gloss.html
+2026-12-06 02:04:33.518   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.518   Installing the file.
+2026-12-06 02:04:33.520   Successfully installed the file.
+2026-12-06 02:04:33.520   -- File entry --
+2026-12-06 02:04:33.522   Dest filename: C:\Program Files\Felix\html\en\start_replace.html
+2026-12-06 02:04:33.522   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.522   Installing the file.
+2026-12-06 02:04:33.524   Successfully installed the file.
+2026-12-06 02:04:33.524   -- File entry --
+2026-12-06 02:04:33.526   Dest filename: C:\Program Files\Felix\html\en\start_sample.html
+2026-12-06 02:04:33.526   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.526   Installing the file.
+2026-12-06 02:04:33.528   Successfully installed the file.
+2026-12-06 02:04:33.528   -- File entry --
+2026-12-06 02:04:33.528   Dest filename: C:\Program Files\Felix\html\en\start_search.html
+2026-12-06 02:04:33.530   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.530   Installing the file.
+2026-12-06 02:04:33.530   Successfully installed the file.
+2026-12-06 02:04:33.532   -- File entry --
+2026-12-06 02:04:33.532   Dest filename: C:\Program Files\Felix\html\en\manager\actions.txt
+2026-12-06 02:04:33.532   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.532   Installing the file.
+2026-12-06 02:04:33.532   Creating directory: C:\Program Files\Felix\html\en\manager
+2026-12-06 02:04:33.534   Successfully installed the file.
+2026-12-06 02:04:33.534   -- File entry --
+2026-12-06 02:04:33.536   Dest filename: C:\Program Files\Felix\html\en\manager\add.txt
+2026-12-06 02:04:33.536   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.536   Installing the file.
+2026-12-06 02:04:33.538   Successfully installed the file.
+2026-12-06 02:04:33.538   -- File entry --
+2026-12-06 02:04:33.538   Dest filename: C:\Program Files\Felix\html\en\manager\browse.txt
+2026-12-06 02:04:33.540   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.540   Installing the file.
+2026-12-06 02:04:33.542   Successfully installed the file.
+2026-12-06 02:04:33.542   -- File entry --
+2026-12-06 02:04:33.542   Dest filename: C:\Program Files\Felix\html\en\manager\browse_qc.txt
+2026-12-06 02:04:33.544   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.544   Installing the file.
+2026-12-06 02:04:33.546   Successfully installed the file.
+2026-12-06 02:04:33.546   -- File entry --
+2026-12-06 02:04:33.546   Dest filename: C:\Program Files\Felix\html\en\manager\datalist.txt
+2026-12-06 02:04:33.546   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.546   Installing the file.
+2026-12-06 02:04:33.548   Successfully installed the file.
+2026-12-06 02:04:33.548   -- File entry --
+2026-12-06 02:04:33.550   Dest filename: C:\Program Files\Felix\html\en\manager\edit.txt
+2026-12-06 02:04:33.550   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.550   Installing the file.
+2026-12-06 02:04:33.552   Successfully installed the file.
+2026-12-06 02:04:33.552   -- File entry --
+2026-12-06 02:04:33.552   Dest filename: C:\Program Files\Felix\html\en\manager\qc_settings.txt
+2026-12-06 02:04:33.554   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.554   Installing the file.
+2026-12-06 02:04:33.554   Successfully installed the file.
+2026-12-06 02:04:33.556   -- File entry --
+2026-12-06 02:04:33.556   Dest filename: C:\Program Files\Felix\html\en\manager\start.html
+2026-12-06 02:04:33.558   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.558   Installing the file.
+2026-12-06 02:04:33.560   Successfully installed the file.
+2026-12-06 02:04:33.560   -- File entry --
+2026-12-06 02:04:33.560   Dest filename: C:\Program Files\Felix\html\en\manager\start.txt
+2026-12-06 02:04:33.562   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.562   Installing the file.
+2026-12-06 02:04:33.564   Successfully installed the file.
+2026-12-06 02:04:33.564   -- File entry --
+2026-12-06 02:04:33.564   Dest filename: C:\Program Files\Felix\html\en\manager\startgloss.txt
+2026-12-06 02:04:33.566   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.566   Installing the file.
+2026-12-06 02:04:33.568   Successfully installed the file.
+2026-12-06 02:04:33.568   -- File entry --
+2026-12-06 02:04:33.568   Dest filename: C:\Program Files\Felix\html\en\manager\startmem.txt
+2026-12-06 02:04:33.568   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.570   Installing the file.
+2026-12-06 02:04:33.570   Successfully installed the file.
+2026-12-06 02:04:33.572   -- File entry --
+2026-12-06 02:04:33.572   Dest filename: C:\Program Files\Felix\html\en\manager\view.txt
+2026-12-06 02:04:33.574   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.574   Installing the file.
+2026-12-06 02:04:33.574   Successfully installed the file.
+2026-12-06 02:04:33.576   -- File entry --
+2026-12-06 02:04:33.576   Dest filename: C:\Program Files\Felix\html\images\error.png
+2026-12-06 02:04:33.576   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.578   Installing the file.
+2026-12-06 02:04:33.578   Creating directory: C:\Program Files\Felix\html\images
+2026-12-06 02:04:33.580   Successfully installed the file.
+2026-12-06 02:04:33.580   -- File entry --
+2026-12-06 02:04:33.580   Dest filename: C:\Program Files\Felix\html\images\felix_logo.png
+2026-12-06 02:04:33.582   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.582   Installing the file.
+2026-12-06 02:04:33.582   Successfully installed the file.
+2026-12-06 02:04:33.584   -- File entry --
+2026-12-06 02:04:33.584   Dest filename: C:\Program Files\Felix\html\images\ui-bg_glass_55_c6f769_1x400.png
+2026-12-06 02:04:33.584   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.586   Installing the file.
+2026-12-06 02:04:33.586   Successfully installed the file.
+2026-12-06 02:04:33.588   -- File entry --
+2026-12-06 02:04:33.588   Dest filename: C:\Program Files\Felix\html\images\ui-bg_glass_55_fcf0ba_1x400.png
+2026-12-06 02:04:33.590   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.590   Installing the file.
+2026-12-06 02:04:33.592   Successfully installed the file.
+2026-12-06 02:04:33.592   -- File entry --
+2026-12-06 02:04:33.592   Dest filename: C:\Program Files\Felix\html\images\ui-bg_gloss-wave_100_ece8da_500x100.png
+2026-12-06 02:04:33.592   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.594   Installing the file.
+2026-12-06 02:04:33.594   Successfully installed the file.
+2026-12-06 02:04:33.596   -- File entry --
+2026-12-06 02:04:33.596   Dest filename: C:\Program Files\Felix\html\images\ui-bg_highlight-hard_100_f5f3e5_1x100.png
+2026-12-06 02:04:33.596   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.598   Installing the file.
+2026-12-06 02:04:33.598   Successfully installed the file.
+2026-12-06 02:04:33.598   -- File entry --
+2026-12-06 02:04:33.600   Dest filename: C:\Program Files\Felix\html\images\ui-bg_highlight-hard_100_fafaf4_1x100.png
+2026-12-06 02:04:33.600   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.600   Installing the file.
+2026-12-06 02:04:33.601   Successfully installed the file.
+2026-12-06 02:04:33.601   -- File entry --
+2026-12-06 02:04:33.603   Dest filename: C:\Program Files\Felix\html\images\ui-bg_highlight-hard_15_459e00_1x100.png
+2026-12-06 02:04:33.603   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.603   Installing the file.
+2026-12-06 02:04:33.605   Successfully installed the file.
+2026-12-06 02:04:33.607   -- File entry --
+2026-12-06 02:04:33.607   Dest filename: C:\Program Files\Felix\html\images\ui-bg_highlight-hard_95_cccccc_1x100.png
+2026-12-06 02:04:33.607   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.609   Installing the file.
+2026-12-06 02:04:33.609   Successfully installed the file.
+2026-12-06 02:04:33.611   -- File entry --
+2026-12-06 02:04:33.611   Dest filename: C:\Program Files\Felix\html\images\ui-bg_highlight-soft_25_67b021_1x100.png
+2026-12-06 02:04:33.611   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.613   Installing the file.
+2026-12-06 02:04:33.613   Successfully installed the file.
+2026-12-06 02:04:33.613   -- File entry --
+2026-12-06 02:04:33.615   Dest filename: C:\Program Files\Felix\html\images\ui-bg_highlight-soft_95_ffedad_1x100.png
+2026-12-06 02:04:33.618   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.618   Installing the file.
+2026-12-06 02:04:33.618   Successfully installed the file.
+2026-12-06 02:04:33.619   -- File entry --
+2026-12-06 02:04:33.619   Dest filename: C:\Program Files\Felix\html\images\ui-bg_inset-soft_15_2b2922_1x100.png
+2026-12-06 02:04:33.619   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.622   Installing the file.
+2026-12-06 02:04:33.622   Successfully installed the file.
+2026-12-06 02:04:33.623   -- File entry --
+2026-12-06 02:04:33.623   Dest filename: C:\Program Files\Felix\html\images\ui-icons_808080_256x240.png
+2026-12-06 02:04:33.623   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.625   Installing the file.
+2026-12-06 02:04:33.625   Successfully installed the file.
+2026-12-06 02:04:33.627   -- File entry --
+2026-12-06 02:04:33.627   Dest filename: C:\Program Files\Felix\html\images\ui-icons_847e71_256x240.png
+2026-12-06 02:04:33.627   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.629   Installing the file.
+2026-12-06 02:04:33.629   Successfully installed the file.
+2026-12-06 02:04:33.629   -- File entry --
+2026-12-06 02:04:33.631   Dest filename: C:\Program Files\Felix\html\images\ui-icons_8DC262_256x240.png
+2026-12-06 02:04:33.631   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.631   Installing the file.
+2026-12-06 02:04:33.634   Successfully installed the file.
+2026-12-06 02:04:33.634   -- File entry --
+2026-12-06 02:04:33.635   Dest filename: C:\Program Files\Felix\html\images\ui-icons_cd0a0a_256x240.png
+2026-12-06 02:04:33.635   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.635   Installing the file.
+2026-12-06 02:04:33.637   Successfully installed the file.
+2026-12-06 02:04:33.637   -- File entry --
+2026-12-06 02:04:33.640   Dest filename: C:\Program Files\Felix\html\images\ui-icons_eeeeee_256x240.png
+2026-12-06 02:04:33.640   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.640   Installing the file.
+2026-12-06 02:04:33.642   Successfully installed the file.
+2026-12-06 02:04:33.642   -- File entry --
+2026-12-06 02:04:33.644   Dest filename: C:\Program Files\Felix\html\images\ui-icons_ffffff_256x240.png
+2026-12-06 02:04:33.644   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.644   Installing the file.
+2026-12-06 02:04:33.646   Successfully installed the file.
+2026-12-06 02:04:33.646   -- File entry --
+2026-12-06 02:04:33.646   Dest filename: C:\Program Files\Felix\html\jp\about.html
+2026-12-06 02:04:33.646   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.648   Installing the file.
+2026-12-06 02:04:33.648   Creating directory: C:\Program Files\Felix\html\jp
+2026-12-06 02:04:33.648   Successfully installed the file.
+2026-12-06 02:04:33.650   -- File entry --
+2026-12-06 02:04:33.650   Dest filename: C:\Program Files\Felix\html\jp\filter_list.txt
+2026-12-06 02:04:33.651   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.651   Installing the file.
+2026-12-06 02:04:33.653   Successfully installed the file.
+2026-12-06 02:04:33.653   -- File entry --
+2026-12-06 02:04:33.653   Dest filename: C:\Program Files\Felix\html\jp\gloss_matches.txt
+2026-12-06 02:04:33.655   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.655   Installing the file.
+2026-12-06 02:04:33.657   Successfully installed the file.
+2026-12-06 02:04:33.657   -- File entry --
+2026-12-06 02:04:33.657   Dest filename: C:\Program Files\Felix\html\jp\gloss_matches0.txt
+2026-12-06 02:04:33.659   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.659   Installing the file.
+2026-12-06 02:04:33.659   Successfully installed the file.
+2026-12-06 02:04:33.661   -- File entry --
+2026-12-06 02:04:33.661   Dest filename: C:\Program Files\Felix\html\jp\gloss_matches0_simple.txt
+2026-12-06 02:04:33.661   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.661   Installing the file.
+2026-12-06 02:04:33.663   Successfully installed the file.
+2026-12-06 02:04:33.663   -- File entry --
+2026-12-06 02:04:33.666   Dest filename: C:\Program Files\Felix\html\jp\gloss_matches_simple.txt
+2026-12-06 02:04:33.666   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.666   Installing the file.
+2026-12-06 02:04:33.667   Successfully installed the file.
+2026-12-06 02:04:33.667   -- File entry --
+2026-12-06 02:04:33.669   Dest filename: C:\Program Files\Felix\html\jp\gloss_match_new.txt
+2026-12-06 02:04:33.669   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.669   Installing the file.
+2026-12-06 02:04:33.672   Successfully installed the file.
+2026-12-06 02:04:33.672   -- File entry --
+2026-12-06 02:04:33.672   Dest filename: C:\Program Files\Felix\html\jp\item_info.txt
+2026-12-06 02:04:33.674   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.674   Installing the file.
+2026-12-06 02:04:33.676   Successfully installed the file.
+2026-12-06 02:04:33.676   -- File entry --
+2026-12-06 02:04:33.678   Dest filename: C:\Program Files\Felix\html\jp\matches_all.txt
+2026-12-06 02:04:33.678   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.678   Installing the file.
+2026-12-06 02:04:33.682   Successfully installed the file.
+2026-12-06 02:04:33.682   -- File entry --
+2026-12-06 02:04:33.683   Dest filename: C:\Program Files\Felix\html\jp\matches_all_sample.html
+2026-12-06 02:04:33.683   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.685   Installing the file.
+2026-12-06 02:04:33.687   Successfully installed the file.
+2026-12-06 02:04:33.687   -- File entry --
+2026-12-06 02:04:33.687   Dest filename: C:\Program Files\Felix\html\jp\match_fuzzy.txt
+2026-12-06 02:04:33.689   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.689   Installing the file.
+2026-12-06 02:04:33.689   Successfully installed the file.
+2026-12-06 02:04:33.691   -- File entry --
+2026-12-06 02:04:33.691   Dest filename: C:\Program Files\Felix\html\jp\match_fuzzy_full.txt
+2026-12-06 02:04:33.691   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.693   Installing the file.
+2026-12-06 02:04:33.693   Successfully installed the file.
+2026-12-06 02:04:33.693   -- File entry --
+2026-12-06 02:04:33.695   Dest filename: C:\Program Files\Felix\html\jp\match_new.txt
+2026-12-06 02:04:33.695   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.697   Installing the file.
+2026-12-06 02:04:33.699   Successfully installed the file.
+2026-12-06 02:04:33.699   -- File entry --
+2026-12-06 02:04:33.701   Dest filename: C:\Program Files\Felix\html\jp\match_none.txt
+2026-12-06 02:04:33.701   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.701   Installing the file.
+2026-12-06 02:04:33.703   Successfully installed the file.
+2026-12-06 02:04:33.703   -- File entry --
+2026-12-06 02:04:33.705   Dest filename: C:\Program Files\Felix\html\jp\match_perfect.txt
+2026-12-06 02:04:33.705   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.705   Installing the file.
+2026-12-06 02:04:33.707   Successfully installed the file.
+2026-12-06 02:04:33.707   -- File entry --
+2026-12-06 02:04:33.707   Dest filename: C:\Program Files\Felix\html\jp\match_perfect_full.txt
+2026-12-06 02:04:33.707   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.709   Installing the file.
+2026-12-06 02:04:33.709   Successfully installed the file.
+2026-12-06 02:04:33.711   -- File entry --
+2026-12-06 02:04:33.711   Dest filename: C:\Program Files\Felix\html\jp\match_perfect_full_sample.html
+2026-12-06 02:04:33.711   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.713   Installing the file.
+2026-12-06 02:04:33.713   Successfully installed the file.
+2026-12-06 02:04:33.715   -- File entry --
+2026-12-06 02:04:33.715   Dest filename: C:\Program Files\Felix\html\jp\match_perfect_sample.html
+2026-12-06 02:04:33.717   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.717   Installing the file.
+2026-12-06 02:04:33.717   Successfully installed the file.
+2026-12-06 02:04:33.719   -- File entry --
+2026-12-06 02:04:33.719   Dest filename: C:\Program Files\Felix\html\jp\mem_concordance.txt
+2026-12-06 02:04:33.719   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.719   Installing the file.
+2026-12-06 02:04:33.721   Successfully installed the file.
+2026-12-06 02:04:33.721   -- File entry --
+2026-12-06 02:04:33.721   Dest filename: C:\Program Files\Felix\html\jp\mem_concordance0.txt
+2026-12-06 02:04:33.721   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.723   Installing the file.
+2026-12-06 02:04:33.723   Successfully installed the file.
+2026-12-06 02:04:33.723   -- File entry --
+2026-12-06 02:04:33.725   Dest filename: C:\Program Files\Felix\html\jp\mem_concordance_sample.html
+2026-12-06 02:04:33.725   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.725   Installing the file.
+2026-12-06 02:04:33.725   Successfully installed the file.
+2026-12-06 02:04:33.727   -- File entry --
+2026-12-06 02:04:33.727   Dest filename: C:\Program Files\Felix\html\jp\next_nav.txt
+2026-12-06 02:04:33.727   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.727   Installing the file.
+2026-12-06 02:04:33.729   Successfully installed the file.
+2026-12-06 02:04:33.729   -- File entry --
+2026-12-06 02:04:33.731   Dest filename: C:\Program Files\Felix\html\jp\pagination.txt
+2026-12-06 02:04:33.731   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.731   Installing the file.
+2026-12-06 02:04:33.733   Successfully installed the file.
+2026-12-06 02:04:33.733   -- File entry --
+2026-12-06 02:04:33.735   Dest filename: C:\Program Files\Felix\html\jp\pagination_qc.txt
+2026-12-06 02:04:33.735   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.735   Installing the file.
+2026-12-06 02:04:33.737   Successfully installed the file.
+2026-12-06 02:04:33.737   -- File entry --
+2026-12-06 02:04:33.737   Dest filename: C:\Program Files\Felix\html\jp\replacelinks.txt
+2026-12-06 02:04:33.737   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.739   Installing the file.
+2026-12-06 02:04:33.739   Successfully installed the file.
+2026-12-06 02:04:33.739   -- File entry --
+2026-12-06 02:04:33.741   Dest filename: C:\Program Files\Felix\html\jp\replace_match.txt
+2026-12-06 02:04:33.741   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.741   Installing the file.
+2026-12-06 02:04:33.743   Successfully installed the file.
+2026-12-06 02:04:33.743   -- File entry --
+2026-12-06 02:04:33.743   Dest filename: C:\Program Files\Felix\html\jp\review.txt
+2026-12-06 02:04:33.743   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.746   Installing the file.
+2026-12-06 02:04:33.746   Successfully installed the file.
+2026-12-06 02:04:33.747   -- File entry --
+2026-12-06 02:04:33.747   Dest filename: C:\Program Files\Felix\html\jp\review_full.txt
+2026-12-06 02:04:33.747   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.749   Installing the file.
+2026-12-06 02:04:33.749   Successfully installed the file.
+2026-12-06 02:04:33.751   -- File entry --
+2026-12-06 02:04:33.751   Dest filename: C:\Program Files\Felix\html\jp\review_full_sample.html
+2026-12-06 02:04:33.751   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.751   Installing the file.
+2026-12-06 02:04:33.753   Successfully installed the file.
+2026-12-06 02:04:33.753   -- File entry --
+2026-12-06 02:04:33.753   Dest filename: C:\Program Files\Felix\html\jp\review_sample.html
+2026-12-06 02:04:33.755   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.755   Installing the file.
+2026-12-06 02:04:33.755   Successfully installed the file.
+2026-12-06 02:04:33.757   -- File entry --
+2026-12-06 02:04:33.757   Dest filename: C:\Program Files\Felix\html\jp\search_matches.txt
+2026-12-06 02:04:33.757   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.757   Installing the file.
+2026-12-06 02:04:33.759   Successfully installed the file.
+2026-12-06 02:04:33.759   -- File entry --
+2026-12-06 02:04:33.759   Dest filename: C:\Program Files\Felix\html\jp\start.html
+2026-12-06 02:04:33.761   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.761   Installing the file.
+2026-12-06 02:04:33.761   Successfully installed the file.
+2026-12-06 02:04:33.761   -- File entry --
+2026-12-06 02:04:33.763   Dest filename: C:\Program Files\Felix\html\jp\start_gloss.html
+2026-12-06 02:04:33.763   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.765   Installing the file.
+2026-12-06 02:04:33.765   Successfully installed the file.
+2026-12-06 02:04:33.765   -- File entry --
+2026-12-06 02:04:33.767   Dest filename: C:\Program Files\Felix\html\jp\start_replace.html
+2026-12-06 02:04:33.767   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.767   Installing the file.
+2026-12-06 02:04:33.769   Successfully installed the file.
+2026-12-06 02:04:33.769   -- File entry --
+2026-12-06 02:04:33.771   Dest filename: C:\Program Files\Felix\html\jp\start_search.html
+2026-12-06 02:04:33.771   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.771   Installing the file.
+2026-12-06 02:04:33.773   Successfully installed the file.
+2026-12-06 02:04:33.773   -- File entry --
+2026-12-06 02:04:33.773   Dest filename: C:\Program Files\Felix\html\jp\manager\actions.txt
+2026-12-06 02:04:33.773   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.775   Installing the file.
+2026-12-06 02:04:33.775   Creating directory: C:\Program Files\Felix\html\jp\manager
+2026-12-06 02:04:33.777   Successfully installed the file.
+2026-12-06 02:04:33.777   -- File entry --
+2026-12-06 02:04:33.777   Dest filename: C:\Program Files\Felix\html\jp\manager\add.txt
+2026-12-06 02:04:33.777   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.779   Installing the file.
+2026-12-06 02:04:33.779   Successfully installed the file.
+2026-12-06 02:04:33.781   -- File entry --
+2026-12-06 02:04:33.781   Dest filename: C:\Program Files\Felix\html\jp\manager\browse.txt
+2026-12-06 02:04:33.783   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.783   Installing the file.
+2026-12-06 02:04:33.783   Successfully installed the file.
+2026-12-06 02:04:33.785   -- File entry --
+2026-12-06 02:04:33.785   Dest filename: C:\Program Files\Felix\html\jp\manager\browse_qc.txt
+2026-12-06 02:04:33.785   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.785   Installing the file.
+2026-12-06 02:04:33.788   Successfully installed the file.
+2026-12-06 02:04:33.788   -- File entry --
+2026-12-06 02:04:33.788   Dest filename: C:\Program Files\Felix\html\jp\manager\datalist.txt
+2026-12-06 02:04:33.790   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.790   Installing the file.
+2026-12-06 02:04:33.792   Successfully installed the file.
+2026-12-06 02:04:33.792   -- File entry --
+2026-12-06 02:04:33.792   Dest filename: C:\Program Files\Felix\html\jp\manager\edit.txt
+2026-12-06 02:04:33.793   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.793   Installing the file.
+2026-12-06 02:04:33.793   Successfully installed the file.
+2026-12-06 02:04:33.795   -- File entry --
+2026-12-06 02:04:33.795   Dest filename: C:\Program Files\Felix\html\jp\manager\qc_settings.txt
+2026-12-06 02:04:33.797   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.797   Installing the file.
+2026-12-06 02:04:33.797   Successfully installed the file.
+2026-12-06 02:04:33.799   -- File entry --
+2026-12-06 02:04:33.799   Dest filename: C:\Program Files\Felix\html\jp\manager\start.html
+2026-12-06 02:04:33.799   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.799   Installing the file.
+2026-12-06 02:04:33.801   Successfully installed the file.
+2026-12-06 02:04:33.801   -- File entry --
+2026-12-06 02:04:33.804   Dest filename: C:\Program Files\Felix\html\jp\manager\start.txt
+2026-12-06 02:04:33.804   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.804   Installing the file.
+2026-12-06 02:04:33.804   Successfully installed the file.
+2026-12-06 02:04:33.806   -- File entry --
+2026-12-06 02:04:33.806   Dest filename: C:\Program Files\Felix\html\jp\manager\startgloss.txt
+2026-12-06 02:04:33.806   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.806   Installing the file.
+2026-12-06 02:04:33.808   Successfully installed the file.
+2026-12-06 02:04:33.808   -- File entry --
+2026-12-06 02:04:33.810   Dest filename: C:\Program Files\Felix\html\jp\manager\startmem.txt
+2026-12-06 02:04:33.810   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.811   Installing the file.
+2026-12-06 02:04:33.811   Successfully installed the file.
+2026-12-06 02:04:33.811   -- File entry --
+2026-12-06 02:04:33.813   Dest filename: C:\Program Files\Felix\html\jp\manager\view.txt
+2026-12-06 02:04:33.813   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.813   Installing the file.
+2026-12-06 02:04:33.815   Successfully installed the file.
+2026-12-06 02:04:33.815   -- File entry --
+2026-12-06 02:04:33.817   Dest filename: C:\Program Files\Felix\html\js\jquery-1.4.4.min.js
+2026-12-06 02:04:33.817   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.817   Installing the file.
+2026-12-06 02:04:33.817   Creating directory: C:\Program Files\Felix\html\js
+2026-12-06 02:04:33.821   Successfully installed the file.
+2026-12-06 02:04:33.821   -- File entry --
+2026-12-06 02:04:33.821   Dest filename: C:\Program Files\Felix\html\js\jquery-ui-1.7.2.custom.min.js
+2026-12-06 02:04:33.823   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.823   Installing the file.
+2026-12-06 02:04:33.829   Successfully installed the file.
+2026-12-06 02:04:33.829   -- File entry --
+2026-12-06 02:04:33.831   Dest filename: C:\Program Files\Felix\html\js\jquery-ui-1.8.10.custom.min.js
+2026-12-06 02:04:33.831   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.831   Installing the file.
+2026-12-06 02:04:33.836   Successfully installed the file.
+2026-12-06 02:04:33.838   -- File entry --
+2026-12-06 02:04:33.838   Dest filename: C:\Program Files\Felix\html\js\jquery.js
+2026-12-06 02:04:33.839   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.839   Installing the file.
+2026-12-06 02:04:33.841   Successfully installed the file.
+2026-12-06 02:04:33.843   -- File entry --
+2026-12-06 02:04:33.843   Dest filename: C:\Program Files\Felix\html\js\utils.js
+2026-12-06 02:04:33.845   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.845   Installing the file.
+2026-12-06 02:04:33.845   Successfully installed the file.
+2026-12-06 02:04:33.847   -- File entry --
+2026-12-06 02:04:33.847   Dest filename: C:\Program Files\Felix\LICENSE.txt
+2026-12-06 02:04:33.847   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.849   Installing the file.
+2026-12-06 02:04:33.849   Successfully installed the file.
+2026-12-06 02:04:33.849   -- File entry --
+2026-12-06 02:04:33.851   Dest filename: C:\Program Files\Felix\LICENSE_JP.txt
+2026-12-06 02:04:33.851   Time stamp of our file: 2026-12-02 13:26:40.000
+2026-12-06 02:04:33.851   Installing the file.
+2026-12-06 02:04:33.853   Successfully installed the file.
+2026-12-06 02:04:33.853   -- File entry --
+2026-12-06 02:04:33.855   Dest filename: C:\Program Files\Felix\WordAssist.dll
+2026-12-06 02:04:33.855   Time stamp of our file: 2026-12-05 16:54:44.000
+2026-12-06 02:04:33.855   Installing the file.
+2026-12-06 02:04:33.888   Successfully installed the file.
+2026-12-06 02:04:33.890   Will register the file (a DLL/OCX) later.
+2026-12-06 02:04:33.891   -- File entry --
+2026-12-06 02:04:33.891   Dest filename: C:\Program Files\Felix\ExcelAssist.dll
+2026-12-06 02:04:33.893   Time stamp of our file: 2026-12-05 16:56:34.000
+2026-12-06 02:04:33.893   Installing the file.
+2026-12-06 02:04:33.925   Successfully installed the file.
+2026-12-06 02:04:33.925   Will register the file (a DLL/OCX) later.
+2026-12-06 02:04:33.927   -- File entry --
+2026-12-06 02:04:33.927   Dest filename: C:\Program Files\Felix\PowerPointAssist.dll
+2026-12-06 02:04:33.927   Time stamp of our file: 2026-12-05 17:02:02.000
+2026-12-06 02:04:33.927   Installing the file.
+2026-12-06 02:04:33.951   Successfully installed the file.
+2026-12-06 02:04:33.951   Will register the file (a DLL/OCX) later.
+2026-12-06 02:04:33.951   -- Icon entry --
+2026-12-06 02:04:33.953   Dest filename: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Felix\Felix.lnk
+2026-12-06 02:04:33.953   Creating directory: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Felix
+2026-12-06 02:04:33.964   Creating the icon.
+2026-12-06 02:04:34.384   Successfully created the icon.
+2026-12-06 02:04:34.392   -- Icon entry --
+2026-12-06 02:04:34.394   Dest filename: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Felix\Uninstall Felix.lnk
+2026-12-06 02:04:34.394   Creating the icon.
+2026-12-06 02:04:34.508   Successfully created the icon.
+2026-12-06 02:04:34.516   -- Registry entry --
+2026-12-06 02:04:34.518   Key: HKEY_LOCAL_MACHINE\Software\Classes\.ftm
+2026-12-06 02:04:34.518   Creating or opening the key.
+2026-12-06 02:04:34.518   Creating or setting the value.
+2026-12-06 02:04:34.518   Successfully created or set the value.
+2026-12-06 02:04:34.520   -- Registry entry --
+2026-12-06 02:04:34.520   Key: HKEY_LOCAL_MACHINE\Software\Classes\FelixTMFile
+2026-12-06 02:04:34.520   Creating or opening the key.
+2026-12-06 02:04:34.520   Creating or setting the value.
+2026-12-06 02:04:34.520   Successfully created or set the value.
+2026-12-06 02:04:34.522   -- Registry entry --
+2026-12-06 02:04:34.522   Key: HKEY_LOCAL_MACHINE\Software\Classes\FelixTMFile\DefaultIcon
+2026-12-06 02:04:34.522   Creating or opening the key.
+2026-12-06 02:04:34.522   Creating or setting the value.
+2026-12-06 02:04:34.522   Successfully created or set the value.
+2026-12-06 02:04:34.524   -- Registry entry --
+2026-12-06 02:04:34.524   Key: HKEY_LOCAL_MACHINE\Software\Classes\FelixTMFile\shell\open\command
+2026-12-06 02:04:34.524   Creating or opening the key.
+2026-12-06 02:04:34.524   Creating or setting the value.
+2026-12-06 02:04:34.524   Successfully created or set the value.
+2026-12-06 02:04:34.524   -- Registry entry --
+2026-12-06 02:04:34.524   Key: HKEY_LOCAL_MACHINE\Software\Classes\.fgloss
+2026-12-06 02:04:34.526   Creating or opening the key.
+2026-12-06 02:04:34.526   Creating or setting the value.
+2026-12-06 02:04:34.526   Successfully created or set the value.
+2026-12-06 02:04:34.526   -- Registry entry --
+2026-12-06 02:04:34.526   Key: HKEY_LOCAL_MACHINE\Software\Classes\FelixGlossaryFile
+2026-12-06 02:04:34.526   Creating or opening the key.
+2026-12-06 02:04:34.526   Creating or setting the value.
+2026-12-06 02:04:34.528   Successfully created or set the value.
+2026-12-06 02:04:34.528   -- Registry entry --
+2026-12-06 02:04:34.528   Key: HKEY_LOCAL_MACHINE\Software\Classes\FelixGlossaryFile\DefaultIcon
+2026-12-06 02:04:34.528   Creating or opening the key.
+2026-12-06 02:04:34.528   Creating or setting the value.
+2026-12-06 02:04:34.528   Successfully created or set the value.
+2026-12-06 02:04:34.528   -- Registry entry --
+2026-12-06 02:04:34.528   Key: HKEY_LOCAL_MACHINE\Software\Classes\FelixGlossaryFile\shell\open\command
+2026-12-06 02:04:34.528   Creating or opening the key.
+2026-12-06 02:04:34.530   Creating or setting the value.
+2026-12-06 02:04:34.530   Successfully created or set the value.
+2026-12-06 02:04:34.530   -- Registry entry --
+2026-12-06 02:04:34.530   Key: HKEY_LOCAL_MACHINE\Software\Classes\.fprefs
+2026-12-06 02:04:34.530   Creating or opening the key.
+2026-12-06 02:04:34.530   Creating or setting the value.
+2026-12-06 02:04:34.530   Successfully created or set the value.
+2026-12-06 02:04:34.532   -- Registry entry --
+2026-12-06 02:04:34.532   Key: HKEY_LOCAL_MACHINE\Software\Classes\FelixPreferenceFile
+2026-12-06 02:04:34.532   Creating or opening the key.
+2026-12-06 02:04:34.532   Creating or setting the value.
+2026-12-06 02:04:34.532   Successfully created or set the value.
+2026-12-06 02:04:34.532   -- Registry entry --
+2026-12-06 02:04:34.532   Key: HKEY_LOCAL_MACHINE\Software\Classes\FelixPreferenceFile\shell\open\command
+2026-12-06 02:04:34.532   Creating or opening the key.
+2026-12-06 02:04:34.533   Creating or setting the value.
+2026-12-06 02:04:34.533   Successfully created or set the value.
+2026-12-06 02:04:34.533   Registering 64-bit DLL/OCX: C:\Program Files\Felix\WordAssist.dll
+2026-12-06 02:04:34.538   Spawning 64-bit RegSvr32: "C:\WINDOWS\system32\regsvr32.exe" /s "C:\Program Files\Felix\WordAssist.dll"
+2026-12-06 02:04:35.259   Registration successful.
+2026-12-06 02:04:35.259   Registering 64-bit DLL/OCX: C:\Program Files\Felix\ExcelAssist.dll
+2026-12-06 02:04:35.263   Spawning 64-bit RegSvr32: "C:\WINDOWS\system32\regsvr32.exe" /s "C:\Program Files\Felix\ExcelAssist.dll"
+2026-12-06 02:04:35.893   Registration successful.
+2026-12-06 02:04:35.893   Registering 64-bit DLL/OCX: C:\Program Files\Felix\PowerPointAssist.dll
+2026-12-06 02:04:35.898   Spawning 64-bit RegSvr32: "C:\WINDOWS\system32\regsvr32.exe" /s "C:\Program Files\Felix\PowerPointAssist.dll"
+2026-12-06 02:04:36.830   Registration successful.
+2026-12-06 02:04:36.832   Saving uninstall information.
+2026-12-06 02:04:36.832   Creating new uninstall key: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Uninstall\{98802423-6787-4122-BCEC-08CC2E12F18E}_is1
+2026-12-06 02:04:36.834   Writing uninstall key values.
+2026-12-06 02:04:36.834   Detected previous non administrative install? No
+2026-12-06 02:04:36.836   Detected previous administrative 32-bit install? No
+2026-12-06 02:04:36.838   Installation process succeeded.
+2026-12-06 02:04:36.847   -- Run entry --
+2026-12-06 02:04:36.847   Run as: Current user
+2026-12-06 02:04:36.847   Type: Exec
+2026-12-06 02:04:36.847   Filename: C:\Program Files\Felix\Felix.exe
+2026-12-06 02:04:36.847   Parameters: /RegServer
+2026-12-06 02:04:40.944   Process exit code: 0
+2026-12-06 02:04:40.958   Need to restart Windows? No
+2026-12-06 02:04:40.972   Deinitializing Setup.
+2026-12-06 02:04:40.984   Log closed.

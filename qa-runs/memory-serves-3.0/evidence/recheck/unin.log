@@ -1,0 +1,4 @@
+﻿[2026-12-06T01:56:19] uninstaller exit 0
+[2026-12-06T01:56:23] after uninstall: no memoryserves process
+[2026-12-06T01:56:23] app folder exists: True
+[2026-12-06T01:56:23]   left C:\Program Files (x86)\MemoryServes\MPR.dll 64000

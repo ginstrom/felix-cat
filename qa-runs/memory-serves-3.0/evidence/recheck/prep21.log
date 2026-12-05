@@ -1,0 +1,12 @@
+﻿[2026-12-06T00:56:16] installing \\VBOXSVR\share\ms13\MemoryServes_Setup_2.1.3.exe /SILENT /SUPPRESSMSGBOXES
+[2026-12-06T00:56:43] installer exit 0
+[2026-12-06T00:57:08] first start 2.1.3: no memoryserves process
+[2026-12-06T00:57:11] sha256 settings.cfg f41cd0849584aaa4cb4fdda42bf4fc750fb6a9b3849bd06937bbfca53fc64f41
+[2026-12-06T00:57:11] sha256 data\data.pk 74a966875d16cb3102c86272d7075440a7e15ba4b7218bf7e5117252baac26a7
+[2026-12-06T00:57:11] sha256 data\prefs.pickle 60fb1fc3d18c586d098a887c86a3e1a379fedc48e6a393e6aaf4308f1dece2da
+[2026-12-06T00:57:12] sha256 data\data.db 
+[2026-12-06T00:57:12] settings.cfg: [General]
+[2026-12-06T00:57:12] settings.cfg: port=8765
+[2026-12-06T00:57:12] settings.cfg: num_threads=6
+[2026-12-06T00:57:12] settings.cfg: max_matches=25
+[2026-12-06T00:57:37] second start 2.1.3: no memoryserves process

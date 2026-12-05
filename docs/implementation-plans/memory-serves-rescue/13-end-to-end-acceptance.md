@@ -198,3 +198,18 @@ Status: **Part 1 (clean install) and Part 2 (2.1.3 upgrade) run on the VM; the F
 - **Decisions recorded:** F-A firewall rule stays private-only and gets documented (separate docs change, step 09 and the manual); N-1 `created_by` stays Felix's user name.
 - **Observations:** Felix 3.0.2 saves no history entry or credential on a failed connect (seeded by hand for A3); A3 reconnect needs the "load previous memories on startup" preference, off by default; 2.1.3 binds to the machine IP, not localhost, and keeps its data in `%LOCALAPPDATA%`.
 - **Commits:** `5367693`, `4ff782e`, `c9026ed`, `a5ea178` and the Part 2 results commit that follows this entry. No pushes, tags or releases.
+
+### Recheck session (VM), engineer, 2026-12-06
+
+Run with the 09fix installer (`ms-09-vm-fixes` 31a868a) and the fb2 Felix. Full table, evidence and driver: `qa-runs/memory-serves-3.0/README.md` ("Recheck session"; git-ignored, `git add -f`), `evidence/recheck/`.
+
+- **Passed:** F-D and F3 path (GUI upgrade over a running 2.1.3: no close error, program folder holds only 3.0 files and `unins000.*`, both 2.1.3 data folders byte-identical); F-C upgrades over a running 3.0 (`/SILENT`, `/VERYSILENT`, elevated start: exit 0, files replaced, `Bus EXITED` in the log); F-C silent uninstall while running; F3 after the upgrade (`settings.cfg` same hash with `max_matches=25`, no `.2x-backup`, data kept); F3 with no `settings.cfg` (`%LOCALAPPDATA%\MemoryServes` never created, no backup); F-D custom folder (own `media\`, `templates\`, `notes.txt` survive install and uninstall); F-B (Search Memory "line" and "registered" 2 of 2, concordance POSTs in the server log, again after a graceful-exit reconnect); F-A (wizard text, private-only rule, `installing.html` in the VM browser, `sharing-memories.html` from the share).
+- **New observations, nothing fixed:**
+  - A 3.0 whose tray icon is off (the imported 2.x preference `show_systray_icon` was off in the fixture) or one started with `memoryserves-cli serve` has no tray window, so setup ends it with `taskkill /F`; the log has no shutdown lines. With the icon on the shutdown is clean. Intended in the `.iss`, but worth a line in the manual.
+  - Reinstalling 2.1.3 after uninstalling 3.0 replaces the kept `settings.cfg` with the 2.1.3 default (`max_matches` 25 back to 20). The manual and `sharing-memories.html` say only that `settings.cfg` is kept by the uninstaller.
+  - 3.0's compiled templates stay in `%LOCALAPPDATA%\MemoryServes\templates-3.0.0` after an uninstall (the manual says they can be deleted); the 2.1.3 uninstaller leaves `MPR.dll`; `modules\*.pyo` made by 2.1.3 at run time stay.
+  - Felix writes `loaded_history` only on a graceful exit; a killed Felix does not reconnect at the next start.
+  - The Windows Firewall prompts for `memoryserves-cli.exe serve` on a Public network (F-A again).
+- **Not completed:** `memoryserves-cli serve` running during setup (stopped at the firewall prompt, maintainer-only). **Not run:** unresponsive tray, forced-kill failure, uninstall by another admin.
+- Driver and evidence only; no product code changed. The VM was powered off and restored to "Clean Windows 11".
+
