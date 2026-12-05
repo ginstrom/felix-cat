@@ -15,3 +15,6 @@
 | review-green | 018a026 code, rebuild | 13 | 69 | 0 (2 expected failures) | `review-green` |
 | mutation (review) | 018a026 code | 8 | - | 9 caught, 0 missed, 0 invalid | `mutation-review.txt`; checksums OK |
 | final (review) | 018a026, full rebuild | 387 (2 skipped as on main) | 2978 | 0 (2 expected failures) | `final-review\results` |
+| release build | 13e1abc, Unicode_Release rebuild + both lang DLLs | - | - | 0 errors | `release-build`; Felix.exe SHA-256 C090C53E69BA4AB807FFA8D09F9D0D5FBEBA8DC9987A3563B852218EDAC4B6A3 |
+| final | 13e1abc, Testing rebuild | 387 (2 skipped as on main) | 2978 | 0 (2 expected failures) | `final-13e1abc\results` |
+| mutation | 13e1abc | 8 | - | 9 caught, 0 missed, 0 invalid | `mutation-13e1abc.txt`; checksums OK |
