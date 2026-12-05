@@ -93,6 +93,8 @@ namespace mem_search
 			return ;
 		}
 
+		// The longest term the server can search narrows its answer most
+		// (ties: the first).
 		wstring text ;
 		bool on_source = false ;
 		bool on_trans = false ;
@@ -103,10 +105,16 @@ namespace mem_search
 			{
 				continue ;
 			}
-			if (server_query(term, text, on_source, on_trans))
+			wstring term_text ;
+			bool term_source = false ;
+			bool term_trans = false ;
+			if (server_query(term, term_text, term_source, term_trans)
+				&& (! found_query || term_text.size() > text.size()))
 			{
+				text = term_text ;
+				on_source = term_source ;
+				on_trans = term_trans ;
 				found_query = true ;
-				break ;
 			}
 		}
 		if (! found_query)

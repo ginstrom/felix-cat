@@ -67,6 +67,7 @@ namespace mem_engine
 		wstring m_user ;
 		wstring m_pass ;
 		bool m_has_credentials ;
+		size_t m_max_results ;
 
 	public:
 		//! base_url ends in /api/v1 (a trailing slash is dropped).
@@ -75,6 +76,9 @@ namespace mem_engine
 		//! GET /info. Throws memory_serves_error code "not_v1" unless the
 		//! server answers v1 JSON with api_version 1.
 		void check_server() ;
+		//! The server's max_results from GET /info (the most records a search,
+		//! gloss or concordance returns); 0 until check_server has read it.
+		size_t max_results() const ;
 		//! POST /login. Remembers the credentials so that a later 401 logs in
 		//! again once and retries the call once.
 		void login(wstring user, wstring pass) ;

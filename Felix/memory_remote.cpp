@@ -67,6 +67,16 @@ namespace mem_engine
 			return wire ;
 		}
 
+		//! Concordance gives at most the server's max_results records; a full
+		//! answer may have left some out.
+		void note_result_limit(size_t found, size_t max_results)
+		{
+			if (max_results > 0 && found >= max_results)
+			{
+				logging::log_warn("Memory Serves: remote search results may be incomplete (server result limit reached)") ;
+			}
+		}
+
 		void log_lookup_failure(const char *what, CException &e)
 		{
 			logging::log_error(string("Memory Serves ") + what + " failed; no remote results for this lookup") ;
@@ -351,13 +361,14 @@ namespace mem_engine
 		trans_set candidates ;
 		try
 		{
-			if (! params.m_source.empty())
+			if (! params.m_source.empty() || ! params.m_trans.empty())
 			{
-				add_candidates(candidates, client()->concordance(m_remote_id, params.m_source, false)) ;
-			}
-			else if (! params.m_trans.empty())
-			{
-				add_candidates(candidates, client()->concordance(m_remote_id, params.m_trans, true)) ;
+				const bool on_trans = params.m_source.empty() ;
+				std::shared_ptr<memory_serves_client> server = client() ;
+				const std::vector<record_pointer> records =
+					server->concordance(m_remote_id, on_trans ? params.m_trans : params.m_source, on_trans) ;
+				note_result_limit(records.size(), server->max_results()) ;
+				add_candidates(candidates, records) ;
 			}
 		}
 		catch (CException &e)

@@ -236,6 +236,20 @@ BOOST_AUTO_TEST_SUITE( test_memory_serves_client )
 		BOOST_CHECK_EQUAL(error_of([&] { client.check_server() ; }).second, "not_v1") ;
 	}
 
+	BOOST_FIXTURE_TEST_CASE( check_server_learns_max_results, client_fixture )
+	{
+		BOOST_CHECK_EQUAL(client.max_results(), 0u) ;	// unknown before /info
+		client.check_server() ;
+		BOOST_CHECK_EQUAL(client.max_results(), 20u) ;	// the info fixture
+	}
+
+	BOOST_FIXTURE_TEST_CASE( max_results_stays_unknown_without_a_number, client_fixture )
+	{
+		fake->script(response(200, "{\"api_version\":1,\"max_results\":\"lots\"}")) ;
+		client.check_server() ;
+		BOOST_CHECK_EQUAL(client.max_results(), 0u) ;
+	}
+
 	BOOST_FIXTURE_TEST_CASE( check_server_after_login_sends_no_token, client_fixture )
 	{
 		log_in() ;

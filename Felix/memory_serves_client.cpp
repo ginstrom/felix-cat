@@ -426,7 +426,8 @@ namespace mem_engine
 	memory_serves_client::memory_serves_client(transport_ptr transport, wstring base_url) :
 		m_transport(transport),
 		m_base_url(base_url),
-		m_has_credentials(false)
+		m_has_credentials(false),
+		m_max_results(0)
 	{
 		while (! m_base_url.empty() && m_base_url[m_base_url.size() - 1] == L'/')
 		{
@@ -484,6 +485,12 @@ namespace mem_engine
 		{
 			not_v1(response.status) ;
 		}
+		m_max_results = count_field(body.get_object(), "max_results") ;
+	}
+
+	size_t memory_serves_client::max_results() const
+	{
+		return m_max_results ;
 	}
 
 	void memory_serves_client::login(wstring user, wstring pass)

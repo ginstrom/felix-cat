@@ -776,6 +776,61 @@ BOOST_AUTO_TEST_SUITE( test_memory_remote )
 		BOOST_CHECK(! exists) ;
 	}
 
+	// ---------------------------------------------------------------- the server's result limit
+
+	namespace
+	{
+		//! A concordance answer with n records.
+		http_response concordance_response(size_t n)
+		{
+			json::array records ;
+			for (size_t i = 0 ; i < n ; ++i)
+			{
+				records.push_back(record_json(i + 1, L"spam " + std::to_wstring(i), L"eggs " + std::to_wstring(i))) ;
+			}
+			json::object body ;
+			body["records"] = records ;
+			return json_response(200, body) ;
+		}
+
+		const char *LIMIT_NOTE = "remote search results may be incomplete (server result limit reached)" ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_concordance_at_the_server_limit_logs_a_note, connected_fixture )
+	{
+		StringLoggerTester log ;
+		fake->script(concordance_response(20)) ;	// the info fixture's max_results
+		search_match_container matches ;
+		search_query_params params ;
+		params.m_source = L"spam" ;
+		mem.perform_search(matches, params) ;
+		BOOST_CHECK_EQUAL(matches.size(), 20u) ;
+		BOOST_CHECK(log.has_text(LIMIT_NOTE)) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_trans_concordance_at_the_server_limit_logs_a_note, connected_fixture )
+	{
+		StringLoggerTester log ;
+		fake->script(concordance_response(20)) ;
+		search_match_container matches ;
+		search_query_params params ;
+		params.m_trans = L"eggs" ;
+		mem.perform_search(matches, params) ;
+		BOOST_CHECK(log.has_text(LIMIT_NOTE)) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_concordance_under_the_server_limit_logs_no_note, connected_fixture )
+	{
+		StringLoggerTester log ;
+		fake->script(concordance_response(19)) ;
+		search_match_container matches ;
+		search_query_params params ;
+		params.m_source = L"spam" ;
+		mem.perform_search(matches, params) ;
+		BOOST_CHECK_EQUAL(matches.size(), 19u) ;
+		BOOST_CHECK(! log.has_text(LIMIT_NOTE)) ;
+	}
+
 	// ---------------------------------------------------------------- lookups on the fixtures
 
 	BOOST_FIXTURE_TEST_CASE( concordance_on_trans_sends_field_trans, connected_fixture )

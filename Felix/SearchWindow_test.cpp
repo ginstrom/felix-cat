@@ -14,6 +14,7 @@
 #include "frame_listener_fake.h"
 #include "memory_remote.h"
 #include "fake_transport.h"
+#include "string_logger.h"
 
 
 BOOST_AUTO_TEST_SUITE( TestCSearchWindow )
@@ -870,16 +871,76 @@ BOOST_AUTO_TEST_SUITE( test_search_window_remote )
 	BOOST_FIXTURE_TEST_CASE( every_term_filters_the_server_candidates, remote_search_fixture )
 	{
 		fake->script(records_response("[]")) ;
+		window.m_search_runner.add_term(L"turn") ;
 		window.m_search_runner.add_term(L"please") ;
-		window.m_search_runner.add_term(L"printer") ;
 		window.m_search_runner.add_term(L"reliability-gt:1") ;
 
 		match_vec matches ;
 		window.get_search_matches(matches) ;
 
-		BOOST_CHECK_EQUAL(concordance_requests().size(), 2u) ;	// only the first text term goes to the server
+		BOOST_CHECK_EQUAL(concordance_requests().size(), 2u) ;	// only one text term goes to the server
 		BOOST_REQUIRE_EQUAL(matches.size(), 1u) ;	// record 3, "Please turn on the printer."
 		BOOST_CHECK_EQUAL(matches[0]->get_record()->get_id(), 3u) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( the_longest_text_term_goes_to_the_server, remote_search_fixture )
+	{
+		fake->script(records_response("[]")) ;
+		window.m_search_runner.add_term(L"tray") ;
+		window.m_search_runner.add_term(L"please") ;
+
+		match_vec matches ;
+		window.get_search_matches(matches) ;
+
+		const std::vector<http_request> sent = concordance_requests() ;
+		BOOST_REQUIRE_EQUAL(sent.size(), 2u) ;
+		BOOST_CHECK_EQUAL(query_of(sent[0]), "please") ;
+		BOOST_CHECK_EQUAL(query_of(sent[1]), "please") ;
+		BOOST_REQUIRE_EQUAL(matches.size(), 1u) ;	// record 9, "Please check the paper tray."
+		BOOST_CHECK_EQUAL(matches[0]->get_record()->get_id(), 9u) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_longer_tagged_term_beats_a_shorter_plain_one, remote_search_fixture )
+	{
+		window.m_search_runner.add_term(L"tray") ;
+		window.m_search_runner.add_term(L"trans:please") ;
+
+		match_vec matches ;
+		window.get_search_matches(matches) ;
+
+		const std::vector<http_request> sent = concordance_requests() ;
+		BOOST_REQUIRE_EQUAL(sent.size(), 1u) ;
+		BOOST_CHECK_EQUAL(field_of(sent[0]), "trans") ;
+		BOOST_CHECK_EQUAL(query_of(sent[0]), "please") ;
+		BOOST_CHECK_EQUAL(matches.size(), 1u) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_term_the_server_cant_search_is_skipped_for_a_later_one, remote_search_fixture )
+	{
+		fake->script(records_response("[]")) ;
+		window.m_search_runner.add_term(L"trans:regex:^Please") ;
+		window.m_search_runner.add_term(L"please") ;
+
+		match_vec matches ;
+		window.get_search_matches(matches) ;
+
+		const std::vector<http_request> sent = concordance_requests() ;
+		BOOST_REQUIRE_EQUAL(sent.size(), 2u) ;
+		BOOST_CHECK_EQUAL(query_of(sent[0]), "please") ;
+		BOOST_CHECK_EQUAL(query_of(sent[1]), "please") ;
+		BOOST_CHECK_EQUAL(matches.size(), 3u) ;	// the regex still filters: all three start with "Please"
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_mem_filter_naming_this_memory_still_asks_the_server, remote_search_fixture )
+	{
+		fake->script(records_response("[]")) ;
+		window.m_search_runner.add_term(L"mem:printer") ;	// "Printer manual"
+		window.m_search_runner.add_term(L"please") ;
+
+		match_vec matches ;
+		window.get_search_matches(matches) ;
+		BOOST_CHECK_EQUAL(concordance_requests().size(), 2u) ;
+		BOOST_CHECK_EQUAL(matches.size(), 3u) ;
 	}
 
 	BOOST_FIXTURE_TEST_CASE( a_record_found_in_source_and_trans_is_shown_once, remote_search_fixture )
@@ -920,6 +981,7 @@ BOOST_AUTO_TEST_SUITE( test_search_window_remote )
 
 	BOOST_FIXTURE_TEST_CASE( a_failed_server_search_gives_no_matches, remote_search_fixture )
 	{
+		StringLoggerTester log ;
 		fake->fail_next(L"WinHTTP: timed out") ;
 		fake->fail_next(L"WinHTTP: timed out") ;
 		window.m_search_runner.add_term(L"please") ;
@@ -927,6 +989,8 @@ BOOST_AUTO_TEST_SUITE( test_search_window_remote )
 		match_vec matches ;
 		BOOST_CHECK_NO_THROW(window.get_search_matches(matches)) ;
 		BOOST_CHECK_EQUAL(matches.size(), 0u) ;
+		BOOST_CHECK(log.has_text("ERROR")) ;
+		BOOST_CHECK(log.has_text("WinHTTP: timed out")) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()
