@@ -7,7 +7,7 @@ param([string]$Repo = 'ginstrom/memory-serves',
 #   powershell -ExecutionPolicy Bypass -File tools\check-memory-serves-fixtures.ps1 -LocalRepo ..\memory-serves
 #   powershell -ExecutionPolicy Bypass -File tools\check-memory-serves-fixtures.ps1 -Repo ginstrom/memory-serves
 #
-# Reads the tag from PINNED_VERSION.txt, takes fixtures/contract/*.json and
+# Reads the tag from PINNED_VERSION.txt, takes fixtures/contract/ and
 # fixtures/scoring/vectors.json as they are at that tag in the server repo, and
 # compares them (SHA-256 of the bytes) with the vendored copy in both
 # directions: a missing, extra or changed file is a difference. Prints each
@@ -16,9 +16,15 @@ param([string]$Repo = 'ginstrom/memory-serves',
 #
 # Where the server files come from:
 #   -LocalRepo <path>  the git repo at <path>, read in place with git ls-tree / git show.
-#   otherwise          a shallow bare clone of https://github.com/<Repo>.git at the
-#                      tag into a temp folder (removed afterwards). Needs git, and
-#                      git credentials if the repo is private.
+#   otherwise          an empty bare repo in a temp folder (removed afterwards) that
+#                      fetches only refs/tags/<tag>, depth 1, from
+#                      https://github.com/<Repo>.git. Needs git, and git credentials
+#                      if the repo is private.
+# Both ways read refs/tags/<tag>, never a bare <tag>, which a branch of the same
+# name could make ambiguous.
+# Compared: every file under fixtures/contract/ (except .gitkeep), and only
+# fixtures/scoring/vectors.json from fixtures/scoring/ (its README.md is
+# deliberately not vendored). A stray file under contract/ is drift.
 # The files are read from git objects, never from a working tree, so
 # core.autocrlf and .gitattributes can't change the bytes compared.
 # No side effects on either repo. Runs under Windows PowerShell 5.1 and pwsh.
@@ -63,18 +69,20 @@ try {
     } else {
         $tempDir = Join-Path ([IO.Path]::GetTempPath()) ('ms-fixtures-' + [Guid]::NewGuid().ToString('N'))
         $url = "https://github.com/$Repo.git"
-        $null = Invoke-GitBytes @('clone', '--quiet', '--bare', '--depth', '1', '--branch', $tag, $url, $tempDir)
+        $null = Invoke-GitBytes @('init', '--quiet', '--bare', $tempDir)
+        $null = Invoke-GitBytes @('-C', $tempDir, 'fetch', '--quiet', '--depth', '1', $url, "refs/tags/${tag}:refs/tags/${tag}")
         $gitDir = $tempDir
     }
 
     # Server side: relative name (under the vendored folder) -> SHA-256.
+    $ref = "refs/tags/$tag"
     $server = @{}
     foreach ($root in 'fixtures/contract', 'fixtures/scoring/vectors.json') {
-        $listing = [Text.Encoding]::UTF8.GetString((Invoke-GitBytes @('-C', $gitDir, 'ls-tree', '-r', '--name-only', '-z', $tag, '--', $root)))
+        $listing = [Text.Encoding]::UTF8.GetString((Invoke-GitBytes @('-C', $gitDir, 'ls-tree', '-r', '--name-only', '-z', $ref, '--', $root)))
         foreach ($path in ($listing -split "`0" | Where-Object { $_ })) {
-            if ($path -like 'fixtures/contract/*' -and $path -notlike '*.json') { continue }  # .gitkeep and the like
+            if ($path -eq 'fixtures/contract/.gitkeep') { continue }
             $rel = $path.Substring('fixtures/'.Length)
-            $server[$rel] = Get-Sha256 (Invoke-GitBytes @('-C', $gitDir, 'show', "${tag}:$path"))
+            $server[$rel] = Get-Sha256 (Invoke-GitBytes @('-C', $gitDir, 'show', "${ref}:$path"))
         }
     }
     if ($server.Count -eq 0) { Write-Host "no fixtures found at tag $tag"; exit 1 }
@@ -85,7 +93,7 @@ try {
         $dir = Join-Path $Vendored $sub
         if (-not (Test-Path -LiteralPath $dir)) { continue }
         foreach ($f in Get-ChildItem -LiteralPath $dir -Recurse -File) {
-            if ($sub -eq 'contract' -and $f.Extension -ne '.json') { continue }
+            if ($f.Name -eq '.gitkeep') { continue }
             $rel = $f.FullName.Substring($Vendored.Length).TrimStart('\', '/') -replace '\\', '/'
             $local[$rel] = Get-Sha256 ([IO.File]::ReadAllBytes($f.FullName))
         }
