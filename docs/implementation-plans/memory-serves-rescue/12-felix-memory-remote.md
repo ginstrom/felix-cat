@@ -371,3 +371,10 @@ No new contract exchange was needed. The empty source answers and the duplicate 
 | Green: build; `test_search_window_remote`, `TestCSearchWindow`, `test_memory_remote`, `test_connection_string`, `test_memory_serves_client` | ok; 169 cases, 0 failed | #109, #110 |
 
 Commit: `9c800b3`. The final runs at a clean HEAD and the installer are recorded below.
+
+F-B final runs at clean `7fa79d7`:
+- Testing build #111. It was up to date: #109 built this source.
+- `test_memory_remote`, `test_connection_string`, `test_memory_serves_client`, `test_search_window_remote` and `TestCSearchWindow` #112: 169 cases, 0 failed.
+- Full `tools\run-test-suites.ps1` #113: 316 suites, 2611 cases passed, 8155 assertions, 0 failed, **0 skipped**.
+
+Installer for the step 13 recheck: `tools\build-installer.ps1 -Unsigned -NoRegister` at `7fa79d7`, runlog #114 (exit 0, 3m53s). The result is `setup\Output\Felix_Setup_3.0.2.exe`, 28,831,705 bytes, SHA-256 `fdca5e4ebd011568692008a03d957c7dd959d22781a49f8cedd9103e88cdbf74`. It is unsigned. The version is 3.0.2 because `FelixSetup.iss` is not bumped.
