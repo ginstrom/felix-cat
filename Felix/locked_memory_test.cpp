@@ -3857,9 +3857,8 @@ BOOST_AUTO_TEST_SUITE( TestReplaceKeepsIds )
 	{
 		replace_fixture fix ;
 		doc3_wrapper_ptr doc = fix.make_doc(L"source:aaa", L"bbb") ;
-		fix.window.m_replace_matches.push_back(lock_test_match(fix.mem, fix.rec)) ;
-		fix.window.m_replace_matches.push_back(lock_test_match(fix.mem, fix.rec)) ;
-		fix.window.m_current_match = 1 ;
+		// Find shows the record; Replace changes the record shown (#111)
+		fix.window.handle_replace_find(doc) ;
 		fix.window.handle_replace_replace(doc) ;
 		fix.check_reflect_changes() ;
 	}
