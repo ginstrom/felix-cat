@@ -23,6 +23,8 @@
 #include "MockListener.h"
 #include "input_device_file.h"
 #include "test_temp_dir.h"
+#include "memory_header.h"
+#include "record.h"
 #include <boost/test/unit_test.hpp>
 
 namespace
@@ -97,8 +99,8 @@ namespace
 	/*!
 		While alive, turns on the debug-heap flags that the Unicode_Debug GUI
 		build sets at startup (CLeakChecker in common/debugutilities.h):
-		_CRTDBG_CHECK_ALWAYS_DF validates the whole heap on every allocation
-		and free. The Testing build doesn't create CLeakChecker, so without
+		CLeakChecker::flags() validates the whole heap every 1024 allocations
+		(on every allocation and free before #28). The Testing build doesn't create CLeakChecker, so without
 		this its timings leave that cost out. Does nothing without _DEBUG.
 	*/
 	class debug_gui_heap_flags
@@ -112,7 +114,7 @@ namespace
 			if (m_on)
 			{
 				m_old = _CrtSetDbgFlag(_CRTDBG_REPORT_FLAG) ;
-				_CrtSetDbgFlag(m_old | _CRTDBG_ALLOC_MEM_DF | _CRTDBG_CHECK_ALWAYS_DF) ;
+				_CrtSetDbgFlag((m_old & 0x0000FFFF & ~_CRTDBG_CHECK_ALWAYS_DF) | CLeakChecker::flags()) ;
 			}
 #endif
 		}
@@ -217,6 +219,74 @@ BOOST_AUTO_TEST_SUITE( TestPerfLoadDebugHeap, * boost::unit_test::disabled() )
 	BOOST_AUTO_TEST_CASE( memory_load_300 ) { time_memory_load(300, true) ; }
 	BOOST_AUTO_TEST_CASE( memory_load_1000 ) { time_memory_load(1000, true) ; }
 	BOOST_AUTO_TEST_CASE( glossary_import_500 ) { time_glossary_import_crtcheck(500) ; }
+#endif
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #28 (part): the two follow-ups from the 3.0.2 investigation. Runs in the normal test run.
+BOOST_AUTO_TEST_SUITE( TestDebugSpeedFollowUps )
+
+	using namespace mem_engine ;
+
+	// Puts the saved user name back after a test.
+	struct saved_user_name
+	{
+		wstring m_old ;
+		saved_user_name() : m_old(get_record_username()) {}
+		~saved_user_name() { set_record_username(m_old) ; }
+	} ;
+
+	BOOST_AUTO_TEST_CASE( modified_by_uses_saved_name )
+	{
+		saved_user_name restore ;
+		// (creating a header reads the name from the settings and saves it)
+		memory_header header ;
+		set_record_username(L"Saved Name 28") ;
+		header.modified_by_current_user() ;
+		BOOST_CHECK(header.get_modified_by() == L"Saved Name 28") ;
+	}
+	// Preferences saves a new name with set_record_username; the next record uses it.
+	BOOST_AUTO_TEST_CASE( modified_by_uses_name_changed_in_preferences )
+	{
+		saved_user_name restore ;
+		set_record_username(L"First Name 28") ;
+		memory_header header ;
+		header.modified_by_current_user() ;
+		set_record_username(L"Second Name 28") ;
+		header.modified_by_current_user() ;
+		BOOST_CHECK(header.get_modified_by() == L"Second Name 28") ;
+	}
+	BOOST_AUTO_TEST_CASE( modified_by_without_saved_name_reads_settings )
+	{
+		saved_user_name restore ;
+		memory_header header ;
+		const wstring from_settings = header.get_current_user() ;
+		set_record_username(L"") ;
+		header.modified_by_current_user() ;
+		BOOST_CHECK(header.get_modified_by() == from_settings) ;
+		// and the name read is saved for the next record
+		BOOST_CHECK(get_record_username() == from_settings) ;
+	}
+
+#ifdef _DEBUG
+	// Puts the CRT debug-heap flags back after a test.
+	struct saved_crt_flags
+	{
+		int m_old ;
+		saved_crt_flags() : m_old(_CrtSetDbgFlag(_CRTDBG_REPORT_FLAG)) {}
+		~saved_crt_flags() { _CrtSetDbgFlag(m_old) ; }
+	} ;
+
+	BOOST_AUTO_TEST_CASE( leak_checker_checks_heap_every_1024 )
+	{
+		saved_crt_flags restore ;
+		CLeakChecker checker ;
+		const int flags = _CrtSetDbgFlag(_CRTDBG_REPORT_FLAG) ;
+		BOOST_CHECK_EQUAL(_CRTDBG_CHECK_EVERY_1024_DF, flags & static_cast<int>(0xFFFF0000)) ;
+		BOOST_CHECK_EQUAL(0, flags & _CRTDBG_CHECK_ALWAYS_DF) ;
+		BOOST_CHECK(flags & _CRTDBG_ALLOC_MEM_DF) ;
+		BOOST_CHECK(flags & _CRTDBG_LEAK_CHECK_DF) ;
+	}
 #endif
 
 BOOST_AUTO_TEST_SUITE_END()

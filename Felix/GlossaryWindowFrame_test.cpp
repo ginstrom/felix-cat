@@ -57,6 +57,57 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryWindowFrameWrapper )
 	}
 BOOST_AUTO_TEST_SUITE_END()
 
+// #74: the message is shown when no glossary is open, and says so.
+// An open glossary with no entries can still be saved.
+BOOST_AUTO_TEST_SUITE( TestNoGlossaryOpenMessage )
+
+	BOOST_AUTO_TEST_CASE( english_text )
+	{
+		BOOST_CHECK_EQUAL(wstring(R2WSTR(IDS_GLOSSARY_EMPTY_NO_SAVE)), wstring(L"No glossary is open")) ;
+	}
+	BOOST_AUTO_TEST_CASE( japanese_text )
+	{
+		wchar_t path[MAX_PATH] = {0} ;
+		::GetModuleFileNameW(NULL, path, MAX_PATH) ;
+		::PathRemoveFileSpecW(path) ;
+		::PathAppendW(path, L"lang\\JpnResource.dll") ;
+		HMODULE jpn = ::LoadLibraryExW(path, NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE) ;
+		BOOST_REQUIRE(jpn != NULL) ;
+		wchar_t text[256] = {0} ;
+		::LoadStringW(jpn, IDS_GLOSSARY_EMPTY_NO_SAVE, text, 256) ;
+		::FreeLibrary(jpn) ;
+		// 開いている用語集がありません
+		BOOST_CHECK(wstring(text) == wstring(L"\x958b\x3044\x3066\x3044\x308b\x7528\x8a9e\x96c6\x304c\x3042\x308a\x307e\x305b\x3093")) ;
+	}
+	BOOST_AUTO_TEST_CASE( empty_open_glossary_is_not_refused )
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		memory_pointer mem = gloss_dlg.m_model->add_memory() ;
+		BOOST_CHECK_EQUAL(0u, mem->size()) ;
+		// on_file_save_as refuses only when this is true; otherwise it shows the Save dialog
+		BOOST_CHECK(! gloss_dlg.m_model->empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( empty_open_glossary_saves )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		memory_pointer mem = gloss_dlg.m_model->add_memory() ;
+		mem->set_is_memory(false) ;
+
+		const CString path = temp.path(_T("empty.fgloss")) ;
+		BOOST_CHECK(gloss_dlg.save_memory_as_file(mem, path)) ;
+		BOOST_CHECK(::PathFileExists(path)) ;
+
+		memory_pointer reloaded = FelixFactory().make_memory() ;
+		reloaded->set_is_memory(false) ;
+		reloaded->load(path) ;
+		BOOST_CHECK_EQUAL(0u, reloaded->size()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 BOOST_AUTO_TEST_SUITE( TestGlossaryWindow )
 
 

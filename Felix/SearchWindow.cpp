@@ -167,6 +167,9 @@ void CSearchWindow::show_search_page()
 void CSearchWindow::show_replace_page()
 {
 	SENSE("handle_gotoreplace") ;
+	// a new page shows no match, and Find starts at the first one (#111)
+	m_replace_shown.reset() ;
+	m_current_match = 0 ;
 	const wstring filename = (LPCWSTR)cpptempl::get_template_filename(_T("start_replace.html")) ;
 	m_view.navigate(filename) ;
 
@@ -780,6 +783,15 @@ void CSearchWindow::handle_replace_find( doc3_wrapper_ptr doc )
 {
 	SENSE("handle_replace_find") ;
 
+	find_replace_matches(doc) ;
+	show_replace_results(doc, m_replace_matches) ;
+}
+
+/*
+ Gets the records that match the Replace page's "From" text.
+ */
+void CSearchWindow::find_replace_matches( doc3_wrapper_ptr doc )
+{
 	element_wrapper_ptr search_box = doc->get_element_by_id(L"replacefrom") ;
 	const wstring replace_from = search_box->get_attribute(L"value") ;
 	const wstring error = get_search_term_error(replace_from) ;
@@ -793,13 +805,32 @@ void CSearchWindow::handle_replace_find( doc3_wrapper_ptr doc )
 		this->get_replace_matches(m_replace_matches, replace_from) ;
 	}
 
-	show_replace_results(doc, m_replace_matches) ;
-	m_current_match++ ;
+	const wstring criteria = get_replace_criteria(replace_from) ;
+	if (criteria != m_replace_criteria)
+	{
+		m_replace_criteria = criteria ;
+		m_current_match = 0 ;
+		m_replace_shown.reset() ;
+	}
 }
 
 /*
- Show the results of the found record, and what it will look like
- after we do the replacement.
+ The From text and the filters, to tell when they change (app check s39).
+ */
+wstring CSearchWindow::get_replace_criteria( const wstring &replace_from )
+{
+	wstring criteria = replace_from ;
+	FOREACH(const wstring &term, m_search_runner.get_terms())
+	{
+		criteria += L"\n" + term ;
+	}
+	return criteria ;
+}
+
+/*
+ Show the match at m_current_match, and what it will look like
+ after we do the replacement. Past the last match, shows none, says so,
+ and goes back to the first match for the next Find (#111).
  */
 void CSearchWindow::show_replace_results( doc3_wrapper_ptr doc, match_vec &matches )
 {
@@ -813,10 +844,21 @@ void CSearchWindow::show_replace_results( doc3_wrapper_ptr doc, match_vec &match
 	{
 		data[L"found"] = cpptempl::make_data(L"") ;
 		data[L"result"] = cpptempl::make_data(L"") ;
+		m_replace_shown.reset() ;
 		m_current_match = 0 ;
+		if (! matches.empty())
+		{
+			const wstring no_more = R2WSTR(IDS_REPLACE_NO_MORE_MATCHES) ;
+			message = message.empty() ? no_more : message + L" " + no_more ;
+			// The template says "No records match your criteria" when there
+			// is no result; records do match, so give it one that shows
+			// nothing (the table needs "found") (app check s39).
+			data[L"result"] = cpptempl::make_data(L"past the last match") ;
+		}
 	}
 	else
 	{
+		m_replace_shown = matches[m_current_match] ;
 		data[L"match_num"] = cpptempl::make_data(ulong2wstring(m_current_match+1)) ;
 		data[L"num_matches"] = cpptempl::make_data(ulong2wstring(matches.size())) ;
 
@@ -870,6 +912,7 @@ void CSearchWindow::show_replace_results( doc3_wrapper_ptr doc, match_vec &match
 		data[L"found"] = cpptempl::make_data(found) ;
 		data[L"result"] = cpptempl::make_data(result) ;
 
+		++m_current_match ;
 	}
 	data[L"message"] = cpptempl::make_data(message) ;
 
@@ -882,21 +925,36 @@ void CSearchWindow::show_replace_results( doc3_wrapper_ptr doc, match_vec &match
 }
 
 /*
- Replace the curround found record, and search for the next one.
+ Replace the record shown on the page, then show the match after it.
+ If no match is shown, change nothing (#111).
  */
 void CSearchWindow::handle_replace_replace( doc3_wrapper_ptr doc )
 {
 	SENSE("handle_replace_replace") ;
 
-	if (m_current_match >= m_replace_matches.size())
+	if (! m_replace_shown)
 	{
-		return; 
+		return;
 	}
-	ATLASSERT(m_current_match>0) ;
-	search_match_ptr match = m_replace_matches[m_current_match-1] ;
-
 	element_wrapper_ptr replacefrom_box = doc->get_element_by_id(L"replacefrom") ;
 	const wstring replace_from = replacefrom_box->get_attribute(L"value") ;
+	// The From text or a filter changed since the last Find: the record shown
+	// isn't a match of this search. Change nothing and show the first match,
+	// as Find does (#111).
+	if (get_replace_criteria(replace_from) != m_replace_criteria)
+	{
+		handle_replace_find(doc) ;
+		return ;
+	}
+	search_match_ptr match = m_replace_shown ;
+	// The match after the shown one. The list is found again after the
+	// replacement, and the replaced record may leave it or move in it.
+	const size_t shown_pos = m_current_match ? m_current_match - 1 : 0 ;
+	record_pointer next ;
+	if (m_current_match < m_replace_matches.size())
+	{
+		next = m_replace_matches[m_current_match]->get_record() ;
+	}
 
 	element_wrapper_ptr replaceto_box = doc->get_element_by_id(L"replaceto") ;
 	const wstring replace_to = replaceto_box->get_attribute(L"value") ;
@@ -913,7 +971,18 @@ void CSearchWindow::handle_replace_replace( doc3_wrapper_ptr doc )
 		// the record is left as it was (#25)
 		m_message = invalid_value_message(e, 1) ;
 	}
-	handle_replace_find(doc) ;
+
+	find_replace_matches(doc) ;
+	m_current_match = (next && shown_pos < m_replace_matches.size()) ? shown_pos : m_replace_matches.size() ;
+	for (size_t i = 0 ; next && i < m_replace_matches.size() ; ++i)
+	{
+		if (m_replace_matches[i]->get_record() == next)
+		{
+			m_current_match = i ;
+			break ;
+		}
+	}
+	show_replace_results(doc, m_replace_matches) ;
 }
 
 /*
@@ -976,6 +1045,7 @@ void CSearchWindow::handle_replace_all(doc3_wrapper_ptr doc,
 
 	m_replace_matches.clear() ;
 	m_current_match = 0 ;
+	m_replace_shown.reset() ;
 
 	cpptempl::data_map data ;
 

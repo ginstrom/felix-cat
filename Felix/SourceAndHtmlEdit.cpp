@@ -214,20 +214,34 @@ void CSourceAndHtmlEdit::SetText( const _bstr_t &text )
 	return ;
 #else
 	this->ensure_document_complete() ;
-	html::CHtmlSelection selection = m_html_edit.get_selection() ;
-	html::CHtmlTextRange range = selection.create_text_range() ;
-	range.expand(L"Textedit") ;
-	if (text.length() == 0)
+	set_editor_html(m_html_edit.get_document(), text) ;
+
+	m_text_edit.SetText( BSTR2wstring(text) ) ;
+	// The dialog is reused, so Undo would bring back the previous record's text
+	m_text_edit.EmptyUndoBuffer() ;
+#endif
+}
+
+void set_editor_html(html::document_ptr doc, const _bstr_t &text)
+{
+	// Pasting over the old text would put the new text inside the old text's
+	// elements, so replace the whole body, as load_source_into_html does.
+	html::CHtmlDocument document(doc) ;
+	html::CHtmlElement body = document.get_body() ;
+	body.put_inner_html(text) ;
+
+	// The editor is reused for every record, so undoing the load would bring
+	// back the text it held before (app check s40). Loading can't be undone.
+	CComPtr<IOleUndoManager> undo_manager ;
+	CComQIPtr<IServiceProvider> services(doc) ;
+	if (services && SUCCEEDED(services->QueryService(SID_SOleUndoManager, IID_IOleUndoManager, (void**)&undo_manager)) && undo_manager)
 	{
-		range.put_plain_text(text) ;
+		undo_manager->DiscardFrom(NULL) ;
 	}
 	else
 	{
-		range.put_html_text(text) ;
+		logging::log_warn("Edit record: no undo manager, so Undo may bring back earlier text") ;
 	}
-
-	m_text_edit.SetText( BSTR2wstring(text) ) ;
-#endif
 }
 
 

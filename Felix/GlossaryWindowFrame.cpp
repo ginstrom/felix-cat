@@ -479,7 +479,7 @@ LRESULT GlossaryWindowFrame::on_file_save_as( )
 {
 	if ( m_model->empty() )
 	{
-		logging::log_error("Glossary Save As: glossary is empty") ;
+		logging::log_error("Glossary Save As: no glossary is open") ;
 		user_feedback( IDS_GLOSSARY_EMPTY_NO_SAVE ) ;
 		return 0L ;
 	}

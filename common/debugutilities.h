@@ -55,7 +55,13 @@ class CLeakChecker
 public:
 	CLeakChecker()
 	{	
-		_CrtSetDbgFlag( _CRTDBG_ALLOC_MEM_DF | _CRTDBG_CHECK_ALWAYS_DF | _CRTDBG_LEAK_CHECK_DF );
+		_CrtSetDbgFlag( flags() );
+	}
+	// Checks the whole heap every 1024 allocations, not on every one, so large
+	// files can be loaded in Debug builds (#28). Corruption is found later.
+	static int flags()
+	{
+		return _CRTDBG_ALLOC_MEM_DF | _CRTDBG_CHECK_EVERY_1024_DF | _CRTDBG_LEAK_CHECK_DF ;
 	}
 } ;
 

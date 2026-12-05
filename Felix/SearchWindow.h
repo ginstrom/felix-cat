@@ -58,7 +58,13 @@ public:
 
 	match_vec	m_matches ;
 	match_vec	m_replace_matches ;
+	// the From text and filters of the last Find; when they change, Find
+	// starts again at the first match (app check s39)
+	wstring		m_replace_criteria ;
+	// the next match that Find shows on the Replace page
 	size_t		m_current_match ;
+	// the match shown on the Replace page, or null if none is shown (#111)
+	mem_engine::search_match_ptr m_replace_shown ;
 	// any messages to stick to top of search results
 	wstring			m_message ;	
 	CAccelerator	m_accelerator ;
@@ -104,6 +110,8 @@ public:
 
 	// replace page nav handlers
 	void handle_replace_find(doc3_wrapper_ptr doc);
+	void find_replace_matches(doc3_wrapper_ptr doc);
+	wstring get_replace_criteria(const wstring &replace_from);
 	void handle_replace_replace(doc3_wrapper_ptr doc);
 	void handle_replace_all(doc3_wrapper_ptr doc, 
 							wstring search_template,
