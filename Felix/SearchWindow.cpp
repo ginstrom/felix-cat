@@ -1111,7 +1111,11 @@ void CSearchWindow::save_results( match_vec &matches )
 
 	FOREACH(mem_engine::search_match_ptr match, matches)
 	{
-		mem->add_record(match->get_record()) ;
+		// Add a copy with the record's ID: adding the record itself could change its ID,
+		// even in a locked memory (#120). Only a copy whose ID is already used gets another.
+		record_pointer copy = match->get_record()->clone() ;
+		copy->set_id(match->get_record()->get_id()) ;
+		mem->add_record(copy) ;
 	}
 	m_listener->save_memory_as(mem) ;
 	m_message = R2WSTR(IDS_SAVED_RESULTS) ;

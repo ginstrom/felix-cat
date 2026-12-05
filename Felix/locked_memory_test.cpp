@@ -3561,4 +3561,128 @@ BOOST_AUTO_TEST_SUITE( TestBulkActionKeepsRecords )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+//////////////////////////////////////////////////////////////////////////
+// #120: saving search results changed the stored records' IDs
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestSaveSearchResults )
+
+	struct results_fixture
+	{
+		FrameListenerFake listener ;
+		CSearchWindow window ;
+		model_iface_ptr model ;
+		memory_pointer first ;
+		memory_pointer second ;
+		std::vector<record_pointer> stored ;
+		std::vector<size_t> ids ;
+		std::vector<search_match_ptr> matches ;
+
+		// Two memories whose records have the same IDs, as records in different memories can.
+		// The IDs aren't the ones a new memory would give (1, 2, 3).
+		results_fixture(bool is_locked) : window(&listener), model(new FelixModelInterfaceFake)
+		{
+			window.set_mem_controller(model) ;
+			first = model->add_memory() ;
+			second = model->add_memory() ;
+			add(first, L"apple", L"ringo", 5) ;
+			add(first, L"banana", L"banana", 9) ;
+			add(second, L"cherry", L"sakuranbo", 5) ;
+			BOOST_REQUIRE_EQUAL(ids[0], ids[2]) ;
+			BOOST_REQUIRE(ids[0] != ids[1]) ;
+			if (is_locked)
+			{
+				first->set_locked_on() ;
+				second->set_locked_on() ;
+			}
+		}
+		void add(memory_pointer mem, const wstring &source, const wstring &trans, size_t id)
+		{
+			record_pointer rec = lock_test_record(source, trans) ;
+			rec->set_id(id) ;
+			mem->add_record(rec) ;
+			BOOST_REQUIRE_EQUAL(id, rec->get_id()) ;
+			stored.push_back(rec) ;
+			ids.push_back(rec->get_id()) ;
+			matches.push_back(mem->make_match(rec)) ;
+		}
+		// The stored records are unchanged and still in their memories.
+		void check_stored_unchanged()
+		{
+			for (size_t i = 0 ; i < stored.size() ; ++i)
+			{
+				BOOST_CHECK_EQUAL(ids[i], stored[i]->get_id()) ;
+				memory_pointer mem = i < 2 ? first : second ;
+				BOOST_CHECK(stored_with_id(mem, ids[i]) == stored[i]) ;
+			}
+			BOOST_CHECK_EQUAL(2u, first->size()) ;
+			BOOST_CHECK_EQUAL(1u, second->size()) ;
+		}
+		// The saved memory holds copies, not the stored records, with their IDs. Only
+		// the copy of a record whose ID another result has may have another ID.
+		void check_saved_copies(memory_pointer saved)
+		{
+			BOOST_REQUIRE(saved) ;
+			BOOST_REQUIRE_EQUAL(3u, saved->size()) ;
+			for (size_t i = 0 ; i < saved->size() ; ++i)
+			{
+				record_pointer rec = saved->get_record_at(i) ;
+				BOOST_CHECK(std::find(stored.begin(), stored.end(), rec) == stored.end()) ;
+			}
+			check_stored(saved, ids[0], "apple", "ringo") ;
+			check_stored(saved, ids[1], "banana", "banana") ;
+			record_pointer cherry = saved->get_record_at(2) ;
+			check_text(cherry, "cherry", "sakuranbo") ;
+			BOOST_CHECK(cherry->get_id() != ids[0]) ;
+			BOOST_CHECK(cherry->get_id() != ids[1]) ;
+			BOOST_CHECK(cherry->get_id() != 0) ;
+		}
+	} ;
+
+	// The user cancels the Save As dialog (the fake saves nothing).
+	void check_cancel(bool is_locked)
+	{
+		results_fixture fix(is_locked) ;
+		fix.window.save_results(fix.matches) ;
+		fix.check_stored_unchanged() ;
+		fix.check_saved_copies(fix.listener.m_saved_as) ;
+		fix.listener.m_saved_as.reset() ;	// the temporary memory is gone
+		fix.check_stored_unchanged() ;
+		BOOST_CHECK_EQUAL(is_locked, fix.first->is_locked()) ;
+	}
+	BOOST_AUTO_TEST_CASE( cancel_unlocked ) { check_cancel(false) ; }
+	BOOST_AUTO_TEST_CASE( cancel_locked ) { check_cancel(true) ; }
+
+	// The results are saved to a file, which keeps the IDs.
+	void check_save(bool is_locked)
+	{
+		results_fixture fix(is_locked) ;
+		fix.window.save_results(fix.matches) ;
+		TestTempDir temp ;
+		const CString path = temp.path(_T("results.ftm")) ;
+		frame_ptr frame = make_frame() ;
+		BOOST_REQUIRE(fix.listener.m_saved_as) ;
+		BOOST_CHECK(frame->save_memory_as_file(fix.listener.m_saved_as, path)) ;
+		fix.check_stored_unchanged() ;
+
+		memory_pointer reloaded = FelixFactory().make_memory() ;
+		reloaded->load(path) ;
+		fix.check_saved_copies(reloaded) ;
+		BOOST_CHECK_EQUAL(fix.listener.m_saved_as->get_record_at(2)->get_id(),
+			reloaded->get_record_at(2)->get_id()) ;
+	}
+	BOOST_AUTO_TEST_CASE( save_unlocked ) { check_save(false) ; }
+	BOOST_AUTO_TEST_CASE( save_locked ) { check_save(true) ; }
+
+	// Saving through the page link does the same.
+	BOOST_AUTO_TEST_CASE( save_through_link )
+	{
+		results_fixture fix(true) ;
+		fix.window.m_matches = fix.matches ;
+		fix.window.OnBeforeNavigate2(_bstr_t(L"/save_results")) ;
+		fix.check_stored_unchanged() ;
+		fix.check_saved_copies(fix.listener.m_saved_as) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif
