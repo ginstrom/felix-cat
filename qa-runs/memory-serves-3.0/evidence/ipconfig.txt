@@ -1,0 +1,14 @@
+﻿
+Windows IP Configuration
+
+
+Ethernet adapter Ethernet:
+
+   Connection-specific DNS Suffix  . : tac-net.ne.jp
+   IPv6 Address. . . . . . . . . . . : fd17:625c:f037:2:e12a:1cf7:653e:7f0f
+   Temporary IPv6 Address. . . . . . : fd17:625c:f037:2:1842:a79c:7fae:ea56
+   Link-local IPv6 Address . . . . . : fe80::ce3b:cdef:679a:fea8%5
+   IPv4 Address. . . . . . . . . . . : 10.0.2.15
+   Subnet Mask . . . . . . . . . . . : 255.255.255.0
+   Default Gateway . . . . . . . . . : fe80::2%5
+                                       10.0.2.2

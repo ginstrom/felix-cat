@@ -1,0 +1,18 @@
+INFO	2026-12-05 17:49:33	Launching Felix
+INFO	2026-12-05 17:49:33	Loading Scintilla library
+INFO	2026-12-05 17:49:33	Loading Windows libraries
+INFO	2026-12-05 17:49:33	Initializing COM server
+INFO	2026-12-05 17:49:33	Window is not visible; ignoring menu checkmark.
+INFO	2026-12-05 17:49:33	Window is not visible; ignoring menu checkmark.
+ERROR	2026-12-05 17:49:33	File does not exist.
+INFO	2026-12-05 17:49:33	Creating mainframe window
+ERROR	2026-12-05 17:49:33	File does not exist.
+INFO	2026-12-05 17:49:33	Initializing mainframe view
+INFO	2026-12-05 17:49:35	Setting up the glossary window
+INFO	2026-12-05 17:49:35	Initializing glossary dialog
+INFO	2026-12-05 17:49:37	Checking load history
+INFO	2026-12-05 17:49:37	Checking command line
+INFO	2026-12-05 17:49:37	Setting the doc UI handler
+INFO	2026-12-05 17:49:37	Doing post-launch checks
+INFO	2026-12-05 17:51:15	saving credential: http://10.0.2.15:8765/api/v1/memories/1::ms13admin
+INFO	2026-12-05 17:51:15	Connection dialog: connection chosen

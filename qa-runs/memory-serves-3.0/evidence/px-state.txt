@@ -1,0 +1,10 @@
+
+Current WinHTTP proxy settings:
+
+    Proxy Server(s) :  127.0.0.1:9
+    Bypass List     :  (none)
+
+
+HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
+    ProxyEnable    REG_DWORD    0x1
+

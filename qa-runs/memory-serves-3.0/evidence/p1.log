@@ -1,0 +1,14 @@
+﻿[2026-12-05T17:17:40] hash check
+[2026-12-05T17:17:41] installing \\VBOXSVR\share\ms13\MemoryServes-Setup-3.0.0.exe (/SILENT /SUPPRESSMSGBOXES)
+[2026-12-05T17:18:02] installer exit 0
+[2026-12-05T17:20:44] port up after install: False
+[2026-12-05T17:20:44] starting C:\Program Files (x86)\MemoryServes\memoryserves.exe
+[2026-12-05T17:21:01] port up: True
+[2026-12-05T17:21:05] inventory a1-after-install
+[2026-12-05T17:21:05] welcome page GET
+[2026-12-05T17:21:06] submitwelcome status 200
+[2026-12-05T17:21:07] login token present: True
+[2026-12-05T17:21:07] create memory: 201 {"id": 1, "name": "MS13 EN-JA", "memtype": "m", "size": 0, "creator": "ms13admin", "created_on": "2026-12-05T08:21:07Z", "client": "", "notes": "", "source_language": "Japanese", "target_language": "English", "modified_by": "ms13admin", "modified_on": "2026-12-05T08:21:07Z"}
+[2026-12-05T17:21:07] add record: 201
+[2026-12-05T17:21:07] add record: 201
+[2026-12-05T17:21:07] memory id 1; done

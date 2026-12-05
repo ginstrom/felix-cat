@@ -1,0 +1,40 @@
+2026-12-05 17:20:59,332 INFO cherrypy.error [05/Dec/2026:17:20:59] ENGINE Bus STARTING
+2026-12-05 17:20:59,332 INFO cherrypy.error [05/Dec/2026:17:20:59] ENGINE Bus STARTING
+2026-12-05 17:20:59,560 INFO cherrypy.error [05/Dec/2026:17:20:59] ENGINE Serving on http://0.0.0.0:8765
+2026-12-05 17:20:59,560 INFO cherrypy.error [05/Dec/2026:17:20:59] ENGINE Serving on http://0.0.0.0:8765
+2026-12-05 17:20:59,560 INFO cherrypy.error [05/Dec/2026:17:20:59] ENGINE Bus STARTED
+2026-12-05 17:20:59,560 INFO cherrypy.error [05/Dec/2026:17:20:59] ENGINE Bus STARTED
+2026-12-05 17:20:59,560 INFO memoryserves.app Memory Serves 3.0.0 listening on 0.0.0.0:8765 (data folder C:\ProgramData\MemoryServes\data)
+2026-12-05 17:21:00,382 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:00] "GET / HTTP/1.1" 303 116 "" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+2026-12-05 17:21:01,041 INFO cherrypy.access.2625159199824 127.0.0.1 - - [05/Dec/2026:17:21:01] "GET /api/v1/info HTTP/1.1" 200 174 "" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.9444"
+2026-12-05 17:21:01,428 INFO cherrypy.error [05/Dec/2026:17:21:01] ENGINE Started monitor thread 'Session cleanup'.
+2026-12-05 17:21:01,428 INFO cherrypy.error [05/Dec/2026:17:21:01] ENGINE Started monitor thread 'Session cleanup'.
+2026-12-05 17:21:01,694 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:01] "GET /users/welcome HTTP/1.1" 200 2911 "" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+2026-12-05 17:21:01,747 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:01] "GET /media/style.css HTTP/1.1" 200 4515 "http://127.0.0.1:8765/users/welcome" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+2026-12-05 17:21:01,830 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:01] "GET /media/css/jquery-ui-1.13.3.min.css HTTP/1.1" 200 30782 "http://127.0.0.1:8765/users/welcome" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+2026-12-05 17:21:01,835 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:01] "GET /media/copytext.js HTTP/1.1" 200 1500 "http://127.0.0.1:8765/users/welcome" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+2026-12-05 17:21:01,838 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:01] "GET /media/memoryserves.js HTTP/1.1" 200 4224 "http://127.0.0.1:8765/users/welcome" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+2026-12-05 17:21:01,880 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:01] "GET /media/js/jquery-3.7.1.min.js HTTP/1.1" 200 87533 "http://127.0.0.1:8765/users/welcome" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+2026-12-05 17:21:01,933 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:01] "GET /media/js/jquery-ui-1.13.3.min.js HTTP/1.1" 200 254963 "http://127.0.0.1:8765/users/welcome" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+2026-12-05 17:21:02,142 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:02] "GET /favicon.ico HTTP/1.1" 200 1406 "http://127.0.0.1:8765/users/welcome" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+2026-12-05 17:21:05,302 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:05] "GET / HTTP/1.1" 303 116 "" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.9444"
+2026-12-05 17:21:05,539 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:05] "GET /users/welcome HTTP/1.1" 200 2911 "" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.9444"
+2026-12-05 17:21:05,951 INFO memoryserves.web.context info: Created admin account 'ms13admin'
+2026-12-05 17:21:05,953 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:05] "POST /users/submitwelcome HTTP/1.1" 303 90 "" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.9444"
+2026-12-05 17:21:06,071 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:06] "GET / HTTP/1.1" 200 3863 "" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.9444"
+2026-12-05 17:21:07,337 INFO memoryserves.api_v1 API login: ms13admin
+2026-12-05 17:21:07,337 INFO cherrypy.access.2625159199824 127.0.0.1 - - [05/Dec/2026:17:21:07] "POST /api/v1/login HTTP/1.1" 200 104 "" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.9444"
+2026-12-05 17:21:07,505 INFO cherrypy.access.2625159199824 127.0.0.1 - - [05/Dec/2026:17:21:07] "POST /api/v1/memories HTTP/1.1" 201 275 "" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.9444"
+2026-12-05 17:21:07,587 INFO cherrypy.access.2625159199824 127.0.0.1 - - [05/Dec/2026:17:21:07] "POST /api/v1/memories/1/records HTTP/1.1" 201 293 "" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.9444"
+2026-12-05 17:21:07,669 INFO cherrypy.access.2625159199824 127.0.0.1 - - [05/Dec/2026:17:21:07] "POST /api/v1/memories/1/records HTTP/1.1" 201 284 "" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.9444"
+2026-12-05 17:21:07,743 INFO cherrypy.access.2625159199824 127.0.0.1 - - [05/Dec/2026:17:21:07] "GET /api/v1/memories HTTP/1.1" 200 291 "" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.9444"
+2026-12-05 17:21:07,869 INFO cherrypy.access.2625159199440 127.0.0.1 - - [05/Dec/2026:17:21:07] "GET /users/login HTTP/1.1" 200 2394 "" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.9444"
+2026-12-05 17:51:14,508 INFO cherrypy.access.2625159199824 10.0.2.15 - - [05/Dec/2026:17:51:14] "GET /api/v1/info HTTP/1.1" 200 174 "" "Felix/3.0.2"
+2026-12-05 17:51:15,139 INFO memoryserves.api_v1 API login: ms13admin
+2026-12-05 17:51:15,141 INFO cherrypy.access.2625159199824 10.0.2.15 - - [05/Dec/2026:17:51:15] "POST /api/v1/login HTTP/1.1" 200 104 "" "Felix/3.0.2"
+2026-12-05 17:51:15,207 INFO cherrypy.access.2625159199824 10.0.2.15 - - [05/Dec/2026:17:51:15] "GET /api/v1/memories/1 HTTP/1.1" 200 275 "" "Felix/3.0.2"
+2026-12-05 17:51:42,563 INFO cherrypy.access.2625159199824 10.0.2.15 - - [05/Dec/2026:17:51:42] "GET /api/v1/memories/1 HTTP/1.1" 200 275 "" "Felix/3.0.2"
+2026-12-05 17:52:26,841 INFO cherrypy.access.2625159199824 10.0.2.15 - - [05/Dec/2026:17:52:26] "POST /api/v1/memories/1/records HTTP/1.1" 201 303 "" "Felix/3.0.2"
+2026-12-05 17:56:13,878 INFO memoryserves.api_v1 API login: ms13admin
+2026-12-05 17:56:13,879 INFO cherrypy.access.2625159199824 127.0.0.1 - - [05/Dec/2026:17:56:13] "POST /api/v1/login HTTP/1.1" 200 104 "" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.9444"
+2026-12-05 17:56:14,317 INFO cherrypy.access.2625159199824 127.0.0.1 - - [05/Dec/2026:17:56:14] "GET /api/v1/memories/1/records?page_size=100 HTTP/1.1" 200 940 "" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.9444"

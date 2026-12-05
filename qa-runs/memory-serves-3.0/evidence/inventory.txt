@@ -1,0 +1,1738 @@
+﻿=== a1-after-install  2026-12-05T17:46:36
+-- C:\ProgramData\MemoryServes
+      4096    \data\memoryserves.db
+     32768    \data\memoryserves.db-shm
+    107152    \data\memoryserves.db-wal
+         0    \logs\memoryserves.log
+-- C:\Users\felix-pc\AppData\Local\MemoryServes
+      2809    \templates-3.0.0\base.html.py
+      5102    \templates-3.0.0\index.html.py
+      2760    \templates-3.0.0\login.html.py
+      3182    \templates-3.0.0\users_welcome.html.py
+     20102    \templates-3.0.0\_common.html.py
+-- C:\Program Files (x86)\MemoryServes
+   7404379    \memoryserves-cli.exe
+   7399252    \memoryserves.exe
+    173513    \unins000.dat
+   4527874    \unins000.exe
+     22984    \_internal\api-ms-win-core-console-l1-1-0.dll
+     22976    \_internal\api-ms-win-core-datetime-l1-1-0.dll
+     22992    \_internal\api-ms-win-core-debug-l1-1-0.dll
+     22952    \_internal\api-ms-win-core-errorhandling-l1-1-0.dll
+     22984    \_internal\api-ms-win-core-fibers-l1-1-0.dll
+     27048    \_internal\api-ms-win-core-file-l1-1-0.dll
+     22952    \_internal\api-ms-win-core-file-l1-2-0.dll
+     20960    \_internal\api-ms-win-core-file-l2-1-0.dll
+     22968    \_internal\api-ms-win-core-handle-l1-1-0.dll
+     22976    \_internal\api-ms-win-core-heap-l1-1-0.dll
+     22984    \_internal\api-ms-win-core-interlocked-l1-1-0.dll
+     22968    \_internal\api-ms-win-core-libraryloader-l1-1-0.dll
+     22992    \_internal\api-ms-win-core-localization-l1-2-0.dll
+     22976    \_internal\api-ms-win-core-memory-l1-1-0.dll
+     22992    \_internal\api-ms-win-core-namedpipe-l1-1-0.dll
+     22952    \_internal\api-ms-win-core-processenvironment-l1-1-0.dll
+     22976    \_internal\api-ms-win-core-processthreads-l1-1-0.dll
+     22984    \_internal\api-ms-win-core-processthreads-l1-1-1.dll
+     22952    \_internal\api-ms-win-core-profile-l1-1-0.dll
+     22992    \_internal\api-ms-win-core-rtlsupport-l1-1-0.dll
+     22976    \_internal\api-ms-win-core-string-l1-1-0.dll
+     22952    \_internal\api-ms-win-core-synch-l1-1-0.dll
+     22952    \_internal\api-ms-win-core-synch-l1-2-0.dll
+     22952    \_internal\api-ms-win-core-sysinfo-l1-1-0.dll
+     22992    \_internal\api-ms-win-core-timezone-l1-1-0.dll
+     22952    \_internal\api-ms-win-core-util-l1-1-0.dll
+     22968    \_internal\api-ms-win-crt-conio-l1-1-0.dll
+     27080    \_internal\api-ms-win-crt-convert-l1-1-0.dll
+     22976    \_internal\api-ms-win-crt-environment-l1-1-0.dll
+     22992    \_internal\api-ms-win-crt-filesystem-l1-1-0.dll
+     22976    \_internal\api-ms-win-crt-heap-l1-1-0.dll
+     22952    \_internal\api-ms-win-crt-locale-l1-1-0.dll
+     31168    \_internal\api-ms-win-crt-math-l1-1-0.dll
+     22952    \_internal\api-ms-win-crt-process-l1-1-0.dll
+     27088    \_internal\api-ms-win-crt-runtime-l1-1-0.dll
+     27048    \_internal\api-ms-win-crt-stdio-l1-1-0.dll
+     27088    \_internal\api-ms-win-crt-string-l1-1-0.dll
+     22984    \_internal\api-ms-win-crt-time-l1-1-0.dll
+     22952    \_internal\api-ms-win-crt-utility-l1-1-0.dll
+   1333717    \_internal\base_library.zip
+   5231472    \_internal\libcrypto-3.dll
+     39696    \_internal\libffi-8.dll
+    794992    \_internal\libssl-3.dll
+      1078    \_internal\LICENSE
+    205304    \_internal\pyexpat.pyd
+     70376    \_internal\python3.dll
+   6945272    \_internal\python312.dll
+     33136    \_internal\select.pyd
+   1583608    \_internal\sqlite3.dll
+   1122768    \_internal\ucrtbase.dll
+   1140592    \_internal\unicodedata.pyd
+    120400    \_internal\VCRUNTIME140.dll
+     49776    \_internal\VCRUNTIME140_1.dll
+     74096    \_internal\_asyncio.pyd
+     86896    \_internal\_bz2.pyd
+    127480    \_internal\_ctypes.pyd
+    262000    \_internal\_decimal.pyd
+    135160    \_internal\_elementtree.pyd
+     68976    \_internal\_hashlib.pyd
+    161136    \_internal\_lzma.pyd
+     37368    \_internal\_multiprocessing.pyd
+     57336    \_internal\_overlapped.pyd
+     33784    \_internal\_queue.pyd
+     85496    \_internal\_socket.pyd
+    126184    \_internal\_sqlite3.pyd
+    179432    \_internal\_ssl.pyd
+     27128    \_internal\_uuid.pyd
+     40304    \_internal\_wmi.pyd
+     49656    \_internal\_zoneinfo.pyd
+        45    \_internal\cheroot-11.1.2.dist-info\entry_points.txt
+         4    \_internal\cheroot-11.1.2.dist-info\INSTALLER
+      1511    \_internal\cheroot-11.1.2.dist-info\LICENSE.md
+      7011    \_internal\cheroot-11.1.2.dist-info\METADATA
+      6068    \_internal\cheroot-11.1.2.dist-info\RECORD
+         0    \_internal\cheroot-11.1.2.dist-info\REQUESTED
+         8    \_internal\cheroot-11.1.2.dist-info\top_level.txt
+        92    \_internal\cheroot-11.1.2.dist-info\WHEEL
+        50    \_internal\CherryPy-18.10.0.dist-info\entry_points.txt
+         4    \_internal\CherryPy-18.10.0.dist-info\INSTALLER
+      1511    \_internal\CherryPy-18.10.0.dist-info\LICENSE.md
+      8678    \_internal\CherryPy-18.10.0.dist-info\METADATA
+     17252    \_internal\CherryPy-18.10.0.dist-info\RECORD
+         0    \_internal\CherryPy-18.10.0.dist-info\REQUESTED
+         9    \_internal\CherryPy-18.10.0.dist-info\top_level.txt
+        92    \_internal\CherryPy-18.10.0.dist-info\WHEEL
+      1335    \_internal\jaraco\text\Lorem ipsum.txt
+         0    \_internal\jaraco\text\py.typed
+       235    \_internal\manual\.buildinfo
+      8012    \_internal\manual\admin.html
+      4763    \_internal\manual\connecting-from-felix.html
+      5417    \_internal\manual\downloading.html
+     10806    \_internal\manual\exporting.html
+      7346    \_internal\manual\faq.html
+      8111    \_internal\manual\genindex.html
+      7393    \_internal\manual\getting-started.html
+      8745    \_internal\manual\index.html
+     16662    \_internal\manual\installing.html
+      4837    \_internal\manual\memory-importer.html
+       558    \_internal\manual\objects.inv
+     17287    \_internal\manual\search-and-replace.html
+      3143    \_internal\manual\search.html
+     11349    \_internal\manual\searchindex.js
+      8926    \_internal\manual\web-interface.html
+     15064    \_internal\manual\.doctrees\admin.doctree
+      5022    \_internal\manual\.doctrees\connecting-from-felix.doctree
+      6756    \_internal\manual\.doctrees\downloading.doctree
+     35748    \_internal\manual\.doctrees\environment.pickle
+     13245    \_internal\manual\.doctrees\exporting.doctree
+     10363    \_internal\manual\.doctrees\faq.doctree
+      9754    \_internal\manual\.doctrees\getting-started.doctree
+      3806    \_internal\manual\.doctrees\index.doctree
+     32445    \_internal\manual\.doctrees\installing.doctree
+      5313    \_internal\manual\.doctrees\memory-importer.doctree
+     40639    \_internal\manual\.doctrees\search-and-replace.doctree
+     14989    \_internal\manual\.doctrees\web-interface.doctree
+     14500    \_internal\manual\_images\memserves_mem_connstring.png
+     20304    \_internal\manual\_images\tn_memory_serves_small.png
+     21566    \_internal\manual\_images\tn_memory_serves_welcome.png
+      2520    \_internal\manual\_sources\admin.rst.txt
+       641    \_internal\manual\_sources\connecting-from-felix.rst.txt
+      1268    \_internal\manual\_sources\downloading.rst.txt
+      2999    \_internal\manual\_sources\exporting.rst.txt
+      2233    \_internal\manual\_sources\faq.rst.txt
+      1971    \_internal\manual\_sources\getting-started.rst.txt
+       487    \_internal\manual\_sources\index.rst.txt
+      6446    \_internal\manual\_sources\installing.rst.txt
+       557    \_internal\manual\_sources\memory-importer.rst.txt
+      7061    \_internal\manual\_sources\search-and-replace.rst.txt
+      2534    \_internal\manual\_sources\web-interface.rst.txt
+     12250    \_internal\manual\_static\base-stemmer.js
+     15590    \_internal\manual\_static\basic.css
+      4409    \_internal\manual\_static\classic.css
+        28    \_internal\manual\_static\default.css
+      4332    \_internal\manual\_static\doctools.js
+       340    \_internal\manual\_static\documentation_options.js
+     30599    \_internal\manual\_static\english-stemmer.js
+       286    \_internal\manual\_static\file.png
+     13602    \_internal\manual\_static\language_data.js
+     20339    \_internal\manual\_static\memory_importer.png
+     39015    \_internal\manual\_static\memory_serves.png
+     81485    \_internal\manual\_static\memory_serves_small.png
+     40077    \_internal\manual\_static\memory_serves_welcome.png
+     13781    \_internal\manual\_static\memserves_connstring.png
+     14500    \_internal\manual\_static\memserves_mem_connstring.png
+        90    \_internal\manual\_static\minus.png
+        90    \_internal\manual\_static\plus.png
+      4982    \_internal\manual\_static\pygments.css
+     22464    \_internal\manual\_static\searchtools.js
+      2458    \_internal\manual\_static\sidebar.js
+      5325    \_internal\manual\_static\sphinx_highlight.js
+     20304    \_internal\manual\_static\tn_memory_serves_small.png
+     21566    \_internal\manual\_static\tn_memory_serves_welcome.png
+     11776    \_internal\markupsafe\_speedups.cp312-win_amd64.pyd
+         4    \_internal\markupsafe-3.0.4.dist-info\INSTALLER
+      2764    \_internal\markupsafe-3.0.4.dist-info\METADATA
+      1195    \_internal\markupsafe-3.0.4.dist-info\RECORD
+         0    \_internal\markupsafe-3.0.4.dist-info\REQUESTED
+        11    \_internal\markupsafe-3.0.4.dist-info\top_level.txt
+       101    \_internal\markupsafe-3.0.4.dist-info\WHEEL
+      1503    \_internal\markupsafe-3.0.4.dist-info\licenses\LICENSE.txt
+      3208    \_internal\memoryserves\static\ajax-loader.gif
+      1500    \_internal\memoryserves\static\copytext.js
+      1406    \_internal\memoryserves\static\favicon.ico
+    161862    \_internal\memoryserves\static\MemoryServes.ico
+      4224    \_internal\memoryserves\static\memoryserves.js
+      5680    \_internal\memoryserves\static\reset-fonts-grids.css
+      4515    \_internal\memoryserves\static\style.css
+     30782    \_internal\memoryserves\static\css\jquery-ui-1.13.3.min.css
+      7126    \_internal\memoryserves\static\css\images\ui-icons_444444_256x240.png
+      7110    \_internal\memoryserves\static\css\images\ui-icons_555555_256x240.png
+      4654    \_internal\memoryserves\static\css\images\ui-icons_777620_256x240.png
+      7147    \_internal\memoryserves\static\css\images\ui-icons_777777_256x240.png
+      4654    \_internal\memoryserves\static\css\images\ui-icons_cc0000_256x240.png
+      6523    \_internal\memoryserves\static\css\images\ui-icons_ffffff_256x240.png
+     87533    \_internal\memoryserves\static\js\jquery-3.7.1.min.js
+    254963    \_internal\memoryserves\static\js\jquery-ui-1.13.3.min.js
+       684    \_internal\memoryserves\templates\admin_index.html
+       469    \_internal\memoryserves\templates\base.html
+      2074    \_internal\memoryserves\templates\browse.html
+      1268    \_internal\memoryserves\templates\create_repo.html
+      1103    \_internal\memoryserves\templates\download_tmx.html
+      1562    \_internal\memoryserves\templates\edit_repo.html
+       160    \_internal\memoryserves\templates\error.html
+       941    \_internal\memoryserves\templates\exit.html
+      2544    \_internal\memoryserves\templates\help.html
+       706    \_internal\memoryserves\templates\import_failed.html
+       541    \_internal\memoryserves\templates\import_legacy.html
+      1888    \_internal\memoryserves\templates\index.html
+       715    \_internal\memoryserves\templates\login.html
+       467    \_internal\memoryserves\templates\log_error.html
+       883    \_internal\memoryserves\templates\log_index.html
+       475    \_internal\memoryserves\templates\log_server.html
+       672    \_internal\memoryserves\templates\merge.html
+      1635    \_internal\memoryserves\templates\preferences.html
+       699    \_internal\memoryserves\templates\repo_add.html
+      2262    \_internal\memoryserves\templates\repo_index.html
+      1255    \_internal\memoryserves\templates\users_add.html
+      1693    \_internal\memoryserves\templates\users_edit.html
+      1068    \_internal\memoryserves\templates\users_index.html
+      1509    \_internal\memoryserves\templates\users_permissions.html
+       464    \_internal\memoryserves\templates\users_view.html
+      1231    \_internal\memoryserves\templates\users_welcome.html
+      2900    \_internal\memoryserves\templates\view.html
+      7948    \_internal\memoryserves\templates\_common.html
+        35    \_internal\memoryserves\templates\glossaries\add.html
+        37    \_internal\memoryserves\templates\glossaries\index.html
+        35    \_internal\memoryserves\templates\memories\add.html
+        37    \_internal\memoryserves\templates\memories\index.html
+      1694    \_internal\memoryserves\templates\records\add.html
+      2017    \_internal\memoryserves\templates\records\edit.html
+      1471    \_internal\memoryserves\templates\records\view.html
+      1024    \_internal\memoryserves\templates\search\globalreplace.html
+      1280    \_internal\memoryserves\templates\search\globalsearch.html
+      2902    \_internal\memoryserves\templates\search\help.html
+      1666    \_internal\memoryserves\templates\search\replace.html
+      2062    \_internal\memoryserves\templates\search\search.html
+      8681    \_internal\memoryserves\templates\search\_parts.html
+   1597952    \_internal\nh3\nh3.pyd
+    136192    \_internal\pywin32_system32\pywintypes312.dll
+    790528    \_internal\rapidfuzz\fuzz_cpp.cp312-win_amd64.pyd
+    799744    \_internal\rapidfuzz\fuzz_cpp_avx2.cp312-win_amd64.pyd
+    511488    \_internal\rapidfuzz\process_cpp_impl.cp312-win_amd64.pyd
+    162304    \_internal\rapidfuzz\utils_cpp.cp312-win_amd64.pyd
+     34816    \_internal\rapidfuzz\_feature_detector_cpp.cp312-win_amd64.pyd
+   1532928    \_internal\rapidfuzz\distance\metrics_cpp.cp312-win_amd64.pyd
+   1537536    \_internal\rapidfuzz\distance\metrics_cpp_avx2.cp312-win_amd64.pyd
+    236032    \_internal\rapidfuzz\distance\_initialize_cpp.cp312-win_amd64.pyd
+    575056    \_internal\rapidfuzz.libs\msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll
+         2    \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\INSTALLER
+      4670    \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\METADATA
+      1868    \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\RECORD
+         0    \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\REQUESTED
+        19    \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\top_level.txt
+        91    \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\WHEEL
+     10278    \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\licenses\LICENSE
+      9102    \_internal\tzdata\zones
+      1103    \_internal\tzdata\zoneinfo\CET
+       922    \_internal\tzdata\zoneinfo\CST6CDT
+      1369    \_internal\tzdata\zoneinfo\Cuba
+       682    \_internal\tzdata\zoneinfo\EET
+      1309    \_internal\tzdata\zoneinfo\Egypt
+      1496    \_internal\tzdata\zoneinfo\Eire
+       149    \_internal\tzdata\zoneinfo\EST
+       922    \_internal\tzdata\zoneinfo\EST5EDT
+       113    \_internal\tzdata\zoneinfo\Factory
+      1599    \_internal\tzdata\zoneinfo\GB
+      1599    \_internal\tzdata\zoneinfo\GB-Eire
+       111    \_internal\tzdata\zoneinfo\GMT
+       111    \_internal\tzdata\zoneinfo\GMT+0
+       111    \_internal\tzdata\zoneinfo\GMT-0
+       111    \_internal\tzdata\zoneinfo\GMT0
+       111    \_internal\tzdata\zoneinfo\Greenwich
+       775    \_internal\tzdata\zoneinfo\Hongkong
+       221    \_internal\tzdata\zoneinfo\HST
+       130    \_internal\tzdata\zoneinfo\Iceland
+       812    \_internal\tzdata\zoneinfo\Iran
+      4841    \_internal\tzdata\zoneinfo\iso3166.tab
+      1074    \_internal\tzdata\zoneinfo\Israel
+       339    \_internal\tzdata\zoneinfo\Jamaica
+       213    \_internal\tzdata\zoneinfo\Japan
+       219    \_internal\tzdata\zoneinfo\Kwajalein
+      3612    \_internal\tzdata\zoneinfo\leapseconds
+       431    \_internal\tzdata\zoneinfo\Libya
+      1103    \_internal\tzdata\zoneinfo\MET
+       240    \_internal\tzdata\zoneinfo\MST
+       922    \_internal\tzdata\zoneinfo\MST7MDT
+      1042    \_internal\tzdata\zoneinfo\Navajo
+      1043    \_internal\tzdata\zoneinfo\NZ
+       808    \_internal\tzdata\zoneinfo\NZ-CHAT
+       923    \_internal\tzdata\zoneinfo\Poland
+      1463    \_internal\tzdata\zoneinfo\Portugal
+       393    \_internal\tzdata\zoneinfo\PRC
+       922    \_internal\tzdata\zoneinfo\PST8PDT
+       511    \_internal\tzdata\zoneinfo\ROC
+       415    \_internal\tzdata\zoneinfo\ROK
+       256    \_internal\tzdata\zoneinfo\Singapore
+      1200    \_internal\tzdata\zoneinfo\Turkey
+    105015    \_internal\tzdata\zoneinfo\tzdata.zi
+       111    \_internal\tzdata\zoneinfo\UCT
+       111    \_internal\tzdata\zoneinfo\Universal
+       111    \_internal\tzdata\zoneinfo\UTC
+       908    \_internal\tzdata\zoneinfo\W-SU
+      1463    \_internal\tzdata\zoneinfo\WET
+     18809    \_internal\tzdata\zoneinfo\zone.tab
+     17592    \_internal\tzdata\zoneinfo\zone1970.tab
+      8425    \_internal\tzdata\zoneinfo\zonenow.tab
+       111    \_internal\tzdata\zoneinfo\Zulu
+       130    \_internal\tzdata\zoneinfo\Africa\Abidjan
+       130    \_internal\tzdata\zoneinfo\Africa\Accra
+       191    \_internal\tzdata\zoneinfo\Africa\Addis_Ababa
+       470    \_internal\tzdata\zoneinfo\Africa\Algiers
+       191    \_internal\tzdata\zoneinfo\Africa\Asmara
+       191    \_internal\tzdata\zoneinfo\Africa\Asmera
+       130    \_internal\tzdata\zoneinfo\Africa\Bamako
+       180    \_internal\tzdata\zoneinfo\Africa\Bangui
+       130    \_internal\tzdata\zoneinfo\Africa\Banjul
+       149    \_internal\tzdata\zoneinfo\Africa\Bissau
+       131    \_internal\tzdata\zoneinfo\Africa\Blantyre
+       180    \_internal\tzdata\zoneinfo\Africa\Brazzaville
+       131    \_internal\tzdata\zoneinfo\Africa\Bujumbura
+      1309    \_internal\tzdata\zoneinfo\Africa\Cairo
+       793    \_internal\tzdata\zoneinfo\Africa\Casablanca
+       562    \_internal\tzdata\zoneinfo\Africa\Ceuta
+       130    \_internal\tzdata\zoneinfo\Africa\Conakry
+       130    \_internal\tzdata\zoneinfo\Africa\Dakar
+       191    \_internal\tzdata\zoneinfo\Africa\Dar_es_Salaam
+       191    \_internal\tzdata\zoneinfo\Africa\Djibouti
+       180    \_internal\tzdata\zoneinfo\Africa\Douala
+       704    \_internal\tzdata\zoneinfo\Africa\El_Aaiun
+       130    \_internal\tzdata\zoneinfo\Africa\Freetown
+       131    \_internal\tzdata\zoneinfo\Africa\Gaborone
+       131    \_internal\tzdata\zoneinfo\Africa\Harare
+       190    \_internal\tzdata\zoneinfo\Africa\Johannesburg
+       458    \_internal\tzdata\zoneinfo\Africa\Juba
+       191    \_internal\tzdata\zoneinfo\Africa\Kampala
+       458    \_internal\tzdata\zoneinfo\Africa\Khartoum
+       131    \_internal\tzdata\zoneinfo\Africa\Kigali
+       180    \_internal\tzdata\zoneinfo\Africa\Kinshasa
+       180    \_internal\tzdata\zoneinfo\Africa\Lagos
+       180    \_internal\tzdata\zoneinfo\Africa\Libreville
+       130    \_internal\tzdata\zoneinfo\Africa\Lome
+       180    \_internal\tzdata\zoneinfo\Africa\Luanda
+       131    \_internal\tzdata\zoneinfo\Africa\Lubumbashi
+       131    \_internal\tzdata\zoneinfo\Africa\Lusaka
+       180    \_internal\tzdata\zoneinfo\Africa\Malabo
+       131    \_internal\tzdata\zoneinfo\Africa\Maputo
+       190    \_internal\tzdata\zoneinfo\Africa\Maseru
+       190    \_internal\tzdata\zoneinfo\Africa\Mbabane
+       191    \_internal\tzdata\zoneinfo\Africa\Mogadishu
+       164    \_internal\tzdata\zoneinfo\Africa\Monrovia
+       191    \_internal\tzdata\zoneinfo\Africa\Nairobi
+       160    \_internal\tzdata\zoneinfo\Africa\Ndjamena
+       180    \_internal\tzdata\zoneinfo\Africa\Niamey
+       130    \_internal\tzdata\zoneinfo\Africa\Nouakchott
+       130    \_internal\tzdata\zoneinfo\Africa\Ouagadougou
+       180    \_internal\tzdata\zoneinfo\Africa\Porto-Novo
+       173    \_internal\tzdata\zoneinfo\Africa\Sao_Tome
+       130    \_internal\tzdata\zoneinfo\Africa\Timbuktu
+       431    \_internal\tzdata\zoneinfo\Africa\Tripoli
+       449    \_internal\tzdata\zoneinfo\Africa\Tunis
+       638    \_internal\tzdata\zoneinfo\Africa\Windhoek
+       969    \_internal\tzdata\zoneinfo\America\Adak
+       977    \_internal\tzdata\zoneinfo\America\Anchorage
+       177    \_internal\tzdata\zoneinfo\America\Anguilla
+       177    \_internal\tzdata\zoneinfo\America\Antigua
+       592    \_internal\tzdata\zoneinfo\America\Araguaina
+       177    \_internal\tzdata\zoneinfo\America\Aruba
+      1085    \_internal\tzdata\zoneinfo\America\Asuncion
+       149    \_internal\tzdata\zoneinfo\America\Atikokan
+       969    \_internal\tzdata\zoneinfo\America\Atka
+       682    \_internal\tzdata\zoneinfo\America\Bahia
+       700    \_internal\tzdata\zoneinfo\America\Bahia_Banderas
+       278    \_internal\tzdata\zoneinfo\America\Barbados
+       394    \_internal\tzdata\zoneinfo\America\Belem
+      1045    \_internal\tzdata\zoneinfo\America\Belize
+       177    \_internal\tzdata\zoneinfo\America\Blanc-Sablon
+       430    \_internal\tzdata\zoneinfo\America\Boa_Vista
+       179    \_internal\tzdata\zoneinfo\America\Bogota
+       999    \_internal\tzdata\zoneinfo\America\Boise
+       708    \_internal\tzdata\zoneinfo\America\Buenos_Aires
+       883    \_internal\tzdata\zoneinfo\America\Cambridge_Bay
+       952    \_internal\tzdata\zoneinfo\America\Campo_Grande
+       538    \_internal\tzdata\zoneinfo\America\Cancun
+       190    \_internal\tzdata\zoneinfo\America\Caracas
+       708    \_internal\tzdata\zoneinfo\America\Catamarca
+       151    \_internal\tzdata\zoneinfo\America\Cayenne
+       149    \_internal\tzdata\zoneinfo\America\Cayman
+      1754    \_internal\tzdata\zoneinfo\America\Chicago
+       691    \_internal\tzdata\zoneinfo\America\Chihuahua
+       718    \_internal\tzdata\zoneinfo\America\Ciudad_Juarez
+       149    \_internal\tzdata\zoneinfo\America\Coral_Harbour
+       708    \_internal\tzdata\zoneinfo\America\Cordoba
+       232    \_internal\tzdata\zoneinfo\America\Costa_Rica
+      1362    \_internal\tzdata\zoneinfo\America\Coyhaique
+       240    \_internal\tzdata\zoneinfo\America\Creston
+       934    \_internal\tzdata\zoneinfo\America\Cuiaba
+       177    \_internal\tzdata\zoneinfo\America\Curacao
+       447    \_internal\tzdata\zoneinfo\America\Danmarkshavn
+      1029    \_internal\tzdata\zoneinfo\America\Dawson
+       683    \_internal\tzdata\zoneinfo\America\Dawson_Creek
+      1042    \_internal\tzdata\zoneinfo\America\Denver
+       899    \_internal\tzdata\zoneinfo\America\Detroit
+       177    \_internal\tzdata\zoneinfo\America\Dominica
+      1313    \_internal\tzdata\zoneinfo\America\Edmonton
+       436    \_internal\tzdata\zoneinfo\America\Eirunepe
+       176    \_internal\tzdata\zoneinfo\America\El_Salvador
+      1367    \_internal\tzdata\zoneinfo\America\Ensenada
+       484    \_internal\tzdata\zoneinfo\America\Fortaleza
+      1448    \_internal\tzdata\zoneinfo\America\Fort_Nelson
+       531    \_internal\tzdata\zoneinfo\America\Fort_Wayne
+       880    \_internal\tzdata\zoneinfo\America\Glace_Bay
+       965    \_internal\tzdata\zoneinfo\America\Godthab
+      1580    \_internal\tzdata\zoneinfo\America\Goose_Bay
+       853    \_internal\tzdata\zoneinfo\America\Grand_Turk
+       177    \_internal\tzdata\zoneinfo\America\Grenada
+       177    \_internal\tzdata\zoneinfo\America\Guadeloupe
+       212    \_internal\tzdata\zoneinfo\America\Guatemala
+       179    \_internal\tzdata\zoneinfo\America\Guayaquil
+       181    \_internal\tzdata\zoneinfo\America\Guyana
+      1672    \_internal\tzdata\zoneinfo\America\Halifax
+      1369    \_internal\tzdata\zoneinfo\America\Havana
+       258    \_internal\tzdata\zoneinfo\America\Hermosillo
+       531    \_internal\tzdata\zoneinfo\America\Indianapolis
+      1160    \_internal\tzdata\zoneinfo\America\Inuvik
+       855    \_internal\tzdata\zoneinfo\America\Iqaluit
+       339    \_internal\tzdata\zoneinfo\America\Jamaica
+       690    \_internal\tzdata\zoneinfo\America\Jujuy
+       966    \_internal\tzdata\zoneinfo\America\Juneau
+      1016    \_internal\tzdata\zoneinfo\America\Knox_IN
+       177    \_internal\tzdata\zoneinfo\America\Kralendijk
+       170    \_internal\tzdata\zoneinfo\America\La_Paz
+       283    \_internal\tzdata\zoneinfo\America\Lima
+      1294    \_internal\tzdata\zoneinfo\America\Los_Angeles
+      1242    \_internal\tzdata\zoneinfo\America\Louisville
+       177    \_internal\tzdata\zoneinfo\America\Lower_Princes
+       502    \_internal\tzdata\zoneinfo\America\Maceio
+       295    \_internal\tzdata\zoneinfo\America\Managua
+       412    \_internal\tzdata\zoneinfo\America\Manaus
+       177    \_internal\tzdata\zoneinfo\America\Marigot
+       178    \_internal\tzdata\zoneinfo\America\Martinique
+       437    \_internal\tzdata\zoneinfo\America\Matamoros
+       690    \_internal\tzdata\zoneinfo\America\Mazatlan
+       708    \_internal\tzdata\zoneinfo\America\Mendoza
+       917    \_internal\tzdata\zoneinfo\America\Menominee
+       654    \_internal\tzdata\zoneinfo\America\Merida
+       586    \_internal\tzdata\zoneinfo\America\Metlakatla
+       773    \_internal\tzdata\zoneinfo\America\Mexico_City
+       550    \_internal\tzdata\zoneinfo\America\Miquelon
+      1493    \_internal\tzdata\zoneinfo\America\Moncton
+       709    \_internal\tzdata\zoneinfo\America\Monterrey
+       969    \_internal\tzdata\zoneinfo\America\Montevideo
+      1717    \_internal\tzdata\zoneinfo\America\Montreal
+       177    \_internal\tzdata\zoneinfo\America\Montserrat
+      1717    \_internal\tzdata\zoneinfo\America\Nassau
+      1744    \_internal\tzdata\zoneinfo\America\New_York
+      1717    \_internal\tzdata\zoneinfo\America\Nipigon
+       975    \_internal\tzdata\zoneinfo\America\Nome
+       484    \_internal\tzdata\zoneinfo\America\Noronha
+       965    \_internal\tzdata\zoneinfo\America\Nuuk
+       718    \_internal\tzdata\zoneinfo\America\Ojinaga
+       149    \_internal\tzdata\zoneinfo\America\Panama
+       855    \_internal\tzdata\zoneinfo\America\Pangnirtung
+       187    \_internal\tzdata\zoneinfo\America\Paramaribo
+       240    \_internal\tzdata\zoneinfo\America\Phoenix
+       565    \_internal\tzdata\zoneinfo\America\Port-au-Prince
+       418    \_internal\tzdata\zoneinfo\America\Porto_Acre
+       394    \_internal\tzdata\zoneinfo\America\Porto_Velho
+       177    \_internal\tzdata\zoneinfo\America\Port_of_Spain
+       177    \_internal\tzdata\zoneinfo\America\Puerto_Rico
+      1218    \_internal\tzdata\zoneinfo\America\Punta_Arenas
+      1637    \_internal\tzdata\zoneinfo\America\Rainy_River
+       807    \_internal\tzdata\zoneinfo\America\Rankin_Inlet
+       484    \_internal\tzdata\zoneinfo\America\Recife
+       638    \_internal\tzdata\zoneinfo\America\Regina
+       807    \_internal\tzdata\zoneinfo\America\Resolute
+       418    \_internal\tzdata\zoneinfo\America\Rio_Branco
+       708    \_internal\tzdata\zoneinfo\America\Rosario
+       409    \_internal\tzdata\zoneinfo\America\Santarem
+      1367    \_internal\tzdata\zoneinfo\America\Santa_Isabel
+      1354    \_internal\tzdata\zoneinfo\America\Santiago
+       317    \_internal\tzdata\zoneinfo\America\Santo_Domingo
+       952    \_internal\tzdata\zoneinfo\America\Sao_Paulo
+       984    \_internal\tzdata\zoneinfo\America\Scoresbysund
+      1042    \_internal\tzdata\zoneinfo\America\Shiprock
+       956    \_internal\tzdata\zoneinfo\America\Sitka
+       177    \_internal\tzdata\zoneinfo\America\St_Barthelemy
+      1878    \_internal\tzdata\zoneinfo\America\St_Johns
+       177    \_internal\tzdata\zoneinfo\America\St_Kitts
+       177    \_internal\tzdata\zoneinfo\America\St_Lucia
+       177    \_internal\tzdata\zoneinfo\America\St_Thomas
+       177    \_internal\tzdata\zoneinfo\America\St_Vincent
+       368    \_internal\tzdata\zoneinfo\America\Swift_Current
+       194    \_internal\tzdata\zoneinfo\America\Tegucigalpa
+       455    \_internal\tzdata\zoneinfo\America\Thule
+      1717    \_internal\tzdata\zoneinfo\America\Thunder_Bay
+      1367    \_internal\tzdata\zoneinfo\America\Tijuana
+      1717    \_internal\tzdata\zoneinfo\America\Toronto
+       177    \_internal\tzdata\zoneinfo\America\Tortola
+      1673    \_internal\tzdata\zoneinfo\America\Vancouver
+       177    \_internal\tzdata\zoneinfo\America\Virgin
+      1029    \_internal\tzdata\zoneinfo\America\Whitehorse
+      1637    \_internal\tzdata\zoneinfo\America\Winnipeg
+       946    \_internal\tzdata\zoneinfo\America\Yakutat
+      1313    \_internal\tzdata\zoneinfo\America\Yellowknife
+       708    \_internal\tzdata\zoneinfo\America\Argentina\Buenos_Aires
+       708    \_internal\tzdata\zoneinfo\America\Argentina\Catamarca
+       708    \_internal\tzdata\zoneinfo\America\Argentina\ComodRivadavia
+       708    \_internal\tzdata\zoneinfo\America\Argentina\Cordoba
+       690    \_internal\tzdata\zoneinfo\America\Argentina\Jujuy
+       717    \_internal\tzdata\zoneinfo\America\Argentina\La_Rioja
+       708    \_internal\tzdata\zoneinfo\America\Argentina\Mendoza
+       708    \_internal\tzdata\zoneinfo\America\Argentina\Rio_Gallegos
+       690    \_internal\tzdata\zoneinfo\America\Argentina\Salta
+       717    \_internal\tzdata\zoneinfo\America\Argentina\San_Juan
+       717    \_internal\tzdata\zoneinfo\America\Argentina\San_Luis
+       726    \_internal\tzdata\zoneinfo\America\Argentina\Tucuman
+       708    \_internal\tzdata\zoneinfo\America\Argentina\Ushuaia
+       531    \_internal\tzdata\zoneinfo\America\Indiana\Indianapolis
+      1016    \_internal\tzdata\zoneinfo\America\Indiana\Knox
+       567    \_internal\tzdata\zoneinfo\America\Indiana\Marengo
+       683    \_internal\tzdata\zoneinfo\America\Indiana\Petersburg
+       522    \_internal\tzdata\zoneinfo\America\Indiana\Tell_City
+       369    \_internal\tzdata\zoneinfo\America\Indiana\Vevay
+       558    \_internal\tzdata\zoneinfo\America\Indiana\Vincennes
+       603    \_internal\tzdata\zoneinfo\America\Indiana\Winamac
+      1242    \_internal\tzdata\zoneinfo\America\Kentucky\Louisville
+       972    \_internal\tzdata\zoneinfo\America\Kentucky\Monticello
+      1043    \_internal\tzdata\zoneinfo\America\North_Dakota\Beulah
+       990    \_internal\tzdata\zoneinfo\America\North_Dakota\Center
+       990    \_internal\tzdata\zoneinfo\America\North_Dakota\New_Salem
+       287    \_internal\tzdata\zoneinfo\Antarctica\Casey
+       197    \_internal\tzdata\zoneinfo\Antarctica\Davis
+       154    \_internal\tzdata\zoneinfo\Antarctica\DumontDUrville
+       976    \_internal\tzdata\zoneinfo\Antarctica\Macquarie
+       152    \_internal\tzdata\zoneinfo\Antarctica\Mawson
+      1043    \_internal\tzdata\zoneinfo\Antarctica\McMurdo
+       887    \_internal\tzdata\zoneinfo\Antarctica\Palmer
+       132    \_internal\tzdata\zoneinfo\Antarctica\Rothera
+      1043    \_internal\tzdata\zoneinfo\Antarctica\South_Pole
+       133    \_internal\tzdata\zoneinfo\Antarctica\Syowa
+       158    \_internal\tzdata\zoneinfo\Antarctica\Troll
+       170    \_internal\tzdata\zoneinfo\Antarctica\Vostok
+       705    \_internal\tzdata\zoneinfo\Arctic\Longyearbyen
+       133    \_internal\tzdata\zoneinfo\Asia\Aden
+       618    \_internal\tzdata\zoneinfo\Asia\Almaty
+       928    \_internal\tzdata\zoneinfo\Asia\Amman
+       743    \_internal\tzdata\zoneinfo\Asia\Anadyr
+       606    \_internal\tzdata\zoneinfo\Asia\Aqtau
+       615    \_internal\tzdata\zoneinfo\Asia\Aqtobe
+       375    \_internal\tzdata\zoneinfo\Asia\Ashgabat
+       375    \_internal\tzdata\zoneinfo\Asia\Ashkhabad
+       616    \_internal\tzdata\zoneinfo\Asia\Atyrau
+       630    \_internal\tzdata\zoneinfo\Asia\Baghdad
+       152    \_internal\tzdata\zoneinfo\Asia\Bahrain
+       744    \_internal\tzdata\zoneinfo\Asia\Baku
+       152    \_internal\tzdata\zoneinfo\Asia\Bangkok
+       753    \_internal\tzdata\zoneinfo\Asia\Barnaul
+       732    \_internal\tzdata\zoneinfo\Asia\Beirut
+       618    \_internal\tzdata\zoneinfo\Asia\Bishkek
+       320    \_internal\tzdata\zoneinfo\Asia\Brunei
+       220    \_internal\tzdata\zoneinfo\Asia\Calcutta
+       750    \_internal\tzdata\zoneinfo\Asia\Chita
+       594    \_internal\tzdata\zoneinfo\Asia\Choibalsan
+       393    \_internal\tzdata\zoneinfo\Asia\Chongqing
+       393    \_internal\tzdata\zoneinfo\Asia\Chungking
+       247    \_internal\tzdata\zoneinfo\Asia\Colombo
+       231    \_internal\tzdata\zoneinfo\Asia\Dacca
+      1234    \_internal\tzdata\zoneinfo\Asia\Damascus
+       231    \_internal\tzdata\zoneinfo\Asia\Dhaka
+       170    \_internal\tzdata\zoneinfo\Asia\Dili
+       133    \_internal\tzdata\zoneinfo\Asia\Dubai
+       366    \_internal\tzdata\zoneinfo\Asia\Dushanbe
+       940    \_internal\tzdata\zoneinfo\Asia\Famagusta
+      2950    \_internal\tzdata\zoneinfo\Asia\Gaza
+       393    \_internal\tzdata\zoneinfo\Asia\Harbin
+      2968    \_internal\tzdata\zoneinfo\Asia\Hebron
+       775    \_internal\tzdata\zoneinfo\Asia\Hong_Kong
+       594    \_internal\tzdata\zoneinfo\Asia\Hovd
+       232    \_internal\tzdata\zoneinfo\Asia\Ho_Chi_Minh
+       760    \_internal\tzdata\zoneinfo\Asia\Irkutsk
+      1200    \_internal\tzdata\zoneinfo\Asia\Istanbul
+       248    \_internal\tzdata\zoneinfo\Asia\Jakarta
+       171    \_internal\tzdata\zoneinfo\Asia\Jayapura
+      1074    \_internal\tzdata\zoneinfo\Asia\Jerusalem
+       159    \_internal\tzdata\zoneinfo\Asia\Kabul
+       727    \_internal\tzdata\zoneinfo\Asia\Kamchatka
+       266    \_internal\tzdata\zoneinfo\Asia\Karachi
+       133    \_internal\tzdata\zoneinfo\Asia\Kashgar
+       161    \_internal\tzdata\zoneinfo\Asia\Kathmandu
+       161    \_internal\tzdata\zoneinfo\Asia\Katmandu
+       775    \_internal\tzdata\zoneinfo\Asia\Khandyga
+       220    \_internal\tzdata\zoneinfo\Asia\Kolkata
+       741    \_internal\tzdata\zoneinfo\Asia\Krasnoyarsk
+       256    \_internal\tzdata\zoneinfo\Asia\Kuala_Lumpur
+       320    \_internal\tzdata\zoneinfo\Asia\Kuching
+       133    \_internal\tzdata\zoneinfo\Asia\Kuwait
+       791    \_internal\tzdata\zoneinfo\Asia\Macao
+       791    \_internal\tzdata\zoneinfo\Asia\Macau
+       751    \_internal\tzdata\zoneinfo\Asia\Magadan
+       190    \_internal\tzdata\zoneinfo\Asia\Makassar
+       274    \_internal\tzdata\zoneinfo\Asia\Manila
+       133    \_internal\tzdata\zoneinfo\Asia\Muscat
+       597    \_internal\tzdata\zoneinfo\Asia\Nicosia
+       726    \_internal\tzdata\zoneinfo\Asia\Novokuznetsk
+       753    \_internal\tzdata\zoneinfo\Asia\Novosibirsk
+       741    \_internal\tzdata\zoneinfo\Asia\Omsk
+       625    \_internal\tzdata\zoneinfo\Asia\Oral
+       152    \_internal\tzdata\zoneinfo\Asia\Phnom_Penh
+       247    \_internal\tzdata\zoneinfo\Asia\Pontianak
+       183    \_internal\tzdata\zoneinfo\Asia\Pyongyang
+       152    \_internal\tzdata\zoneinfo\Asia\Qatar
+       624    \_internal\tzdata\zoneinfo\Asia\Qostanay
+       624    \_internal\tzdata\zoneinfo\Asia\Qyzylorda
+       187    \_internal\tzdata\zoneinfo\Asia\Rangoon
+       133    \_internal\tzdata\zoneinfo\Asia\Riyadh
+       232    \_internal\tzdata\zoneinfo\Asia\Saigon
+       755    \_internal\tzdata\zoneinfo\Asia\Sakhalin
+       366    \_internal\tzdata\zoneinfo\Asia\Samarkand
+       415    \_internal\tzdata\zoneinfo\Asia\Seoul
+       393    \_internal\tzdata\zoneinfo\Asia\Shanghai
+       256    \_internal\tzdata\zoneinfo\Asia\Singapore
+       742    \_internal\tzdata\zoneinfo\Asia\Srednekolymsk
+       511    \_internal\tzdata\zoneinfo\Asia\Taipei
+       366    \_internal\tzdata\zoneinfo\Asia\Tashkent
+       620    \_internal\tzdata\zoneinfo\Asia\Tbilisi
+       812    \_internal\tzdata\zoneinfo\Asia\Tehran
+      1074    \_internal\tzdata\zoneinfo\Asia\Tel_Aviv
+       154    \_internal\tzdata\zoneinfo\Asia\Thimbu
+       154    \_internal\tzdata\zoneinfo\Asia\Thimphu
+       213    \_internal\tzdata\zoneinfo\Asia\Tokyo
+       753    \_internal\tzdata\zoneinfo\Asia\Tomsk
+       190    \_internal\tzdata\zoneinfo\Asia\Ujung_Pandang
+       594    \_internal\tzdata\zoneinfo\Asia\Ulaanbaatar
+       594    \_internal\tzdata\zoneinfo\Asia\Ulan_Bator
+       133    \_internal\tzdata\zoneinfo\Asia\Urumqi
+       771    \_internal\tzdata\zoneinfo\Asia\Ust-Nera
+       152    \_internal\tzdata\zoneinfo\Asia\Vientiane
+       742    \_internal\tzdata\zoneinfo\Asia\Vladivostok
+       741    \_internal\tzdata\zoneinfo\Asia\Yakutsk
+       187    \_internal\tzdata\zoneinfo\Asia\Yangon
+       760    \_internal\tzdata\zoneinfo\Asia\Yekaterinburg
+       708    \_internal\tzdata\zoneinfo\Asia\Yerevan
+      1401    \_internal\tzdata\zoneinfo\Atlantic\Azores
+      1024    \_internal\tzdata\zoneinfo\Atlantic\Bermuda
+       478    \_internal\tzdata\zoneinfo\Atlantic\Canary
+       175    \_internal\tzdata\zoneinfo\Atlantic\Cape_Verde
+       441    \_internal\tzdata\zoneinfo\Atlantic\Faeroe
+       441    \_internal\tzdata\zoneinfo\Atlantic\Faroe
+       705    \_internal\tzdata\zoneinfo\Atlantic\Jan_Mayen
+      1372    \_internal\tzdata\zoneinfo\Atlantic\Madeira
+       130    \_internal\tzdata\zoneinfo\Atlantic\Reykjavik
+       132    \_internal\tzdata\zoneinfo\Atlantic\South_Georgia
+       789    \_internal\tzdata\zoneinfo\Atlantic\Stanley
+       130    \_internal\tzdata\zoneinfo\Atlantic\St_Helena
+       904    \_internal\tzdata\zoneinfo\Australia\ACT
+       921    \_internal\tzdata\zoneinfo\Australia\Adelaide
+       289    \_internal\tzdata\zoneinfo\Australia\Brisbane
+       941    \_internal\tzdata\zoneinfo\Australia\Broken_Hill
+       904    \_internal\tzdata\zoneinfo\Australia\Canberra
+      1003    \_internal\tzdata\zoneinfo\Australia\Currie
+       234    \_internal\tzdata\zoneinfo\Australia\Darwin
+       314    \_internal\tzdata\zoneinfo\Australia\Eucla
+      1003    \_internal\tzdata\zoneinfo\Australia\Hobart
+       692    \_internal\tzdata\zoneinfo\Australia\LHI
+       325    \_internal\tzdata\zoneinfo\Australia\Lindeman
+       692    \_internal\tzdata\zoneinfo\Australia\Lord_Howe
+       904    \_internal\tzdata\zoneinfo\Australia\Melbourne
+       234    \_internal\tzdata\zoneinfo\Australia\North
+       904    \_internal\tzdata\zoneinfo\Australia\NSW
+       306    \_internal\tzdata\zoneinfo\Australia\Perth
+       289    \_internal\tzdata\zoneinfo\Australia\Queensland
+       921    \_internal\tzdata\zoneinfo\Australia\South
+       904    \_internal\tzdata\zoneinfo\Australia\Sydney
+      1003    \_internal\tzdata\zoneinfo\Australia\Tasmania
+       904    \_internal\tzdata\zoneinfo\Australia\Victoria
+       306    \_internal\tzdata\zoneinfo\Australia\West
+       941    \_internal\tzdata\zoneinfo\Australia\Yancowinna
+       418    \_internal\tzdata\zoneinfo\Brazil\Acre
+       484    \_internal\tzdata\zoneinfo\Brazil\DeNoronha
+       952    \_internal\tzdata\zoneinfo\Brazil\East
+       412    \_internal\tzdata\zoneinfo\Brazil\West
+      1672    \_internal\tzdata\zoneinfo\Canada\Atlantic
+      1637    \_internal\tzdata\zoneinfo\Canada\Central
+      1717    \_internal\tzdata\zoneinfo\Canada\Eastern
+      1313    \_internal\tzdata\zoneinfo\Canada\Mountain
+      1878    \_internal\tzdata\zoneinfo\Canada\Newfoundland
+      1673    \_internal\tzdata\zoneinfo\Canada\Pacific
+       638    \_internal\tzdata\zoneinfo\Canada\Saskatchewan
+      1029    \_internal\tzdata\zoneinfo\Canada\Yukon
+      1354    \_internal\tzdata\zoneinfo\Chile\Continental
+      1174    \_internal\tzdata\zoneinfo\Chile\EasterIsland
+       111    \_internal\tzdata\zoneinfo\Etc\GMT
+       111    \_internal\tzdata\zoneinfo\Etc\GMT+0
+       113    \_internal\tzdata\zoneinfo\Etc\GMT+1
+       114    \_internal\tzdata\zoneinfo\Etc\GMT+10
+       114    \_internal\tzdata\zoneinfo\Etc\GMT+11
+       114    \_internal\tzdata\zoneinfo\Etc\GMT+12
+       113    \_internal\tzdata\zoneinfo\Etc\GMT+2
+       113    \_internal\tzdata\zoneinfo\Etc\GMT+3
+       113    \_internal\tzdata\zoneinfo\Etc\GMT+4
+       113    \_internal\tzdata\zoneinfo\Etc\GMT+5
+       113    \_internal\tzdata\zoneinfo\Etc\GMT+6
+       113    \_internal\tzdata\zoneinfo\Etc\GMT+7
+       113    \_internal\tzdata\zoneinfo\Etc\GMT+8
+       113    \_internal\tzdata\zoneinfo\Etc\GMT+9
+       111    \_internal\tzdata\zoneinfo\Etc\GMT-0
+       114    \_internal\tzdata\zoneinfo\Etc\GMT-1
+       115    \_internal\tzdata\zoneinfo\Etc\GMT-10
+       115    \_internal\tzdata\zoneinfo\Etc\GMT-11
+       115    \_internal\tzdata\zoneinfo\Etc\GMT-12
+       115    \_internal\tzdata\zoneinfo\Etc\GMT-13
+       115    \_internal\tzdata\zoneinfo\Etc\GMT-14
+       114    \_internal\tzdata\zoneinfo\Etc\GMT-2
+       114    \_internal\tzdata\zoneinfo\Etc\GMT-3
+       114    \_internal\tzdata\zoneinfo\Etc\GMT-4
+       114    \_internal\tzdata\zoneinfo\Etc\GMT-5
+       114    \_internal\tzdata\zoneinfo\Etc\GMT-6
+       114    \_internal\tzdata\zoneinfo\Etc\GMT-7
+       114    \_internal\tzdata\zoneinfo\Etc\GMT-8
+       114    \_internal\tzdata\zoneinfo\Etc\GMT-9
+       111    \_internal\tzdata\zoneinfo\Etc\GMT0
+       111    \_internal\tzdata\zoneinfo\Etc\Greenwich
+       111    \_internal\tzdata\zoneinfo\Etc\UCT
+       111    \_internal\tzdata\zoneinfo\Etc\Universal
+       111    \_internal\tzdata\zoneinfo\Etc\UTC
+       111    \_internal\tzdata\zoneinfo\Etc\Zulu
+      1103    \_internal\tzdata\zoneinfo\Europe\Amsterdam
+       389    \_internal\tzdata\zoneinfo\Europe\Andorra
+       726    \_internal\tzdata\zoneinfo\Europe\Astrakhan
+       682    \_internal\tzdata\zoneinfo\Europe\Athens
+      1599    \_internal\tzdata\zoneinfo\Europe\Belfast
+       478    \_internal\tzdata\zoneinfo\Europe\Belgrade
+       705    \_internal\tzdata\zoneinfo\Europe\Berlin
+       723    \_internal\tzdata\zoneinfo\Europe\Bratislava
+      1103    \_internal\tzdata\zoneinfo\Europe\Brussels
+       661    \_internal\tzdata\zoneinfo\Europe\Bucharest
+       766    \_internal\tzdata\zoneinfo\Europe\Budapest
+       497    \_internal\tzdata\zoneinfo\Europe\Busingen
+      1207    \_internal\tzdata\zoneinfo\Europe\Chisinau
+       705    \_internal\tzdata\zoneinfo\Europe\Copenhagen
+      1496    \_internal\tzdata\zoneinfo\Europe\Dublin
+      1220    \_internal\tzdata\zoneinfo\Europe\Gibraltar
+      1599    \_internal\tzdata\zoneinfo\Europe\Guernsey
+       481    \_internal\tzdata\zoneinfo\Europe\Helsinki
+      1599    \_internal\tzdata\zoneinfo\Europe\Isle_of_Man
+      1200    \_internal\tzdata\zoneinfo\Europe\Istanbul
+      1599    \_internal\tzdata\zoneinfo\Europe\Jersey
+       904    \_internal\tzdata\zoneinfo\Europe\Kaliningrad
+       558    \_internal\tzdata\zoneinfo\Europe\Kiev
+       735    \_internal\tzdata\zoneinfo\Europe\Kirov
+       558    \_internal\tzdata\zoneinfo\Europe\Kyiv
+      1463    \_internal\tzdata\zoneinfo\Europe\Lisbon
+       478    \_internal\tzdata\zoneinfo\Europe\Ljubljana
+      1599    \_internal\tzdata\zoneinfo\Europe\London
+      1103    \_internal\tzdata\zoneinfo\Europe\Luxembourg
+       897    \_internal\tzdata\zoneinfo\Europe\Madrid
+       928    \_internal\tzdata\zoneinfo\Europe\Malta
+       481    \_internal\tzdata\zoneinfo\Europe\Mariehamn
+       808    \_internal\tzdata\zoneinfo\Europe\Minsk
+      1105    \_internal\tzdata\zoneinfo\Europe\Monaco
+       908    \_internal\tzdata\zoneinfo\Europe\Moscow
+       597    \_internal\tzdata\zoneinfo\Europe\Nicosia
+       705    \_internal\tzdata\zoneinfo\Europe\Oslo
+      1105    \_internal\tzdata\zoneinfo\Europe\Paris
+       478    \_internal\tzdata\zoneinfo\Europe\Podgorica
+       723    \_internal\tzdata\zoneinfo\Europe\Prague
+       694    \_internal\tzdata\zoneinfo\Europe\Riga
+       947    \_internal\tzdata\zoneinfo\Europe\Rome
+       732    \_internal\tzdata\zoneinfo\Europe\Samara
+       947    \_internal\tzdata\zoneinfo\Europe\San_Marino
+       478    \_internal\tzdata\zoneinfo\Europe\Sarajevo
+       726    \_internal\tzdata\zoneinfo\Europe\Saratov
+       865    \_internal\tzdata\zoneinfo\Europe\Simferopol
+       478    \_internal\tzdata\zoneinfo\Europe\Skopje
+       592    \_internal\tzdata\zoneinfo\Europe\Sofia
+       705    \_internal\tzdata\zoneinfo\Europe\Stockholm
+       675    \_internal\tzdata\zoneinfo\Europe\Tallinn
+       604    \_internal\tzdata\zoneinfo\Europe\Tirane
+      1207    \_internal\tzdata\zoneinfo\Europe\Tiraspol
+       760    \_internal\tzdata\zoneinfo\Europe\Ulyanovsk
+       558    \_internal\tzdata\zoneinfo\Europe\Uzhgorod
+       497    \_internal\tzdata\zoneinfo\Europe\Vaduz
+       947    \_internal\tzdata\zoneinfo\Europe\Vatican
+       658    \_internal\tzdata\zoneinfo\Europe\Vienna
+       676    \_internal\tzdata\zoneinfo\Europe\Vilnius
+       753    \_internal\tzdata\zoneinfo\Europe\Volgograd
+       923    \_internal\tzdata\zoneinfo\Europe\Warsaw
+       478    \_internal\tzdata\zoneinfo\Europe\Zagreb
+       558    \_internal\tzdata\zoneinfo\Europe\Zaporozhye
+       497    \_internal\tzdata\zoneinfo\Europe\Zurich
+       191    \_internal\tzdata\zoneinfo\Indian\Antananarivo
+       152    \_internal\tzdata\zoneinfo\Indian\Chagos
+       152    \_internal\tzdata\zoneinfo\Indian\Christmas
+       187    \_internal\tzdata\zoneinfo\Indian\Cocos
+       191    \_internal\tzdata\zoneinfo\Indian\Comoro
+       152    \_internal\tzdata\zoneinfo\Indian\Kerguelen
+       133    \_internal\tzdata\zoneinfo\Indian\Mahe
+       152    \_internal\tzdata\zoneinfo\Indian\Maldives
+       179    \_internal\tzdata\zoneinfo\Indian\Mauritius
+       191    \_internal\tzdata\zoneinfo\Indian\Mayotte
+       133    \_internal\tzdata\zoneinfo\Indian\Reunion
+      1367    \_internal\tzdata\zoneinfo\Mexico\BajaNorte
+       690    \_internal\tzdata\zoneinfo\Mexico\BajaSur
+       773    \_internal\tzdata\zoneinfo\Mexico\General
+       407    \_internal\tzdata\zoneinfo\Pacific\Apia
+      1043    \_internal\tzdata\zoneinfo\Pacific\Auckland
+       201    \_internal\tzdata\zoneinfo\Pacific\Bougainville
+       808    \_internal\tzdata\zoneinfo\Pacific\Chatham
+       154    \_internal\tzdata\zoneinfo\Pacific\Chuuk
+      1174    \_internal\tzdata\zoneinfo\Pacific\Easter
+       342    \_internal\tzdata\zoneinfo\Pacific\Efate
+       172    \_internal\tzdata\zoneinfo\Pacific\Enderbury
+       153    \_internal\tzdata\zoneinfo\Pacific\Fakaofo
+       396    \_internal\tzdata\zoneinfo\Pacific\Fiji
+       134    \_internal\tzdata\zoneinfo\Pacific\Funafuti
+       175    \_internal\tzdata\zoneinfo\Pacific\Galapagos
+       132    \_internal\tzdata\zoneinfo\Pacific\Gambier
+       134    \_internal\tzdata\zoneinfo\Pacific\Guadalcanal
+       350    \_internal\tzdata\zoneinfo\Pacific\Guam
+       221    \_internal\tzdata\zoneinfo\Pacific\Honolulu
+       221    \_internal\tzdata\zoneinfo\Pacific\Johnston
+       172    \_internal\tzdata\zoneinfo\Pacific\Kanton
+       174    \_internal\tzdata\zoneinfo\Pacific\Kiritimati
+       242    \_internal\tzdata\zoneinfo\Pacific\Kosrae
+       219    \_internal\tzdata\zoneinfo\Pacific\Kwajalein
+       134    \_internal\tzdata\zoneinfo\Pacific\Majuro
+       139    \_internal\tzdata\zoneinfo\Pacific\Marquesas
+       146    \_internal\tzdata\zoneinfo\Pacific\Midway
+       183    \_internal\tzdata\zoneinfo\Pacific\Nauru
+       154    \_internal\tzdata\zoneinfo\Pacific\Niue
+       237    \_internal\tzdata\zoneinfo\Pacific\Norfolk
+       198    \_internal\tzdata\zoneinfo\Pacific\Noumea
+       146    \_internal\tzdata\zoneinfo\Pacific\Pago_Pago
+       148    \_internal\tzdata\zoneinfo\Pacific\Palau
+       153    \_internal\tzdata\zoneinfo\Pacific\Pitcairn
+       134    \_internal\tzdata\zoneinfo\Pacific\Pohnpei
+       134    \_internal\tzdata\zoneinfo\Pacific\Ponape
+       154    \_internal\tzdata\zoneinfo\Pacific\Port_Moresby
+       406    \_internal\tzdata\zoneinfo\Pacific\Rarotonga
+       350    \_internal\tzdata\zoneinfo\Pacific\Saipan
+       146    \_internal\tzdata\zoneinfo\Pacific\Samoa
+       133    \_internal\tzdata\zoneinfo\Pacific\Tahiti
+       134    \_internal\tzdata\zoneinfo\Pacific\Tarawa
+       237    \_internal\tzdata\zoneinfo\Pacific\Tongatapu
+       154    \_internal\tzdata\zoneinfo\Pacific\Truk
+       134    \_internal\tzdata\zoneinfo\Pacific\Wake
+       134    \_internal\tzdata\zoneinfo\Pacific\Wallis
+       154    \_internal\tzdata\zoneinfo\Pacific\Yap
+       977    \_internal\tzdata\zoneinfo\US\Alaska
+       969    \_internal\tzdata\zoneinfo\US\Aleutian
+       240    \_internal\tzdata\zoneinfo\US\Arizona
+      1754    \_internal\tzdata\zoneinfo\US\Central
+       531    \_internal\tzdata\zoneinfo\US\East-Indiana
+      1744    \_internal\tzdata\zoneinfo\US\Eastern
+       221    \_internal\tzdata\zoneinfo\US\Hawaii
+      1016    \_internal\tzdata\zoneinfo\US\Indiana-Starke
+       899    \_internal\tzdata\zoneinfo\US\Michigan
+      1042    \_internal\tzdata\zoneinfo\US\Mountain
+      1294    \_internal\tzdata\zoneinfo\US\Pacific
+       146    \_internal\tzdata\zoneinfo\US\Samoa
+     29184    \_internal\win32\perfmon.pyd
+     42496    \_internal\win32\servicemanager.pyd
+    138752    \_internal\win32\win32api.pyd
+     30208    \_internal\win32\win32event.pyd
+     76800    \_internal\win32\win32evtlog.pyd
+    223232    \_internal\win32\win32gui.pyd
+     60416    \_internal\win32\win32service.pyd
+     15872    \_internal\win32\_win32sysloader.pyd
+-- C:\Program Files\MemoryServes
+   (absent)
+-- uninstall entries named Memory Serves
+WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall  Memory Serves_is1 3.0.0  C:\Program Files (x86)\MemoryServes\
+=== a1-after-install  2026-12-05T17:47:27
+-- C:\ProgramData\MemoryServes
+      4096  42F67CDE08AAA4DB17432058FDD3521A7199A1DFD4AFE740CA486D6B49226302  \data\memoryserves.db
+     32768  9E626209B11470BD9FAF6D72754C0D7B00054885A79009AB45F7698A20087EE5  \data\memoryserves.db-shm
+    107152  40EE06CAA15927882B6649298F5AB614692DF21E0604B4E6AA297EF7AC17CD5D  \data\memoryserves.db-wal
+         0  07472C32F867E949022EEBB8A778A103A8CAFD7F8EDE451F1F119B91E5D1192C  \logs\memoryserves.log
+-- C:\Users\felix-pc\AppData\Local\MemoryServes
+      2809  DF3B98645AEF231C262822AF88F39328CAAE8D367FDF01BF8246420F500D0664  \templates-3.0.0\base.html.py
+      5102  C504592649131651115BCCB4E49BA9B73094E80FFC519F59E929FE13F9AABC3D  \templates-3.0.0\index.html.py
+      2760  8F83A18C5601C53998F2C0A6F3B5096C5192927967C2959701DAEEE7C1E92C1E  \templates-3.0.0\login.html.py
+      3182  C43253F99EF26E3F41C5C22A9968A39076B37CA86164182ACFB845509F317D40  \templates-3.0.0\users_welcome.html.py
+     20102  BBA9C43E0E4B9308D4A1CFC483908BB0453208A8ABCC2933EDBBE28312775BF3  \templates-3.0.0\_common.html.py
+-- C:\Program Files (x86)\MemoryServes
+   7404379  4E329FFC3F709610DF218E375913A1E869B299672D9F042851421C3989A769C0  \memoryserves-cli.exe
+   7399252  594599A42571BAB3C415797957C9D595558E2FB5018B82A55478D31CB49F706E  \memoryserves.exe
+    173513  7149CF3EE213680935CFAF01B8E354B63EA49695DDC51A1270DB872CE47E13FF  \unins000.dat
+   4527874  6A6C6FBD6266209BA547E431907C1185CB5BE34234A5E2FBAE41C81E76E92AD1  \unins000.exe
+     22984  (bundle)  \_internal\api-ms-win-core-console-l1-1-0.dll
+     22976  (bundle)  \_internal\api-ms-win-core-datetime-l1-1-0.dll
+     22992  (bundle)  \_internal\api-ms-win-core-debug-l1-1-0.dll
+     22952  (bundle)  \_internal\api-ms-win-core-errorhandling-l1-1-0.dll
+     22984  (bundle)  \_internal\api-ms-win-core-fibers-l1-1-0.dll
+     27048  (bundle)  \_internal\api-ms-win-core-file-l1-1-0.dll
+     22952  (bundle)  \_internal\api-ms-win-core-file-l1-2-0.dll
+     20960  (bundle)  \_internal\api-ms-win-core-file-l2-1-0.dll
+     22968  (bundle)  \_internal\api-ms-win-core-handle-l1-1-0.dll
+     22976  (bundle)  \_internal\api-ms-win-core-heap-l1-1-0.dll
+     22984  (bundle)  \_internal\api-ms-win-core-interlocked-l1-1-0.dll
+     22968  (bundle)  \_internal\api-ms-win-core-libraryloader-l1-1-0.dll
+     22992  (bundle)  \_internal\api-ms-win-core-localization-l1-2-0.dll
+     22976  (bundle)  \_internal\api-ms-win-core-memory-l1-1-0.dll
+     22992  (bundle)  \_internal\api-ms-win-core-namedpipe-l1-1-0.dll
+     22952  (bundle)  \_internal\api-ms-win-core-processenvironment-l1-1-0.dll
+     22976  (bundle)  \_internal\api-ms-win-core-processthreads-l1-1-0.dll
+     22984  (bundle)  \_internal\api-ms-win-core-processthreads-l1-1-1.dll
+     22952  (bundle)  \_internal\api-ms-win-core-profile-l1-1-0.dll
+     22992  (bundle)  \_internal\api-ms-win-core-rtlsupport-l1-1-0.dll
+     22976  (bundle)  \_internal\api-ms-win-core-string-l1-1-0.dll
+     22952  (bundle)  \_internal\api-ms-win-core-synch-l1-1-0.dll
+     22952  (bundle)  \_internal\api-ms-win-core-synch-l1-2-0.dll
+     22952  (bundle)  \_internal\api-ms-win-core-sysinfo-l1-1-0.dll
+     22992  (bundle)  \_internal\api-ms-win-core-timezone-l1-1-0.dll
+     22952  (bundle)  \_internal\api-ms-win-core-util-l1-1-0.dll
+     22968  (bundle)  \_internal\api-ms-win-crt-conio-l1-1-0.dll
+     27080  (bundle)  \_internal\api-ms-win-crt-convert-l1-1-0.dll
+     22976  (bundle)  \_internal\api-ms-win-crt-environment-l1-1-0.dll
+     22992  (bundle)  \_internal\api-ms-win-crt-filesystem-l1-1-0.dll
+     22976  (bundle)  \_internal\api-ms-win-crt-heap-l1-1-0.dll
+     22952  (bundle)  \_internal\api-ms-win-crt-locale-l1-1-0.dll
+     31168  (bundle)  \_internal\api-ms-win-crt-math-l1-1-0.dll
+     22952  (bundle)  \_internal\api-ms-win-crt-process-l1-1-0.dll
+     27088  (bundle)  \_internal\api-ms-win-crt-runtime-l1-1-0.dll
+     27048  (bundle)  \_internal\api-ms-win-crt-stdio-l1-1-0.dll
+     27088  (bundle)  \_internal\api-ms-win-crt-string-l1-1-0.dll
+     22984  (bundle)  \_internal\api-ms-win-crt-time-l1-1-0.dll
+     22952  (bundle)  \_internal\api-ms-win-crt-utility-l1-1-0.dll
+   1333717  (bundle)  \_internal\base_library.zip
+   5231472  (bundle)  \_internal\libcrypto-3.dll
+     39696  (bundle)  \_internal\libffi-8.dll
+    794992  (bundle)  \_internal\libssl-3.dll
+      1078  (bundle)  \_internal\LICENSE
+    205304  (bundle)  \_internal\pyexpat.pyd
+     70376  (bundle)  \_internal\python3.dll
+   6945272  (bundle)  \_internal\python312.dll
+     33136  (bundle)  \_internal\select.pyd
+   1583608  (bundle)  \_internal\sqlite3.dll
+   1122768  (bundle)  \_internal\ucrtbase.dll
+   1140592  (bundle)  \_internal\unicodedata.pyd
+    120400  (bundle)  \_internal\VCRUNTIME140.dll
+     49776  (bundle)  \_internal\VCRUNTIME140_1.dll
+     74096  (bundle)  \_internal\_asyncio.pyd
+     86896  (bundle)  \_internal\_bz2.pyd
+    127480  (bundle)  \_internal\_ctypes.pyd
+    262000  (bundle)  \_internal\_decimal.pyd
+    135160  (bundle)  \_internal\_elementtree.pyd
+     68976  (bundle)  \_internal\_hashlib.pyd
+    161136  (bundle)  \_internal\_lzma.pyd
+     37368  (bundle)  \_internal\_multiprocessing.pyd
+     57336  (bundle)  \_internal\_overlapped.pyd
+     33784  (bundle)  \_internal\_queue.pyd
+     85496  (bundle)  \_internal\_socket.pyd
+    126184  (bundle)  \_internal\_sqlite3.pyd
+    179432  (bundle)  \_internal\_ssl.pyd
+     27128  (bundle)  \_internal\_uuid.pyd
+     40304  (bundle)  \_internal\_wmi.pyd
+     49656  (bundle)  \_internal\_zoneinfo.pyd
+        45  (bundle)  \_internal\cheroot-11.1.2.dist-info\entry_points.txt
+         4  (bundle)  \_internal\cheroot-11.1.2.dist-info\INSTALLER
+      1511  (bundle)  \_internal\cheroot-11.1.2.dist-info\LICENSE.md
+      7011  (bundle)  \_internal\cheroot-11.1.2.dist-info\METADATA
+      6068  (bundle)  \_internal\cheroot-11.1.2.dist-info\RECORD
+         0  (bundle)  \_internal\cheroot-11.1.2.dist-info\REQUESTED
+         8  (bundle)  \_internal\cheroot-11.1.2.dist-info\top_level.txt
+        92  (bundle)  \_internal\cheroot-11.1.2.dist-info\WHEEL
+        50  (bundle)  \_internal\CherryPy-18.10.0.dist-info\entry_points.txt
+         4  (bundle)  \_internal\CherryPy-18.10.0.dist-info\INSTALLER
+      1511  (bundle)  \_internal\CherryPy-18.10.0.dist-info\LICENSE.md
+      8678  (bundle)  \_internal\CherryPy-18.10.0.dist-info\METADATA
+     17252  (bundle)  \_internal\CherryPy-18.10.0.dist-info\RECORD
+         0  (bundle)  \_internal\CherryPy-18.10.0.dist-info\REQUESTED
+         9  (bundle)  \_internal\CherryPy-18.10.0.dist-info\top_level.txt
+        92  (bundle)  \_internal\CherryPy-18.10.0.dist-info\WHEEL
+      1335  (bundle)  \_internal\jaraco\text\Lorem ipsum.txt
+         0  (bundle)  \_internal\jaraco\text\py.typed
+       235  (bundle)  \_internal\manual\.buildinfo
+      8012  (bundle)  \_internal\manual\admin.html
+      4763  (bundle)  \_internal\manual\connecting-from-felix.html
+      5417  (bundle)  \_internal\manual\downloading.html
+     10806  (bundle)  \_internal\manual\exporting.html
+      7346  (bundle)  \_internal\manual\faq.html
+      8111  (bundle)  \_internal\manual\genindex.html
+      7393  (bundle)  \_internal\manual\getting-started.html
+      8745  (bundle)  \_internal\manual\index.html
+     16662  (bundle)  \_internal\manual\installing.html
+      4837  (bundle)  \_internal\manual\memory-importer.html
+       558  (bundle)  \_internal\manual\objects.inv
+     17287  (bundle)  \_internal\manual\search-and-replace.html
+      3143  (bundle)  \_internal\manual\search.html
+     11349  (bundle)  \_internal\manual\searchindex.js
+      8926  (bundle)  \_internal\manual\web-interface.html
+     15064  (bundle)  \_internal\manual\.doctrees\admin.doctree
+      5022  (bundle)  \_internal\manual\.doctrees\connecting-from-felix.doctree
+      6756  (bundle)  \_internal\manual\.doctrees\downloading.doctree
+     35748  (bundle)  \_internal\manual\.doctrees\environment.pickle
+     13245  (bundle)  \_internal\manual\.doctrees\exporting.doctree
+     10363  (bundle)  \_internal\manual\.doctrees\faq.doctree
+      9754  (bundle)  \_internal\manual\.doctrees\getting-started.doctree
+      3806  (bundle)  \_internal\manual\.doctrees\index.doctree
+     32445  (bundle)  \_internal\manual\.doctrees\installing.doctree
+      5313  (bundle)  \_internal\manual\.doctrees\memory-importer.doctree
+     40639  (bundle)  \_internal\manual\.doctrees\search-and-replace.doctree
+     14989  (bundle)  \_internal\manual\.doctrees\web-interface.doctree
+     14500  (bundle)  \_internal\manual\_images\memserves_mem_connstring.png
+     20304  (bundle)  \_internal\manual\_images\tn_memory_serves_small.png
+     21566  (bundle)  \_internal\manual\_images\tn_memory_serves_welcome.png
+      2520  (bundle)  \_internal\manual\_sources\admin.rst.txt
+       641  (bundle)  \_internal\manual\_sources\connecting-from-felix.rst.txt
+      1268  (bundle)  \_internal\manual\_sources\downloading.rst.txt
+      2999  (bundle)  \_internal\manual\_sources\exporting.rst.txt
+      2233  (bundle)  \_internal\manual\_sources\faq.rst.txt
+      1971  (bundle)  \_internal\manual\_sources\getting-started.rst.txt
+       487  (bundle)  \_internal\manual\_sources\index.rst.txt
+      6446  (bundle)  \_internal\manual\_sources\installing.rst.txt
+       557  (bundle)  \_internal\manual\_sources\memory-importer.rst.txt
+      7061  (bundle)  \_internal\manual\_sources\search-and-replace.rst.txt
+      2534  (bundle)  \_internal\manual\_sources\web-interface.rst.txt
+     12250  (bundle)  \_internal\manual\_static\base-stemmer.js
+     15590  (bundle)  \_internal\manual\_static\basic.css
+      4409  (bundle)  \_internal\manual\_static\classic.css
+        28  (bundle)  \_internal\manual\_static\default.css
+      4332  (bundle)  \_internal\manual\_static\doctools.js
+       340  (bundle)  \_internal\manual\_static\documentation_options.js
+     30599  (bundle)  \_internal\manual\_static\english-stemmer.js
+       286  (bundle)  \_internal\manual\_static\file.png
+     13602  (bundle)  \_internal\manual\_static\language_data.js
+     20339  (bundle)  \_internal\manual\_static\memory_importer.png
+     39015  (bundle)  \_internal\manual\_static\memory_serves.png
+     81485  (bundle)  \_internal\manual\_static\memory_serves_small.png
+     40077  (bundle)  \_internal\manual\_static\memory_serves_welcome.png
+     13781  (bundle)  \_internal\manual\_static\memserves_connstring.png
+     14500  (bundle)  \_internal\manual\_static\memserves_mem_connstring.png
+        90  (bundle)  \_internal\manual\_static\minus.png
+        90  (bundle)  \_internal\manual\_static\plus.png
+      4982  (bundle)  \_internal\manual\_static\pygments.css
+     22464  (bundle)  \_internal\manual\_static\searchtools.js
+      2458  (bundle)  \_internal\manual\_static\sidebar.js
+      5325  (bundle)  \_internal\manual\_static\sphinx_highlight.js
+     20304  (bundle)  \_internal\manual\_static\tn_memory_serves_small.png
+     21566  (bundle)  \_internal\manual\_static\tn_memory_serves_welcome.png
+     11776  (bundle)  \_internal\markupsafe\_speedups.cp312-win_amd64.pyd
+         4  (bundle)  \_internal\markupsafe-3.0.4.dist-info\INSTALLER
+      2764  (bundle)  \_internal\markupsafe-3.0.4.dist-info\METADATA
+      1195  (bundle)  \_internal\markupsafe-3.0.4.dist-info\RECORD
+         0  (bundle)  \_internal\markupsafe-3.0.4.dist-info\REQUESTED
+        11  (bundle)  \_internal\markupsafe-3.0.4.dist-info\top_level.txt
+       101  (bundle)  \_internal\markupsafe-3.0.4.dist-info\WHEEL
+      1503  (bundle)  \_internal\markupsafe-3.0.4.dist-info\licenses\LICENSE.txt
+      3208  (bundle)  \_internal\memoryserves\static\ajax-loader.gif
+      1500  (bundle)  \_internal\memoryserves\static\copytext.js
+      1406  (bundle)  \_internal\memoryserves\static\favicon.ico
+    161862  (bundle)  \_internal\memoryserves\static\MemoryServes.ico
+      4224  (bundle)  \_internal\memoryserves\static\memoryserves.js
+      5680  (bundle)  \_internal\memoryserves\static\reset-fonts-grids.css
+      4515  (bundle)  \_internal\memoryserves\static\style.css
+     30782  (bundle)  \_internal\memoryserves\static\css\jquery-ui-1.13.3.min.css
+      7126  (bundle)  \_internal\memoryserves\static\css\images\ui-icons_444444_256x240.png
+      7110  (bundle)  \_internal\memoryserves\static\css\images\ui-icons_555555_256x240.png
+      4654  (bundle)  \_internal\memoryserves\static\css\images\ui-icons_777620_256x240.png
+      7147  (bundle)  \_internal\memoryserves\static\css\images\ui-icons_777777_256x240.png
+      4654  (bundle)  \_internal\memoryserves\static\css\images\ui-icons_cc0000_256x240.png
+      6523  (bundle)  \_internal\memoryserves\static\css\images\ui-icons_ffffff_256x240.png
+     87533  (bundle)  \_internal\memoryserves\static\js\jquery-3.7.1.min.js
+    254963  (bundle)  \_internal\memoryserves\static\js\jquery-ui-1.13.3.min.js
+       684  (bundle)  \_internal\memoryserves\templates\admin_index.html
+       469  (bundle)  \_internal\memoryserves\templates\base.html
+      2074  (bundle)  \_internal\memoryserves\templates\browse.html
+      1268  (bundle)  \_internal\memoryserves\templates\create_repo.html
+      1103  (bundle)  \_internal\memoryserves\templates\download_tmx.html
+      1562  (bundle)  \_internal\memoryserves\templates\edit_repo.html
+       160  (bundle)  \_internal\memoryserves\templates\error.html
+       941  (bundle)  \_internal\memoryserves\templates\exit.html
+      2544  (bundle)  \_internal\memoryserves\templates\help.html
+       706  (bundle)  \_internal\memoryserves\templates\import_failed.html
+       541  (bundle)  \_internal\memoryserves\templates\import_legacy.html
+      1888  (bundle)  \_internal\memoryserves\templates\index.html
+       715  (bundle)  \_internal\memoryserves\templates\login.html
+       467  (bundle)  \_internal\memoryserves\templates\log_error.html
+       883  (bundle)  \_internal\memoryserves\templates\log_index.html
+       475  (bundle)  \_internal\memoryserves\templates\log_server.html
+       672  (bundle)  \_internal\memoryserves\templates\merge.html
+      1635  (bundle)  \_internal\memoryserves\templates\preferences.html
+       699  (bundle)  \_internal\memoryserves\templates\repo_add.html
+      2262  (bundle)  \_internal\memoryserves\templates\repo_index.html
+      1255  (bundle)  \_internal\memoryserves\templates\users_add.html
+      1693  (bundle)  \_internal\memoryserves\templates\users_edit.html
+      1068  (bundle)  \_internal\memoryserves\templates\users_index.html
+      1509  (bundle)  \_internal\memoryserves\templates\users_permissions.html
+       464  (bundle)  \_internal\memoryserves\templates\users_view.html
+      1231  (bundle)  \_internal\memoryserves\templates\users_welcome.html
+      2900  (bundle)  \_internal\memoryserves\templates\view.html
+      7948  (bundle)  \_internal\memoryserves\templates\_common.html
+        35  (bundle)  \_internal\memoryserves\templates\glossaries\add.html
+        37  (bundle)  \_internal\memoryserves\templates\glossaries\index.html
+        35  (bundle)  \_internal\memoryserves\templates\memories\add.html
+        37  (bundle)  \_internal\memoryserves\templates\memories\index.html
+      1694  (bundle)  \_internal\memoryserves\templates\records\add.html
+      2017  (bundle)  \_internal\memoryserves\templates\records\edit.html
+      1471  (bundle)  \_internal\memoryserves\templates\records\view.html
+      1024  (bundle)  \_internal\memoryserves\templates\search\globalreplace.html
+      1280  (bundle)  \_internal\memoryserves\templates\search\globalsearch.html
+      2902  (bundle)  \_internal\memoryserves\templates\search\help.html
+      1666  (bundle)  \_internal\memoryserves\templates\search\replace.html
+      2062  (bundle)  \_internal\memoryserves\templates\search\search.html
+      8681  (bundle)  \_internal\memoryserves\templates\search\_parts.html
+   1597952  (bundle)  \_internal\nh3\nh3.pyd
+    136192  (bundle)  \_internal\pywin32_system32\pywintypes312.dll
+    790528  (bundle)  \_internal\rapidfuzz\fuzz_cpp.cp312-win_amd64.pyd
+    799744  (bundle)  \_internal\rapidfuzz\fuzz_cpp_avx2.cp312-win_amd64.pyd
+    511488  (bundle)  \_internal\rapidfuzz\process_cpp_impl.cp312-win_amd64.pyd
+    162304  (bundle)  \_internal\rapidfuzz\utils_cpp.cp312-win_amd64.pyd
+     34816  (bundle)  \_internal\rapidfuzz\_feature_detector_cpp.cp312-win_amd64.pyd
+   1532928  (bundle)  \_internal\rapidfuzz\distance\metrics_cpp.cp312-win_amd64.pyd
+   1537536  (bundle)  \_internal\rapidfuzz\distance\metrics_cpp_avx2.cp312-win_amd64.pyd
+    236032  (bundle)  \_internal\rapidfuzz\distance\_initialize_cpp.cp312-win_amd64.pyd
+    575056  (bundle)  \_internal\rapidfuzz.libs\msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll
+         2  (bundle)  \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\INSTALLER
+      4670  (bundle)  \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\METADATA
+      1868  (bundle)  \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\RECORD
+         0  (bundle)  \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\REQUESTED
+        19  (bundle)  \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\top_level.txt
+        91  (bundle)  \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\WHEEL
+     10278  (bundle)  \_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\licenses\LICENSE
+      9102  (bundle)  \_internal\tzdata\zones
+      1103  (bundle)  \_internal\tzdata\zoneinfo\CET
+       922  (bundle)  \_internal\tzdata\zoneinfo\CST6CDT
+      1369  (bundle)  \_internal\tzdata\zoneinfo\Cuba
+       682  (bundle)  \_internal\tzdata\zoneinfo\EET
+      1309  (bundle)  \_internal\tzdata\zoneinfo\Egypt
+      1496  (bundle)  \_internal\tzdata\zoneinfo\Eire
+       149  (bundle)  \_internal\tzdata\zoneinfo\EST
+       922  (bundle)  \_internal\tzdata\zoneinfo\EST5EDT
+       113  (bundle)  \_internal\tzdata\zoneinfo\Factory
+      1599  (bundle)  \_internal\tzdata\zoneinfo\GB
+      1599  (bundle)  \_internal\tzdata\zoneinfo\GB-Eire
+       111  (bundle)  \_internal\tzdata\zoneinfo\GMT
+       111  (bundle)  \_internal\tzdata\zoneinfo\GMT+0
+       111  (bundle)  \_internal\tzdata\zoneinfo\GMT-0
+       111  (bundle)  \_internal\tzdata\zoneinfo\GMT0
+       111  (bundle)  \_internal\tzdata\zoneinfo\Greenwich
+       775  (bundle)  \_internal\tzdata\zoneinfo\Hongkong
+       221  (bundle)  \_internal\tzdata\zoneinfo\HST
+       130  (bundle)  \_internal\tzdata\zoneinfo\Iceland
+       812  (bundle)  \_internal\tzdata\zoneinfo\Iran
+      4841  (bundle)  \_internal\tzdata\zoneinfo\iso3166.tab
+      1074  (bundle)  \_internal\tzdata\zoneinfo\Israel
+       339  (bundle)  \_internal\tzdata\zoneinfo\Jamaica
+       213  (bundle)  \_internal\tzdata\zoneinfo\Japan
+       219  (bundle)  \_internal\tzdata\zoneinfo\Kwajalein
+      3612  (bundle)  \_internal\tzdata\zoneinfo\leapseconds
+       431  (bundle)  \_internal\tzdata\zoneinfo\Libya
+      1103  (bundle)  \_internal\tzdata\zoneinfo\MET
+       240  (bundle)  \_internal\tzdata\zoneinfo\MST
+       922  (bundle)  \_internal\tzdata\zoneinfo\MST7MDT
+      1042  (bundle)  \_internal\tzdata\zoneinfo\Navajo
+      1043  (bundle)  \_internal\tzdata\zoneinfo\NZ
+       808  (bundle)  \_internal\tzdata\zoneinfo\NZ-CHAT
+       923  (bundle)  \_internal\tzdata\zoneinfo\Poland
+      1463  (bundle)  \_internal\tzdata\zoneinfo\Portugal
+       393  (bundle)  \_internal\tzdata\zoneinfo\PRC
+       922  (bundle)  \_internal\tzdata\zoneinfo\PST8PDT
+       511  (bundle)  \_internal\tzdata\zoneinfo\ROC
+       415  (bundle)  \_internal\tzdata\zoneinfo\ROK
+       256  (bundle)  \_internal\tzdata\zoneinfo\Singapore
+      1200  (bundle)  \_internal\tzdata\zoneinfo\Turkey
+    105015  (bundle)  \_internal\tzdata\zoneinfo\tzdata.zi
+       111  (bundle)  \_internal\tzdata\zoneinfo\UCT
+       111  (bundle)  \_internal\tzdata\zoneinfo\Universal
+       111  (bundle)  \_internal\tzdata\zoneinfo\UTC
+       908  (bundle)  \_internal\tzdata\zoneinfo\W-SU
+      1463  (bundle)  \_internal\tzdata\zoneinfo\WET
+     18809  (bundle)  \_internal\tzdata\zoneinfo\zone.tab
+     17592  (bundle)  \_internal\tzdata\zoneinfo\zone1970.tab
+      8425  (bundle)  \_internal\tzdata\zoneinfo\zonenow.tab
+       111  (bundle)  \_internal\tzdata\zoneinfo\Zulu
+       130  (bundle)  \_internal\tzdata\zoneinfo\Africa\Abidjan
+       130  (bundle)  \_internal\tzdata\zoneinfo\Africa\Accra
+       191  (bundle)  \_internal\tzdata\zoneinfo\Africa\Addis_Ababa
+       470  (bundle)  \_internal\tzdata\zoneinfo\Africa\Algiers
+       191  (bundle)  \_internal\tzdata\zoneinfo\Africa\Asmara
+       191  (bundle)  \_internal\tzdata\zoneinfo\Africa\Asmera
+       130  (bundle)  \_internal\tzdata\zoneinfo\Africa\Bamako
+       180  (bundle)  \_internal\tzdata\zoneinfo\Africa\Bangui
+       130  (bundle)  \_internal\tzdata\zoneinfo\Africa\Banjul
+       149  (bundle)  \_internal\tzdata\zoneinfo\Africa\Bissau
+       131  (bundle)  \_internal\tzdata\zoneinfo\Africa\Blantyre
+       180  (bundle)  \_internal\tzdata\zoneinfo\Africa\Brazzaville
+       131  (bundle)  \_internal\tzdata\zoneinfo\Africa\Bujumbura
+      1309  (bundle)  \_internal\tzdata\zoneinfo\Africa\Cairo
+       793  (bundle)  \_internal\tzdata\zoneinfo\Africa\Casablanca
+       562  (bundle)  \_internal\tzdata\zoneinfo\Africa\Ceuta
+       130  (bundle)  \_internal\tzdata\zoneinfo\Africa\Conakry
+       130  (bundle)  \_internal\tzdata\zoneinfo\Africa\Dakar
+       191  (bundle)  \_internal\tzdata\zoneinfo\Africa\Dar_es_Salaam
+       191  (bundle)  \_internal\tzdata\zoneinfo\Africa\Djibouti
+       180  (bundle)  \_internal\tzdata\zoneinfo\Africa\Douala
+       704  (bundle)  \_internal\tzdata\zoneinfo\Africa\El_Aaiun
+       130  (bundle)  \_internal\tzdata\zoneinfo\Africa\Freetown
+       131  (bundle)  \_internal\tzdata\zoneinfo\Africa\Gaborone
+       131  (bundle)  \_internal\tzdata\zoneinfo\Africa\Harare
+       190  (bundle)  \_internal\tzdata\zoneinfo\Africa\Johannesburg
+       458  (bundle)  \_internal\tzdata\zoneinfo\Africa\Juba
+       191  (bundle)  \_internal\tzdata\zoneinfo\Africa\Kampala
+       458  (bundle)  \_internal\tzdata\zoneinfo\Africa\Khartoum
+       131  (bundle)  \_internal\tzdata\zoneinfo\Africa\Kigali
+       180  (bundle)  \_internal\tzdata\zoneinfo\Africa\Kinshasa
+       180  (bundle)  \_internal\tzdata\zoneinfo\Africa\Lagos
+       180  (bundle)  \_internal\tzdata\zoneinfo\Africa\Libreville
+       130  (bundle)  \_internal\tzdata\zoneinfo\Africa\Lome
+       180  (bundle)  \_internal\tzdata\zoneinfo\Africa\Luanda
+       131  (bundle)  \_internal\tzdata\zoneinfo\Africa\Lubumbashi
+       131  (bundle)  \_internal\tzdata\zoneinfo\Africa\Lusaka
+       180  (bundle)  \_internal\tzdata\zoneinfo\Africa\Malabo
+       131  (bundle)  \_internal\tzdata\zoneinfo\Africa\Maputo
+       190  (bundle)  \_internal\tzdata\zoneinfo\Africa\Maseru
+       190  (bundle)  \_internal\tzdata\zoneinfo\Africa\Mbabane
+       191  (bundle)  \_internal\tzdata\zoneinfo\Africa\Mogadishu
+       164  (bundle)  \_internal\tzdata\zoneinfo\Africa\Monrovia
+       191  (bundle)  \_internal\tzdata\zoneinfo\Africa\Nairobi
+       160  (bundle)  \_internal\tzdata\zoneinfo\Africa\Ndjamena
+       180  (bundle)  \_internal\tzdata\zoneinfo\Africa\Niamey
+       130  (bundle)  \_internal\tzdata\zoneinfo\Africa\Nouakchott
+       130  (bundle)  \_internal\tzdata\zoneinfo\Africa\Ouagadougou
+       180  (bundle)  \_internal\tzdata\zoneinfo\Africa\Porto-Novo
+       173  (bundle)  \_internal\tzdata\zoneinfo\Africa\Sao_Tome
+       130  (bundle)  \_internal\tzdata\zoneinfo\Africa\Timbuktu
+       431  (bundle)  \_internal\tzdata\zoneinfo\Africa\Tripoli
+       449  (bundle)  \_internal\tzdata\zoneinfo\Africa\Tunis
+       638  (bundle)  \_internal\tzdata\zoneinfo\Africa\Windhoek
+       969  (bundle)  \_internal\tzdata\zoneinfo\America\Adak
+       977  (bundle)  \_internal\tzdata\zoneinfo\America\Anchorage
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Anguilla
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Antigua
+       592  (bundle)  \_internal\tzdata\zoneinfo\America\Araguaina
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Aruba
+      1085  (bundle)  \_internal\tzdata\zoneinfo\America\Asuncion
+       149  (bundle)  \_internal\tzdata\zoneinfo\America\Atikokan
+       969  (bundle)  \_internal\tzdata\zoneinfo\America\Atka
+       682  (bundle)  \_internal\tzdata\zoneinfo\America\Bahia
+       700  (bundle)  \_internal\tzdata\zoneinfo\America\Bahia_Banderas
+       278  (bundle)  \_internal\tzdata\zoneinfo\America\Barbados
+       394  (bundle)  \_internal\tzdata\zoneinfo\America\Belem
+      1045  (bundle)  \_internal\tzdata\zoneinfo\America\Belize
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Blanc-Sablon
+       430  (bundle)  \_internal\tzdata\zoneinfo\America\Boa_Vista
+       179  (bundle)  \_internal\tzdata\zoneinfo\America\Bogota
+       999  (bundle)  \_internal\tzdata\zoneinfo\America\Boise
+       708  (bundle)  \_internal\tzdata\zoneinfo\America\Buenos_Aires
+       883  (bundle)  \_internal\tzdata\zoneinfo\America\Cambridge_Bay
+       952  (bundle)  \_internal\tzdata\zoneinfo\America\Campo_Grande
+       538  (bundle)  \_internal\tzdata\zoneinfo\America\Cancun
+       190  (bundle)  \_internal\tzdata\zoneinfo\America\Caracas
+       708  (bundle)  \_internal\tzdata\zoneinfo\America\Catamarca
+       151  (bundle)  \_internal\tzdata\zoneinfo\America\Cayenne
+       149  (bundle)  \_internal\tzdata\zoneinfo\America\Cayman
+      1754  (bundle)  \_internal\tzdata\zoneinfo\America\Chicago
+       691  (bundle)  \_internal\tzdata\zoneinfo\America\Chihuahua
+       718  (bundle)  \_internal\tzdata\zoneinfo\America\Ciudad_Juarez
+       149  (bundle)  \_internal\tzdata\zoneinfo\America\Coral_Harbour
+       708  (bundle)  \_internal\tzdata\zoneinfo\America\Cordoba
+       232  (bundle)  \_internal\tzdata\zoneinfo\America\Costa_Rica
+      1362  (bundle)  \_internal\tzdata\zoneinfo\America\Coyhaique
+       240  (bundle)  \_internal\tzdata\zoneinfo\America\Creston
+       934  (bundle)  \_internal\tzdata\zoneinfo\America\Cuiaba
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Curacao
+       447  (bundle)  \_internal\tzdata\zoneinfo\America\Danmarkshavn
+      1029  (bundle)  \_internal\tzdata\zoneinfo\America\Dawson
+       683  (bundle)  \_internal\tzdata\zoneinfo\America\Dawson_Creek
+      1042  (bundle)  \_internal\tzdata\zoneinfo\America\Denver
+       899  (bundle)  \_internal\tzdata\zoneinfo\America\Detroit
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Dominica
+      1313  (bundle)  \_internal\tzdata\zoneinfo\America\Edmonton
+       436  (bundle)  \_internal\tzdata\zoneinfo\America\Eirunepe
+       176  (bundle)  \_internal\tzdata\zoneinfo\America\El_Salvador
+      1367  (bundle)  \_internal\tzdata\zoneinfo\America\Ensenada
+       484  (bundle)  \_internal\tzdata\zoneinfo\America\Fortaleza
+      1448  (bundle)  \_internal\tzdata\zoneinfo\America\Fort_Nelson
+       531  (bundle)  \_internal\tzdata\zoneinfo\America\Fort_Wayne
+       880  (bundle)  \_internal\tzdata\zoneinfo\America\Glace_Bay
+       965  (bundle)  \_internal\tzdata\zoneinfo\America\Godthab
+      1580  (bundle)  \_internal\tzdata\zoneinfo\America\Goose_Bay
+       853  (bundle)  \_internal\tzdata\zoneinfo\America\Grand_Turk
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Grenada
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Guadeloupe
+       212  (bundle)  \_internal\tzdata\zoneinfo\America\Guatemala
+       179  (bundle)  \_internal\tzdata\zoneinfo\America\Guayaquil
+       181  (bundle)  \_internal\tzdata\zoneinfo\America\Guyana
+      1672  (bundle)  \_internal\tzdata\zoneinfo\America\Halifax
+      1369  (bundle)  \_internal\tzdata\zoneinfo\America\Havana
+       258  (bundle)  \_internal\tzdata\zoneinfo\America\Hermosillo
+       531  (bundle)  \_internal\tzdata\zoneinfo\America\Indianapolis
+      1160  (bundle)  \_internal\tzdata\zoneinfo\America\Inuvik
+       855  (bundle)  \_internal\tzdata\zoneinfo\America\Iqaluit
+       339  (bundle)  \_internal\tzdata\zoneinfo\America\Jamaica
+       690  (bundle)  \_internal\tzdata\zoneinfo\America\Jujuy
+       966  (bundle)  \_internal\tzdata\zoneinfo\America\Juneau
+      1016  (bundle)  \_internal\tzdata\zoneinfo\America\Knox_IN
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Kralendijk
+       170  (bundle)  \_internal\tzdata\zoneinfo\America\La_Paz
+       283  (bundle)  \_internal\tzdata\zoneinfo\America\Lima
+      1294  (bundle)  \_internal\tzdata\zoneinfo\America\Los_Angeles
+      1242  (bundle)  \_internal\tzdata\zoneinfo\America\Louisville
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Lower_Princes
+       502  (bundle)  \_internal\tzdata\zoneinfo\America\Maceio
+       295  (bundle)  \_internal\tzdata\zoneinfo\America\Managua
+       412  (bundle)  \_internal\tzdata\zoneinfo\America\Manaus
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Marigot
+       178  (bundle)  \_internal\tzdata\zoneinfo\America\Martinique
+       437  (bundle)  \_internal\tzdata\zoneinfo\America\Matamoros
+       690  (bundle)  \_internal\tzdata\zoneinfo\America\Mazatlan
+       708  (bundle)  \_internal\tzdata\zoneinfo\America\Mendoza
+       917  (bundle)  \_internal\tzdata\zoneinfo\America\Menominee
+       654  (bundle)  \_internal\tzdata\zoneinfo\America\Merida
+       586  (bundle)  \_internal\tzdata\zoneinfo\America\Metlakatla
+       773  (bundle)  \_internal\tzdata\zoneinfo\America\Mexico_City
+       550  (bundle)  \_internal\tzdata\zoneinfo\America\Miquelon
+      1493  (bundle)  \_internal\tzdata\zoneinfo\America\Moncton
+       709  (bundle)  \_internal\tzdata\zoneinfo\America\Monterrey
+       969  (bundle)  \_internal\tzdata\zoneinfo\America\Montevideo
+      1717  (bundle)  \_internal\tzdata\zoneinfo\America\Montreal
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Montserrat
+      1717  (bundle)  \_internal\tzdata\zoneinfo\America\Nassau
+      1744  (bundle)  \_internal\tzdata\zoneinfo\America\New_York
+      1717  (bundle)  \_internal\tzdata\zoneinfo\America\Nipigon
+       975  (bundle)  \_internal\tzdata\zoneinfo\America\Nome
+       484  (bundle)  \_internal\tzdata\zoneinfo\America\Noronha
+       965  (bundle)  \_internal\tzdata\zoneinfo\America\Nuuk
+       718  (bundle)  \_internal\tzdata\zoneinfo\America\Ojinaga
+       149  (bundle)  \_internal\tzdata\zoneinfo\America\Panama
+       855  (bundle)  \_internal\tzdata\zoneinfo\America\Pangnirtung
+       187  (bundle)  \_internal\tzdata\zoneinfo\America\Paramaribo
+       240  (bundle)  \_internal\tzdata\zoneinfo\America\Phoenix
+       565  (bundle)  \_internal\tzdata\zoneinfo\America\Port-au-Prince
+       418  (bundle)  \_internal\tzdata\zoneinfo\America\Porto_Acre
+       394  (bundle)  \_internal\tzdata\zoneinfo\America\Porto_Velho
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Port_of_Spain
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Puerto_Rico
+      1218  (bundle)  \_internal\tzdata\zoneinfo\America\Punta_Arenas
+      1637  (bundle)  \_internal\tzdata\zoneinfo\America\Rainy_River
+       807  (bundle)  \_internal\tzdata\zoneinfo\America\Rankin_Inlet
+       484  (bundle)  \_internal\tzdata\zoneinfo\America\Recife
+       638  (bundle)  \_internal\tzdata\zoneinfo\America\Regina
+       807  (bundle)  \_internal\tzdata\zoneinfo\America\Resolute
+       418  (bundle)  \_internal\tzdata\zoneinfo\America\Rio_Branco
+       708  (bundle)  \_internal\tzdata\zoneinfo\America\Rosario
+       409  (bundle)  \_internal\tzdata\zoneinfo\America\Santarem
+      1367  (bundle)  \_internal\tzdata\zoneinfo\America\Santa_Isabel
+      1354  (bundle)  \_internal\tzdata\zoneinfo\America\Santiago
+       317  (bundle)  \_internal\tzdata\zoneinfo\America\Santo_Domingo
+       952  (bundle)  \_internal\tzdata\zoneinfo\America\Sao_Paulo
+       984  (bundle)  \_internal\tzdata\zoneinfo\America\Scoresbysund
+      1042  (bundle)  \_internal\tzdata\zoneinfo\America\Shiprock
+       956  (bundle)  \_internal\tzdata\zoneinfo\America\Sitka
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\St_Barthelemy
+      1878  (bundle)  \_internal\tzdata\zoneinfo\America\St_Johns
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\St_Kitts
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\St_Lucia
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\St_Thomas
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\St_Vincent
+       368  (bundle)  \_internal\tzdata\zoneinfo\America\Swift_Current
+       194  (bundle)  \_internal\tzdata\zoneinfo\America\Tegucigalpa
+       455  (bundle)  \_internal\tzdata\zoneinfo\America\Thule
+      1717  (bundle)  \_internal\tzdata\zoneinfo\America\Thunder_Bay
+      1367  (bundle)  \_internal\tzdata\zoneinfo\America\Tijuana
+      1717  (bundle)  \_internal\tzdata\zoneinfo\America\Toronto
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Tortola
+      1673  (bundle)  \_internal\tzdata\zoneinfo\America\Vancouver
+       177  (bundle)  \_internal\tzdata\zoneinfo\America\Virgin
+      1029  (bundle)  \_internal\tzdata\zoneinfo\America\Whitehorse
+      1637  (bundle)  \_internal\tzdata\zoneinfo\America\Winnipeg
+       946  (bundle)  \_internal\tzdata\zoneinfo\America\Yakutat
+      1313  (bundle)  \_internal\tzdata\zoneinfo\America\Yellowknife
+       708  (bundle)  \_internal\tzdata\zoneinfo\America\Argentina\Buenos_Aires
+       708  (bundle)  \_internal\tzdata\zoneinfo\America\Argentina\Catamarca
+       708  (bundle)  \_internal\tzdata\zoneinfo\America\Argentina\ComodRivadavia
+       708  (bundle)  \_internal\tzdata\zoneinfo\America\Argentina\Cordoba
+       690  (bundle)  \_internal\tzdata\zoneinfo\America\Argentina\Jujuy
+       717  (bundle)  \_internal\tzdata\zoneinfo\America\Argentina\La_Rioja
+       708  (bundle)  \_internal\tzdata\zoneinfo\America\Argentina\Mendoza
+       708  (bundle)  \_internal\tzdata\zoneinfo\America\Argentina\Rio_Gallegos
+       690  (bundle)  \_internal\tzdata\zoneinfo\America\Argentina\Salta
+       717  (bundle)  \_internal\tzdata\zoneinfo\America\Argentina\San_Juan
+       717  (bundle)  \_internal\tzdata\zoneinfo\America\Argentina\San_Luis
+       726  (bundle)  \_internal\tzdata\zoneinfo\America\Argentina\Tucuman
+       708  (bundle)  \_internal\tzdata\zoneinfo\America\Argentina\Ushuaia
+       531  (bundle)  \_internal\tzdata\zoneinfo\America\Indiana\Indianapolis
+      1016  (bundle)  \_internal\tzdata\zoneinfo\America\Indiana\Knox
+       567  (bundle)  \_internal\tzdata\zoneinfo\America\Indiana\Marengo
+       683  (bundle)  \_internal\tzdata\zoneinfo\America\Indiana\Petersburg
+       522  (bundle)  \_internal\tzdata\zoneinfo\America\Indiana\Tell_City
+       369  (bundle)  \_internal\tzdata\zoneinfo\America\Indiana\Vevay
+       558  (bundle)  \_internal\tzdata\zoneinfo\America\Indiana\Vincennes
+       603  (bundle)  \_internal\tzdata\zoneinfo\America\Indiana\Winamac
+      1242  (bundle)  \_internal\tzdata\zoneinfo\America\Kentucky\Louisville
+       972  (bundle)  \_internal\tzdata\zoneinfo\America\Kentucky\Monticello
+      1043  (bundle)  \_internal\tzdata\zoneinfo\America\North_Dakota\Beulah
+       990  (bundle)  \_internal\tzdata\zoneinfo\America\North_Dakota\Center
+       990  (bundle)  \_internal\tzdata\zoneinfo\America\North_Dakota\New_Salem
+       287  (bundle)  \_internal\tzdata\zoneinfo\Antarctica\Casey
+       197  (bundle)  \_internal\tzdata\zoneinfo\Antarctica\Davis
+       154  (bundle)  \_internal\tzdata\zoneinfo\Antarctica\DumontDUrville
+       976  (bundle)  \_internal\tzdata\zoneinfo\Antarctica\Macquarie
+       152  (bundle)  \_internal\tzdata\zoneinfo\Antarctica\Mawson
+      1043  (bundle)  \_internal\tzdata\zoneinfo\Antarctica\McMurdo
+       887  (bundle)  \_internal\tzdata\zoneinfo\Antarctica\Palmer
+       132  (bundle)  \_internal\tzdata\zoneinfo\Antarctica\Rothera
+      1043  (bundle)  \_internal\tzdata\zoneinfo\Antarctica\South_Pole
+       133  (bundle)  \_internal\tzdata\zoneinfo\Antarctica\Syowa
+       158  (bundle)  \_internal\tzdata\zoneinfo\Antarctica\Troll
+       170  (bundle)  \_internal\tzdata\zoneinfo\Antarctica\Vostok
+       705  (bundle)  \_internal\tzdata\zoneinfo\Arctic\Longyearbyen
+       133  (bundle)  \_internal\tzdata\zoneinfo\Asia\Aden
+       618  (bundle)  \_internal\tzdata\zoneinfo\Asia\Almaty
+       928  (bundle)  \_internal\tzdata\zoneinfo\Asia\Amman
+       743  (bundle)  \_internal\tzdata\zoneinfo\Asia\Anadyr
+       606  (bundle)  \_internal\tzdata\zoneinfo\Asia\Aqtau
+       615  (bundle)  \_internal\tzdata\zoneinfo\Asia\Aqtobe
+       375  (bundle)  \_internal\tzdata\zoneinfo\Asia\Ashgabat
+       375  (bundle)  \_internal\tzdata\zoneinfo\Asia\Ashkhabad
+       616  (bundle)  \_internal\tzdata\zoneinfo\Asia\Atyrau
+       630  (bundle)  \_internal\tzdata\zoneinfo\Asia\Baghdad
+       152  (bundle)  \_internal\tzdata\zoneinfo\Asia\Bahrain
+       744  (bundle)  \_internal\tzdata\zoneinfo\Asia\Baku
+       152  (bundle)  \_internal\tzdata\zoneinfo\Asia\Bangkok
+       753  (bundle)  \_internal\tzdata\zoneinfo\Asia\Barnaul
+       732  (bundle)  \_internal\tzdata\zoneinfo\Asia\Beirut
+       618  (bundle)  \_internal\tzdata\zoneinfo\Asia\Bishkek
+       320  (bundle)  \_internal\tzdata\zoneinfo\Asia\Brunei
+       220  (bundle)  \_internal\tzdata\zoneinfo\Asia\Calcutta
+       750  (bundle)  \_internal\tzdata\zoneinfo\Asia\Chita
+       594  (bundle)  \_internal\tzdata\zoneinfo\Asia\Choibalsan
+       393  (bundle)  \_internal\tzdata\zoneinfo\Asia\Chongqing
+       393  (bundle)  \_internal\tzdata\zoneinfo\Asia\Chungking
+       247  (bundle)  \_internal\tzdata\zoneinfo\Asia\Colombo
+       231  (bundle)  \_internal\tzdata\zoneinfo\Asia\Dacca
+      1234  (bundle)  \_internal\tzdata\zoneinfo\Asia\Damascus
+       231  (bundle)  \_internal\tzdata\zoneinfo\Asia\Dhaka
+       170  (bundle)  \_internal\tzdata\zoneinfo\Asia\Dili
+       133  (bundle)  \_internal\tzdata\zoneinfo\Asia\Dubai
+       366  (bundle)  \_internal\tzdata\zoneinfo\Asia\Dushanbe
+       940  (bundle)  \_internal\tzdata\zoneinfo\Asia\Famagusta
+      2950  (bundle)  \_internal\tzdata\zoneinfo\Asia\Gaza
+       393  (bundle)  \_internal\tzdata\zoneinfo\Asia\Harbin
+      2968  (bundle)  \_internal\tzdata\zoneinfo\Asia\Hebron
+       775  (bundle)  \_internal\tzdata\zoneinfo\Asia\Hong_Kong
+       594  (bundle)  \_internal\tzdata\zoneinfo\Asia\Hovd
+       232  (bundle)  \_internal\tzdata\zoneinfo\Asia\Ho_Chi_Minh
+       760  (bundle)  \_internal\tzdata\zoneinfo\Asia\Irkutsk
+      1200  (bundle)  \_internal\tzdata\zoneinfo\Asia\Istanbul
+       248  (bundle)  \_internal\tzdata\zoneinfo\Asia\Jakarta
+       171  (bundle)  \_internal\tzdata\zoneinfo\Asia\Jayapura
+      1074  (bundle)  \_internal\tzdata\zoneinfo\Asia\Jerusalem
+       159  (bundle)  \_internal\tzdata\zoneinfo\Asia\Kabul
+       727  (bundle)  \_internal\tzdata\zoneinfo\Asia\Kamchatka
+       266  (bundle)  \_internal\tzdata\zoneinfo\Asia\Karachi
+       133  (bundle)  \_internal\tzdata\zoneinfo\Asia\Kashgar
+       161  (bundle)  \_internal\tzdata\zoneinfo\Asia\Kathmandu
+       161  (bundle)  \_internal\tzdata\zoneinfo\Asia\Katmandu
+       775  (bundle)  \_internal\tzdata\zoneinfo\Asia\Khandyga
+       220  (bundle)  \_internal\tzdata\zoneinfo\Asia\Kolkata
+       741  (bundle)  \_internal\tzdata\zoneinfo\Asia\Krasnoyarsk
+       256  (bundle)  \_internal\tzdata\zoneinfo\Asia\Kuala_Lumpur
+       320  (bundle)  \_internal\tzdata\zoneinfo\Asia\Kuching
+       133  (bundle)  \_internal\tzdata\zoneinfo\Asia\Kuwait
+       791  (bundle)  \_internal\tzdata\zoneinfo\Asia\Macao
+       791  (bundle)  \_internal\tzdata\zoneinfo\Asia\Macau
+       751  (bundle)  \_internal\tzdata\zoneinfo\Asia\Magadan
+       190  (bundle)  \_internal\tzdata\zoneinfo\Asia\Makassar
+       274  (bundle)  \_internal\tzdata\zoneinfo\Asia\Manila
+       133  (bundle)  \_internal\tzdata\zoneinfo\Asia\Muscat
+       597  (bundle)  \_internal\tzdata\zoneinfo\Asia\Nicosia
+       726  (bundle)  \_internal\tzdata\zoneinfo\Asia\Novokuznetsk
+       753  (bundle)  \_internal\tzdata\zoneinfo\Asia\Novosibirsk
+       741  (bundle)  \_internal\tzdata\zoneinfo\Asia\Omsk
+       625  (bundle)  \_internal\tzdata\zoneinfo\Asia\Oral
+       152  (bundle)  \_internal\tzdata\zoneinfo\Asia\Phnom_Penh
+       247  (bundle)  \_internal\tzdata\zoneinfo\Asia\Pontianak
+       183  (bundle)  \_internal\tzdata\zoneinfo\Asia\Pyongyang
+       152  (bundle)  \_internal\tzdata\zoneinfo\Asia\Qatar
+       624  (bundle)  \_internal\tzdata\zoneinfo\Asia\Qostanay
+       624  (bundle)  \_internal\tzdata\zoneinfo\Asia\Qyzylorda
+       187  (bundle)  \_internal\tzdata\zoneinfo\Asia\Rangoon
+       133  (bundle)  \_internal\tzdata\zoneinfo\Asia\Riyadh
+       232  (bundle)  \_internal\tzdata\zoneinfo\Asia\Saigon
+       755  (bundle)  \_internal\tzdata\zoneinfo\Asia\Sakhalin
+       366  (bundle)  \_internal\tzdata\zoneinfo\Asia\Samarkand
+       415  (bundle)  \_internal\tzdata\zoneinfo\Asia\Seoul
+       393  (bundle)  \_internal\tzdata\zoneinfo\Asia\Shanghai
+       256  (bundle)  \_internal\tzdata\zoneinfo\Asia\Singapore
+       742  (bundle)  \_internal\tzdata\zoneinfo\Asia\Srednekolymsk
+       511  (bundle)  \_internal\tzdata\zoneinfo\Asia\Taipei
+       366  (bundle)  \_internal\tzdata\zoneinfo\Asia\Tashkent
+       620  (bundle)  \_internal\tzdata\zoneinfo\Asia\Tbilisi
+       812  (bundle)  \_internal\tzdata\zoneinfo\Asia\Tehran
+      1074  (bundle)  \_internal\tzdata\zoneinfo\Asia\Tel_Aviv
+       154  (bundle)  \_internal\tzdata\zoneinfo\Asia\Thimbu
+       154  (bundle)  \_internal\tzdata\zoneinfo\Asia\Thimphu
+       213  (bundle)  \_internal\tzdata\zoneinfo\Asia\Tokyo
+       753  (bundle)  \_internal\tzdata\zoneinfo\Asia\Tomsk
+       190  (bundle)  \_internal\tzdata\zoneinfo\Asia\Ujung_Pandang
+       594  (bundle)  \_internal\tzdata\zoneinfo\Asia\Ulaanbaatar
+       594  (bundle)  \_internal\tzdata\zoneinfo\Asia\Ulan_Bator
+       133  (bundle)  \_internal\tzdata\zoneinfo\Asia\Urumqi
+       771  (bundle)  \_internal\tzdata\zoneinfo\Asia\Ust-Nera
+       152  (bundle)  \_internal\tzdata\zoneinfo\Asia\Vientiane
+       742  (bundle)  \_internal\tzdata\zoneinfo\Asia\Vladivostok
+       741  (bundle)  \_internal\tzdata\zoneinfo\Asia\Yakutsk
+       187  (bundle)  \_internal\tzdata\zoneinfo\Asia\Yangon
+       760  (bundle)  \_internal\tzdata\zoneinfo\Asia\Yekaterinburg
+       708  (bundle)  \_internal\tzdata\zoneinfo\Asia\Yerevan
+      1401  (bundle)  \_internal\tzdata\zoneinfo\Atlantic\Azores
+      1024  (bundle)  \_internal\tzdata\zoneinfo\Atlantic\Bermuda
+       478  (bundle)  \_internal\tzdata\zoneinfo\Atlantic\Canary
+       175  (bundle)  \_internal\tzdata\zoneinfo\Atlantic\Cape_Verde
+       441  (bundle)  \_internal\tzdata\zoneinfo\Atlantic\Faeroe
+       441  (bundle)  \_internal\tzdata\zoneinfo\Atlantic\Faroe
+       705  (bundle)  \_internal\tzdata\zoneinfo\Atlantic\Jan_Mayen
+      1372  (bundle)  \_internal\tzdata\zoneinfo\Atlantic\Madeira
+       130  (bundle)  \_internal\tzdata\zoneinfo\Atlantic\Reykjavik
+       132  (bundle)  \_internal\tzdata\zoneinfo\Atlantic\South_Georgia
+       789  (bundle)  \_internal\tzdata\zoneinfo\Atlantic\Stanley
+       130  (bundle)  \_internal\tzdata\zoneinfo\Atlantic\St_Helena
+       904  (bundle)  \_internal\tzdata\zoneinfo\Australia\ACT
+       921  (bundle)  \_internal\tzdata\zoneinfo\Australia\Adelaide
+       289  (bundle)  \_internal\tzdata\zoneinfo\Australia\Brisbane
+       941  (bundle)  \_internal\tzdata\zoneinfo\Australia\Broken_Hill
+       904  (bundle)  \_internal\tzdata\zoneinfo\Australia\Canberra
+      1003  (bundle)  \_internal\tzdata\zoneinfo\Australia\Currie
+       234  (bundle)  \_internal\tzdata\zoneinfo\Australia\Darwin
+       314  (bundle)  \_internal\tzdata\zoneinfo\Australia\Eucla
+      1003  (bundle)  \_internal\tzdata\zoneinfo\Australia\Hobart
+       692  (bundle)  \_internal\tzdata\zoneinfo\Australia\LHI
+       325  (bundle)  \_internal\tzdata\zoneinfo\Australia\Lindeman
+       692  (bundle)  \_internal\tzdata\zoneinfo\Australia\Lord_Howe
+       904  (bundle)  \_internal\tzdata\zoneinfo\Australia\Melbourne
+       234  (bundle)  \_internal\tzdata\zoneinfo\Australia\North
+       904  (bundle)  \_internal\tzdata\zoneinfo\Australia\NSW
+       306  (bundle)  \_internal\tzdata\zoneinfo\Australia\Perth
+       289  (bundle)  \_internal\tzdata\zoneinfo\Australia\Queensland
+       921  (bundle)  \_internal\tzdata\zoneinfo\Australia\South
+       904  (bundle)  \_internal\tzdata\zoneinfo\Australia\Sydney
+      1003  (bundle)  \_internal\tzdata\zoneinfo\Australia\Tasmania
+       904  (bundle)  \_internal\tzdata\zoneinfo\Australia\Victoria
+       306  (bundle)  \_internal\tzdata\zoneinfo\Australia\West
+       941  (bundle)  \_internal\tzdata\zoneinfo\Australia\Yancowinna
+       418  (bundle)  \_internal\tzdata\zoneinfo\Brazil\Acre
+       484  (bundle)  \_internal\tzdata\zoneinfo\Brazil\DeNoronha
+       952  (bundle)  \_internal\tzdata\zoneinfo\Brazil\East
+       412  (bundle)  \_internal\tzdata\zoneinfo\Brazil\West
+      1672  (bundle)  \_internal\tzdata\zoneinfo\Canada\Atlantic
+      1637  (bundle)  \_internal\tzdata\zoneinfo\Canada\Central
+      1717  (bundle)  \_internal\tzdata\zoneinfo\Canada\Eastern
+      1313  (bundle)  \_internal\tzdata\zoneinfo\Canada\Mountain
+      1878  (bundle)  \_internal\tzdata\zoneinfo\Canada\Newfoundland
+      1673  (bundle)  \_internal\tzdata\zoneinfo\Canada\Pacific
+       638  (bundle)  \_internal\tzdata\zoneinfo\Canada\Saskatchewan
+      1029  (bundle)  \_internal\tzdata\zoneinfo\Canada\Yukon
+      1354  (bundle)  \_internal\tzdata\zoneinfo\Chile\Continental
+      1174  (bundle)  \_internal\tzdata\zoneinfo\Chile\EasterIsland
+       111  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT
+       111  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT+0
+       113  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT+1
+       114  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT+10
+       114  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT+11
+       114  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT+12
+       113  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT+2
+       113  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT+3
+       113  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT+4
+       113  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT+5
+       113  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT+6
+       113  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT+7
+       113  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT+8
+       113  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT+9
+       111  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-0
+       114  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-1
+       115  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-10
+       115  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-11
+       115  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-12
+       115  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-13
+       115  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-14
+       114  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-2
+       114  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-3
+       114  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-4
+       114  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-5
+       114  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-6
+       114  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-7
+       114  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-8
+       114  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT-9
+       111  (bundle)  \_internal\tzdata\zoneinfo\Etc\GMT0
+       111  (bundle)  \_internal\tzdata\zoneinfo\Etc\Greenwich
+       111  (bundle)  \_internal\tzdata\zoneinfo\Etc\UCT
+       111  (bundle)  \_internal\tzdata\zoneinfo\Etc\Universal
+       111  (bundle)  \_internal\tzdata\zoneinfo\Etc\UTC
+       111  (bundle)  \_internal\tzdata\zoneinfo\Etc\Zulu
+      1103  (bundle)  \_internal\tzdata\zoneinfo\Europe\Amsterdam
+       389  (bundle)  \_internal\tzdata\zoneinfo\Europe\Andorra
+       726  (bundle)  \_internal\tzdata\zoneinfo\Europe\Astrakhan
+       682  (bundle)  \_internal\tzdata\zoneinfo\Europe\Athens
+      1599  (bundle)  \_internal\tzdata\zoneinfo\Europe\Belfast
+       478  (bundle)  \_internal\tzdata\zoneinfo\Europe\Belgrade
+       705  (bundle)  \_internal\tzdata\zoneinfo\Europe\Berlin
+       723  (bundle)  \_internal\tzdata\zoneinfo\Europe\Bratislava
+      1103  (bundle)  \_internal\tzdata\zoneinfo\Europe\Brussels
+       661  (bundle)  \_internal\tzdata\zoneinfo\Europe\Bucharest
+       766  (bundle)  \_internal\tzdata\zoneinfo\Europe\Budapest
+       497  (bundle)  \_internal\tzdata\zoneinfo\Europe\Busingen
+      1207  (bundle)  \_internal\tzdata\zoneinfo\Europe\Chisinau
+       705  (bundle)  \_internal\tzdata\zoneinfo\Europe\Copenhagen
+      1496  (bundle)  \_internal\tzdata\zoneinfo\Europe\Dublin
+      1220  (bundle)  \_internal\tzdata\zoneinfo\Europe\Gibraltar
+      1599  (bundle)  \_internal\tzdata\zoneinfo\Europe\Guernsey
+       481  (bundle)  \_internal\tzdata\zoneinfo\Europe\Helsinki
+      1599  (bundle)  \_internal\tzdata\zoneinfo\Europe\Isle_of_Man
+      1200  (bundle)  \_internal\tzdata\zoneinfo\Europe\Istanbul
+      1599  (bundle)  \_internal\tzdata\zoneinfo\Europe\Jersey
+       904  (bundle)  \_internal\tzdata\zoneinfo\Europe\Kaliningrad
+       558  (bundle)  \_internal\tzdata\zoneinfo\Europe\Kiev
+       735  (bundle)  \_internal\tzdata\zoneinfo\Europe\Kirov
+       558  (bundle)  \_internal\tzdata\zoneinfo\Europe\Kyiv
+      1463  (bundle)  \_internal\tzdata\zoneinfo\Europe\Lisbon
+       478  (bundle)  \_internal\tzdata\zoneinfo\Europe\Ljubljana
+      1599  (bundle)  \_internal\tzdata\zoneinfo\Europe\London
+      1103  (bundle)  \_internal\tzdata\zoneinfo\Europe\Luxembourg
+       897  (bundle)  \_internal\tzdata\zoneinfo\Europe\Madrid
+       928  (bundle)  \_internal\tzdata\zoneinfo\Europe\Malta
+       481  (bundle)  \_internal\tzdata\zoneinfo\Europe\Mariehamn
+       808  (bundle)  \_internal\tzdata\zoneinfo\Europe\Minsk
+      1105  (bundle)  \_internal\tzdata\zoneinfo\Europe\Monaco
+       908  (bundle)  \_internal\tzdata\zoneinfo\Europe\Moscow
+       597  (bundle)  \_internal\tzdata\zoneinfo\Europe\Nicosia
+       705  (bundle)  \_internal\tzdata\zoneinfo\Europe\Oslo
+      1105  (bundle)  \_internal\tzdata\zoneinfo\Europe\Paris
+       478  (bundle)  \_internal\tzdata\zoneinfo\Europe\Podgorica
+       723  (bundle)  \_internal\tzdata\zoneinfo\Europe\Prague
+       694  (bundle)  \_internal\tzdata\zoneinfo\Europe\Riga
+       947  (bundle)  \_internal\tzdata\zoneinfo\Europe\Rome
+       732  (bundle)  \_internal\tzdata\zoneinfo\Europe\Samara
+       947  (bundle)  \_internal\tzdata\zoneinfo\Europe\San_Marino
+       478  (bundle)  \_internal\tzdata\zoneinfo\Europe\Sarajevo
+       726  (bundle)  \_internal\tzdata\zoneinfo\Europe\Saratov
+       865  (bundle)  \_internal\tzdata\zoneinfo\Europe\Simferopol
+       478  (bundle)  \_internal\tzdata\zoneinfo\Europe\Skopje
+       592  (bundle)  \_internal\tzdata\zoneinfo\Europe\Sofia
+       705  (bundle)  \_internal\tzdata\zoneinfo\Europe\Stockholm
+       675  (bundle)  \_internal\tzdata\zoneinfo\Europe\Tallinn
+       604  (bundle)  \_internal\tzdata\zoneinfo\Europe\Tirane
+      1207  (bundle)  \_internal\tzdata\zoneinfo\Europe\Tiraspol
+       760  (bundle)  \_internal\tzdata\zoneinfo\Europe\Ulyanovsk
+       558  (bundle)  \_internal\tzdata\zoneinfo\Europe\Uzhgorod
+       497  (bundle)  \_internal\tzdata\zoneinfo\Europe\Vaduz
+       947  (bundle)  \_internal\tzdata\zoneinfo\Europe\Vatican
+       658  (bundle)  \_internal\tzdata\zoneinfo\Europe\Vienna
+       676  (bundle)  \_internal\tzdata\zoneinfo\Europe\Vilnius
+       753  (bundle)  \_internal\tzdata\zoneinfo\Europe\Volgograd
+       923  (bundle)  \_internal\tzdata\zoneinfo\Europe\Warsaw
+       478  (bundle)  \_internal\tzdata\zoneinfo\Europe\Zagreb
+       558  (bundle)  \_internal\tzdata\zoneinfo\Europe\Zaporozhye
+       497  (bundle)  \_internal\tzdata\zoneinfo\Europe\Zurich
+       191  (bundle)  \_internal\tzdata\zoneinfo\Indian\Antananarivo
+       152  (bundle)  \_internal\tzdata\zoneinfo\Indian\Chagos
+       152  (bundle)  \_internal\tzdata\zoneinfo\Indian\Christmas
+       187  (bundle)  \_internal\tzdata\zoneinfo\Indian\Cocos
+       191  (bundle)  \_internal\tzdata\zoneinfo\Indian\Comoro
+       152  (bundle)  \_internal\tzdata\zoneinfo\Indian\Kerguelen
+       133  (bundle)  \_internal\tzdata\zoneinfo\Indian\Mahe
+       152  (bundle)  \_internal\tzdata\zoneinfo\Indian\Maldives
+       179  (bundle)  \_internal\tzdata\zoneinfo\Indian\Mauritius
+       191  (bundle)  \_internal\tzdata\zoneinfo\Indian\Mayotte
+       133  (bundle)  \_internal\tzdata\zoneinfo\Indian\Reunion
+      1367  (bundle)  \_internal\tzdata\zoneinfo\Mexico\BajaNorte
+       690  (bundle)  \_internal\tzdata\zoneinfo\Mexico\BajaSur
+       773  (bundle)  \_internal\tzdata\zoneinfo\Mexico\General
+       407  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Apia
+      1043  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Auckland
+       201  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Bougainville
+       808  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Chatham
+       154  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Chuuk
+      1174  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Easter
+       342  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Efate
+       172  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Enderbury
+       153  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Fakaofo
+       396  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Fiji
+       134  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Funafuti
+       175  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Galapagos
+       132  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Gambier
+       134  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Guadalcanal
+       350  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Guam
+       221  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Honolulu
+       221  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Johnston
+       172  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Kanton
+       174  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Kiritimati
+       242  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Kosrae
+       219  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Kwajalein
+       134  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Majuro
+       139  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Marquesas
+       146  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Midway
+       183  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Nauru
+       154  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Niue
+       237  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Norfolk
+       198  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Noumea
+       146  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Pago_Pago
+       148  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Palau
+       153  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Pitcairn
+       134  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Pohnpei
+       134  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Ponape
+       154  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Port_Moresby
+       406  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Rarotonga
+       350  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Saipan
+       146  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Samoa
+       133  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Tahiti
+       134  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Tarawa
+       237  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Tongatapu
+       154  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Truk
+       134  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Wake
+       134  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Wallis
+       154  (bundle)  \_internal\tzdata\zoneinfo\Pacific\Yap
+       977  (bundle)  \_internal\tzdata\zoneinfo\US\Alaska
+       969  (bundle)  \_internal\tzdata\zoneinfo\US\Aleutian
+       240  (bundle)  \_internal\tzdata\zoneinfo\US\Arizona
+      1754  (bundle)  \_internal\tzdata\zoneinfo\US\Central
+       531  (bundle)  \_internal\tzdata\zoneinfo\US\East-Indiana
+      1744  (bundle)  \_internal\tzdata\zoneinfo\US\Eastern
+       221  (bundle)  \_internal\tzdata\zoneinfo\US\Hawaii
+      1016  (bundle)  \_internal\tzdata\zoneinfo\US\Indiana-Starke
+       899  (bundle)  \_internal\tzdata\zoneinfo\US\Michigan
+      1042  (bundle)  \_internal\tzdata\zoneinfo\US\Mountain
+      1294  (bundle)  \_internal\tzdata\zoneinfo\US\Pacific
+       146  (bundle)  \_internal\tzdata\zoneinfo\US\Samoa
+     29184  (bundle)  \_internal\win32\perfmon.pyd
+     42496  (bundle)  \_internal\win32\servicemanager.pyd
+    138752  (bundle)  \_internal\win32\win32api.pyd
+     30208  (bundle)  \_internal\win32\win32event.pyd
+     76800  (bundle)  \_internal\win32\win32evtlog.pyd
+    223232  (bundle)  \_internal\win32\win32gui.pyd
+     60416  (bundle)  \_internal\win32\win32service.pyd
+     15872  (bundle)  \_internal\win32\_win32sysloader.pyd
+-- C:\Program Files\MemoryServes
+   (absent)
+-- uninstall entries named Memory Serves
+WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall  Memory Serves_is1 3.0.0  C:\Program Files (x86)\MemoryServes\
