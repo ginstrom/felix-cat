@@ -428,3 +428,10 @@ The round 2 review was clean. Two small fixes, non-blocking, test-first:
 | Mutation probe: `>` changed to `>=` in the length check (reverted) | both tie-break tests failed | #135, #136 |
 
 Commit: `82933c1`.
+
+F-B round 3 final runs at clean `68747cd`:
+- Testing build #137. It was up to date: #133 built this source.
+- `test_memory_remote`, `test_connection_string`, `test_memory_serves_client`, `test_search_window_remote` and `TestCSearchWindow` #138: 181 cases, 0 failed.
+- Full `tools\run-test-suites.ps1` #139: 316 suites, 2623 cases passed, 8189 assertions, 0 failed, **0 skipped** (from the suite blocks; the runner's own summary counts 2622 cases with assertions).
+
+No new installer: these changes don't touch what the VM tests.
