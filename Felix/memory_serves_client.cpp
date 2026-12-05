@@ -140,18 +140,31 @@ namespace mem_engine
 			throw memory_serves_error(status, "bad_response", message_text(out.str())) ;
 		}
 
-		//! Parses a response body as JSON; a body that isn't JSON is bad_response.
-		json::value parse_body(const http_response &response)
+		//! False if the body isn't JSON.
+		bool try_parse(const http_response &response, json::value &value)
 		{
 			json::parse_options options ;
 			options.allow_invalid_utf16 = true ;	// lone surrogates become U+FFFD
 			boost::system::error_code error ;
-			json::value value = json::parse(response.body, error, json::storage_ptr(), options) ;
-			if (error)
+			value = json::parse(response.body, error, json::storage_ptr(), options) ;
+			return ! error ;
+		}
+
+		//! Parses a response body as JSON; a body that isn't JSON is bad_response.
+		json::value parse_body(const http_response &response)
+		{
+			json::value value ;
+			if (! try_parse(response, value))
 			{
 				bad_response(response.status, "the answer isn't JSON") ;
 			}
 			return value ;
+		}
+
+		__declspec(noreturn) void not_v1(int status)
+		{
+			throw memory_serves_error(status, "not_v1",
+				_T("This server doesn't speak the Memory Serves 3 API (/api/v1).")) ;
 		}
 
 		const json::object &as_object(const json::value &value, int status)
@@ -320,11 +333,8 @@ namespace mem_engine
 			{
 				return ;
 			}
-			json::parse_options options ;
-			options.allow_invalid_utf16 = true ;
-			boost::system::error_code error ;
-			const json::value body = json::parse(response.body, error, json::storage_ptr(), options) ;
-			if (! error && body.is_object())
+			json::value body ;
+			if (try_parse(response, body) && body.is_object())
 			{
 				const json::value *detail = body.get_object().if_contains("error") ;
 				if (detail && detail->is_object())
@@ -405,20 +415,18 @@ namespace mem_engine
 	void memory_serves_client::check_server()
 	{
 		const http_response response = send_once(L"GET", L"/info", std::string()) ;
+		// A 2.1.3 server answers /api/v1/info with 404 or an HTML page.
 		if (response.status == 404 || response.status == 410)
 		{
-			throw memory_serves_error(response.status, "not_v1",
-				_T("This server doesn't speak the Memory Serves 3 API (/api/v1).")) ;
+			not_v1(response.status) ;
 		}
 		check_status(response) ;
-		json::parse_options options ;
-		boost::system::error_code error ;
-		const json::value body = json::parse(response.body, error, json::storage_ptr(), options) ;
-		const json::value *version = (! error && body.is_object()) ? body.get_object().if_contains("api_version") : NULL ;
+		json::value body ;
+		const json::value *version = (try_parse(response, body) && body.is_object()) ?
+			body.get_object().if_contains("api_version") : NULL ;
 		if (! version || ! version->is_number() || version->to_number<double>() != 1.0)
 		{
-			throw memory_serves_error(response.status, "not_v1",
-				_T("This server doesn't speak the Memory Serves 3 API (/api/v1).")) ;
+			not_v1(response.status) ;
 		}
 	}
 
