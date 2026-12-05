@@ -407,6 +407,6 @@ Commit: `da3326d`.
 F-B round 2 final runs at clean `32e869f`:
 - Testing build #123. It was up to date: #121 built this source.
 - `test_memory_remote`, `test_connection_string`, `test_memory_serves_client`, `test_search_window_remote` and `TestCSearchWindow` #124: 178 cases, 0 failed.
-- Full `toolsun-test-suites.ps1` #125: 316 suites, 2620 cases passed, 8180 assertions, 0 failed, **0 skipped** (from the suite blocks; the runner's own summary counts 2619 cases with assertions).
+- Full `tools\run-test-suites.ps1` #125: 316 suites, 2620 cases passed, 8180 assertions, 0 failed, **0 skipped** (from the suite blocks; the runner's own summary counts 2619 cases with assertions).
 
-Installer for the step 13 recheck: `toolsuild-installer.ps1 -Unsigned -NoRegister` at `32e869f`, runlog #126 (exit 0, 2m18s). The result is `setup\Output\Felix_Setup_3.0.2.exe`, 28,833,554 bytes, SHA-256 `12ba7d5f4ac657f82c632c527bff644672c32c228b3af96f89665d2eea98469c`. It is unsigned, still version 3.0.2.
+Installer for the step 13 recheck: `tools\build-installer.ps1 -Unsigned -NoRegister` at `32e869f`, runlog #126 (exit 0, 2m18s). The result is `setup\Output\Felix_Setup_3.0.2.exe`, 28,833,554 bytes, SHA-256 `12ba7d5f4ac657f82c632c527bff644672c32c228b3af96f89665d2eea98469c`. It is unsigned, still version 3.0.2.
