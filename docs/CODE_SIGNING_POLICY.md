@@ -89,9 +89,12 @@ in your browser.
 
 If you connect to a remote memory or glossary on a Memory Serves server, Felix
 connects directly to the server address you entered, over plain HTTP, and to
-no other address. The user name and password you enter are sent to that server
-to log in. Felix keeps them in Windows Credential Manager so it can reconnect.
-These connections never go through a proxy.
+no other address. At startup it also reconnects to the remote memories and
+glossaries you had open last time. The user name and password you enter are
+sent to that server to log in. If you tick *Remember credentials*, Felix saves
+the password in Windows Credential Manager, and the user name with the server
+address in its preferences file, so it can reconnect. Otherwise it keeps them
+only while it is running. These connections never go through a proxy.
 
 Felix displays entries with Windows' built-in HTML engine. If an entry or a
 template you customize refers to a web address (for example an image), Windows

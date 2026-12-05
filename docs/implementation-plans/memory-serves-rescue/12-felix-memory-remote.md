@@ -311,7 +311,7 @@ Not tested automatically: the 10-second expiry itself (no injectable clock; it i
 | `-Only test_memory_remote,test_connection_string,test_memory_serves_client` | 136 cases (62 + 11 + 63), 0 failed, 0 skipped | #86 |
 | Full `tools\run-test-suites.ps1` | 315 suites, 2603 cases passed (the runner prints 2602: it lists the top-level case `fileTestCase_bom_size` with Ran 0), 8119 assertions, 0 failed/crashed/timed out, **0 skipped** (A11; was 14) | #87 |
 
-A11 evidence: nothing in the C++ tree or project files names `python_tools`, and `git grep -n "record_remote\|Felix.RemoteMemory\|Felix.RemoteRecord\|MemoryEngine"` matches only files under `docs/`. One of those, `docs/CODE_SIGNING_POLICY.md` (lines 90–93), still says remote memories are handled by the separately installed `Felix.RemoteMemory` component; that is now wrong, but it is published policy text, so it's left for the maintainer.
+A11 evidence: nothing in the C++ tree or project files names `python_tools`, and `git grep -n "record_remote\|Felix.RemoteMemory\|Felix.RemoteRecord\|MemoryEngine"` matches only files under `docs/`. `docs/CODE_SIGNING_POLICY.md` named `Felix.RemoteMemory` too; the orchestrator reworded it with the maintainer's approval (`24832eb`, corrected after review round 2).
 
 **Commits:** `ed1843b` client `/info` without token; `6a22b33` `connection_string`, `memory_remote` rewrite, tests, `record_remote` deleted; `c5b625a` Python COM servers removed, BUILDING.md; `31ea345` this record; and the docs-only commit adding these final runs.
 
@@ -326,7 +326,7 @@ A11 evidence: nothing in the C++ tree or project files names `python_tools`, and
 
 Both mutations were applied together for one red build (#94) and run (#95): exactly `add_by_id_exists` and `update_conflict_throws` failed, 60 cases ran. Then `memory_remote.cpp` was restored byte for byte from a copy.
 
-Maintainer decision recorded above (deviation 3): for 3.0 a failed write showing the existing error is acceptable; the §4.4 credentials prompt is not required. `docs/CODE_SIGNING_POLICY.md` was reworded by the orchestrator (`24832eb`), not in this step's commits.
+Maintainer decision recorded above (deviation 3): for 3.0 a failed write showing the existing error is acceptable; the §4.4 credentials prompt is not required. `docs/CODE_SIGNING_POLICY.md` was reworded by the orchestrator (`24832eb`), not in this step's commits; review round 2 found it overstated credential storage and omitted startup reconnects, corrected with the maintainer's approval. Review round 2 (#101-#104): code clean.
 
 Commits: `ce24c20` tests and filters tab; `382acb3` `requires_prog_id` deleted; plus this record.
 
