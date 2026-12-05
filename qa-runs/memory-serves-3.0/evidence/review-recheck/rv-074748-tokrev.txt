@@ -1,0 +1,74 @@
+[2026-12-06T07:44:54] login taro: {"token": "aigecbJQj6ISnKRleG8ZLefEy_0gJ9tP1YkGOh8csT4", "user": {"name": "taro", "role": "user"}} HTTP=200
+[2026-12-06T07:44:54] token len 43
+[2026-12-06T07:44:55] old token before change: {"product": "Memory Serves", "version": "3.0.0", "api_version": 1, "normalize": {"case": false, "width": false, "hira": true}, "one_trans_per_source": false, "max_results": 20} HTTP=200
+[2026-12-06T07:44:57] submitedit status 200 uri http://localhost:8765/users/view/2
+Out-File : Cannot find a provider with the name '<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Memory Serves '.
+At \\VBOXSVR\share\ms13\r4.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (<!DOCTYPE html>...>Memory Serves :String) [Out-File], ProviderNotFoundE 
+   xception
+    + FullyQualifiedErrorId : ProviderNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-06T07:44:58] old token after password change: {"product": "Memory Serves", "version": "3.0.0", "api_version": 1, "normalize": {"case": false, "width": false, "hira": true}, "one_trans_per_source": false, "max_results": 20} HTTP=200
+Out-File : Cannot find a provider with the name '<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Memory Serves '.
+At \\VBOXSVR\share\ms13\r4.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (<!DOCTYPE html>...>Memory Serves :String) [Out-File], ProviderNotFoundE 
+   xception
+    + FullyQualifiedErrorId : ProviderNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-06T07:44:58] old password login: {"error": {"code": "unauthenticated", "message": "User name or password incorrect."}} HTTP=401
+Out-File : Cannot find a provider with the name '<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Memory Serves '.
+At \\VBOXSVR\share\ms13\r4.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (<!DOCTYPE html>...>Memory Serves :String) [Out-File], ProviderNotFoundE 
+   xception
+    + FullyQualifiedErrorId : ProviderNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-06T07:44:59] new password login: {"token": "WU38d8ALDaCUXyxNAFzq16Hh8Wy408YcldmdKfMTENQ", "user": {"name": "taro", "role": "user"}} HTTP=200
+Out-File : Cannot find a provider with the name '<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Memory Serves '.
+At \\VBOXSVR\share\ms13\r4.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (<!DOCTYPE html>...>Memory Serves :String) [Out-File], ProviderNotFoundE 
+   xception
+    + FullyQualifiedErrorId : ProviderNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-06T07:44:59] new token works: {"product": "Memory Serves", "version": "3.0.0", "api_version": 1, "normalize": {"case": false, "width": false, "hira": true}, "one_trans_per_source": false, "max_results": 20} HTTP=200
+Out-File : Cannot find a provider with the name '<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Memory Serves '.
+At \\VBOXSVR\share\ms13\r4.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (<!DOCTYPE html>...>Memory Serves :String) [Out-File], ProviderNotFoundE 
+   xception
+    + FullyQualifiedErrorId : ProviderNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+Out-File : Cannot find a provider with the name '<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Memory Serves '.
+At \\VBOXSVR\share\ms13\r4.ps1:167 char:23
++ "PHASE $Phase DONE" | Out-File "$R\$Phase.done"
++                       ~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (<!DOCTYPE html>...>Memory Serves :String) [Out-File], ProviderNotFoundE 
+   xception
+    + FullyQualifiedErrorId : ProviderNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 

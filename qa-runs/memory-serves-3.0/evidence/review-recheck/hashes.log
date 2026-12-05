@@ -1,0 +1,36 @@
+﻿[2026-12-06T07:30:11] sha256 settings.cfg f41cd0849584aaa4cb4fdda42bf4fc750fb6a9b3849bd06937bbfca53fc64f41
+[2026-12-06T07:30:11] sha256 data\data.pk 74a966875d16cb3102c86272d7075440a7e15ba4b7218bf7e5117252baac26a7
+[2026-12-06T07:30:11] sha256 data\prefs.pickle ba260191efef0f2954a5ba64c2adfb336243928f17b4b33e05a90632b86e8f41
+[2026-12-06T07:30:11] sha256 data\data.db 9dc849280e3cafe06c3a8b9f0236ad374d7a5c548f2b1b70bb4cc0c9a65c1f38
+[2026-12-06T07:30:11] settings.cfg: [General]
+[2026-12-06T07:30:11] settings.cfg: port=8765
+[2026-12-06T07:30:11] settings.cfg: num_threads=6
+[2026-12-06T07:30:11] settings.cfg: max_matches=25
+[2026-12-06T07:30:11] 2x-backup exists: False
+[2026-12-06T07:30:11] LA media exists: True modules: True templates: True
+[2026-12-06T07:30:11] PD \data\memoryserves.db 49152
+[2026-12-06T07:30:11] PD \data\memoryserves.db-shm 32768
+[2026-12-06T07:30:11] PD \data\memoryserves.db-wal 0
+[2026-12-06T07:30:11] PD \logs\memoryserves.log 0
+[2026-12-06T07:30:11] ProgramData\MemoryServes exists: True
+[2026-12-06T07:30:11] firewall:  Rule Name: Memory Serves ---------------------------------------------------------------------- Enabled: Yes Direction: In Profiles: Private Grouping: LocalIP: Any RemoteIP: Any Protocol: TCP LocalPort: 8765 RemotePort: Any Edge traversal: No Action: Allow Ok. 
+[2026-12-06T07:30:11] == memoryserves.log
+[2026-12-06T07:30:11]   2026-12-06 07:29:16,847 WARNING memoryserves.legacy_import Legacy import: user 'guest' has the unknown role 'superuser'; imported as 'user'
+[2026-12-06T07:30:11]   2026-12-06 07:29:16,865 INFO memoryserves.app Imported 2 memories, 1 glossaries, 5 records and 3 users from Memory Serves 2.x on 2026-12-05. The original files were not changed.
+[2026-12-06T07:30:11]   2026-12-06 07:29:16,878 INFO cherrypy.error [06/Dec/2026:07:29:16] ENGINE Bus STARTING
+[2026-12-06T07:30:11]   2026-12-06 07:29:16,878 INFO cherrypy.error [06/Dec/2026:07:29:16] ENGINE Bus STARTING
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,089 INFO cherrypy.error [06/Dec/2026:07:29:17] ENGINE Serving on http://0.0.0.0:8765
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,089 INFO cherrypy.error [06/Dec/2026:07:29:17] ENGINE Serving on http://0.0.0.0:8765
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,089 INFO cherrypy.error [06/Dec/2026:07:29:17] ENGINE Bus STARTED
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,089 INFO cherrypy.error [06/Dec/2026:07:29:17] ENGINE Bus STARTED
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,089 INFO memoryserves.app Memory Serves 3.0.0 listening on 0.0.0.0:8765 (data folder C:\ProgramData\Memory Serves 3\data)
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,208 INFO cherrypy.error [06/Dec/2026:07:29:17] ENGINE Started monitor thread 'Session cleanup'.
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,208 INFO cherrypy.error [06/Dec/2026:07:29:17] ENGINE Started monitor thread 'Session cleanup'.
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,402 INFO cherrypy.access.2522795689792 127.0.0.1 - - [06/Dec/2026:07:29:17] "GET / HTTP/1.1" 200 3223 "" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,450 INFO cherrypy.access.2522795689792 127.0.0.1 - - [06/Dec/2026:07:29:17] "GET /media/css/jquery-ui-1.13.3.min.css HTTP/1.1" 200 30782 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,455 INFO cherrypy.access.2522795689792 127.0.0.1 - - [06/Dec/2026:07:29:17] "GET /media/style.css HTTP/1.1" 200 4515 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,481 INFO cherrypy.access.2522795689792 127.0.0.1 - - [06/Dec/2026:07:29:17] "GET /media/copytext.js HTTP/1.1" 200 1500 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,500 INFO cherrypy.access.2522795689792 127.0.0.1 - - [06/Dec/2026:07:29:17] "GET /media/memoryserves.js HTTP/1.1" 200 4224 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,521 INFO cherrypy.access.2522795689792 127.0.0.1 - - [06/Dec/2026:07:29:17] "GET /media/js/jquery-3.7.1.min.js HTTP/1.1" 200 87533 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,560 INFO cherrypy.access.2522795689792 127.0.0.1 - - [06/Dec/2026:07:29:17] "GET /media/js/jquery-ui-1.13.3.min.js HTTP/1.1" 200 254963 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-06T07:30:11]   2026-12-06 07:29:17,622 INFO cherrypy.access.2522795689792 127.0.0.1 - - [06/Dec/2026:07:29:17] "GET /favicon.ico HTTP/1.1" 200 1406 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"

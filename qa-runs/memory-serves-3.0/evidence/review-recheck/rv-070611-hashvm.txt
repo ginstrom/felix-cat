@@ -1,0 +1,31 @@
+[2026-12-06T07:04:44] MemoryServes-Setup-3.0.0-review.exe 15744a477b32c4dcca2f292b5d34d6361daf55697921ed00efdbab4a909aa7bd
+Out-File : Illegal characters in path.
+At \\VBOXSVR\share\ms13\r4.ps1:5 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OpenError: (:) [Out-File], ArgumentException
+    + FullyQualifiedErrorId : FileOpenFailure,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-06T07:04:46] Felix_Setup_3.0.2-ms13build-fb2.exe 12ba7d5f4ac657f82c632c527bff644672c32c228b3af96f89665d2eea98469c
+Out-File : Illegal characters in path.
+At \\VBOXSVR\share\ms13\r4.ps1:5 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OpenError: (:) [Out-File], ArgumentException
+    + FullyQualifiedErrorId : FileOpenFailure,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-06T07:04:46] MemoryServes_Setup_2.1.3.exe 829f09de09d0c8125ce7683ef0c264f4982cf2b566947274074cada77c006b30
+Out-File : Illegal characters in path.
+At \\VBOXSVR\share\ms13\r4.ps1:5 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OpenError: (:) [Out-File], ArgumentException
+    + FullyQualifiedErrorId : FileOpenFailure,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+Out-File : Illegal characters in path.
+At \\VBOXSVR\share\ms13\r4.ps1:126 char:23
++ "PHASE $Phase DONE" | Out-File "$R\$Phase.done"
++                       ~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OpenError: (:) [Out-File], ArgumentException
+    + FullyQualifiedErrorId : FileOpenFailure,Microsoft.PowerShell.Commands.OutFileCommand
+ 
