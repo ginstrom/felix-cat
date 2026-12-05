@@ -52,9 +52,12 @@ namespace mem_engine
 	//! A UTC date -> "2026-11-30T08:00:00Z".
 	std::string format_wire_time(const misc_wrappers::date &utc) ;
 	//! Local <-> UTC with the time zone rules for that date. False if the
-	//! date isn't a valid time (for example, all zero).
-	bool utc_to_local(const misc_wrappers::date &utc, misc_wrappers::date &local) ;
-	bool local_to_utc(const misc_wrappers::date &local, misc_wrappers::date &utc) ;
+	//! date isn't a valid time (for example, all zero). zone is the time zone
+	//! to use; NULL means this computer's (GetDynamicTimeZoneInformation).
+	bool utc_to_local(const misc_wrappers::date &utc, misc_wrappers::date &local,
+		const DYNAMIC_TIME_ZONE_INFORMATION *zone = NULL) ;
+	bool local_to_utc(const misc_wrappers::date &local, misc_wrappers::date &utc,
+		const DYNAMIC_TIME_ZONE_INFORMATION *zone = NULL) ;
 
 	class memory_serves_client
 	{

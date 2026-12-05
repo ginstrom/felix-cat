@@ -154,6 +154,43 @@ BOOST_AUTO_TEST_SUITE( test_memory_serves_client )
 		BOOST_CHECK_EQUAL(fake->send(req).status, 200) ;
 	}
 
+	BOOST_AUTO_TEST_CASE( fake_matches_the_authorization_header )
+	{
+		shared_ptr<FakeTransport> fake = FakeTransport::from_fixtures() ;
+		http_request req ;
+		req.method = L"GET" ;
+		req.url = L"http://localhost:8765/api/v1/memories/2" ;
+		req.headers.push_back(make_pair(wstring(L"Authorization"), wstring(L"Bearer not-a-real-token"))) ;
+		BOOST_CHECK_EQUAL(fake->send(req).status, 401) ;	// a literal token matches exactly
+		req.headers.back().second = L"Bearer fake-token" ;
+		BOOST_CHECK_EQUAL(fake->send(req).status, 599) ;
+
+		req.url = L"http://localhost:8765/api/v1/memories/1" ;
+		BOOST_CHECK_EQUAL(fake->send(req).status, 200) ;	// "Bearer <token>" matches any Bearer token
+		req.headers.clear() ;
+		BOOST_CHECK_EQUAL(fake->send(req).status, 599) ;	// ... but not a request without one
+
+		req.method = L"DELETE" ;
+		req.url = L"http://localhost:8765/api/v1/memories/1/records/1" ;
+		BOOST_CHECK_EQUAL(fake->send(req).status, 403) ;	// no header in the fixture: anonymous only
+		req.headers.push_back(make_pair(wstring(L"Authorization"), wstring(L"Bearer fake-token"))) ;
+		BOOST_CHECK_EQUAL(fake->send(req).status, 599) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( fake_body_needs_every_fixture_field )
+	{
+		shared_ptr<FakeTransport> fake = FakeTransport::from_fixtures() ;
+		http_request req ;
+		req.method = L"POST" ;
+		req.url = L"http://localhost:8765/api/v1/login" ;
+		req.body = "{\"username\":\"translator\"}" ;
+		BOOST_CHECK_EQUAL(fake->send(req).status, 599) ;
+		req.body = "{\"username\":\"translator\",\"password\":\"translator-pass\",\"extra\":1}" ;
+		BOOST_CHECK_EQUAL(fake->send(req).status, 200) ;
+		req.body = "{\"username\":\"translator\",\"password\":\"translator-pass2\"}" ;
+		BOOST_CHECK_EQUAL(fake->send(req).status, 599) ;
+	}
+
 	// ---------------------------------------------------------------- check_server
 
 	BOOST_FIXTURE_TEST_CASE( check_server_accepts_info, client_fixture )
@@ -203,7 +240,8 @@ BOOST_AUTO_TEST_SUITE( test_memory_serves_client )
 
 	BOOST_FIXTURE_TEST_CASE( every_request_sends_json_headers_and_the_base_url, client_fixture )
 	{
-		client.check_server() ;
+		client.check_server() ;	// /info takes no token
+		log_in() ;
 		client.get_memory(1) ;
 		FOREACH(const http_request &req, fake->requests)
 		{
@@ -211,7 +249,7 @@ BOOST_AUTO_TEST_SUITE( test_memory_serves_client )
 			BOOST_CHECK(header(req, L"Accept") == L"application/json") ;
 			BOOST_CHECK(req.url.find(L"http://localhost:8765/api/v1/") == 0) ;
 		}
-		BOOST_CHECK(fake->requests[1].url == L"http://localhost:8765/api/v1/memories/1") ;
+		BOOST_CHECK(fake->requests[2].url == L"http://localhost:8765/api/v1/memories/1") ;
 	}
 
 	BOOST_AUTO_TEST_CASE( a_trailing_slash_on_the_base_url_is_dropped )
@@ -241,6 +279,7 @@ BOOST_AUTO_TEST_SUITE( test_memory_serves_client )
 
 	BOOST_FIXTURE_TEST_CASE( requests_before_login_carry_no_token, client_fixture )
 	{
+		fake->script(fake->fixture("memory-get").response) ;	// memory-get expects a token
 		client.get_memory(1) ;
 		BOOST_CHECK(header(last(), L"Authorization") == L"<none>") ;
 	}
@@ -283,8 +322,10 @@ BOOST_AUTO_TEST_SUITE( test_memory_serves_client )
 	BOOST_FIXTURE_TEST_CASE( a_second_401_throws, client_fixture )
 	{
 		log_in() ;
-		// unauthenticated-bad-token: GET /memories/2 always answers 401.
-		const pair<int, string> e = error_of([&] { client.get_memory(2) ; }) ;
+		fake->script(response(401, UNAUTHENTICATED)) ;
+		fake->script(fake->fixture("login-ok").response) ;
+		fake->script(response(401, UNAUTHENTICATED)) ;
+		const pair<int, string> e = error_of([&] { client.get_memory(1) ; }) ;
 		BOOST_CHECK_EQUAL(e.first, 401) ;
 		BOOST_CHECK_EQUAL(e.second, "unauthenticated") ;
 		BOOST_REQUIRE_EQUAL(fake->requests.size(), 4u) ;	// login, get, login, get
@@ -293,7 +334,8 @@ BOOST_AUTO_TEST_SUITE( test_memory_serves_client )
 
 	BOOST_FIXTURE_TEST_CASE( a_401_without_credentials_throws_at_once, client_fixture )
 	{
-		const pair<int, string> e = error_of([&] { client.get_memory(2) ; }) ;
+		fake->script(response(401, UNAUTHENTICATED)) ;
+		const pair<int, string> e = error_of([&] { client.get_memory(1) ; }) ;
 		BOOST_CHECK_EQUAL(e.first, 401) ;
 		BOOST_CHECK_EQUAL(fake->requests.size(), 1u) ;
 	}
@@ -306,6 +348,31 @@ BOOST_AUTO_TEST_SUITE( test_memory_serves_client )
 		const pair<int, string> e = error_of([&] { client.get_memory(1) ; }) ;
 		BOOST_CHECK_EQUAL(e.first, 401) ;
 		BOOST_CHECK_EQUAL(fake->requests.size(), 3u) ;	// login, get, login
+	}
+
+	BOOST_FIXTURE_TEST_CASE( after_a_failed_re_login_calls_keep_the_token_and_dont_log_in_again, client_fixture )
+	{
+		log_in() ;
+		fake->script(response(401, UNAUTHENTICATED)) ;
+		fake->script(response(401, "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"User name or password incorrect.\"}}")) ;
+		BOOST_CHECK_EQUAL(error_of([&] { client.get_memory(1) ; }).first, 401) ;
+		// The next call must not go out anonymously: with no token the server
+		// would treat Felix as anon and never answer 401 again.
+		error_of([&] { client.get_memory(1) ; }) ;
+		BOOST_REQUIRE_EQUAL(fake->requests.size(), 4u) ;	// login, get, failed login, get: no further login
+		BOOST_CHECK(header(last(), L"Authorization") == L"Bearer fake-token") ;
+		BOOST_CHECK(last().url == L"http://localhost:8765/api/v1/memories/1") ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_bad_login_after_a_good_one_keeps_the_token_and_drops_the_credentials, client_fixture )
+	{
+		log_in() ;
+		BOOST_CHECK_EQUAL(error_of([&] { client.login(L"translator", L"wrong-pass") ; }).first, 401) ;
+		fake->script(response(401, UNAUTHENTICATED)) ;
+		const pair<int, string> e = error_of([&] { client.get_memory(1) ; }) ;
+		BOOST_CHECK_EQUAL(e.first, 401) ;
+		BOOST_REQUIRE_EQUAL(fake->requests.size(), 3u) ;	// login, bad login, get: no re-login
+		BOOST_CHECK(header(last(), L"Authorization") == L"Bearer fake-token") ;
 	}
 
 	// ---------------------------------------------------------------- errors
@@ -440,6 +507,7 @@ BOOST_AUTO_TEST_SUITE( test_memory_serves_client )
 
 	BOOST_FIXTURE_TEST_CASE( a_japanese_query_is_sent_as_utf8, client_fixture )
 	{
+		log_in() ;
 		client.search(1, L"用紙トレイが空でした。", 0.5, false) ;
 		const string expected = "\"query\":\"\xE7\x94\xA8\xE7\xB4\x99\xE3\x83\x88\xE3\x83\xAC\xE3\x82\xA4\xE3\x81\x8C\xE7\xA9\xBA\xE3\x81\xA7\xE3\x81\x97\xE3\x81\x9F\xE3\x80\x82\"" ;
 		BOOST_CHECK_MESSAGE(last().body.find(expected) != string::npos, last().body) ;
@@ -665,6 +733,19 @@ BOOST_AUTO_TEST_SUITE( test_memory_serves_client )
 		BOOST_CHECK_EQUAL(e.second, "conflict") ;
 	}
 
+	BOOST_FIXTURE_TEST_CASE( update_record_leaves_out_date_created, client_fixture )
+	{
+		// Re-sending a local creation time in a repeated (DST fall-back) hour
+		// would move it an hour on every update; the server keeps its own.
+		record_pointer rec = make_record(L"s", L"t") ;
+		rec->set_id(16) ;
+		fake->script(fake->fixture("record-update").response) ;
+		client.update_record(1, rec) ;
+		const json::object body = body_of(last()) ;
+		BOOST_CHECK(! body.contains("date_created")) ;
+		BOOST_CHECK(body.contains("last_modified")) ;
+	}
+
 	// ---------------------------------------------------------------- delete_record
 
 	BOOST_FIXTURE_TEST_CASE( delete_record_succeeds, client_fixture )
@@ -724,6 +805,90 @@ BOOST_AUTO_TEST_SUITE( test_memory_serves_client )
 		BOOST_REQUIRE(utc_to_local(utc, back)) ;
 		BOOST_CHECK(same_time(local, back)) ;
 		BOOST_CHECK(! local_to_utc(misc_wrappers::date(), utc)) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( text_outside_the_bmp_is_read_from_utf8_and_escapes )
+	{
+		shared_ptr<FakeTransport> fake = FakeTransport::from_fixtures() ;
+		memory_serves_client client(fake, BASE) ;
+		fake->script(response(200, "{\"id\":5,\"source\":\"a\xF0\x9F\x98\x80\",\"trans\":\"b\\ud83d\\ude00\"}")) ;
+		record_pointer rec = client.record_by_id(1, 5) ;
+		BOOST_REQUIRE(rec) ;
+		BOOST_CHECK(rec->get_source_rich() == wstring(L"a\xD83D\xDE00")) ;
+		BOOST_CHECK(rec->get_trans_rich() == wstring(L"b\xD83D\xDE00")) ;
+	}
+
+	namespace
+	{
+		//! A US-Eastern-like zone with fixed rules and no registry key name:
+		//! UTC-5 in winter, UTC-4 from the second Sunday of March to the first
+		//! Sunday of November, 02:00.
+		DYNAMIC_TIME_ZONE_INFORMATION fixed_eastern_zone()
+		{
+			DYNAMIC_TIME_ZONE_INFORMATION zone = {} ;
+			zone.Bias = 300 ;
+			zone.StandardBias = 0 ;
+			zone.DaylightBias = -60 ;
+			zone.StandardDate.wMonth = 11 ;
+			zone.StandardDate.wDayOfWeek = 0 ;
+			zone.StandardDate.wDay = 1 ;
+			zone.StandardDate.wHour = 2 ;
+			zone.DaylightDate.wMonth = 3 ;
+			zone.DaylightDate.wDayOfWeek = 0 ;
+			zone.DaylightDate.wDay = 2 ;
+			zone.DaylightDate.wHour = 2 ;
+			zone.DynamicDaylightTimeDisabled = TRUE ;
+			return zone ;
+		}
+
+		//! Windows' "Eastern Standard Time" with its rules for each year.
+		DYNAMIC_TIME_ZONE_INFORMATION registry_eastern_zone()
+		{
+			DYNAMIC_TIME_ZONE_INFORMATION zone = fixed_eastern_zone() ;
+			wcscpy_s(zone.TimeZoneKeyName, L"Eastern Standard Time") ;
+			zone.DynamicDaylightTimeDisabled = FALSE ;
+			return zone ;
+		}
+	}
+
+	namespace
+	{
+		//! 2026 in US Eastern: UTC-4 on 1 July, UTC-5 on 15 January.
+		void check_eastern_2026(const DYNAMIC_TIME_ZONE_INFORMATION &zone)
+		{
+			misc_wrappers::date local, utc ;
+			BOOST_REQUIRE(utc_to_local(misc_wrappers::date(2026, 7, 1, 12, 0, 0), local, &zone)) ;
+			BOOST_CHECK(same_time(local, misc_wrappers::date(2026, 7, 1, 8, 0, 0))) ;
+			BOOST_REQUIRE(utc_to_local(misc_wrappers::date(2026, 1, 15, 12, 0, 0), local, &zone)) ;
+			BOOST_CHECK(same_time(local, misc_wrappers::date(2026, 1, 15, 7, 0, 0))) ;
+
+			BOOST_REQUIRE(local_to_utc(misc_wrappers::date(2026, 7, 1, 8, 0, 0), utc, &zone)) ;
+			BOOST_CHECK(same_time(utc, misc_wrappers::date(2026, 7, 1, 12, 0, 0))) ;
+			BOOST_REQUIRE(local_to_utc(misc_wrappers::date(2026, 1, 15, 7, 0, 0), utc, &zone)) ;
+			BOOST_CHECK(same_time(utc, misc_wrappers::date(2026, 1, 15, 12, 0, 0))) ;
+		}
+	}
+
+	BOOST_AUTO_TEST_CASE( times_convert_with_a_registry_zone )
+	{
+		check_eastern_2026(registry_eastern_zone()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( times_convert_with_a_zone_that_has_no_key_name )
+	{
+		check_eastern_2026(fixed_eastern_zone()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( times_use_the_rules_of_their_own_year )
+	{
+		// US DST began on the first Sunday of April until 2006 (second Sunday of
+		// March since 2007), so 20 March 2006 was still standard time: UTC-5.
+		const DYNAMIC_TIME_ZONE_INFORMATION zone = registry_eastern_zone() ;
+		misc_wrappers::date local, utc ;
+		BOOST_REQUIRE(utc_to_local(misc_wrappers::date(2006, 3, 20, 12, 0, 0), local, &zone)) ;
+		BOOST_CHECK(same_time(local, misc_wrappers::date(2006, 3, 20, 7, 0, 0))) ;
+		BOOST_REQUIRE(local_to_utc(misc_wrappers::date(2006, 3, 20, 7, 0, 0), utc, &zone)) ;
+		BOOST_CHECK(same_time(utc, misc_wrappers::date(2006, 3, 20, 12, 0, 0))) ;
 	}
 
 	BOOST_AUTO_TEST_CASE( an_unparseable_record_time_keeps_the_record )

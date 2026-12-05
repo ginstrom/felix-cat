@@ -73,10 +73,52 @@ namespace mem_engine
 		return text ;
 	}
 
-	bool utc_to_local(const misc_wrappers::date &utc, misc_wrappers::date &local)
+	namespace
 	{
+		//! The zone to convert with: the one given, else this computer's.
+		//! The Ex conversions apply the rules for the date's own year.
+		DYNAMIC_TIME_ZONE_INFORMATION zone_or_local(const DYNAMIC_TIME_ZONE_INFORMATION *zone)
+		{
+			if (zone)
+			{
+				return *zone ;
+			}
+			DYNAMIC_TIME_ZONE_INFORMATION local = {} ;
+			::GetDynamicTimeZoneInformation(&local) ;
+			return local ;
+		}
+
+		//! The Ex conversions look the zone up by its registry key name. A zone
+		//! without one (a custom zone) is converted with its fixed rules.
+		TIME_ZONE_INFORMATION fixed_rules(const DYNAMIC_TIME_ZONE_INFORMATION &zone)
+		{
+			TIME_ZONE_INFORMATION fixed = {} ;
+			fixed.Bias = zone.Bias ;
+			wcscpy_s(fixed.StandardName, zone.StandardName) ;
+			fixed.StandardDate = zone.StandardDate ;
+			fixed.StandardBias = zone.StandardBias ;
+			wcscpy_s(fixed.DaylightName, zone.DaylightName) ;
+			fixed.DaylightDate = zone.DaylightDate ;
+			fixed.DaylightBias = zone.DaylightBias ;
+			return fixed ;
+		}
+	}
+
+	bool utc_to_local(const misc_wrappers::date &utc, misc_wrappers::date &local, const DYNAMIC_TIME_ZONE_INFORMATION *zone)
+	{
+		const DYNAMIC_TIME_ZONE_INFORMATION rules = zone_or_local(zone) ;
 		SYSTEMTIME result = {} ;
-		if (! ::SystemTimeToTzSpecificLocalTime(NULL, &utc, &result))
+		BOOL converted = FALSE ;
+		if (rules.TimeZoneKeyName[0])
+		{
+			converted = ::SystemTimeToTzSpecificLocalTimeEx(&rules, &utc, &result) ;
+		}
+		else
+		{
+			const TIME_ZONE_INFORMATION fixed = fixed_rules(rules) ;
+			converted = ::SystemTimeToTzSpecificLocalTime(&fixed, &utc, &result) ;
+		}
+		if (! converted)
 		{
 			return false ;
 		}
@@ -84,15 +126,26 @@ namespace mem_engine
 		return true ;
 	}
 
-	bool local_to_utc(const misc_wrappers::date &local, misc_wrappers::date &utc)
+	bool local_to_utc(const misc_wrappers::date &local, misc_wrappers::date &utc, const DYNAMIC_TIME_ZONE_INFORMATION *zone)
 	{
 		FILETIME check ;
 		if (! ::SystemTimeToFileTime(&local, &check))
 		{
 			return false ;	// all zero, or otherwise not a time
 		}
+		const DYNAMIC_TIME_ZONE_INFORMATION rules = zone_or_local(zone) ;
 		SYSTEMTIME result = {} ;
-		if (! ::TzSpecificLocalTimeToSystemTime(NULL, &local, &result))
+		BOOL converted = FALSE ;
+		if (rules.TimeZoneKeyName[0])
+		{
+			converted = ::TzSpecificLocalTimeToSystemTimeEx(&rules, &local, &result) ;
+		}
+		else
+		{
+			const TIME_ZONE_INFORMATION fixed = fixed_rules(rules) ;
+			converted = ::TzSpecificLocalTimeToSystemTime(&fixed, &local, &result) ;
+		}
+		if (! converted)
 		{
 			return false ;
 		}
@@ -435,8 +488,16 @@ namespace mem_engine
 		json::object body ;
 		body["username"] = to_utf8(user) ;
 		body["password"] = to_utf8(pass) ;
-		m_token.clear() ;
+		// The old token stays until a login succeeds: without one, later calls
+		// would go out as anonymous and never see a 401 again. /login itself
+		// never sends it.
 		const http_response response = send_once(L"POST", L"/login", json::serialize(body)) ;
+		if (response.status == 401)
+		{
+			m_user.clear() ;
+			m_pass.clear() ;
+			m_has_credentials = false ;
+		}
 		check_status(response) ;
 		const json::value parsed = parse_body(response) ;
 		const json::value *token = as_object(parsed, response.status).if_contains("token") ;
@@ -532,6 +593,9 @@ namespace mem_engine
 	record_pointer memory_serves_client::update_record(long id, record_pointer rec)
 	{
 		json::object body = record_to_json(rec) ;
+		// The server keeps its own creation time. Sending Felix's local one back
+		// would move a time in a repeated (DST fall-back) hour on every update.
+		body.erase("date_created") ;
 		body["id"] = static_cast<std::uint64_t>(rec->get_id()) ;
 		const http_response response = call(L"PUT", memory_path(id) + L"/records/" + number_text(rec->get_id()), json::serialize(body)) ;
 		check_status(response) ;

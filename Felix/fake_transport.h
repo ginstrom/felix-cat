@@ -13,7 +13,11 @@
 	  keys in the request are allowed, because clients send whole records
 	  while the fixtures name only the fields the server needs); arrays match
 	  element by element; numbers compare by value; "<any>" matches anything.
-	Headers aren't compared.
+	  A request missing a fixture field doesn't match.
+	- the Authorization header fits the fixture's: "Bearer <token>" matches
+	  any Bearer token; any other value matches only itself; a fixture without
+	  Authorization matches only a request without one. Other headers aren't
+	  compared.
 
 	Scripted responses (script) and failures (fail_next) come first, in the
 	order they were queued. Every request is recorded in `requests`. An
@@ -47,6 +51,7 @@ public:
 		std::wstring method ;
 		std::string path ;
 		boost::json::value body ;	//!< the fixture's request body (null for none)
+		std::wstring authorization ;	//!< the fixture's Authorization header ("" for none)
 		http_response response ;	//!< "<any>" already substituted
 	} ;
 
@@ -87,6 +92,11 @@ public:
 			item.method = widen(boost::json::value_to<std::string>(request.at("method"))) ;
 			item.path = boost::json::value_to<std::string>(request.at("path")) ;
 			item.body = request.at("body") ;
+			const boost::json::object &headers = request.at("headers").as_object() ;
+			if (headers.contains("Authorization"))
+			{
+				item.authorization = widen(boost::json::value_to<std::string>(headers.at("Authorization"))) ;
+			}
 			item.response.status = static_cast<int>(response.at("status").to_number<int64_t>()) ;
 			const boost::json::value &body = response.at("body") ;
 			if (! body.is_null())
@@ -158,7 +168,9 @@ public:
 		const std::string path = path_of(req.url) ;
 		for (auto item = exchanges.begin() ; item != exchanges.end() ; ++item)
 		{
-			if (item->method == req.method && item->path == path && body_matches(item->body, req.body))
+			if (item->method == req.method && item->path == path &&
+				authorization_matches(item->authorization, authorization_of(req)) &&
+				body_matches(item->body, req.body))
 			{
 				return item->response ;
 			}
@@ -186,6 +198,28 @@ private:
 	static std::wstring widen(const std::string &text)
 	{
 		return std::wstring(CA2W(text.c_str(), CP_UTF8)) ;
+	}
+
+	static std::wstring authorization_of(const http_request &req)
+	{
+		for (auto header = req.headers.begin() ; header != req.headers.end() ; ++header)
+		{
+			if (_wcsicmp(header->first.c_str(), L"Authorization") == 0)
+			{
+				return header->second ;
+			}
+		}
+		return std::wstring() ;
+	}
+
+	static bool authorization_matches(const std::wstring &fixture, const std::wstring &actual)
+	{
+		const std::wstring bearer(L"Bearer ") ;
+		if (fixture == L"Bearer <token>")
+		{
+			return actual.size() > bearer.size() && actual.compare(0, bearer.size(), bearer) == 0 ;
+		}
+		return fixture == actual ;
 	}
 
 	static bool is_any(const boost::json::value &value)
