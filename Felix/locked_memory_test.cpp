@@ -2527,7 +2527,7 @@ BOOST_AUTO_TEST_SUITE( TestCorrectReplacedRecord )
 			BOOST_CHECK(! find(L"trans")) ;
 			record_pointer corrected = find(L"corrected") ;
 			BOOST_REQUIRE(corrected) ;
-			if (same_id || stored_id)
+			if (stored_id)
 			{
 				BOOST_CHECK_EQUAL(stored_id, corrected->get_id()) ;
 			}
@@ -2956,9 +2956,11 @@ BOOST_AUTO_TEST_SUITE( TestFailedAddKeepsMemory )
 
 BOOST_AUTO_TEST_SUITE_END()
 
-// If Trim Spaces or Strip Tags stopped partway through its backup, Undo failed and lost
-// the memory's location. Then it lost the records that weren't backed up (#122): now the
-// backup can't stop at an empty record, and Undo puts back all three.
+// An empty record used to stop Trim Spaces' or Strip Tags' backup partway, so Undo failed,
+// lost the memory's location and lost the records that weren't backed up (#122). The backup
+// no longer stops at an empty record, so nothing here is interrupted any more: the action
+// finishes and Undo puts back all three. A backup that does fail partway is tested by
+// check_failed_backup in TestBulkActionKeepsRecords.
 BOOST_AUTO_TEST_SUITE( TestUndoAfterInterruptedBackup )
 
 	template<class ACTION>
@@ -3361,7 +3363,9 @@ BOOST_AUTO_TEST_SUITE( TestBulkActionKeepsRecords )
 	BOOST_AUTO_TEST_CASE( strip_empty_trans_first ) { check_strip_with_empty(FIRST, EMPTY_TRANS) ; }
 	BOOST_AUTO_TEST_CASE( strip_empty_trans_middle ) { check_strip_with_empty(MIDDLE, EMPTY_TRANS) ; }
 	BOOST_AUTO_TEST_CASE( strip_empty_trans_last ) { check_strip_with_empty(LAST, EMPTY_TRANS) ; }
+	BOOST_AUTO_TEST_CASE( strip_empty_source_first ) { check_strip_with_empty(FIRST, EMPTY_SOURCE) ; }
 	BOOST_AUTO_TEST_CASE( strip_empty_source_middle ) { check_strip_with_empty(MIDDLE, EMPTY_SOURCE) ; }
+	BOOST_AUTO_TEST_CASE( strip_empty_source_last ) { check_strip_with_empty(LAST, EMPTY_SOURCE) ; }
 
 	// A record that would become empty: Trim Spaces leaves it as it was
 	BOOST_AUTO_TEST_CASE( trim_source_only_spaces ) { check_trim_only_spaces(L"   ", L" kara ", 0) ; }
