@@ -410,3 +410,21 @@ F-B round 2 final runs at clean `32e869f`:
 - Full `tools\run-test-suites.ps1` #125: 316 suites, 2620 cases passed, 8180 assertions, 0 failed, **0 skipped** (from the suite blocks; the runner's own summary counts 2619 cases with assertions).
 
 Installer for the step 13 recheck: `tools\build-installer.ps1 -Unsigned -NoRegister` at `32e869f`, runlog #126 (exit 0, 2m18s). The result is `setup\Output\Felix_Setup_3.0.2.exe`, 28,833,554 bytes, SHA-256 `12ba7d5f4ac657f82c632c527bff644672c32c228b3af96f89665d2eea98469c`. It is unsigned, still version 3.0.2.
+
+### F-B round 3 (2026-12-05)
+
+The round 2 review was clean. Two small fixes, non-blocking, test-first:
+
+1. **`login` reads the server info.** `memory_remote::login` made a new client but never called `check_server`, so `max_results` stayed 0 after a login and the limit note never appeared. Nothing in the product calls `login` today. `login` now calls `check_server` before logging in. Its errors map as in `connect` (the shared helper in `memory_remote.cpp`): a 2.x server and an unreachable server give the same messages. Test: `after_login_a_concordance_at_the_server_limit_logs_a_note` in `test_memory_remote`.
+2. **Tie-breaking.** The longest-term choice compares trimmed lengths (`boost::trim_copy`), so spaces at the ends can't make a term win. Tests in `test_search_window_remote`:
+   - `of_two_terms_the_same_length_the_first_goes_to_the_server` ("tray", "turn" sends "tray");
+   - `trailing_spaces_dont_make_a_term_longer` ("turn", "tray" with three trailing spaces sends "turn").
+
+| What | Result | Run |
+|---|---|---|
+| Red: build with the new tests | ok | #131 |
+| Red: the five suites | 2 failed: `after_login_a_concordance_at_the_server_limit_logs_a_note` and `trailing_spaces_dont_make_a_term_longer`. The same-length test passed, because it covers existing behaviour | #132 |
+| Green: build; the five suites | ok; 181 cases, 0 failed | #133, #134 |
+| Mutation probe: `>` changed to `>=` in the length check (reverted) | both tie-break tests failed | #135, #136 |
+
+Commit: `82933c1`.
