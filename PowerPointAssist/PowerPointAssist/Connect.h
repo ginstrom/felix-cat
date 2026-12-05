@@ -303,6 +303,10 @@ public:
 	void set_english_review_menu_text();
 	void set_japanese_review_menu_text();
 
+	// Sets the text of the Get/Set items and the mode item, for the current
+	// mode and language (#80, #105).
+	void set_mode_menu_text();
+
 
 	void set_button_image(Office::_CommandBarButtonPtr& button, const int image_id) ;
 

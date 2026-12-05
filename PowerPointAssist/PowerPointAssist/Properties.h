@@ -154,7 +154,7 @@ public:
 		{
 			ATLASSERT(FALSE && "Raised exception in file_logger") ;
 			except::CComException ce(err) ;
-			ce.notify_user(_T("Abbreviations Error")) ;
+			ce.notify_user(_T("Shortcuts Error")) ;
 		}		
 		catch(except::CException &e)
 		{

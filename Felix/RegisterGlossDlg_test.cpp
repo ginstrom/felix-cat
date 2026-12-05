@@ -124,4 +124,147 @@ BOOST_AUTO_TEST_SUITE( TestCRegisterGlossDlg )
 
 
 BOOST_AUTO_TEST_SUITE_END()
+
+// #41: the labels of the Add Glossary Entry dialog (IDD_ADD_GLOSS), read from
+// the dialog templates in the language DLLs (lang\EngResource.dll, lang\JpnResource.dll).
+BOOST_AUTO_TEST_SUITE( TestAddGlossaryEntryLabels )
+
+	// Reads one control's text from a DIALOGEX template, without creating the dialog.
+	struct dialog_template_reader
+	{
+		const BYTE *p ;
+		explicit dialog_template_reader(const void *start) : p(static_cast<const BYTE*>(start)) {}
+
+		WORD word() { WORD w = *reinterpret_cast<const WORD*>(p) ; p += sizeof(WORD) ; return w ; }
+		DWORD dword() { DWORD d = *reinterpret_cast<const DWORD*>(p) ; p += sizeof(DWORD) ; return d ; }
+		void align(size_t n) { p = reinterpret_cast<const BYTE*>((reinterpret_cast<ULONG_PTR>(p) + n - 1) & ~(ULONG_PTR)(n - 1)) ; }
+		wstring sz()
+		{
+			const wchar_t *s = reinterpret_cast<const wchar_t*>(p) ;
+			wstring text(s) ;
+			p += (text.size() + 1) * sizeof(wchar_t) ;
+			return text ;
+		}
+		// A name or an ordinal (0xFFFF then a WORD); returns the name, or "" for an ordinal.
+		wstring sz_or_ord()
+		{
+			if (*reinterpret_cast<const WORD*>(p) == 0xFFFF)
+			{
+				p += 2 * sizeof(WORD) ;
+				return wstring() ;
+			}
+			return sz() ;
+		}
+	} ;
+
+	wstring control_text(LPCWSTR dll_name, int dialog_id, DWORD control_id)
+	{
+		wchar_t path[MAX_PATH] = {0} ;
+		::GetModuleFileNameW(NULL, path, MAX_PATH) ;
+		::PathRemoveFileSpecW(path) ;
+		::PathAppendW(path, L"lang") ;
+		::PathAppendW(path, dll_name) ;
+		HMODULE module = ::LoadLibraryExW(path, NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE) ;
+		BOOST_REQUIRE(module != NULL) ;
+		HRSRC res = ::FindResourceW(module, MAKEINTRESOURCEW(dialog_id), MAKEINTRESOURCEW(5)) ;	// RT_DIALOG
+		BOOST_REQUIRE(res != NULL) ;
+		dialog_template_reader in(::LockResource(::LoadResource(module, res))) ;
+
+		wstring found = L"(control not found)" ;
+		BOOST_REQUIRE_EQUAL(in.word(), 1) ;			// dlgVer
+		BOOST_REQUIRE_EQUAL(in.word(), 0xFFFF) ;	// signature: DLGTEMPLATEEX
+		in.dword() ;								// helpID
+		in.dword() ;								// exStyle
+		const DWORD style = in.dword() ;
+		const WORD count = in.word() ;
+		in.p += 4 * sizeof(short) ;					// x, y, cx, cy
+		in.sz_or_ord() ;							// menu
+		in.sz_or_ord() ;							// class
+		in.sz() ;									// title
+		if (style & (DS_SETFONT | DS_SHELLFONT))
+		{
+			in.word() ;								// point size
+			in.word() ;								// weight
+			in.p += 2 ;								// italic, charset
+			in.sz() ;								// typeface
+		}
+		for (WORD i = 0 ; i < count ; ++i)
+		{
+			in.align(sizeof(DWORD)) ;
+			in.p += 3 * sizeof(DWORD) ;				// helpID, exStyle, style
+			in.p += 4 * sizeof(short) ;				// x, y, cx, cy
+			const DWORD id = in.dword() ;
+			in.sz_or_ord() ;						// class
+			const wstring text = in.sz_or_ord() ;
+			const WORD extra = in.word() ;
+			in.p += extra ;
+			if (id == control_id)
+			{
+				found = text ;
+				break ;
+			}
+		}
+		::FreeLibrary(module) ;
+		return found ;
+	}
+
+	// The dialog, created hidden from the language DLL, so that the label's
+	// text can be measured with its own font.
+	INT_PTR CALLBACK add_gloss_dialog_proc(HWND, UINT, WPARAM, LPARAM) { return FALSE ; }
+
+	// The label's text width, minus the width of its box, in pixels (> 0: doesn't fit on one line).
+	int label_overflow(LPCWSTR dll_name, int control_id)
+	{
+		wchar_t path[MAX_PATH] = {0} ;
+		::GetModuleFileNameW(NULL, path, MAX_PATH) ;
+		::PathRemoveFileSpecW(path) ;
+		::PathAppendW(path, L"lang") ;
+		::PathAppendW(path, dll_name) ;
+		HMODULE module = ::LoadLibraryExW(path, NULL, LOAD_LIBRARY_AS_DATAFILE) ;
+		BOOST_REQUIRE(module != NULL) ;
+		HWND dialog = ::CreateDialogParamW(module, MAKEINTRESOURCEW(IDD_ADD_GLOSS), NULL, add_gloss_dialog_proc, 0) ;
+		BOOST_REQUIRE(dialog != NULL) ;
+		BOOST_CHECK(! ::IsWindowVisible(dialog)) ;
+		HWND label = ::GetDlgItem(dialog, control_id) ;
+		BOOST_REQUIRE(label != NULL) ;
+		wchar_t text[256] = {0} ;
+		::GetWindowTextW(label, text, 256) ;
+		RECT box = {0} ;
+		::GetClientRect(label, &box) ;
+		HDC dc = ::GetDC(label) ;
+		HGDIOBJ old_font = ::SelectObject(dc, reinterpret_cast<HFONT>(::SendMessageW(label, WM_GETFONT, 0, 0))) ;
+		SIZE size = {0} ;
+		::GetTextExtentPoint32W(dc, text, static_cast<int>(wcslen(text)), &size) ;
+		::SelectObject(dc, old_font) ;
+		::ReleaseDC(label, dc) ;
+		::DestroyWindow(dialog) ;
+		::FreeLibrary(module) ;
+		return size.cx - (box.right - box.left) ;
+	}
+
+	// The label wraps rather than clipping, and its box is one line high, so
+	// text wider than the box would lose its last word.
+	BOOST_AUTO_TEST_CASE( english_glossary_translation_label_fits )
+	{
+		BOOST_CHECK_LE(label_overflow(L"EngResource.dll", IDC_TRANS_GLOSS_STATIC), 0) ;
+	}
+	BOOST_AUTO_TEST_CASE( japanese_glossary_translation_label_fits )
+	{
+		BOOST_CHECK_LE(label_overflow(L"JpnResource.dll", IDC_TRANS_GLOSS_STATIC), 0) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( english_glossary_translation_label )
+	{
+		BOOST_CHECK_EQUAL(control_text(L"EngResource.dll", IDD_ADD_GLOSS, IDC_TRANS_GLOSS_STATIC), L"GLOSSARY TRANSLATION") ;
+	}
+	BOOST_AUTO_TEST_CASE( english_glossary_source_label )
+	{
+		BOOST_CHECK_EQUAL(control_text(L"EngResource.dll", IDD_ADD_GLOSS, IDC_SOURCE_GLOSS_STATIC), L"GLOSSARY SOURCE") ;
+	}
+	BOOST_AUTO_TEST_CASE( japanese_glossary_translation_label_unchanged )
+	{
+		BOOST_CHECK_EQUAL(control_text(L"JpnResource.dll", IDD_ADD_GLOSS, IDC_TRANS_GLOSS_STATIC), L"\x8A33\x8A9E") ;	// 訳語
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
 #endif

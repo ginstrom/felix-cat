@@ -45,6 +45,8 @@ using namespace except ;
 #define CATCH_COM_ERRORS(msg) catch (_com_error &e ) { return handle_exception( e, msg ) ; }
 
 #define CATCH_ALL(msg) CATCH_C_EXCEPTIONS(_T(msg)) CATCH_COM_EXCEPTIONS(_T(msg)) CATCH_WIN_EXCEPTIONS(_T(msg)) CATCH_SW_EXCEPTIONS(_T(msg)) CATCH_EXCEPTIONS(_T(msg)) CATCH_COM_ERRORS(_T(msg))
+// As CATCH_ALL, with a message that is not a string literal.
+#define CATCH_ALL_TEXT(msg) CATCH_C_EXCEPTIONS(msg) CATCH_COM_EXCEPTIONS(msg) CATCH_WIN_EXCEPTIONS(msg) CATCH_SW_EXCEPTIONS(msg) CATCH_EXCEPTIONS(msg) CATCH_COM_ERRORS(msg)
 
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
@@ -150,6 +152,8 @@ public:
 	bool set( bool as_plaintext ) { return m_controller.OnSetAction( as_plaintext ) ; }
 	bool look_up_next( bool as_plaintext ) { return m_controller.OnLookupNextAction( as_plaintext ) ; }
 	bool look_up_next_trans( bool as_plaintext ) { return m_controller.OnLookupNextTransAction( as_plaintext ) ; }
+	bool reflect_trans_edits( bool as_plaintext ) { return m_controller.OnTrans2MemAction( as_plaintext ) ; }
+	bool report_error( const wstring &action ) { return m_controller.report_current_exception( CString( action.c_str() ) ) ; }
 } ;
 
 // Auto Translate Selection: the segments up to the end of the original selection.
@@ -571,13 +575,10 @@ bool WordController::OnAutoTransFuzzyAction(  bool as_plaintext  )
 	try
 	{
 		m_is_auto = true ;
-		
-		if ( ! ( m_properties.get_classic_if() || m_is_trans_mode ) ) 
-		{
-			return OnTrans2MemAction( as_plaintext ) ;
-		}
-		
-		return m_commands->translate_to_fuzzy( as_plaintext ) ;
+
+		// In Review Mode this runs Reflect Trans Edits, and an error names that command (#94).
+		const bool reflect = translation_commands::runs_reflect_trans_edits( !! m_properties.get_classic_if(), m_is_trans_mode ) ;
+		return m_commands->translate_to_fuzzy_or_reflect( reflect, as_plaintext ) ;
 	}	
 	CATCH_ALL("Action: Auto translating until next fuzzy segment")
 		
@@ -2231,6 +2232,17 @@ bool WordController::SelectionIsEmpty()
 bool WordController::OnShiftStateAction()
 {
 	return true ;
+}
+
+// Called inside a catch block: reports the exception being handled, as CATCH_ALL
+// would, naming `action`. Other exception types go on to the caller, as before.
+bool WordController::report_current_exception( CString action )
+{
+	try
+	{
+		throw ;
+	}
+	CATCH_ALL_TEXT( action )
 }
 
 bool WordController::handle_exception( std::exception &e, CString msg )

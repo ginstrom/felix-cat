@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "translation_commands.h"
 
+#include <comdef.h>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -45,11 +46,17 @@ namespace
 		bool				throw_on_write ;
 		int					lookups_left ;
 		int					escape_after ;	// number of checks before Escape is pressed
+		bool				reflect_result ;
+		bool				throw_on_reflect ;
+		std::wstring		reported_action ;
+		HRESULT				reported_hr ;
+		std::string			reported_what ;
 		translation_commands commands ;
 
 		explicit fake_host( const selection_extent &selection, double score = 1.0 ) :
 			extent( selection ), set_result( true ), empty( false ), throw_on_write( false ),
-			lookups_left( 1 ), escape_after( 100 ), commands( *this )
+			lookups_left( 1 ), escape_after( 100 ), reflect_result( true ), throw_on_reflect( false ), reported_hr( S_OK ),
+			commands( *this )
 		{
 			match.trans = L"TRANS" ;
 			match.score = score ;
@@ -84,6 +91,35 @@ namespace
 			return lookups_left-- > 0 ;
 		}
 		bool look_up_next_trans( bool ) { calls += "next-trans " ; return true ; }
+
+		bool reflect_trans_edits( bool as_plaintext )
+		{
+			calls += ( as_plaintext ? "reflect-plain " : "reflect " ) ;
+			if ( throw_on_reflect )
+			{
+				throw _com_error( 0x800401F3 ) ;	// Invalid class string, as in #94
+			}
+			return reflect_result ;
+		}
+		// Records the action and the exception being handled.
+		bool report_error( const std::wstring &action )
+		{
+			calls += "error " ;
+			reported_action = action ;
+			try
+			{
+				throw ;
+			}
+			catch ( _com_error &e )
+			{
+				reported_hr = e.Error() ;
+			}
+			catch ( std::exception &e )
+			{
+				reported_what = e.what() ;
+			}
+			return false ;
+		}
 	} ;
 
 	class fake_auto_segments : public auto_segments
@@ -426,6 +462,61 @@ BOOST_AUTO_TEST_SUITE( test_translation_commands_normal_use )
 		no_text.has_text = false ;
 		BOOST_CHECK( ! blank.commands.memory_to_document( no_text, false ) ) ;
 		BOOST_CHECK_EQUAL( blank.calls, "" ) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #94: Translate to Fuzzy's menu item and shortcut run Reflect Trans Edits in
+// Review Mode. An error must name the command that was running.
+BOOST_AUTO_TEST_SUITE( test_translate_to_fuzzy_or_reflect )
+
+	bool contains( const std::wstring &text, const std::wstring &part )
+	{
+		return text.find( part ) != std::wstring::npos ;
+	}
+
+	BOOST_AUTO_TEST_CASE( reflect_error_names_reflect_trans_edits )
+	{
+		fake_host host( normal_text() ) ;
+		host.throw_on_reflect = true ;
+		BOOST_CHECK( ! host.commands.translate_to_fuzzy_or_reflect( true, false ) ) ;
+		BOOST_CHECK_EQUAL( host.calls, "reflect error " ) ;
+		BOOST_CHECK_EQUAL( host.reported_hr, (HRESULT)0x800401F3 ) ;
+		BOOST_CHECK( contains( host.reported_action, L"Reflect Trans Edits" ) ) ;
+		BOOST_CHECK( ! contains( host.reported_action, L"fuzzy" ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( translate_to_fuzzy_error_keeps_its_text )
+	{
+		fake_host host( normal_text() ) ;
+		host.throw_on_write = true ;
+		BOOST_CHECK( ! host.commands.translate_to_fuzzy_or_reflect( false, false ) ) ;
+		BOOST_CHECK_EQUAL( host.calls, "next error " ) ;
+		BOOST_CHECK_EQUAL( host.reported_what, "write failed" ) ;
+		BOOST_CHECK( host.reported_action == L"Action: Auto translating until next fuzzy segment" ) ;
+	}
+	BOOST_AUTO_TEST_CASE( review_mode_runs_only_reflect_trans_edits )
+	{
+		fake_host host( normal_text() ) ;
+		BOOST_CHECK( host.commands.translate_to_fuzzy_or_reflect( true, false ) ) ;
+		BOOST_CHECK_EQUAL( host.calls, "reflect " ) ;
+
+		fake_host plain( normal_text() ) ;
+		plain.reflect_result = false ;
+		BOOST_CHECK( ! plain.commands.translate_to_fuzzy_or_reflect( true, true ) ) ;
+		BOOST_CHECK_EQUAL( plain.calls, "reflect-plain " ) ;
+	}
+	BOOST_AUTO_TEST_CASE( translation_mode_runs_only_translate_to_fuzzy )
+	{
+		fake_host host( normal_text(), 0.5 ) ;
+		BOOST_CHECK( host.commands.translate_to_fuzzy_or_reflect( false, false ) ) ;
+		BOOST_CHECK_EQUAL( host.calls, "next " ) ;
+	}
+	BOOST_AUTO_TEST_CASE( reflect_only_in_review_mode_without_classic_menu )
+	{
+		BOOST_CHECK( translation_commands::runs_reflect_trans_edits( false, false ) ) ;
+		BOOST_CHECK( ! translation_commands::runs_reflect_trans_edits( false, true ) ) ;
+		BOOST_CHECK( ! translation_commands::runs_reflect_trans_edits( true, false ) ) ;
+		BOOST_CHECK( ! translation_commands::runs_reflect_trans_edits( true, true ) ) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()
