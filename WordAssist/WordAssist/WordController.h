@@ -142,6 +142,7 @@ public:
 	void OnDocumentOpenAction(LPDISPATCH doc);
 	void set_parser(LPDISPATCH parser);
 private:
+	bool report_current_exception( CString action ) ;
 	bool handle_exception(std::exception &e, CString msg );
 	bool handle_exception(except::CComException &com_exception, CString msg );
 	bool handle_exception(except::CWinException &e, CString msg );

@@ -59,6 +59,13 @@ public:
 	virtual bool set( bool as_plaintext ) = 0 ;
 	virtual bool look_up_next( bool as_plaintext ) = 0 ;
 	virtual bool look_up_next_trans( bool as_plaintext ) = 0 ;
+
+	// Reflect Trans Edits (#94)
+	//! Runs Reflect Trans Edits. Errors are thrown, not reported.
+	virtual bool reflect_trans_edits( bool as_plaintext ) = 0 ;
+	//! Called inside a catch block: reports the exception being handled, naming
+	//! `action` as the command that failed. Returns the command's result.
+	virtual bool report_error( const std::wstring &action ) = 0 ;
 } ;
 
 //! The segments that Auto Translate Selection works through.
@@ -191,6 +198,37 @@ public:
 				m_host.set_auto_off() ;
 				return true ;
 			}
+		}
+	}
+
+	//! The command named in the error message when Translate to Fuzzy fails.
+	static const wchar_t *translate_to_fuzzy_action() { return L"Action: Auto translating until next fuzzy segment" ; }
+	//! The command named in the error message when Reflect Trans Edits fails (#94).
+	static const wchar_t *reflect_trans_edits_action() { return L"Action: Reflecting translation edits in the memory (Reflect Trans Edits)" ; }
+
+	//! True if Translate to Fuzzy's menu item and shortcut run Reflect Trans Edits:
+	//! in Review Mode, unless the classic menu is used.
+	static bool runs_reflect_trans_edits( bool classic_if, bool trans_mode )
+	{
+		return ! ( classic_if || trans_mode ) ;
+	}
+
+	//! Translate to Fuzzy's menu item and shortcut. If the command throws, the
+	//! host reports the error, naming the command that was running (#94).
+	bool translate_to_fuzzy_or_reflect( bool reflect, bool as_plaintext )
+	{
+		const wchar_t *action = reflect ? reflect_trans_edits_action() : translate_to_fuzzy_action() ;
+		try
+		{
+			if ( reflect )
+			{
+				return m_host.reflect_trans_edits( as_plaintext ) ;
+			}
+			return translate_to_fuzzy( as_plaintext ) ;
+		}
+		catch ( ... )
+		{
+			return m_host.report_error( action ) ;
 		}
 	}
 
