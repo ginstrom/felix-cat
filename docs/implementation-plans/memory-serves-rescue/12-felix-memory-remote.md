@@ -331,3 +331,43 @@ Maintainer decision recorded above (deviation 3): for 3.0 a failed write showing
 Commits: `ce24c20` tests and filters tab; `382acb3` `requires_prog_id` deleted; plus this record.
 
 Final runs at clean `68fbd6b`: Testing build #98 (up to date, built from this source in #96); `test_memory_remote`, `test_connection_string`, `test_memory_serves_client` #99 (136 cases, 0 failed); full `tools\run-test-suites.ps1` #100 (315 suites, 2603 cases passed, 8124 assertions, 0 failed, **0 skipped**). BUILDING.md's assertion count is updated to 8124 in the docs-only commit that adds this paragraph.
+
+### F-B: Search Memory window found nothing in remote memories (2026-12-05)
+
+Found by step 13 in the VM: with a Memory Serves 3.0 memory connected, File › Search Memory said "No Matches" for words in the memory, and the server got no request. Concordance from the menu worked.
+
+**Root cause.** The suspicion that `memory_remote::perform_search` was at fault was wrong: the Search window never calls it. `CSearchWindow::get_search_matches` calls `search_runner::get_matches` only `if (mem->is_local())`, because `get_matches` walks `mem->get_records()`, which remote memories don't have (`get_records` throws). That check is in the imported 3.0.x source (`f5fa89e`), so the COM version never searched remote memories in this window either. It is not a step 12 regression. The window uses search terms (`m_search_runner`), not `search_query_params`; the terms are untagged text, `source:`, `trans:`, `context:`, `created-by:`, `modified-by:`, dates, numbers, `validated:`, `regex:` and `mem:`/`gloss:`. Local memories are filtered with `get_matcher` over every record.
+
+**Fix: best effort over v1.** v1 has no call that lists a memory's records (C7 has no `records-page` method) and no regex search. So `search_runner::get_remote_matches` works like this:
+- It takes the **first plain-text term**: untagged, `source:` or `trans:`, not `regex:`, not empty or `*`.
+- It asks the memory's `perform_search` with it. That means concordance on source, on trans, or both for an untagged term.
+- It drops duplicates by record id, then filters the candidates with **every** term, exactly as for local memories, and builds matches as `get_matches` does: memory id, location and trans markup.
+- `CSearchWindow::get_search_matches` calls it for non-local memories.
+
+Failures are logged by `perform_search` and give no results (R17).
+
+**Limits (documented in `match_filters.h`):**
+- Concordance returns at most the server's `max_results` records per field (20 in the fixtures), first by id, so a remote search can miss records.
+- An untagged term matches context locally, but the server searches only source and trans.
+- A search made only of tag terms or regex terms asks the server nothing and shows nothing from remote memories. That is the old behaviour.
+- Replace (`get_replace_matches`) is unchanged and still local only.
+
+**Tests:** new suite `test_search_window_remote` in `Felix/SearchWindow_test.cpp`, 8 cases. It drives `CSearchWindow::get_search_matches` with a `memory_remote` on `FakeTransport::from_fixtures()` in a `FelixModelInterfaceFake`.
+- "please" → concordance source (scripted empty) and trans (the `concordance-trans` fixture) → 3 matches with the memory's id and name.
+- `source:用紙トレイ` → one source request (the `concordance-source` fixture) → 2 matches.
+- `trans:please` → one trans request → 3 matches.
+- "please" + "printer" + `reliability-gt:1` → record 3 only.
+- A record found in both fields is shown once.
+- Tag-only, regex-only and `source:*` terms ask nothing.
+- A `mem:` filter for another memory asks nothing.
+- Transport failures give 0 matches and don't throw.
+
+No new contract exchange was needed. The empty source answers and the duplicate record are scripted responses.
+
+| What | Result | Run |
+|---|---|---|
+| Red: build with the new tests, no fix | ok | #107 |
+| Red: `test_search_window_remote` | 5 of 8 failed (no concordance request, 0 matches). The 3 "asks nothing"/"fails quietly" cases passed: the unfixed window asks nothing for any term | #108 |
+| Green: build; `test_search_window_remote`, `TestCSearchWindow`, `test_memory_remote`, `test_connection_string`, `test_memory_serves_client` | ok; 169 cases, 0 failed | #109, #110 |
+
+Commit: `9c800b3`. The final runs at a clean HEAD and the installer are recorded below.
