@@ -76,3 +76,8 @@ Findings and observations (not fixed; for the maintainer to triage):
 - `scripts/ms13-inventory.ps1` was fixed during the run (hashes files with shared read, fixed uninstall-entry loop); the hash in the artifacts table above is stale for that file.
 
 Not yet run: A2, A3, F2, F3, Restart Manager, silent-install defaults, rollback to 2.1.3 (part 2, needs a snapshot restore and sign-in); the manual pages in the VM browser.
+
+Maintainer decisions after part 1:
+- F-A: decided: document. The firewall rule stays private-only; the fix is a separate docs change (step 09 and the manual), not part of step 13.
+- N-1: decided: keep Felix's user name as `created_by`, matching 2.x. A1 passes as recorded.
+- F-B: the step 12 engineer is fixing it test-first on the host. Do not rerun the Search Memory check until a new Felix build is supplied.
