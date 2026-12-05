@@ -66,6 +66,30 @@ BOOST_AUTO_TEST_SUITE( TestSetEditorHtml )
 		{
 			set_editor_html(doc, _bstr_t(text)) ;
 		}
+		// The steps on the document's undo stack, or -1 if it has no undo manager.
+		int undo_steps()
+		{
+			CComPtr<IOleUndoManager> manager ;
+			CComQIPtr<IServiceProvider> services(doc) ;
+			if (! services || FAILED(services->QueryService(SID_SOleUndoManager, IID_IOleUndoManager, (void**)&manager)) || ! manager)
+			{
+				return -1 ;
+			}
+			CComPtr<IEnumOleUndoUnits> units ;
+			if (FAILED(manager->EnumUndoable(&units)) || ! units)
+			{
+				return -1 ;
+			}
+			int count = 0 ;
+			CComPtr<IOleUndoUnit> unit ;
+			ULONG fetched = 0 ;
+			while (units->Next(1, &unit, &fetched) == S_OK)
+			{
+				++count ;
+				unit.Release() ;
+			}
+			return count ;
+		}
 	} ;
 
 	BOOST_AUTO_TEST_CASE( formatted_keeps_own_tags )
@@ -104,6 +128,18 @@ BOOST_AUTO_TEST_SUITE( TestSetEditorHtml )
 		editor.set(L"<span style=\"color: red\">red</span>") ;
 		editor.set(L"plain") ;
 		BOOST_CHECK_EQUAL(editor.body_html(), L"plain") ;
+	}
+	// App check s40: the dialog is reused, so Undo after loading a record
+	// brought back the text from the dialog's previous use.
+	BOOST_AUTO_TEST_CASE( loading_text_leaves_nothing_to_undo )
+	{
+		editor_doc editor ;
+		// an editor in use has an undo manager (MSHTML makes one when it is first asked for)
+		BOOST_REQUIRE_EQUAL(editor.undo_steps(), 0) ;
+		editor.set(L"d1 gui new") ;
+		editor.set(L"<b>Formatted.</b> undo") ;
+		BOOST_CHECK_EQUAL(editor.undo_steps(), 0) ;
+		BOOST_CHECK_EQUAL(editor.body_html(), L"<b>formatted.</b> undo") ;
 	}
 	BOOST_AUTO_TEST_CASE( formatted_then_other_formatting )
 	{
