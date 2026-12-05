@@ -29,6 +29,6 @@ Run `-Only TestApp2MemoriesReread`: record the raw failure first (before adding 
 ## Execution record
 
 - **Raw run** (no `expected_failures`, `qa-runs\3.0.3-com\red03`): both cases failed at the identity check, "the list a loop is using was refilled". So `CMemories::load_memories` has the #114 problem for `App2.Memories` and `App2.Glossaries`. No crash (the tests stop before using the enumerator).
-- Not fixed, as the plan says. Issue text drafted (not filed): `qa-runs\3.0.3-com\issue-draft-memories-reread.md`. It also lists, from the code only, `CSearchResults::set_matches` (`CurrentMatches`, `CurrentGlossMatches`) and the shared `CurrentMatch` object.
+- Not fixed, as the plan says. Issue text drafted in `qa-runs\3.0.3-com\issue-draft-memories-reread.md`, then filed (user-approved, 2026-12-05) as **#139** (open). Debug Felix reproduced it in the s39 app check (assertion `vector iterators incompatible`). It also lists, from the code only, `CSearchResults::set_matches` (`CurrentMatches`, `CurrentGlossMatches`) and the shared `CurrentMatch` object.
 - **With `expected_failures(1)`** (`qa-runs\3.0.3-com\expected03`): `TestApp2MemoriesReread`, `TestApp2ActiveLoaded`, `TestApp2`: 17 cases, 0 failed; each new case reports "1 expected failure".
 - The test helper gives `CApp2` its first reference (`make_list_app2`), see step 02's record.

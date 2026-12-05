@@ -41,12 +41,12 @@ Order: 01, 02, 03, 04, one at a time (one build at a time on this machine).
 |---|---|
 | #114: new `CRecords` per read; loop + re-read test, memory and glossary | 01 |
 | #76: new wrapper per read; counts and `IsMemory`; nothing loaded adds nothing; earlier reference keeps old memory | 02 |
-| `CMemories::load_memories` tested; separate issue if it fails | 03 |
+| `CMemories::load_memories` tested; separate issue if it fails (it failed: #139) | 03 |
 | Repeat the #114 script in Debug and Release; release-note text | 04 (scripts), feature doc |
 
 ## Completion
 
-All unit suites pass on the head commit, with counts in the feature doc. Red and green counts and mutation results recorded per step. App checks written as scripts in `qa-runs\3.0.3-com\` for the supervised session.
+All unit suites pass on the head commit, with counts in the feature doc. Red and green counts and mutation results recorded per step. App checks written as scripts in `qa-runs\3.0.3-com\` for the supervised session; they ran in s39 and s40 (2026-12-05), results in the feature doc's "App checks".
 
 ## Open questions
 
