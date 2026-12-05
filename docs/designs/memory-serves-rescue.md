@@ -425,7 +425,7 @@ P5 can start as soon as P2 has tagged a fixture set, in parallel with P3 and P4.
 **Felix (C++ suites, `tools/run-test-suites.ps1`)**
 
 - `test_connection_string`: every row of §5.6.3.
-- `test_memory_serves_client`: each endpoint against the fake. The 401→relogin→retry path. 500, timeout and connection-refused paths raise `memory_serves_error` with the right status.
+- `test_memory_serves_client`: each endpoint against the fake. The 401→relogin→retry path. 500 raises `memory_serves_error` with the right status; timeout and connection-refused raise the transport's `except::CException` (`memory_serves_error` derives from it), so callers catch `memory_serves_error` first. (Amended 2026-12-05 to match C7 in the plan.)
 - `test_memory_remote` / `test_record_remote` (rewritten): today's 14 tests' behaviors, plus:
   - lookup failure → no candidates and a log entry (R17)
   - write failure → exception

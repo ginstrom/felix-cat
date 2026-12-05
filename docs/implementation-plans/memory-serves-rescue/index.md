@@ -184,7 +184,7 @@ Objects:
 - `common/http_transport.h`:
   - `struct http_request { std::wstring method; std::wstring url; std::vector<std::pair<std::wstring, std::wstring>> headers; std::string body; };` (body is UTF-8)
   - `struct http_response { int status = 0; std::string body; };`
-  - `class http_transport { public: virtual ~http_transport() {} virtual http_response send(const http_request &req) = 0; };` It throws `except::CException` on transport failure (unreachable host, timeout).
+  - `class http_transport { public: virtual ~http_transport() {} virtual http_response send(const http_request &req) = 0; };` It throws `except::CException` on transport failure (unreachable host, timeout). The WinHTTP implementation opens its session with `WINHTTP_ACCESS_TYPE_NO_PROXY` (Memory Serves is a LAN service; passwords and tokens must not pass through a proxy). `update_check.cpp` keeps the automatic proxy.
   - `typedef std::shared_ptr<http_transport> transport_ptr;`
 - `common/winhttp_transport.h/.cpp`: `class winhttp_transport : public http_transport`. Timeouts are resolve 5000, connect 5000, send 15000 and receive 15000 ms. HTTP only, no redirects. The WinHTTP RAII handle and `last_error` helpers move to `common/winhttp_handle.h`, shared with `Felix/update_check.cpp`.
 - `Felix/memory_serves_client.h/.cpp`, namespace `mem_engine`:
@@ -206,7 +206,7 @@ Objects:
   - Records are `record_local` with `set_id(server id)`. JSON goes through Boost.JSON. `boost/json/src.hpp` is compiled in exactly one translation unit, `Felix/boost_json_impl.cpp` (created by step 10, whose C++ scoring-vector test is the first user). Every other file includes only `boost/json.hpp`.
   - `add_by_id(recid, source, trans)` on a remote memory: if `record_by_id` finds it, update source and trans; otherwise add it with a **server-assigned** id. 2.x behaved the same way, because its client dropped `id` before adding.
 - `Felix/fake_transport.h` (test only): `class FakeTransport : public http_transport` with:
-  - `static std::shared_ptr<FakeTransport> from_fixtures();` loads C6 exchanges from `TestData/memory_serves/v1/contract` via `repo_path` in `common/test_paths.h`. A request matches an exchange when method, path and body match, with `"<any>"` acting as a wildcard.
+  - `static std::shared_ptr<FakeTransport> from_fixtures();` loads C6 exchanges from `TestData/memory_serves/v1/contract` via `repo_path` in `common/test_paths.h`. A request matches an exchange when the method and full path match exactly, every key of the fixture's request body is present in the request with a matching value (`"<any>"` matches any value; extra request keys are allowed, as the server ignores unknown fields), and the `Authorization` header agrees: a fixture `Bearer <token>` matches any Bearer header, a literal token matches exactly, and a fixture without `Authorization` matches only a request without one. The first matching exchange in file-name order wins. (Clarified 2026-12-05 in step 11 review: exact body equality can't serve both whole-record sends and the fixtures' partial bodies.)
   - `void script(http_response r);` queues a response. Queued responses are returned first, in order, **before** fixture matching.
   - `void fail_next(wstring message);` (the next send throws `CException`)
   - `std::vector<http_request> requests;`
