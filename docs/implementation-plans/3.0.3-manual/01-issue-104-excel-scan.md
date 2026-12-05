@@ -15,8 +15,8 @@ The Excel Review Mode page and the legacy pages say Set and Next and Get and Nex
 - Japanese: `jp/excel/review-mode.html`, `jp/6_2.html`, `jp/6_3.html` (2 each): the clause "スキャンの最大範囲（左右上下に5セル×5セルの範囲）に達する" becomes "シートの使用範囲の末尾に達する". The old Japanese text was also wrong (5 x 5 cells). A native-speaker wording check is welcome; it does not block.
 
 ## Verification
-`git diff --numstat` shows 2/2 per file. CR counts equal `HEAD`. App check A1 pending.
+`git diff --numstat` shows 2/2 per file. CR counts equal `HEAD`. App check A1 run in s37: cases 1 and 2 pass; case 3 (move to Sheet2) fails, a code bug filed as #143; the manual wording stands.
 
 ## Completion criteria
 - [x] Six files edited, nothing else. Commit 201b0e6.
-- [ ] A1 run.
+- [x] A1 run (s37; case 3 failure filed as #143).

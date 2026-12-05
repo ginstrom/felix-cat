@@ -14,14 +14,23 @@ Purpose: correct four documentation issues in the manual, English first, then th
 
 | ID | Task file | Outcome | Status |
 |---|---|---|---|
-| 01 | [01-issue-104-excel-scan.md](01-issue-104-excel-scan.md) | Excel next-cell scan stops at the end of the used area | done, 201b0e6 (EN and JP); check A1 pending |
-| 02 | [02-issue-113-formats.md](02-issue-113-formats.md) | About lists memory and glossary formats separately | EN done, ef4f3ee; JP for #86; check A2 pending |
-| 03 | [03-issue-115-preferences.md](03-issue-115-preferences.md) | Segmentation controls, five pages, spaces | EN done, 2b34092; JP count and separator done, 0aa1c1b; JP controls for #86; A3 run: controls pass, Abbreviations... fails (0x800401F3, Felix.Preferences not registered), sentence reworded, issue being drafted |
-| 04 | [04-issue-116-word-review.md](04-issue-116-word-review.md) | Review Mode names, delete prompt, FAQ, backticks | EN done (item 3 unchanged), 4d8261e; JP Wordfast and tab count, d893caa; rest for #86; check A4 pending |
+| 01 | [01-issue-104-excel-scan.md](01-issue-104-excel-scan.md) | Excel next-cell scan stops at the end of the used area | done, 201b0e6 (EN and JP); A1 run (s37): cases 1 and 2 pass; case 3 fails (no move to Sheet2, a code bug, filed as #143; manual wording stands) |
+| 02 | [02-issue-113-formats.md](02-issue-113-formats.md) | About lists memory and glossary formats separately | EN done, ef4f3ee; JP for #86; A2 run: file-type lists pass (s38); Excel Add Memory and Add Glossary pass (s37, recorded only in the release State line) |
+| 03 | [03-issue-115-preferences.md](03-issue-115-preferences.md) | Segmentation controls, five pages, spaces | EN done, 2b34092; JP count and separator done, 0aa1c1b; JP controls for #86; A3 run: controls pass, Abbreviations... fails (0x800401F3, Felix.Preferences not registered), sentence reworded (b25ba2d), filed as #144 |
+| 04 | [04-issue-116-word-review.md](04-issue-116-word-review.md) | Review Mode names, delete prompt, FAQ, backticks | EN done (item 3 unchanged), 4d8261e; JP Wordfast and tab count, d893caa; rest for #86; A4 run: menu names and captions pass (s37), Delete Record box pass (s38), Alt+Down pass (s40); Preferences names seen for Word and PowerPoint, Excel's not checked in the app |
 
 Tasks are independent and were done in order 01 to 04.
 
-## Pending app checks (not run: no Felix, Word, Excel or PowerPoint in this task)
+## App checks
+
+Run on 2026-12-05 in sessions s37 (by COM), s38 (COM and clicks) and s40 (Alt+Down from the keyboard), against installed Felix 3.0.2 with its Excel and PowerPoint add-ins, and in Word a Debug `WordAssist.dll` from the 3.0.3 Word work (SHA-256 821E8716...FB625). Evidence: `qa-runs/3.0.3-manual/app-checks-2026-12-05/` (s37), `qa-runs/3.0.3-manual/app-checks-s38/` (s38), `qa-runs/3.0.3-issue-73/fix/recheck-s40/result-review-shortcuts.txt` (s40, A4 Alt+Down). Results per check are in the feature record. Summary:
+
+- A1: cases 1 and 2 pass. Case 3 fails: Felix stays on Sheet1 instead of activating Sheet2. Same in 3.0.2; a code bug, filed as #143. The manual does not mention moving to the next sheet, so its wording stands.
+- A2: the four file-type lists pass (s38). Excel's Add Memory and Add Glossary pass (s37); that result is recorded only in the release State line (`docs/features/3.0.3-release.md`), not in a result file.
+- A3: both controls present in Word and PowerPoint, and the space-after-period behavior, pass. Abbreviations... fails in both ("Invalid class string", 0x800401F3): filed as #144, sentence reworded (b25ba2d).
+- A4: all pass. Word `Felix Preferences` and PowerPoint `User Preferences` were seen in the apps (s38, during A3). Still open: Excel's Preferences menu name was not checked in the app (resource only).
+
+The steps as planned:
 
 **A1 (#104), Excel.** Put text in A1 and AN80 of Sheet1, nothing between. Select A1, run Felix > Look up Next. Expect AN80 selected and looked up. Then on a sheet with text only in A1 and E3, run Look up Next from E3. Expect no move and no message. Add a Sheet2 with text in B2: on Sheet1 (text only in A1 and E3) run Look up Next from E3 and expect Sheet2 to become active (code: `checkNextSheet`, `FelixExcelIF.cpp:288-315`). Confirms the new wording.
 
@@ -37,10 +46,10 @@ Tasks are independent and were done in order 01 to 04.
 - `jp/word/review-mode.html`: menu names in 6.2.1 (the page says `[次の文の検索]` and `[選択範囲の検索]`; the Japanese resource has `次の訳文の検索` and `訳文の検索`), the `[*]` note (Word 2003 only), and the delete prompt (#116 items 1, 2, 4). Compare against the running Japanese menu first.
 - `jp/ppt/preferences.html` says three tabs; the English page says four. Check against the app.
 
-Issues #113, #115 and #116 stay open until then. #104 can close after A1.
+Issues #113, #115 and #116 stay open until then. #104 can close with the PR: A1 passed for the manual's wording.
 
 ## Completion criteria
 - [x] English corrections made for #104, #113, #115, #116 (item 3 of #116 deliberately unchanged, see the feature record).
 - [x] Japanese pages reviewed; fixable items fixed, the rest listed above.
 - [x] CRLF and encoding unchanged on every edited file.
-- [ ] Pending app checks A1 to A4 run (owner).
+- [x] App checks A1 to A4 run (s37, s38, s40), except Excel's Preferences menu name. Failures filed as #143 and #144.

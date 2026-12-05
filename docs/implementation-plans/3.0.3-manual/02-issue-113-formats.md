@@ -23,9 +23,9 @@ Excel add-in: `ExcelAssist/ExcelAssist/app_strings.xml:47-56` (`Add Glossary`, `
 - Not documented: opening an Excel file through `All files` (untested, as the issue says).
 
 ## Verification
-`git diff --numstat`: `about.html` 1/1; `1_2.html` changes only that paragraph. CR counts equal `HEAD` plus added lines. App check A2 pending.
+`git diff --numstat`: `about.html` 1/1; `1_2.html` changes only that paragraph. CR counts equal `HEAD` plus added lines. App check A2 run: the four file-type lists pass (s38); Excel Add Memory and Add Glossary pass (s37, recorded only in the release State line).
 
 ## Completion criteria
 - [x] English pages corrected. Commit ef4f3ee.
 - [ ] Japanese sentence (#86).
-- [ ] A2 run.
+- [x] A2 run (s37, s38).

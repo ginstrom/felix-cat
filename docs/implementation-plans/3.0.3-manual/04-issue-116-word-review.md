@@ -12,7 +12,7 @@ Index: [index.md](index.md). Size: S.
 | 4 | Delete prompt | Box titled `Delete Record`: `Are you sure you want to delete this record?` | `Felix/FelixENG.rc:1180`, `:1448`; `Felix/CommonWindowFunctionality.cpp:275-282`; Review Mode calls it at `Felix/view_state_review.cpp:137` |
 | 5 | FAQ 10.2.1 | `Felix > Felix Preferences` (Word), `Felix > User Preferences` (Excel, PowerPoint); stray "the" removed | Word `AddIn.rc:463`; PowerPoint `AddIn.rc:298` and `Connect.cpp:588`; Excel `english_strings.htm:128` and `en/excel/preferences.html:73` |
 | 6 | `Worfast` | `Wordfast` | typo |
-| 7 | Backtick | Removed in `en/word/preferences.html`. In `en/ppt/preferences.html` removed, and the name changed to `User Preferences`, because PowerPoint's menu item is that, not `Felix Preferences` as the issue says | as item 5; check A4 |
+| 7 | Backtick | Removed in `en/word/preferences.html`. In `en/ppt/preferences.html` removed, and the name changed to `User Preferences`, because PowerPoint's menu item is that, not `Felix Preferences` as the issue says | as item 5; PowerPoint menu `User Preferences` seen in the app (s38, during A3) |
 
 ## Changes
 - English: `en/word/review-mode.html`, `en/faq.html`, `en/word/preferences.html`, `en/ppt/preferences.html`. Commit 4d8261e.
@@ -26,4 +26,4 @@ The same old names remain on `en/5_2.html`, `5_3.html`, `5_4.html`, `8.html` and
 - [x] English items 1, 2, 4 to 7 done; item 3 decided.
 - [x] Japanese fixes made and listed.
 - [ ] Japanese review page (#86).
-- [ ] A4 run.
+- [x] A4 run (s37, s38, s40); Excel's Preferences menu name not checked in the app.

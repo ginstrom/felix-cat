@@ -21,10 +21,10 @@ Index: [index.md](index.md). Size: S.
 - Japanese, not done (#86): the two controls on `jp/5_5.html`, `jp/word/preferences.html` and `jp/ppt/preferences.html`. #115 stays open.
 
 ## Verification
-CR counts equal `HEAD` plus the added lines. App check A3 pending, including whether the Abbreviations button works in an installed build.
+CR counts equal `HEAD` plus the added lines. App check A3 run in s38: both controls and the space-after-period behavior pass in Word and PowerPoint; Abbreviations... fails in both ("Invalid class string", `Felix.Preferences` not registered), filed as #144, and the manual sentence was reworded (b25ba2d).
 
 ## Completion criteria
 - [x] English pages. Commit 2b34092.
 - [x] Japanese count and separator. Commit 0aa1c1b.
 - [ ] Japanese control entries (#86).
-- [ ] A3 run.
+- [x] A3 run (s38; Abbreviations... failure filed as #144).
