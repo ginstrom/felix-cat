@@ -380,12 +380,14 @@ namespace mem_engine
 		m_modified_on = string2wstring( modified_date.get_date_time_string( ) ) ;
 	}
 
-	/// TODO: IOC (don't read file right here)
+	// The user name in Felix's preferences (read at start-up, and changed by
+	// Preferences and Load Preferences). The preferences are saved in a file,
+	// not the registry, so reading the registry here gave an old name and
+	// reset the saved one (app check s39); it also read the registry for
+	// every new memory (#28).
 	wstring memory_header::get_current_user()
 	{
-		app_props::properties_general props ;
-		props.read_from_registry() ;
-		wstring user_name = CT2W(props.m_data.m_user_name) ;
+		const wstring user_name = app_props::get_props()->m_gen_props.get_user_name() ;
 		set_record_username(user_name) ;
 		return user_name ;
 	}

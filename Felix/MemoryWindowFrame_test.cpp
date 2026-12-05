@@ -2066,6 +2066,51 @@ BOOST_AUTO_TEST_SUITE( TestLoadedPreferencesUserName )
 		BOOST_CHECK(mem_engine::get_record_username() == L"Loaded Name") ;
 	}
 
+	// App check s39 (D1): the app path. The name is set (by Load Preferences or
+	// by Preferences OK), then a memory is made (as File > New, opening a file
+	// or adding the first record does), then records are added through the
+	// GUI (record created first) and through COM (not created). All use the name.
+	void check_records_use(frame_ptr frame, const wstring &name)
+	{
+		mem_engine::memory_pointer mem = frame->m_model->add_memory() ;
+
+		record_pointer gui_rec(new record_local()) ;
+		gui_rec->set_source(L"gui source") ;
+		gui_rec->set_trans(L"gui trans") ;
+		gui_rec->create() ;
+		frame->add_record(gui_rec) ;
+
+		record_pointer com_rec(new record_local()) ;
+		com_rec->set_source(L"com source") ;
+		com_rec->set_trans(L"com trans") ;
+		frame->add_record(com_rec) ;
+
+		BOOST_CHECK_EQUAL(string2string(name), string2string(gui_rec->get_creator())) ;
+		BOOST_CHECK_EQUAL(string2string(name), string2string(gui_rec->get_modified_by())) ;
+		BOOST_CHECK_EQUAL(string2string(name), string2string(com_rec->get_creator())) ;
+		BOOST_CHECK_EQUAL(string2string(name), string2string(com_rec->get_modified_by())) ;
+		BOOST_CHECK_EQUAL(string2string(name), string2string(mem->get_memory_info()->get_modified_by())) ;
+	}
+	BOOST_AUTO_TEST_CASE( loaded_name_used_after_new_memory )
+	{
+		user_name_setting restore ;
+		MAKE_TEST_FRAME(frame) ;
+		_tcscpy_s(frame->m_props->m_gen_props.m_data.m_user_name, _T("QA Loaded 28")) ;
+		frame->reflect_loaded_preferences(frame->m_appstate.m_preferred_gui_lang) ;
+
+		check_records_use(frame, L"QA Loaded 28") ;
+	}
+	BOOST_AUTO_TEST_CASE( preferences_name_used_after_new_memory )
+	{
+		user_name_setting restore ;
+		MAKE_TEST_FRAME(frame) ;
+		// what Preferences OK does (on_tools_preferences)
+		_tcscpy_s(frame->m_props->m_gen_props.m_data.m_user_name, _T("QA Pref 28")) ;
+		mem_engine::set_record_username(L"QA Pref 28") ;
+
+		check_records_use(frame, L"QA Pref 28") ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif

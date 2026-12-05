@@ -58,6 +58,9 @@ public:
 
 	match_vec	m_matches ;
 	match_vec	m_replace_matches ;
+	// the From text and filters of the last Find; when they change, Find
+	// starts again at the first match (app check s39)
+	wstring		m_replace_criteria ;
 	// the next match that Find shows on the Replace page
 	size_t		m_current_match ;
 	// the match shown on the Replace page, or null if none is shown (#111)

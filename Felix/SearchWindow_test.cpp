@@ -1014,6 +1014,80 @@ BOOST_AUTO_TEST_SUITE( test_replace_page_find_replace )
 		BOOST_CHECK(fix.has_source(L"hippo one")) ;
 	}
 
+	// App check s39 (D2): changing the From text without New Search starts
+	// Find again at the first match, instead of keeping the old position.
+	void set_from(replace_page &fix, LPCWSTR from)
+	{
+		fix.doc->get_element_by_id(L"replacefrom")->set_attribute(L"value", from) ;
+	}
+	void add_fruit(replace_page &fix)
+	{
+		fix.add(L"apple one", L"t1") ;
+		fix.add(L"apple two", L"t2") ;
+		fix.add(L"kiwi one", L"t3") ;
+		fix.add(L"pear one", L"t4") ;
+		fix.add(L"pear two", L"t5") ;
+		fix.add(L"pear three", L"t6") ;
+	}
+	BOOST_AUTO_TEST_CASE( find_new_from_starts_at_first )
+	{
+		replace_page fix(L"apple", L"fig") ;
+		add_fruit(fix) ;
+
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 2")) ;
+		set_from(fix, L"kiwi") ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 1")) ;
+		BOOST_CHECK_EQUAL(L"kiwi one", fix.shown_source()) ;
+	}
+	BOOST_AUTO_TEST_CASE( find_new_from_after_last_match )
+	{
+		replace_page fix(L"kiwi", L"fig") ;
+		add_fruit(fix) ;
+
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 1")) ;
+		set_from(fix, L"pear") ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 3")) ;
+	}
+	// The same From text keeps going through the matches.
+	BOOST_AUTO_TEST_CASE( find_same_from_goes_on )
+	{
+		replace_page fix(L"pear", L"fig") ;
+		add_fruit(fix) ;
+
+		fix.find() ;
+		set_from(fix, L"pear") ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 2 of 3")) ;
+	}
+	// A filter added on the Search page also starts Find again at the first match.
+	BOOST_AUTO_TEST_CASE( find_new_filter_starts_at_first )
+	{
+		replace_page fix(L"pear", L"fig") ;
+		add_fruit(fix) ;
+
+		fix.find() ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 2 of 3")) ;
+		fix.window.m_search_runner.add_term(L"source:t") ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 2")) ;
+	}
+	// App check s39 (D3): past the last match, the page doesn't also say no records match.
+	BOOST_AUTO_TEST_CASE( no_more_matches_without_no_records )
+	{
+		replace_page fix(L"kiwi", L"fig") ;
+		add_fruit(fix) ;
+
+		fix.find() ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(no_more_matches())) ;
+		BOOST_CHECK(! fix.shows(L"No records match your criteria.")) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 // #26: an empty result says so

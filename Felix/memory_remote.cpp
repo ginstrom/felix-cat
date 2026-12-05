@@ -463,11 +463,10 @@ namespace mem_engine
 		logging::log_warn("set_is_locked not implemented for remote memories/glossaries.") ;
 	}
 
+	// The user name in Felix's preferences, as memory_header::get_current_user (app check s39)
 	wstring memory_remote::get_current_user()
 	{
-		app_props::properties_general props ;
-		props.read_from_registry() ;
-		const wstring user_name = CT2W(props.m_data.m_user_name) ;
+		const wstring user_name = app_props::get_props()->m_gen_props.get_user_name() ;
 		set_record_username(user_name) ;
 		return user_name ;
 	}

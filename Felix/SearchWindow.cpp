@@ -804,6 +804,18 @@ void CSearchWindow::find_replace_matches( doc3_wrapper_ptr doc )
 	{
 		this->get_replace_matches(m_replace_matches, replace_from) ;
 	}
+
+	wstring criteria = replace_from ;
+	FOREACH(const wstring &term, m_search_runner.get_terms())
+	{
+		criteria += L"\n" + term ;
+	}
+	if (criteria != m_replace_criteria)
+	{
+		m_replace_criteria = criteria ;
+		m_current_match = 0 ;
+		m_replace_shown.reset() ;
+	}
 }
 
 /*
@@ -829,6 +841,10 @@ void CSearchWindow::show_replace_results( doc3_wrapper_ptr doc, match_vec &match
 		{
 			const wstring no_more = R2WSTR(IDS_REPLACE_NO_MORE_MATCHES) ;
 			message = message.empty() ? no_more : message + L" " + no_more ;
+			// The template says "No records match your criteria" when there
+			// is no result; records do match, so give it one that shows
+			// nothing (the table needs "found") (app check s39).
+			data[L"result"] = cpptempl::make_data(L"past the last match") ;
 		}
 	}
 	else

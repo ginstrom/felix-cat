@@ -13,3 +13,4 @@ Evidence folder: `MAIN\qa-runs\3.0.3-felix-fixes\` (local only).
 | 2026-12-05 | 889d64c | final: language DLLs + rebuild + all suites | 388 | 2988 ran with assertions, 0 failed, 0 crashes, 0 timeouts, 0 bare | `final\` |
 | 2026-12-05 | review fixes (uncommitted) | N1 red and green: incremental builds; red with the name line removed; green with 5 suites | 1 / 5 | red: the new case failed; green: 19 ran, 0 failed | `review-n1b\` |
 | 2026-12-05 | 46920de (clean tree) | final after review: language DLLs + rebuild + all suites | 389 | 2989 ran with assertions, 0 failed, 0 crashes, 0 timeouts, 0 bare | `final-review\` |
+| 2026-12-05 | s39 fixes (uncommitted) | D1-D3 red, green and mutation: incremental builds | 2 / 5 / 1 | red: 6 new cases failed (2 D1, 3 D2, 1 D3); green: 35 ran, 0 failed; mutation D2 (filters left out) killed | `s39-fixes\` |
