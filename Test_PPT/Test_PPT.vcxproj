@@ -216,6 +216,7 @@
     <ClCompile Include="deferred_key_mapper_test.cpp" />
     <ClCompile Include="keyboard_shortcuts_ppt_test.cpp" />
     <ClCompile Include="keyboard_shortcuts_test.cpp" />
+    <ClCompile Include="mode_menu_text_test.cpp" />
     <ClCompile Include="..\PowerPointAssist\PowerPointAssist\KeyboardDriver.cpp" />
     <ClCompile Include="..\common\logging.cpp" />
     <ClCompile Include="..\common\MiniVersion.cpp" />
@@ -261,6 +262,8 @@
     <ClInclude Include="..\common\input_device_file.h" />
     <ClInclude Include="..\common\key_mapper_fake.h" />
     <ClInclude Include="..\common\key_target_ppt_fake.h" />
+    <ClInclude Include="mode_menu_target_fake.h" />
+    <ClInclude Include="..\PowerPointAssist\PowerPointAssist\mode_menu_text.h" />
     <ClInclude Include="..\common\keyboard_shortcuts.h" />
     <ClInclude Include="..\PowerPointAssist\PowerPointAssist\keyboard_shortcuts_ppt.h" />
     <ClInclude Include="..\PowerPointAssist\PowerPointAssist\KeyboardDriver.h" />

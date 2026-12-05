@@ -222,6 +222,80 @@ BOOST_AUTO_TEST_SUITE( TestCImportMultitermFile )
 		BOOST_CHECK_EQUAL("eggs", string(string2string(cols.get<1>()).c_str())) ;
 		BOOST_CHECK_EQUAL("context", string(string2string(cols.get<2>()).c_str())) ;
 	}
+	// issue #72: a zero-byte Multiterm file is reported as empty or corrupt
+	namespace
+	{
+		bool is_corrupt_file_message(const except::CException &e)
+		{
+			return e.what() == CString(resource_string(IDS_CORRUPT_FILE)) ;
+		}
+		void import_zero_byte_file(file::BYTE_ORDER_MARK bom)
+		{
+			CMockListener listener ;
+			CImportMultitermFile importer(&listener, app_props::get_props()) ;
+			InputDeviceFake *fake = new InputDeviceFake ; // size 0
+			fake->m_bom = bom ;
+			input_device_ptr input(fake) ;
+			importer.import(CString(_T("C:/test/empty.txt")), input) ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_zero_byte_file_is_corrupt )
+	{
+		BOOST_CHECK_EXCEPTION(import_zero_byte_file(file::BOM_UNKNOWN), except::CException, is_corrupt_file_message) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_zero_byte_file_with_utf16_marker_type_is_corrupt )
+	{
+		BOOST_CHECK_EXCEPTION(import_zero_byte_file(file::BOM_LE), except::CException, is_corrupt_file_message) ;
+	}
+
+	// issue #112: the language list never offers the "***" record separator
+	namespace
+	{
+		std::set<tstring> languages_of(const string &text)
+		{
+			CMockListener listener ;
+			CImportMultitermFile importer(&listener, app_props::get_props()) ;
+			c_reader reader ;
+			reader.set_buffer(text.c_str()) ;
+			return importer.get_multiterm55_languages(reader) ;
+		}
+		std::set<tstring> english_japanese()
+		{
+			std::set<tstring> expected ;
+			expected.insert(_T("English")) ;
+			expected.insert(_T("Japanese")) ;
+			return expected ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_languages_with_final_separator )
+	{
+		string text = string(rec55("Hinge", "a", "ctx A")) ;
+		text += rec55("Latch", "b", "ctx B") ;
+		BOOST_CHECK(english_japanese() == languages_of(text)) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_languages_without_final_separator )
+	{
+		string text = string(rec55("Hinge", "a", "ctx A")) ;
+		text += "<English>Latch\r\n<Japanese>b\r\n<Notes>ctx B\r\n" ;
+		BOOST_CHECK(english_japanese() == languages_of(text)) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_languages_separator_on_the_last_line_only )
+	{
+		string text = "<English>Hinge\r\n<Japanese>a\r\n<Notes>-\r\n<English>Latch\r\n<Japanese>b\r\n***" ;
+		BOOST_CHECK(english_japanese() == languages_of(text)) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_languages_lists_a_third_language )
+	{
+		string text = string(rec55("Hinge", "a", "ctx A")) ;
+		text += "<French>Charniere\r\n***\r\n" ;
+		std::set<tstring> expected = english_japanese() ;
+		expected.insert(_T("French")) ;
+		BOOST_CHECK(expected == languages_of(text)) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_languages_of_empty_text )
+	{
+		BOOST_CHECK(languages_of("").empty()) ;
+	}
 BOOST_AUTO_TEST_SUITE_END()
 
 

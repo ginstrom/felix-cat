@@ -301,7 +301,7 @@ CAPTION "Memory"
 FONT 10, "Tahoma", 400, 0, 0x0
 BEGIN
     LTEXT           "&Minimum Match Score",IDC_MIN_MATCH_STATIC,43,8,98,13,SS_CENTERIMAGE
-    EDITTEXT        IDC_MIN_MATCH_EDIT,8,8,27,13,ES_NUMBER
+    EDITTEXT        IDC_MIN_MATCH_EDIT,8,8,27,13,ES_NUMBER | ES_AUTOHSCROLL
     CONTROL         "Spin1",IDC_MIN_MATCH_SPIN,"msctls_updown32",UDS_WRAP | UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS,35,8,11,13
     GROUPBOX        "Normalize",IDC_STATIC,6,29,177,51
     CONTROL         "&Case",IDC_IGNORE_CASE_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,11,36,61,14
@@ -328,7 +328,7 @@ BEGIN
     EDITTEXT        IDC_MAX_ADD_EDIT,17,11,32,13,ES_NUMBER
     CONTROL         "Spin1",IDC_MAX_ADD_SPIN,"msctls_updown32",UDS_WRAP | UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS,38,11,11,13
     LTEXT           "Minimum &fuzzy score",IDC_FUZZY_MATCH_STATIC,58,33,115,13,SS_CENTERIMAGE
-    EDITTEXT        IDC_FUZZY_EDIT,18,33,29,13,ES_NUMBER
+    EDITTEXT        IDC_FUZZY_EDIT,18,33,29,13,ES_NUMBER | ES_AUTOHSCROLL
     CONTROL         "Spin1",IDC_FUZZY_SPIN,"msctls_updown32",UDS_WRAP | UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS,44,31,11,13
     GROUPBOX        "Normalize",IDC_STATIC,10,55,176,63
     CONTROL         "&Case",IDC_GLOSS_IGNORE_CASE_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,63,55,19
@@ -542,7 +542,7 @@ BEGIN
     PUSHBUTTON      "&Trans >",IDC_ADD_TRANS,260,165,50,15
     LTEXT           "GLOSSARY SOURCE",IDC_SOURCE_GLOSS_STATIC,313,5,114,8
     LTEXT           "IDC_SOURCE_GLOSS_BOX",IDC_SOURCE_GLOSS_BOX,313,19,203,96,NOT WS_VISIBLE | WS_BORDER
-    LTEXT           "GLOSARY TRANSLATION",IDC_TRANS_GLOSS_STATIC,313,124,82,8
+    LTEXT           "GLOSSARY TRANSLATION",IDC_TRANS_GLOSS_STATIC,313,124,114,8
     LTEXT           "IDC_TRANS_GLOSS_BOX",IDC_TRANS_GLOSS_BOX,313,138,203,81,NOT WS_VISIBLE | WS_BORDER
     LTEXT           "Add to:",IDC_ADD_STATIC,285,230,25,8
     COMBOBOX        IDC_ADD_TO_COMBO,323,230,190,71,CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
@@ -1088,6 +1088,13 @@ BEGIN
     IDS_UPDATE_LATEST       "You have the latest version of Felix (%1)."
     IDS_UPDATE_AVAILABLE    "A new version of Felix is available: %1\nYou have version %2.\n\nOpen the download page?"
     IDS_UPDATE_FAILED       "Felix couldn't check for updates. Check your internet connection, or try again later.\n\n(%1)"
+    IDS_MSG_UNKNOWN_LANGUAGE "That isn't one of the languages in the list. Choose a language from the list."
+    IDS_REPLACE_NO_MORE_MATCHES "No more matches. Click Find to start again from the first match."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TRIM_SPACES_LEFT "Records left as they were, because the source or translation is empty or would be empty after trimming: %1"
 END
 
 STRINGTABLE
@@ -1483,7 +1490,7 @@ BEGIN
     IDS_NO_MORE_MATCHES     "No more matches"
     IDS_NOTHING_TO_REPLACE  "Nothing to replace: no match is selected"
     IDS_SELECT_MEMORY_FIRST "Select a memory in the list first"
-    IDS_GLOSSARY_EMPTY_NO_SAVE "The glossary is empty, so there is nothing to save"
+    IDS_GLOSSARY_EMPTY_NO_SAVE "No glossary is open"
     IDS_SCORE               "Score"
 END
 

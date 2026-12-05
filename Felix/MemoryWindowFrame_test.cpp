@@ -11,6 +11,7 @@
 #include "felix_factory.h"
 #include "test_temp_dir.h"
 #include <fstream>
+#include <functional>
 
 #ifdef UNIT_TEST
 #include <boost/test/unit_test.hpp>
@@ -1853,6 +1854,8 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameForeignSaveCancel )
 	{
 		INT_PTR m_native_answer ;
 		INT_PTR m_export_answer ;
+		// What the "user" does in the export dialog before pressing OK (typing a language, say)
+		std::function<void(CExportDialog &)> m_dialog_action ;
 		int m_num_export_dialogs ;
 		ForeignSaveFrame() :
 			MemoryWindowFrame(FelixFactory::make_model_interface(app_props::get_props()), app_props::get_props()),
@@ -1865,9 +1868,13 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameForeignSaveCancel )
 		{
 			return m_native_answer ;
 		}
-		INT_PTR show_export_dialog(CExportDialog &)
+		INT_PTR show_export_dialog(CExportDialog & dialog)
 		{
 			++m_num_export_dialogs ;
+			if (m_dialog_action)
+			{
+				m_dialog_action(dialog) ;
+			}
 			return m_export_answer ;
 		}
 	} ;
@@ -1949,6 +1956,52 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameForeignSaveCancel )
 		BOOST_CHECK_EQUAL(location_text(path), location_text(mem->get_location())) ;
 	}
 
+	// issues #70, #77: a language typed into the export dialog still gives the exported file its languages
+	namespace
+	{
+		// The file's bytes without NULs, so UTF-16 text can be searched for ASCII
+		string read_whole_file(const CString &path)
+		{
+			std::ifstream in(static_cast<LPCTSTR>(path), std::ios::binary) ;
+			string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>()) ;
+			text.erase(std::remove(text.begin(), text.end(), '\0'), text.end()) ;
+			return text ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( typed_languages_tmx_export_has_language_codes )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_native_answer = IDYES ; // Yes: save in the foreign format
+		frame->m_export_answer = IDOK ;
+		frame->m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("japanese"), _T("english")) ; } ;
+		const CString path = temp.path(_T("typed.tmx")) ;
+		memory_pointer mem = add_foreign_memory(*frame, path) ;
+
+		BOOST_CHECK_EQUAL(IDYES, frame->LetUserSaveMemory(mem)) ;
+
+		const string text = read_whole_file(path) ;
+		BOOST_CHECK(text.find("srclang=\"JA\"") != string::npos) ;
+		BOOST_CHECK(text.find("xml:lang=\"JA\"") != string::npos) ;
+		BOOST_CHECK(text.find("xml:lang=\"EN\"") != string::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( typed_languages_trados_export_has_language_codes )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_native_answer = IDYES ;
+		frame->m_export_answer = IDOK ;
+		frame->m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("japanese"), _T("english")) ; } ;
+		const CString path = temp.path(_T("typed.txt")) ;
+		memory_pointer mem = add_foreign_memory(*frame, path) ;
+
+		BOOST_CHECK_EQUAL(IDYES, frame->LetUserSaveMemory(mem)) ;
+
+		const string text = read_whole_file(path) ;
+		BOOST_CHECK(text.find("<Seg L=JA>") != string::npos) ;
+		BOOST_CHECK(text.find("<Seg L=EN>") != string::npos) ;
+	}
+
 	BOOST_AUTO_TEST_CASE( tmx_save_in_felix_format_closes )
 	{
 		TestTempDir temp ;
@@ -1972,6 +2025,90 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameForeignSaveCancel )
 		BOOST_CHECK_THROW(frame->save_memory_at(mem, temp.path(_T("first.ftm"))), std::runtime_error) ;
 
 		BOOST_CHECK(mem->is_new()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+//////////////////////////////////////////////////////////////////////////
+// #28 (review N1): Tools > Load Preferences changes the user name that
+// new and edited records, and the memory's Modified by, use.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestLoadedPreferencesUserName )
+
+	// Puts the global user name setting and the saved name back after a test.
+	struct user_name_setting
+	{
+		app_props::props_ptr m_props ;
+		CString m_old_setting ;
+		wstring m_old_saved ;
+		user_name_setting() : m_props(app_props::get_props()),
+			m_old_saved(mem_engine::get_record_username())
+		{
+			m_old_setting = m_props->m_gen_props.m_data.m_user_name ;
+		}
+		~user_name_setting()
+		{
+			_tcscpy_s(m_props->m_gen_props.m_data.m_user_name, m_old_setting) ;
+			mem_engine::set_record_username(m_old_saved) ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( loaded_name_is_used_for_records )
+	{
+		user_name_setting restore ;
+		MAKE_TEST_FRAME(frame) ;
+		mem_engine::set_record_username(L"Name Before Load") ;
+		// what loading a preferences file puts in the properties
+		_tcscpy_s(frame->m_props->m_gen_props.m_data.m_user_name, _T("Loaded Name")) ;
+
+		frame->reflect_loaded_preferences(frame->m_appstate.m_preferred_gui_lang) ;
+
+		BOOST_CHECK(mem_engine::get_record_username() == L"Loaded Name") ;
+	}
+
+	// App check s39 (D1): the app path. The name is set (by Load Preferences or
+	// by Preferences OK), then a memory is made (as File > New, opening a file
+	// or adding the first record does), then records are added through the
+	// GUI (record created first) and through COM (not created). All use the name.
+	void check_records_use(frame_ptr frame, const wstring &name)
+	{
+		mem_engine::memory_pointer mem = frame->m_model->add_memory() ;
+
+		record_pointer gui_rec(new record_local()) ;
+		gui_rec->set_source(L"gui source") ;
+		gui_rec->set_trans(L"gui trans") ;
+		gui_rec->create() ;
+		frame->add_record(gui_rec) ;
+
+		record_pointer com_rec(new record_local()) ;
+		com_rec->set_source(L"com source") ;
+		com_rec->set_trans(L"com trans") ;
+		frame->add_record(com_rec) ;
+
+		BOOST_CHECK_EQUAL(string2string(name), string2string(gui_rec->get_creator())) ;
+		BOOST_CHECK_EQUAL(string2string(name), string2string(gui_rec->get_modified_by())) ;
+		BOOST_CHECK_EQUAL(string2string(name), string2string(com_rec->get_creator())) ;
+		BOOST_CHECK_EQUAL(string2string(name), string2string(com_rec->get_modified_by())) ;
+		BOOST_CHECK_EQUAL(string2string(name), string2string(mem->get_memory_info()->get_modified_by())) ;
+	}
+	BOOST_AUTO_TEST_CASE( loaded_name_used_after_new_memory )
+	{
+		user_name_setting restore ;
+		MAKE_TEST_FRAME(frame) ;
+		_tcscpy_s(frame->m_props->m_gen_props.m_data.m_user_name, _T("QA Loaded 28")) ;
+		frame->reflect_loaded_preferences(frame->m_appstate.m_preferred_gui_lang) ;
+
+		check_records_use(frame, L"QA Loaded 28") ;
+	}
+	BOOST_AUTO_TEST_CASE( preferences_name_used_after_new_memory )
+	{
+		user_name_setting restore ;
+		MAKE_TEST_FRAME(frame) ;
+		// what Preferences OK does (on_tools_preferences)
+		_tcscpy_s(frame->m_props->m_gen_props.m_data.m_user_name, _T("QA Pref 28")) ;
+		mem_engine::set_record_username(L"QA Pref 28") ;
+
+		check_records_use(frame, L"QA Pref 28") ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

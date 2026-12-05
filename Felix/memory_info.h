@@ -51,4 +51,32 @@ public:
 	virtual void modified_by_current_user()= 0 ;
 
 };
+
+//! Lets the save code update the header of a locked memory (#108).
+//! The lock is put back when this goes out of scope, even after an error.
+class unlocked_for_save
+{
+	MemoryInfo	&m_info ;
+	const bool	m_was_locked ;
+
+	unlocked_for_save(const unlocked_for_save &) ;
+	unlocked_for_save& operator=(const unlocked_for_save &) ;
+public:
+	explicit unlocked_for_save(MemoryInfo &info) :
+		m_info(info),
+		m_was_locked(info.is_locked())
+	{
+		if (m_was_locked)
+		{
+			m_info.set_is_locked(false) ;
+		}
+	}
+	~unlocked_for_save()
+	{
+		if (m_was_locked)
+		{
+			m_info.set_is_locked(true) ;
+		}
+	}
+};
 }

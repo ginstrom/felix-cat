@@ -83,6 +83,12 @@ void element_wrapper_html::set_inner_text( const wstring text )
 #endif
 }
 
+bool element_wrapper_html::contains( element_wrapper_ptr other )
+{
+	element_wrapper_html *html_other = dynamic_cast<element_wrapper_html *>(other.get()) ;
+	return html_other && m_element->contains( html_other->m_element ) != VARIANT_FALSE ;
+}
+
 void element_wrapper_html::focus (void)
 {
 	SENSE("focus") ;

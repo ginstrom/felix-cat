@@ -129,4 +129,97 @@ BOOST_AUTO_TEST_SUITE( TestCViewPage )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+// #102: the score boxes on the Preferences pages take three typed digits.
+// Uses the real dialog templates from the language DLLs.
+BOOST_AUTO_TEST_SUITE( TestScoreBoxTyping )
+
+	// A language DLL beside the test program (lang\EngResource.dll, lang\JpnResource.dll).
+	struct language_dll
+	{
+		HMODULE module ;
+		explicit language_dll(LPCWSTR name) : module(NULL)
+		{
+			wchar_t path[MAX_PATH] = {0} ;
+			::GetModuleFileNameW(NULL, path, MAX_PATH) ;
+			::PathRemoveFileSpecW(path) ;
+			::PathAppendW(path, L"lang") ;
+			::PathAppendW(path, name) ;
+			module = ::LoadLibraryExW(path, NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE) ;
+			BOOST_REQUIRE(module != NULL) ;
+		}
+		~language_dll() { ::FreeLibrary(module) ; }
+	} ;
+
+	INT_PTR CALLBACK plain_dialog_proc(HWND, UINT, WPARAM, LPARAM) { return FALSE ; }
+
+	// The page, created hidden from its template, as a child of a hidden window.
+	struct page_from_template
+	{
+		HWND parent ;
+		HWND page ;
+		page_from_template(HMODULE module, int dialog_id) : parent(NULL), page(NULL)
+		{
+			parent = ::CreateWindowW(L"STATIC", L"", WS_POPUP, -2000, -2000, 600, 600, NULL, NULL, NULL, NULL) ;
+			BOOST_REQUIRE(parent != NULL) ;
+			HRSRC res = ::FindResourceW(module, MAKEINTRESOURCEW(dialog_id), MAKEINTRESOURCEW(5)) ;	// RT_DIALOG
+			BOOST_REQUIRE(res != NULL) ;
+			HGLOBAL loaded = ::LoadResource(module, res) ;
+			BOOST_REQUIRE(loaded != NULL) ;
+			LPCDLGTEMPLATEW tmpl = static_cast<LPCDLGTEMPLATEW>(::LockResource(loaded)) ;
+			page = ::CreateDialogIndirectParamW(::GetModuleHandle(NULL), tmpl, parent, plain_dialog_proc, 0) ;
+			BOOST_REQUIRE(page != NULL) ;
+		}
+		~page_from_template()
+		{
+			if (page) ::DestroyWindow(page) ;
+			if (parent) ::DestroyWindow(parent) ;
+		}
+		// Puts `start` in the box, selects it, and types `typed` as the keyboard would.
+		wstring type_over(int edit_id, LPCWSTR start, LPCWSTR typed)
+		{
+			HWND edit = ::GetDlgItem(page, edit_id) ;
+			BOOST_REQUIRE(edit != NULL) ;
+			::SetWindowTextW(edit, start) ;
+			::SendMessageW(edit, EM_SETSEL, 0, -1) ;
+			for (LPCWSTR c = typed ; *c ; ++c)
+			{
+				::SendMessageW(edit, WM_CHAR, *c, 1) ;
+			}
+			wchar_t text[32] = {0} ;
+			::GetWindowTextW(edit, text, 32) ;
+			return text ;
+		}
+		bool has_style(int edit_id, DWORD style)
+		{
+			return (::GetWindowLongW(::GetDlgItem(page, edit_id), GWL_STYLE) & style) == style ;
+		}
+	} ;
+
+	void check_box(LPCWSTR dll_name, int dialog_id, int edit_id)
+	{
+		language_dll dll(dll_name) ;
+		page_from_template page(dll.module, dialog_id) ;
+		BOOST_CHECK_EQUAL(page.type_over(edit_id, L"84", L"100"), L"100") ;
+		BOOST_CHECK(page.has_style(edit_id, ES_AUTOHSCROLL)) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( fuzzy_score_english )
+	{
+		check_box(L"EngResource.dll", IDD_PROPPAGE_GLOSSARY, IDC_FUZZY_EDIT) ;
+	}
+	BOOST_AUTO_TEST_CASE( fuzzy_score_japanese )
+	{
+		check_box(L"JpnResource.dll", IDD_PROPPAGE_GLOSSARY, IDC_FUZZY_EDIT) ;
+	}
+	BOOST_AUTO_TEST_CASE( min_match_score_english )
+	{
+		check_box(L"EngResource.dll", IDD_PROPPAGE_MEMORY, IDC_MIN_MATCH_EDIT) ;
+	}
+	BOOST_AUTO_TEST_CASE( min_match_score_japanese )
+	{
+		check_box(L"JpnResource.dll", IDD_PROPPAGE_MEMORY, IDC_MIN_MATCH_EDIT) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif

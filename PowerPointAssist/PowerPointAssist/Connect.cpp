@@ -18,6 +18,7 @@
 #include "logging.h"
 #include "input_device_file.h"
 #include "output_device.h"
+#include "mode_menu_text.h"
 
 extern CAddInModule _AtlModule;
 using namespace except ;
@@ -589,6 +590,8 @@ HRESULT CConnect::add_menu(Office::_CommandBarsPtr &spCmdBars)
 		tooltip.LoadString( IDS_USER_PREFERENCES ) ;
 		m_menu_preferences = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
 		MenuPreferencesEventImpl::DispEventAdvise( (IUnknown*)m_menu_preferences ) ;
+
+		set_mode_menu_text() ;
 	}
 	catch (_com_error& e)
 	{
@@ -838,6 +841,7 @@ void CConnect::gui_to_english()
 	set_english_trans_toolbar_text();
 
 	m_properties.set_preferred_gui_lang(PREF_LANG_ENGLISH) ;
+	set_mode_menu_text() ;
 	m_properties.write_to_registry() ;
 }
 
@@ -850,6 +854,7 @@ void CConnect::gui_to_japanese()
 	set_japanese_trans_menu_text();
 
 	m_properties.set_preferred_gui_lang(PREF_LANG_JAPANESE) ;
+	set_mode_menu_text() ;
 	m_properties.write_to_registry() ;
 }
 
@@ -1291,7 +1296,7 @@ void CConnect::switch_to_review_toolbar()
 	set_button_image( m_button_set_and_next, IDB_CORRECT_AND_NEXT ) ;
 	set_button_image( m_button_gloss_n, IDB_SWITCH_TO_TRANS ) ;
 
-	if (m_properties.get_preferred_gui_lang() == LANG_JAPANESE)
+	if (gui_is_japanese(m_properties.get_preferred_gui_lang()))
 	{
 		set_toolbar_item_text(IDS_LOOKUP_REVIEW_TB_J, m_button_lookup ) ;
 		set_toolbar_item_text(IDS_LOOKUP_NEXT_REVIEW_TB_J, m_button_lookup_next ) ;
@@ -1323,7 +1328,7 @@ void CConnect::switch_to_review_menu()
 	set_button_image( m_menu_lookup_next, IDB_LOOKUP_NEXT_TRANS) ;
 	set_button_image( m_menu_switch, IDB_SWITCH_TO_TRANS) ;
 
-	if (m_properties.get_preferred_gui_lang() == LANG_JAPANESE)
+	if (gui_is_japanese(m_properties.get_preferred_gui_lang()))
 	{
 		set_japanese_trans_menu_text();
 	}
@@ -1331,6 +1336,7 @@ void CConnect::switch_to_review_menu()
 	{
 		set_english_trans_menu_text();
 	}
+	set_mode_menu_text() ;
 }
 void CConnect::switch_to_translation_toolbar()
 {
@@ -1345,7 +1351,7 @@ void CConnect::switch_to_translation_toolbar()
 	set_button_image( m_button_set_and_next, IDB_SET_AND_NEXT ) ;
 	set_button_image( m_button_gloss_n, IDB_SWITCH_TO_REVIEW ) ;
 
-	if (m_properties.get_preferred_gui_lang() == LANG_JAPANESE)
+	if (gui_is_japanese(m_properties.get_preferred_gui_lang()))
 	{
 		set_japanese_trans_toolbar_text();
 	}
@@ -1366,7 +1372,7 @@ void CConnect::switch_to_translation_menu()
 	set_button_image( m_menu_switch, IDB_SWITCH_TO_REVIEW) ;
 
 
-	if (m_properties.get_preferred_gui_lang() == LANG_JAPANESE)
+	if (gui_is_japanese(m_properties.get_preferred_gui_lang()))
 	{
 		set_japanese_trans_menu_text();
 	}
@@ -1374,6 +1380,7 @@ void CConnect::switch_to_translation_menu()
 	{
 		set_english_trans_menu_text();
 	}
+	set_mode_menu_text() ;
 
 }
 void CConnect::set_button_image(Office::_CommandBarButtonPtr& button, const int image_id)
@@ -1385,6 +1392,41 @@ void CConnect::set_button_image(Office::_CommandBarButtonPtr& button, const int 
 	}
 }
 
+
+namespace
+{
+	// Puts the text that mode_menu_text chooses on the Felix menu's items.
+	class mode_menu_buttons : public mode_menu_target
+	{
+		// Copies of the smart pointers: the same Office buttons.
+		Office::_CommandBarButtonPtr m_items[ mode_menu_item_count ] ;
+	public:
+		mode_menu_buttons( const Office::_CommandBarButtonPtr &get, const Office::_CommandBarButtonPtr &get_and_next,
+			const Office::_CommandBarButtonPtr &set, const Office::_CommandBarButtonPtr &set_and_next,
+			const Office::_CommandBarButtonPtr &switch_mode )
+		{
+			m_items[ mode_menu_get ] = get ;
+			m_items[ mode_menu_get_and_next ] = get_and_next ;
+			m_items[ mode_menu_set ] = set ;
+			m_items[ mode_menu_set_and_next ] = set_and_next ;
+			m_items[ mode_menu_switch_mode ] = switch_mode ;
+		}
+		void set_item_text( mode_menu_item item, const menu_item_text &text )
+		{
+			CComBSTR caption, tooltip ;
+			caption.LoadString( text.caption_id ) ;
+			tooltip.LoadString( text.tooltip_id ) ;
+			m_items[ item ]->put_Caption( caption ) ;
+			m_items[ item ]->put_TooltipText( tooltip ) ;
+		}
+	} ;
+}
+
+void CConnect::set_mode_menu_text()
+{
+	mode_menu_buttons buttons( m_menu_get, m_menu_get_and_next, m_menu_set, m_menu_set_and_next, m_menu_switch ) ;
+	::set_mode_menu_text( buttons, m_interface.is_translation_mode(), m_properties.get_preferred_gui_lang() ) ;
+}
 
 void CConnect::set_english_trans_toolbar_text()
 {
@@ -1436,25 +1478,7 @@ void CConnect::set_english_trans_menu_text()
 	m_menu_auto_trans_fuzzy->put_Caption( caption ) ;
 	m_menu_auto_trans_fuzzy->put_TooltipText( tooltip ) ;
 
-	caption.LoadString( IDB_GET ) ;
-	tooltip.LoadString( IDB_GET ) ;
-	m_menu_get->put_Caption( caption ) ;
-	m_menu_get->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDB_SET ) ;
-	tooltip.LoadString( IDB_SET ) ;
-	m_menu_get_and_next->put_Caption( caption ) ;
-	m_menu_get_and_next->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDB_GET_AND_NEXT ) ;
-	tooltip.LoadString( IDB_GET_AND_NEXT ) ;
-	m_menu_set->put_Caption( caption ) ;
-	m_menu_set->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDB_SET_AND_NEXT ) ;
-	tooltip.LoadString( IDB_SET_AND_NEXT ) ;
-	m_menu_set_and_next->put_Caption( caption ) ;
-	m_menu_set_and_next->put_TooltipText( tooltip ) ;
+	// Get, Get and Next, Set and Set and Next: see set_mode_menu_text.
 
 	caption.LoadString( IDB_LOOKUP ) ;
 	tooltip.LoadString( IDB_LOOKUP ) ;
@@ -1589,25 +1613,7 @@ void CConnect::set_english_review_menu_text()
 	m_menu_auto_trans_fuzzy->put_Caption( caption ) ;
 	m_menu_auto_trans_fuzzy->put_TooltipText( tooltip ) ;
 
-	caption.LoadString( IDB_GET ) ;
-	tooltip.LoadString( IDB_GET ) ;
-	m_menu_get->put_Caption( caption ) ;
-	m_menu_get->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDB_SET ) ;
-	tooltip.LoadString( IDB_SET ) ;
-	m_menu_get_and_next->put_Caption( caption ) ;
-	m_menu_get_and_next->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDB_GET_AND_NEXT ) ;
-	tooltip.LoadString( IDB_GET_AND_NEXT ) ;
-	m_menu_set->put_Caption( caption ) ;
-	m_menu_set->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDB_SET_AND_NEXT ) ;
-	tooltip.LoadString( IDB_SET_AND_NEXT ) ;
-	m_menu_set_and_next->put_Caption( caption ) ;
-	m_menu_set_and_next->put_TooltipText( tooltip ) ;
+	// Get, Get and Next, Set and Set and Next: see set_mode_menu_text.
 
 	caption.LoadString( IDB_LOOKUP ) ;
 	tooltip.LoadString( IDB_LOOKUP ) ;
@@ -1787,25 +1793,7 @@ void CConnect::set_japanese_trans_menu_text()
 	m_menu_auto_trans_fuzzy->put_Caption( caption ) ;
 	m_menu_auto_trans_fuzzy->put_TooltipText( tooltip ) ;
 
-	caption.LoadString( IDS_GET_J ) ;
-	tooltip.LoadString( IDS_GET_J ) ;
-	m_menu_get->put_Caption( caption ) ;
-	m_menu_get->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_GET_AND_NEXT_J ) ;
-	tooltip.LoadString( IDS_GET_AND_NEXT_J ) ;
-	m_menu_get_and_next->put_Caption( caption ) ;
-	m_menu_get_and_next->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_SET_J ) ;
-	tooltip.LoadString( IDS_SET_J ) ;
-	m_menu_set->put_Caption( caption ) ;
-	m_menu_set->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_SET_AND_NEXT_J ) ;
-	tooltip.LoadString( IDS_SET_AND_NEXT_J ) ;
-	m_menu_set_and_next->put_Caption( caption ) ;
-	m_menu_set_and_next->put_TooltipText( tooltip ) ;
+	// Get, Get and Next, Set and Set and Next: see set_mode_menu_text.
 
 	caption.LoadString( IDS_LOOKUP_J ) ;
 	tooltip.LoadString( IDS_LOOKUP_J ) ;
@@ -1936,25 +1924,7 @@ void CConnect::set_japanese_review_menu_text()
 	m_menu_auto_trans_fuzzy->put_Caption( caption ) ;
 	m_menu_auto_trans_fuzzy->put_TooltipText( tooltip ) ;
 
-	caption.LoadString( IDS_CORRECT_TRANS_J ) ;
-	tooltip.LoadString( IDS_CORRECT_TRANS_J ) ;
-	m_menu_get->put_Caption( caption ) ;
-	m_menu_get->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_GET_AND_NEXT_J ) ;
-	tooltip.LoadString( IDS_GET_AND_NEXT_J ) ;
-	m_menu_get_and_next->put_Caption( caption ) ;
-	m_menu_get_and_next->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_SET_J ) ;
-	tooltip.LoadString( IDS_SET_J ) ;
-	m_menu_set->put_Caption( caption ) ;
-	m_menu_set->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_SET_AND_NEXT_J ) ;
-	tooltip.LoadString( IDS_SET_AND_NEXT_J ) ;
-	m_menu_set_and_next->put_Caption( caption ) ;
-	m_menu_set_and_next->put_TooltipText( tooltip ) ;
+	// Get, Get and Next, Set and Set and Next: see set_mode_menu_text.
 
 	caption.LoadString( IDS_LOOKUP_J ) ;
 	tooltip.LoadString( IDS_LOOKUP_J ) ;

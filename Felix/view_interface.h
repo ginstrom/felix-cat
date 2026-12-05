@@ -6,6 +6,7 @@
 #pragma once
 
 #include "record.h"
+#include "edit_page.h"
 #include "query.h"
 #include "background_processor.h"
 #include "FelixModelInterface.h"
@@ -30,6 +31,8 @@ public:
 	virtual void ensure_navigation_complete() = 0 ;
 	virtual void navigate(LPCTSTR url) = 0 ;
 	virtual void set_text( const wstring text ) = 0 ;
+	//! A number that changes each time the page is replaced
+	virtual size_t get_page_id() = 0 ;
 	virtual void set_scroll_pos( long pos ) = 0 ;
 	virtual void scroll_element_into_view( const wstring current_id ) = 0 ;
 
@@ -42,19 +45,22 @@ public:
 
 	virtual void handle_enter_edit_mode_new_record() = 0  ;
 
-	virtual void handle_enter_edit_mode_match( mem_engine::felix_query *matches ) = 0  ;
+	virtual void handle_enter_edit_mode_match( const edit_page &page ) = 0  ;
 
-	virtual mem_engine::record_pointer get_match_record( mem_engine::felix_query *matches ) = 0 ;
 	virtual void handle_enter_edit_mode_concordance( mem_engine::felix_query *matches ) = 0  ;
+
+	//! Puts the records' own text on the page
+	virtual void fill_page( const edit_page &page ) = 0 ;
 
 	// =========================
 	// for leaving edit mode
 	// =========================
 	virtual void handle_leave_edit_mode_new( mem_engine::record_pointer &record ) = 0 ;
 
-	virtual void handle_leave_edit_mode_match( MemoryControllerType memories, mem_engine::felix_query *matches ) = 0 ;
+	virtual void handle_leave_edit_mode_match( const edit_page &page ) = 0 ;
 	virtual bool handle_leave_edit_mode_concordance_glossary( MemoryControllerType memories, mem_engine::felix_query *matches ) = 0 ;
-	virtual bool handle_leave_edit_mode_new_record_glossary( MemoryControllerType memories, mem_engine::record_pointer &record ) = 0 ;
+	//! `mem` is the memory that holds `record`. The caller adds the record back.
+	virtual bool handle_leave_edit_mode_new_record_glossary( mem_engine::memory_pointer mem, mem_engine::record_pointer &record ) = 0 ;
 
 	virtual bool handle_leave_edit_mode_concordance( MemoryControllerType memories, mem_engine::felix_query *matches ) = 0 ;
 
@@ -70,6 +76,7 @@ public:
  */
 class frame_view : public view_interface
 {
+	size_t m_page_id ;
 
 public:
 	// view
@@ -77,7 +84,7 @@ public:
 	HACCEL m_accel ;
 	HWND   m_parent ;
 
-	frame_view() : m_accel(NULL), m_parent(NULL)
+	frame_view() : m_page_id(0), m_accel(NULL), m_parent(NULL)
 	{
 	}
 	operator html::CHtmlView&() { return m_view ; }
@@ -95,6 +102,7 @@ public:
 	void create( HWND parent, HWND &client, CString filename=CString() ) ;
 
 	void set_text( const wstring text ) ;
+	size_t get_page_id() { return m_page_id ; }
 	void load_resource( LPCTSTR resource_name ) ;
 	void navigate(LPCTSTR url) ;
 	void do_bold() ;
@@ -147,19 +155,20 @@ public:
 
 	void handle_enter_edit_mode_new_record() ;
 
-	void handle_enter_edit_mode_match( mem_engine::felix_query *matches ) ;
+	void handle_enter_edit_mode_match( const edit_page &page ) ;
 
-	mem_engine::record_pointer get_match_record( mem_engine::felix_query *matches );
 	void handle_enter_edit_mode_concordance( mem_engine::felix_query *matches ) ;
+
+	void fill_page( const edit_page &page ) ;
 
 	// =========================
 	// for leaving edit mode
 	// =========================
 	void handle_leave_edit_mode_new( mem_engine::record_pointer &record ) ;
 
-	void handle_leave_edit_mode_match( MemoryControllerType memories, mem_engine::felix_query *matches ) ;
+	void handle_leave_edit_mode_match( const edit_page &page ) ;
 	bool handle_leave_edit_mode_concordance_glossary( MemoryControllerType memories, mem_engine::felix_query *matches ) ;
-	bool handle_leave_edit_mode_new_record_glossary( MemoryControllerType memories, mem_engine::record_pointer &record ) ;
+	bool handle_leave_edit_mode_new_record_glossary( mem_engine::memory_pointer mem, mem_engine::record_pointer &record ) ;
 
 	bool handle_leave_edit_mode_concordance( MemoryControllerType memories, mem_engine::felix_query *matches ) ;
 

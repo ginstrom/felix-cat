@@ -88,6 +88,8 @@ VISIBLE_TO_TESTS
 	app_props::props_ptr m_props ;
 
 	CMinViewDlg				m_min_view ;
+	//! Something changed in compact view, but the main page wasn't drawn
+	bool					m_is_main_page_old ;
 
 	CCommandBarCtrlXP		m_CmdBar ;
 	CToolBarXP				m_stdToolbar ;
@@ -224,7 +226,8 @@ public:
 	// concordance
 	bool get_concordances( const wstring query );
 
-	void perform_concordance_search(mem_engine::search_query_params &params);
+	//! Replaces the search results, unless the search throws an exception
+	void perform_concordance_search(const mem_engine::search_query_params &params);
 	void source_concordance_feedback();
 
 	bool get_translation_concordances( const wstring query_string );
@@ -405,8 +408,8 @@ public:
 	LRESULT on_italic(WindowsMessage &message);
 
 
-	void add_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
-	void edit_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
+	bool add_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
+	bool edit_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
 
 	//! Add a record after editing.
 
@@ -459,7 +462,9 @@ private:
 	void do_save( memory_type mem ) ;
 
 public:
-	void add_record_to_memory( record_type record );
+	//! Returns the memory's ID. Save it with m_new_record, once nothing else can fail:
+	//! otherwise the record that's still shown would be linked to the wrong memory.
+	int add_record_to_memory( record_type record );
 	void set_up_window_size();
 	void set_up_ui_state();
 	void init_status_bar();
@@ -475,6 +480,8 @@ public:
 
 	void set_module_library( WORD lang_id );
 	void put_visible( int visibility );
+	//! Draws the main page if compact view kept it from being drawn
+	void update_main_page() ;
 	
 	bool load( const CString file_name, const bool check_empty = true ) ;
 
@@ -497,6 +504,9 @@ public:
 
 	void show_view_content();
 	gloss_window_pointer get_glossary_window();
+	// The first glossary window still open, or NULL; unlike get_glossary_window(), it never
+	// creates one (a new window can load glossaries from the history).
+	gloss_window_pointer get_open_glossary_window();
 
 	double get_score(const short index = -1);
 	bool register_trans_to_glossary(const wstring trans) ;

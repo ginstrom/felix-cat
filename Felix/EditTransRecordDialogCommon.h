@@ -306,13 +306,14 @@ public:
 	{
 		SENSE("fill_from_record") ;
 
+#ifdef UNIT_TEST
+		record ; // there are no controls to fill
+#else
 		// reliability
 		set_reliability(static_cast<int>(record->get_reliability()));
 
-#ifndef UNIT_TEST
 		// validated
 		CheckDlgButton(IDC_VALIDATED_CHECK, (record->is_validated() ? BST_CHECKED : BST_UNCHECKED)) ;
-#endif
 		// modified
 		m_modified_box.SetWindowText((R2T(IDS_MODIFIED) + string2wstring(record->get_modified().get_date_time_string())).c_str()) ;
 		// created
@@ -331,6 +332,7 @@ public:
 		m_source_edit.SetText(source_text) ;
 
 		m_extra_strings_view.show_extra_strings(record) ;
+#endif
 	}
 
 	void set_reliability( int reliability_val ) 

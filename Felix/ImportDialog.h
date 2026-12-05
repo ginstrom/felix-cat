@@ -49,8 +49,9 @@ public:
 */
 class CExportDialog : 
 	public CDialogImpl<CExportDialog, CWindow>
-	, public CWindowExceptionHandler< CImportDialog >
+	, public CWindowExceptionHandler< CExportDialog >
 {
+VISIBLE_TO_TESTS
 	CComboBoxT<CWindow>		m_source_combo ;
 	CComboBoxT<CWindow>		m_trans_combo ;
 
@@ -73,11 +74,14 @@ public:
 	LRESULT OnCancel(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL& bHandled);
 	LRESULT OnOK(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL& bHandled);
 
-	const tstring get_combo_sel(CComboBoxT<CWindow> &combo) const;
+	// Sets the languages from typed or selected text; throws if either isn't in the list.
+	void set_languages_from_text(const tstring &source_text, const tstring &trans_text);
 	const tstring get_source_plain() const;
 	const tstring get_trans_plain() const;
 	const tstring get_source_full() const;
 	const tstring get_trans_full() const;
+
+	string_map::const_iterator find_language(const tstring &text) const;
 
 	BEGIN_MSG_MAP(CExportDialog)
 		MSG_TRY

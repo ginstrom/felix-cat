@@ -11,22 +11,81 @@
 // ViewStateReview
 //////////////////////////////////////////////////////////////////////////
 
+edit_page ViewStateReview::get_edit_page()
+{
+	// not the matches: they're from the last lookup
+	edit_page page ;
+	page.m_matches.push_back(m_window_listener->get_review_match()) ;
+	return page ;
+}
+
+void ViewStateReview::set_drawn()
+{
+	m_drawn_record = m_window_listener->get_review_match()->get_record() ;
+	m_drawn_page_id = m_view->get_page_id() ;
+}
+
+bool ViewStateReview::is_page_out_of_date()
+{
+	if (m_drawn_page_id != m_view->get_page_id())
+	{
+		return true ;
+	}
+	return m_drawn_record && m_drawn_record != m_window_listener->get_review_match()->get_record() ;
+}
+
+bool ViewStateReview::has_closed_memory()
+{
+	return ! is_memory_open(m_window_listener->get_review_match()->get_memory_id()) ;
+}
+
+bool ViewStateReview::has_removed_record()
+{
+	search_match_ptr review = m_window_listener->get_review_match() ;
+	// some memories can't tell whether they hold a record, but this page can
+	if (m_deleted_record == review->get_record() && m_deleted_page_id == m_view->get_page_id())
+	{
+		return true ;
+	}
+	// 0 means that we don't know which memory it's in
+	const size_t id = review->get_memory_id() ;
+	return id != 0 && is_memory_open(id) && ! get_open_memory(id)->holds_record(review->get_record()) ;
+}
+
+void ViewStateReview::show_dropped_edits()
+{
+	// If the record was deleted or cleared, its page has already been replaced.
+	// Otherwise, the edits are still on the page.
+	if (! has_removed_record() || m_drawn_page_id == m_view->get_page_id())
+	{
+		show_content() ;
+	}
+}
+
 void ViewStateReview::handle_toggle_edit_mode()
 {
 	if ( ! m_view->is_edit_mode() ) // we are entering edit mode
 	{
+		if (refuse_edit_mode())
+		{
+			return ;
+		}
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
 
-		m_view->handle_enter_edit_mode_match(m_search_matches) ;
+		m_view->handle_enter_edit_mode_match(get_edit_page()) ;
 
 		m_window_listener->user_feedback( IDS_IN_EDIT_MODE ) ;
 	}
 	else
 	{
+		if (discard_edits_if_locked())
+		{
+			return ;
+		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
-		m_view->handle_leave_edit_mode_match( m_model, m_search_matches ) ;
+		save_match_page(get_edit_page()) ;
 
 		m_window_listener->user_feedback( IDS_LEFT_EDIT_MODE ) ;
 
@@ -49,17 +108,17 @@ void ViewStateReview::handle_toggle_edit_mode()
 	}
 }
 
-void ViewStateReview::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
+bool ViewStateReview::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
 {
-	memory_pointer mem ;
-	try
+	memory_pointer mem = get_open_memory(mem_id) ;
+	if (! mem)
 	{
-		mem = m_model->get_memory_by_id(mem_id) ;
+		m_window_listener->user_feedback(IDS_NO_MATCHES) ;
+		return false ;
 	}
-	catch (except::CProgramException &e )
+	if (refuse_if_locked(mem))
 	{
-		logging::log_exception(e) ;
-		mem = m_model->get_first_memory() ;
+		return false ;
 	}
 	mem_engine::search_match_ptr current_match = m_window_listener->get_item_under_edit() ;
 	if (is_add)
@@ -78,14 +137,12 @@ void ViewStateReview::retrieve_edit_record(size_t mem_id, mem_engine::record_poi
 	m_window_listener->set_review_match(new_rec, mem_id) ;
 	m_window_listener->redo_lookup(current_match, true) ;
 	m_window_listener->user_feedback( IDS_CORRECTED_TRANS ) ;
+	return true ;
 }
 
 void ViewStateReview::show_content()
 {
-	memory_pointer mem = m_model->get_first_memory() ;
-
-	mem_engine::search_match_ptr match(mem->make_match(m_window_listener->get_review_match()->get_record())) ;
-	match->set_values_to_record() ;
+	mem_engine::search_match_ptr match = make_review_match() ;
 
 	cpptempl::data_map data ;
 	m_search_matches->fill_match_template_params(data, match);
@@ -101,15 +158,36 @@ void ViewStateReview::show_content()
 		content = cpptempl::parse(cpptempl::get_template_text(_T("review_full.txt")), data) ;
 	}
 	m_view->set_text(content) ;
+	m_drawn_record = match->get_record() ;
+	m_drawn_page_id = m_view->get_page_id() ;
 	m_view->set_scroll_pos(0) ;
 	m_window_listener->set_bg_color_if_needed() ;
 }
 
-mem_engine::search_match_ptr ViewStateReview::get_current_match()
+// A match for the record in review, in the record's own memory
+mem_engine::search_match_ptr ViewStateReview::make_review_match()
 {
-	search_match_ptr match = this->m_model->get_first_memory()->make_match(this->m_window_listener->get_review_match()->get_record()) ;
+	search_match_ptr review = m_window_listener->get_review_match() ;
+	// get_open_memory() can make a memory if there are none
+	const size_t id = review->get_memory_id() ;
+	memory_pointer mem = is_memory_open(id) ? get_open_memory(id) : memory_pointer() ;
+	search_match_ptr match ;
+	if (mem)
+	{
+		match = mem->make_match(review->get_record()) ;
+	}
+	else
+	{
+		match = search_match_ptr(new search_match(review->get_record())) ;
+		match->set_memory_id(review->get_memory_id()) ;
+	}
 	match->set_values_to_record() ;
 	return match ;
+}
+
+mem_engine::search_match_ptr ViewStateReview::get_current_match()
+{
+	return make_review_match() ;
 }
 
 void ViewStateReview::activate()
@@ -128,20 +206,40 @@ void ViewStateReview::set_current( size_t num )
 	m_search_matches->set_current(num) ;
 }
 
+// Edit Mode changes only the record in review.
+std::vector<mem_engine::memory_pointer> ViewStateReview::get_editable_memories()
+{
+	std::vector<mem_engine::memory_pointer> memories ;
+	memories.push_back(get_open_memory(m_window_listener->get_review_match()->get_memory_id())) ;
+	return memories ;
+}
+
 void ViewStateReview::delete_match( size_t index )
 {
 	index ;
 	ATLASSERT( index == 0 ) ;
-	memory_pointer mem = m_model->get_first_memory() ;
+	search_match_ptr review = m_window_listener->get_review_match() ;
+	memory_pointer mem = get_open_memory(review->get_memory_id()) ;
+	if (! mem)
+	{
+		m_window_listener->user_feedback(IDS_NO_MATCHES) ;
+		return ;
+	}
 
+	if ( refuse_if_locked(mem) )
+	{
+		return ;
+	}
 	if ( ! m_window_listener->check_delete() )
 	{
 		return ;
 	}
-	mem->erase(m_window_listener->get_review_match()->get_record()) ;
+	mem->erase(review->get_record()) ;
 
 	const wstring feedback = L"<center><h1>" + resource_string_w( IDS_DELETED_ENTRY ) + L"</h1></center>" ;
 	m_view->set_text(feedback) ;
+	m_deleted_record = review->get_record() ;
+	m_deleted_page_id = m_view->get_page_id() ;
 	m_window_listener->user_feedback(IDS_DELETED_ENTRY) ;
 	m_window_listener->check_mousewheel() ;
 	m_view->set_scroll_pos(0) ;

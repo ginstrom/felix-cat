@@ -19,7 +19,7 @@ _bstr_t CWordControllerHtml::get_selection_text( bool as_plaintext )
 	return selection.get_text() ;
 }
 
-void CWordControllerHtml::write_translation( const wstring& text, bool as_plaintext )
+void CWordControllerHtml::write_over_selection( const wstring& text, bool as_plaintext )
 {
 	as_plaintext ;
 

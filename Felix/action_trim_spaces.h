@@ -15,6 +15,7 @@ namespace action
 
 		void redo();
 		wstring name();
+		wstring notice();
 
 
 	} ;

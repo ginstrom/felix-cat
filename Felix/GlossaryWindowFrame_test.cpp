@@ -7,6 +7,7 @@
 #include "GlossaryDlgListenerFake.h"
 #include "test_temp_dir.h"
 #include <fstream>
+#include <functional>
 
 #ifdef UNIT_TEST
 #include <boost/test/unit_test.hpp>
@@ -54,6 +55,57 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryWindowFrameWrapper )
 		BOOST_CHECK_EQUAL(1u, gloss_dlg.m_sensing_variable.size()) ;
 		BOOST_CHECK_EQUAL(gloss_dlg.m_sensing_variable[0], (LPCSTR)CStringA(resource_string_a(IDS_GLOSSARY_EMPTY_NO_SAVE))) ;
 	}
+BOOST_AUTO_TEST_SUITE_END()
+
+// #74: the message is shown when no glossary is open, and says so.
+// An open glossary with no entries can still be saved.
+BOOST_AUTO_TEST_SUITE( TestNoGlossaryOpenMessage )
+
+	BOOST_AUTO_TEST_CASE( english_text )
+	{
+		BOOST_CHECK_EQUAL(wstring(R2WSTR(IDS_GLOSSARY_EMPTY_NO_SAVE)), wstring(L"No glossary is open")) ;
+	}
+	BOOST_AUTO_TEST_CASE( japanese_text )
+	{
+		wchar_t path[MAX_PATH] = {0} ;
+		::GetModuleFileNameW(NULL, path, MAX_PATH) ;
+		::PathRemoveFileSpecW(path) ;
+		::PathAppendW(path, L"lang\\JpnResource.dll") ;
+		HMODULE jpn = ::LoadLibraryExW(path, NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE) ;
+		BOOST_REQUIRE(jpn != NULL) ;
+		wchar_t text[256] = {0} ;
+		::LoadStringW(jpn, IDS_GLOSSARY_EMPTY_NO_SAVE, text, 256) ;
+		::FreeLibrary(jpn) ;
+		// 開いている用語集がありません
+		BOOST_CHECK(wstring(text) == wstring(L"\x958b\x3044\x3066\x3044\x308b\x7528\x8a9e\x96c6\x304c\x3042\x308a\x307e\x305b\x3093")) ;
+	}
+	BOOST_AUTO_TEST_CASE( empty_open_glossary_is_not_refused )
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		memory_pointer mem = gloss_dlg.m_model->add_memory() ;
+		BOOST_CHECK_EQUAL(0u, mem->size()) ;
+		// on_file_save_as refuses only when this is true; otherwise it shows the Save dialog
+		BOOST_CHECK(! gloss_dlg.m_model->empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( empty_open_glossary_saves )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		GlossaryWindowFrame gloss_dlg(props) ;
+		memory_pointer mem = gloss_dlg.m_model->add_memory() ;
+		mem->set_is_memory(false) ;
+
+		const CString path = temp.path(_T("empty.fgloss")) ;
+		BOOST_CHECK(gloss_dlg.save_memory_as_file(mem, path)) ;
+		BOOST_CHECK(::PathFileExists(path)) ;
+
+		memory_pointer reloaded = FelixFactory().make_memory() ;
+		reloaded->set_is_memory(false) ;
+		reloaded->load(path) ;
+		BOOST_CHECK_EQUAL(0u, reloaded->size()) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE( TestGlossaryWindow )
@@ -812,6 +864,8 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryFrameForeignSaveCancel )
 		INT_PTR m_native_answer ;
 		INT_PTR m_multiterm_answer ;
 		INT_PTR m_export_answer ;
+		// What the "user" does in the export dialog before pressing OK (typing a language, say)
+		std::function<void(CExportDialog &)> m_dialog_action ;
 		int m_num_export_dialogs ;
 		ForeignSaveGlossary(app_props::props_ptr props) :
 			GlossaryWindowFrame(props),
@@ -829,9 +883,13 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryFrameForeignSaveCancel )
 		{
 			return m_multiterm_answer ;
 		}
-		INT_PTR show_export_dialog(CExportDialog &)
+		INT_PTR show_export_dialog(CExportDialog & dialog)
 		{
 			++m_num_export_dialogs ;
+			if (m_dialog_action)
+			{
+				m_dialog_action(dialog) ;
+			}
 			return m_export_answer ;
 		}
 	} ;
@@ -907,6 +965,49 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryFrameForeignSaveCancel )
 
 		BOOST_CHECK_EQUAL(1, gloss.m_num_export_dialogs) ;
 		BOOST_CHECK_EQUAL(gloss_location_text(path), gloss_location_text(mem->get_location())) ;
+	}
+
+	// issues #70, #77: a language typed into the export dialog still gives the file its language tags
+	namespace
+	{
+		string read_text_file(const CString &path)
+		{
+			file::view fview ;
+			return string((LPSTR)fview.create_view(path)) ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( typed_languages_multiterm_55_export_has_language_tags )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ForeignSaveGlossary gloss(props) ;
+		gloss.m_export_answer = IDOK ;
+		gloss.m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("japanese"), _T("ENGLISH")) ; } ;
+		memory_pointer mem = add_foreign_glossary(gloss, temp.path(_T("imported.txt"))) ;
+		const CString out = temp.path(_T("typed55.txt")) ;
+
+		BOOST_CHECK(gloss.export_multiterm_55(mem, out)) ;
+
+		const string text = read_text_file(out) ;
+		BOOST_CHECK(text.find("<Japanese>source") != string::npos) ;
+		BOOST_CHECK(text.find("<English>trans") != string::npos) ;
+		BOOST_CHECK(text.find("<>") == string::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( typed_languages_multiterm_6_export_has_language_headings )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ForeignSaveGlossary gloss(props) ;
+		gloss.m_export_answer = IDOK ;
+		gloss.m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("japanese"), _T("ENGLISH")) ; } ;
+		memory_pointer mem = add_foreign_glossary(gloss, temp.path(_T("imported.txt"))) ;
+		const CString out = temp.path(_T("typed6.txt")) ;
+
+		BOOST_CHECK(gloss.export_multiterm_6(mem, out)) ;
+
+		file::view fview ;
+		const wstring text((LPWSTR)fview.create_view(out) + 1) ;
+		BOOST_CHECK(text.find(L"Japanese\tEnglish\tNotes") == 0u) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

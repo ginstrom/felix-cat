@@ -717,6 +717,416 @@ BOOST_AUTO_TEST_SUITE( test_handle_replace_all )
 	}
 BOOST_AUTO_TEST_SUITE_END()
 
+//////////////////////////////////////////////////////////////////////////
+// #111: Find and Replace on the Replace page
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( test_replace_page_find_replace )
+
+	using namespace mem_engine;
+
+	struct replace_page
+	{
+		CSearchWindow window ;
+		memory_pointer mem ;
+		doc3_wrapper_ptr doc ;
+
+		replace_page(LPCWSTR from, LPCWSTR to) : doc(get_fake_search_doc())
+		{
+			model_iface_ptr model(new FelixModelInterfaceFake) ;
+			mem = model->add_memory() ;
+			mem->set_location(L"mem1") ;
+			window.set_mem_controller(model) ;
+			doc->get_element_by_id(L"replacefrom")->set_attribute(L"value", from) ;
+			doc->get_element_by_id(L"replaceto")->set_attribute(L"value", to) ;
+		}
+		record_pointer add(LPCWSTR source, LPCWSTR trans)
+		{
+			record_pointer rec(new record_local) ;
+			rec->set_source(source) ;
+			rec->set_trans(trans) ;
+			mem->add_record(rec) ;
+			return rec ;
+		}
+		void find() { window.handle_replace_find(doc) ; }
+		void replace() { window.handle_replace_replace(doc) ; }
+		wstring page()
+		{
+			return doc->get_element_by_id(L"searchresults")->get_inner_text() ;
+		}
+		bool shows(const wstring &text)
+		{
+			return page().find(text) != wstring::npos ;
+		}
+		// The source in the "Now" column, or empty if no match is shown.
+		wstring shown_source()
+		{
+			const wstring text = page() ;
+			size_t pos = text.find(L"<th>Source</th>") ;
+			if (pos == wstring::npos)
+			{
+				return wstring() ;
+			}
+			pos = text.find(L"<td>", pos) ;
+			const size_t end = text.find(L"</td>", pos) ;
+			return boost::trim_copy(text.substr(pos + 4, end - pos - 4)) ;
+		}
+		// The sources of all records, sorted.
+		std::vector<wstring> sources()
+		{
+			std::vector<wstring> result ;
+			for (size_t i = 0 ; i < mem->size() ; ++i)
+			{
+				result.push_back(mem->get_record_at(i)->get_source_plain()) ;
+			}
+			std::sort(result.begin(), result.end()) ;
+			return result ;
+		}
+		bool has_source(const wstring &source)
+		{
+			const std::vector<wstring> all = sources() ;
+			return std::find(all.begin(), all.end(), source) != all.end() ;
+		}
+	} ;
+
+	wstring no_more_matches()
+	{
+		return R2WSTR(IDS_REPLACE_NO_MORE_MATCHES) ;
+	}
+
+	// The issue's steps: after the last match, Find says so, then starts again at the first.
+	BOOST_AUTO_TEST_CASE( find_past_last_then_first )
+	{
+		replace_page fix(L"hippo", L"zebra") ;
+		fix.add(L"hippo one", L"t1") ;
+		fix.add(L"hippo two", L"t2") ;
+
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 2")) ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 2 of 2")) ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(no_more_matches())) ;
+		BOOST_CHECK(fix.shown_source().empty()) ;
+		BOOST_CHECK(! fix.shows(R2WSTR(IDS_NO_MATCHES))) ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 2")) ;
+	}
+	BOOST_AUTO_TEST_CASE( find_one_match_twice_past_end )
+	{
+		replace_page fix(L"hippo", L"zebra") ;
+		fix.add(L"hippo one", L"t1") ;
+
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 1")) ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(no_more_matches())) ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 1")) ;
+	}
+	BOOST_AUTO_TEST_CASE( find_no_match_says_no_matches )
+	{
+		replace_page fix(L"hippo", L"zebra") ;
+		fix.add(L"lion", L"t1") ;
+
+		fix.find() ;
+		BOOST_CHECK(fix.shows(R2WSTR(IDS_NO_MATCHES))) ;
+		BOOST_CHECK(! fix.shows(no_more_matches())) ;
+		BOOST_CHECK(fix.shown_source().empty()) ;
+	}
+	// Replace on the only match changes it.
+	BOOST_AUTO_TEST_CASE( replace_only_match )
+	{
+		replace_page fix(L"hippo", L"zebra") ;
+		fix.add(L"hippo one", L"t1") ;
+
+		fix.find() ;
+		BOOST_CHECK_EQUAL(fix.shown_source(), L"hippo one") ;
+		fix.replace() ;
+
+		BOOST_CHECK(fix.has_source(L"zebra one")) ;
+		BOOST_CHECK(! fix.has_source(L"hippo one")) ;
+		BOOST_CHECK(fix.shown_source().empty()) ;
+	}
+	// Three matches that stop matching: each Replace changes the record shown, and shows one not yet changed.
+	BOOST_AUTO_TEST_CASE( replace_three_that_stop_matching )
+	{
+		replace_page fix(L"hippo", L"zebra") ;
+		fix.add(L"hippo one", L"t1") ;
+		fix.add(L"hippo two", L"t2") ;
+		fix.add(L"hippo three", L"t3") ;
+
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 3")) ;
+		for (int i = 0 ; i < 3 ; ++i)
+		{
+			const wstring shown = fix.shown_source() ;
+			BOOST_REQUIRE(boost::starts_with(shown, L"hippo ")) ;
+			fix.replace() ;
+			BOOST_CHECK(! fix.has_source(shown)) ;
+			BOOST_CHECK(fix.has_source(L"zebra " + shown.substr(6))) ;
+			const wstring next = fix.shown_source() ;
+			BOOST_CHECK(next.empty() || boost::starts_with(next, L"hippo ")) ;
+			if (i < 2)
+			{
+				BOOST_CHECK(fix.shows(L"Match 1 of " + int2wstring(2 - i))) ;
+			}
+		}
+		BOOST_CHECK(fix.shown_source().empty()) ;
+		std::vector<wstring> expected ;
+		expected.push_back(L"zebra one") ;
+		expected.push_back(L"zebra three") ;
+		expected.push_back(L"zebra two") ;
+		BOOST_CHECK(fix.sources() == expected) ;
+	}
+	// Records that still match after Replace: Replace moves on to the next one, and changes the last one.
+	BOOST_AUTO_TEST_CASE( replace_two_that_still_match )
+	{
+		replace_page fix(L"hippo", L"hippopotamus") ;
+		fix.add(L"hippo one", L"t1") ;
+		fix.add(L"hippo two", L"t2") ;
+
+		fix.find() ;
+		const wstring first = fix.shown_source() ;
+		BOOST_REQUIRE(! first.empty()) ;
+		fix.replace() ;
+		BOOST_CHECK(fix.has_source(L"hippopotamus " + first.substr(6))) ;
+		const wstring second = fix.shown_source() ;
+		BOOST_REQUIRE(boost::starts_with(second, L"hippo ")) ;
+		BOOST_CHECK(second != first) ;
+		// the replaced record still matches, so it is still counted
+		BOOST_CHECK(fix.shows(L" of 2")) ;
+
+		fix.replace() ;
+		std::vector<wstring> expected ;
+		expected.push_back(L"hippopotamus one") ;
+		expected.push_back(L"hippopotamus two") ;
+		BOOST_CHECK(fix.sources() == expected) ;
+		BOOST_CHECK(fix.shows(no_more_matches())) ;
+		BOOST_CHECK(fix.shown_source().empty()) ;
+
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 2")) ;
+	}
+	// Replace on the last of three matches, reached with Find.
+	BOOST_AUTO_TEST_CASE( replace_last_of_three )
+	{
+		replace_page fix(L"hippo", L"zebra") ;
+		fix.add(L"hippo one", L"t1") ;
+		fix.add(L"hippo two", L"t2") ;
+		fix.add(L"hippo three", L"t3") ;
+
+		fix.find() ;
+		fix.find() ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 3 of 3")) ;
+		const wstring last = fix.shown_source() ;
+		fix.replace() ;
+
+		BOOST_CHECK(fix.has_source(L"zebra " + last.substr(6))) ;
+		BOOST_CHECK_EQUAL(3u, fix.mem->size()) ;
+		BOOST_CHECK(fix.shows(no_more_matches())) ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 2")) ;
+	}
+	// Replace on the last match, when the record still matches afterwards: the end, not the same record again.
+	BOOST_AUTO_TEST_CASE( replace_last_that_still_matches )
+	{
+		replace_page fix(L"hippo", L"hippopotamus") ;
+		fix.add(L"hippo one", L"t1") ;
+		fix.add(L"hippo two", L"t2") ;
+		fix.add(L"hippo three", L"t3") ;
+
+		fix.find() ;
+		fix.find() ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 3 of 3")) ;
+		const wstring last = fix.shown_source() ;
+		fix.replace() ;
+
+		BOOST_CHECK(fix.has_source(L"hippopotamus " + last.substr(6))) ;
+		BOOST_CHECK(fix.shows(no_more_matches())) ;
+		BOOST_CHECK(fix.shown_source().empty()) ;
+	}
+	// A rejected value leaves the record as it was, and moves on.
+	BOOST_AUTO_TEST_CASE( replace_rejected_value )
+	{
+		replace_page fix(L"reliability:", L"abc") ;
+		fix.add(L"hippo one", L"t1")->set_reliability(4) ;
+		fix.add(L"hippo two", L"t2")->set_reliability(4) ;
+
+		fix.find() ;
+		const wstring first = fix.shown_source() ;
+		fix.replace() ;
+
+		BOOST_CHECK_EQUAL(4, (int)fix.mem->get_record_at(0)->get_reliability()) ;
+		BOOST_CHECK_EQUAL(4, (int)fix.mem->get_record_at(1)->get_reliability()) ;
+		BOOST_CHECK(fix.shows(L"abc")) ;
+		BOOST_CHECK(fix.shows(L"Match 2 of 2")) ;
+		BOOST_CHECK(fix.shown_source() != first) ;
+	}
+	// Replace changes nothing when no match is shown.
+	BOOST_AUTO_TEST_CASE( replace_before_find )
+	{
+		replace_page fix(L"hippo", L"zebra") ;
+		fix.add(L"hippo one", L"t1") ;
+
+		fix.replace() ;
+
+		BOOST_CHECK(fix.has_source(L"hippo one")) ;
+	}
+	BOOST_AUTO_TEST_CASE( replace_after_end )
+	{
+		replace_page fix(L"hippo", L"zebra") ;
+		fix.add(L"hippo one", L"t1") ;
+		fix.add(L"hippo two", L"t2") ;
+
+		fix.find() ;
+		fix.find() ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(no_more_matches())) ;
+		fix.replace() ;
+
+		BOOST_CHECK(fix.has_source(L"hippo one")) ;
+		BOOST_CHECK(fix.has_source(L"hippo two")) ;
+	}
+	BOOST_AUTO_TEST_CASE( replace_after_replace_all )
+	{
+		replace_page fix(L"hippo", L"hippopotamus") ;
+		fix.add(L"hippo one", L"t1") ;
+
+		fix.find() ;
+		fix.window.handle_replace_all(fix.doc, L"{$message}", L"") ;
+		BOOST_CHECK(fix.has_source(L"hippopotamus one")) ;
+		const wstring page = fix.page() ;
+		fix.replace() ;
+
+		BOOST_CHECK(fix.has_source(L"hippopotamus one")) ;
+		BOOST_CHECK_EQUAL(1u, fix.mem->size()) ;
+		// the page Replace All left is still there
+		BOOST_CHECK(fix.page() == page) ;
+	}
+	BOOST_AUTO_TEST_CASE( replace_after_reopening_page )
+	{
+		replace_page fix(L"hippo", L"zebra") ;
+		fix.add(L"hippo one", L"t1") ;
+
+		fix.find() ;
+		fix.window.OnBeforeNavigate2(L"gotoreplace") ;
+		fix.replace() ;
+
+		BOOST_CHECK(fix.has_source(L"hippo one")) ;
+	}
+
+	// App check s39 (D2): changing the From text without New Search starts
+	// Find again at the first match, instead of keeping the old position.
+	void set_from(replace_page &fix, LPCWSTR from)
+	{
+		fix.doc->get_element_by_id(L"replacefrom")->set_attribute(L"value", from) ;
+	}
+	void add_fruit(replace_page &fix)
+	{
+		fix.add(L"apple one", L"t1") ;
+		fix.add(L"apple two", L"t2") ;
+		fix.add(L"kiwi one", L"t3") ;
+		fix.add(L"pear one", L"t4") ;
+		fix.add(L"pear two", L"t5") ;
+		fix.add(L"pear three", L"t6") ;
+	}
+	BOOST_AUTO_TEST_CASE( find_new_from_starts_at_first )
+	{
+		replace_page fix(L"apple", L"fig") ;
+		add_fruit(fix) ;
+
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 2")) ;
+		set_from(fix, L"kiwi") ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 1")) ;
+		BOOST_CHECK_EQUAL(L"kiwi one", fix.shown_source()) ;
+	}
+	BOOST_AUTO_TEST_CASE( find_new_from_after_last_match )
+	{
+		replace_page fix(L"kiwi", L"fig") ;
+		add_fruit(fix) ;
+
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 1")) ;
+		set_from(fix, L"pear") ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 3")) ;
+	}
+	// The same From text keeps going through the matches.
+	BOOST_AUTO_TEST_CASE( find_same_from_goes_on )
+	{
+		replace_page fix(L"pear", L"fig") ;
+		add_fruit(fix) ;
+
+		fix.find() ;
+		set_from(fix, L"pear") ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 2 of 3")) ;
+	}
+	// A filter added on the Search page also starts Find again at the first match.
+	BOOST_AUTO_TEST_CASE( find_new_filter_starts_at_first )
+	{
+		replace_page fix(L"pear", L"fig") ;
+		add_fruit(fix) ;
+
+		fix.find() ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 2 of 3")) ;
+		fix.window.m_search_runner.add_term(L"source:t") ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 2")) ;
+	}
+	// Review of b7bc7a1: Replace after the From text or a filter changed,
+	// without Find, changes no record and shows the first match, as Find would.
+	BOOST_AUTO_TEST_CASE( replace_new_from_without_find )
+	{
+		replace_page fix(L"pear", L"fig") ;
+		add_fruit(fix) ;
+		const std::vector<wstring> before = fix.sources() ;
+
+		fix.find() ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 2 of 3")) ;
+		set_from(fix, L"p") ;
+		fix.replace() ;
+
+		BOOST_CHECK(fix.sources() == before) ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 5")) ;
+		fix.replace() ;
+		BOOST_CHECK(fix.sources() != before) ;
+	}
+	BOOST_AUTO_TEST_CASE( replace_new_filter_without_find )
+	{
+		replace_page fix(L"pear", L"fig") ;
+		add_fruit(fix) ;
+		const std::vector<wstring> before = fix.sources() ;
+
+		fix.find() ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 2 of 3")) ;
+		fix.window.m_search_runner.add_term(L"source:t") ;
+		fix.replace() ;
+
+		BOOST_CHECK(fix.sources() == before) ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 2")) ;
+	}
+	// App check s39 (D3): past the last match, the page doesn't also say no records match.
+	BOOST_AUTO_TEST_CASE( no_more_matches_without_no_records )
+	{
+		replace_page fix(L"kiwi", L"fig") ;
+		add_fruit(fix) ;
+
+		fix.find() ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(no_more_matches())) ;
+		BOOST_CHECK(! fix.shows(L"No records match your criteria.")) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 // #26: an empty result says so
 BOOST_AUTO_TEST_SUITE( test_results_message )
 

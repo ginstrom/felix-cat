@@ -12,9 +12,13 @@ void ViewStateInitial::handle_toggle_edit_mode()
 	m_view->put_edit_mode( ! m_view->is_edit_mode() ) ;
 }
 
-void ViewStateInitial::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
+bool ViewStateInitial::retrieve_edit_record(size_t mem_id, mem_engine::record_pointer new_rec, bool is_add)
 {
 	mem_engine::memory_pointer mem = m_model->get_memory_by_id(mem_id) ;
+	if (refuse_if_locked(mem))
+	{
+		return false ;
+	}
 	if (is_add)
 	{
 		mem->add_record(new_rec) ;
@@ -26,6 +30,8 @@ void ViewStateInitial::retrieve_edit_record(size_t mem_id, mem_engine::record_po
 	}
 
 	m_window_listener->set_new_record(new_rec) ;
+	m_window_listener->set_new_record_memory_id(mem->get_id()) ;
+	return true ;
 }
 
 int ViewStateInitial::get_edit_record_title()

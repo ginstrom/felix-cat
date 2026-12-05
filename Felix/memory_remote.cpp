@@ -475,7 +475,7 @@ namespace mem_engine
 		return true ;
 	}
 
-	void memory_remote::replace( const record_pointer old_rec, record_pointer new_rec )
+	bool memory_remote::replace( const record_pointer old_rec, record_pointer new_rec )
 	{
 		clear_info_cache() ;
 		try
@@ -503,6 +503,7 @@ namespace mem_engine
 			e.add_to_message(_T("Error adding record to remote memory")) ;
 			throw ;
 		}
+		return true ;
 	}
 
 	mem_engine::record_pointer memory_remote::add_by_id( size_t recid, const wstring source, const wstring trans )
@@ -692,11 +693,10 @@ namespace mem_engine
 		logging::log_warn("set_is_locked not implemented for remote memories/glossaries.") ;
 	}
 
+	// The user name in Felix's preferences, as memory_header::get_current_user (app check s39)
 	wstring memory_remote::get_current_user()
 	{
-		app_props::properties_general props ;
-		props.read_from_registry() ;
-		const wstring user_name = CT2W(props.m_data.m_user_name) ;
+		const wstring user_name = app_props::get_props()->m_gen_props.get_user_name() ;
 		set_record_username(user_name) ;
 		return user_name ;
 	}

@@ -14,6 +14,8 @@ public:
 	virtual wstring get_attribute(const wstring key) = 0 ;
 	virtual void set_attribute(const wstring key, const wstring val) = 0 ;
 	virtual wstring get_id() = 0 ;
+	//! True if `other` is this element, or is inside it
+	virtual bool contains(std::shared_ptr<element_wrapper> other) = 0 ;
 	virtual void focus() = 0 ;
 };
 
@@ -36,6 +38,7 @@ public:
 	wstring get_id();
 	wstring get_attribute(const wstring key);
 	void set_attribute(const wstring key, const wstring val);
+	bool contains(element_wrapper_ptr other);
 	void focus (void);
 };
 

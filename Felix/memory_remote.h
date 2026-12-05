@@ -127,7 +127,7 @@ namespace mem_engine
 
 		record_collection_type& get_records();
 		bool add_record ( record_pointer record );
-		void replace(const record_pointer old_rec, record_pointer new_rec);
+		bool replace(const record_pointer old_rec, record_pointer new_rec);
 		size_t size();
 		bool empty();
 		bool save_memory();

@@ -422,6 +422,8 @@
 #define IDS_CLASSIC_MENU_PREFERENCES_TT_J 776
 #define IDS_PROPSHEET_TITLE_E           900
 #define IDS_PROPSHEET_TITLE_J           901
+#define IDS_CELL_BOUNDARY_E             902
+#define IDS_CELL_BOUNDARY_J             903
 
 // Next default values for new objects
 // 

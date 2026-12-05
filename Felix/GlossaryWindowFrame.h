@@ -95,6 +95,8 @@ class GlossaryWindowFrame :
 	ViewStateMatchGloss			m_view_state_match ;
 
 	bool m_is_trans_concordance ;
+	//! Why leave_edit_mode() dropped the edits, until it's shown again
+	CString m_dropped_edits_message ;
 
 	input_device_ptr	m_input_device ;
 	output_device_ptr	m_output_device ;
@@ -187,12 +189,9 @@ public:
 
 	void give_user_search_feedback() ;
 
-	void prep_user_search() ;
-
-	void prep_concordance_search(const std::wstring& query_string) ;
-
-	void perform_concordance_search() ;
-	void config_concordance_search_settings() ;
+	//! Replaces the search results, unless the search throws an exception
+	void perform_concordance_search(const mem_engine::search_query_params &params) ;
+	mem_engine::search_query_params get_concordance_params(const std::wstring& query_string) ;
 	void show_concordance_results() ;
 
 	void show_post_edit_content() ;
@@ -228,6 +227,10 @@ public:
 
 	wstring build_glossary_list(mem_engine::search_query_glossary &search_matches) ;
 	void lookup(const std::wstring& query_text) ;
+	//! Leaves Edit Mode, if it's on, as View > Edit Mode does, so the edits are saved
+	void leave_edit_mode() ;
+	//! If leaving Edit Mode there dropped the edits, shows why again
+	void show_dropped_edits_message() ;
 	wstring get_glossary_entry(const int index) ;
 
 	int get_local_index( const int index );
@@ -324,8 +327,8 @@ public:
 	LRESULT OnUserAdd( LPARAM lParam ) ;
 	LRESULT OnUserPrev( LPARAM lParam ) ;
 
-	void add_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
-	void edit_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
+	bool add_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
+	bool edit_edit_record(mem_engine::record_pointer new_record, LPARAM display_state);
 
 	// TOOLS
 	LRESULT on_tools_memory_manager();

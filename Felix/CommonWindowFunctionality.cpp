@@ -91,10 +91,19 @@ bool CCommonWindowFunctionality::is_demo() const
 /* User feedback                                                        */
 /************************************************************************/
 
+void CCommonWindowFunctionality::remember_status_text( const CString &text, int pane )
+{
+	if ( pane == 0 )
+	{
+		m_status_text = text ;
+	}
+}
+
 //! Display a feedback string in the status bar.
 bool CCommonWindowFunctionality::user_feedback( const CString &feedback, int pane )
 {
 	SENSE(CStringA(feedback)) ;
+	remember_status_text(feedback, pane) ;
 	return m_statusbar.user_feedback(feedback, pane) ;
 }
 
@@ -102,6 +111,7 @@ bool CCommonWindowFunctionality::user_feedback( const CString &feedback, int pan
 bool CCommonWindowFunctionality::user_feedback( const UINT id, int pane )
 {
 	SENSE(resource_string_a(id)) ;
+	remember_status_text(resource_string(id), pane) ;
 	return m_statusbar.user_feedback(id, pane) ;
 }
 
@@ -109,6 +119,7 @@ bool CCommonWindowFunctionality::user_feedback( const UINT id, int pane )
 bool CCommonWindowFunctionality::user_feedback( const tstring &feedback, int pane )
 {
 	SENSE(string2string(feedback)) ;
+	remember_status_text(CString(feedback.c_str()), pane) ;
 	return m_statusbar.user_feedback(feedback, pane) ;
 }
 //////////////////////// == end user-feedback related == //////////////////
@@ -285,15 +296,22 @@ bool CCommonWindowFunctionality::check_delete()
 //! Show the edit dialog for an entry that was newly added.
 bool CCommonWindowFunctionality::show_edit_dialog_for_new_entry(const int title_id)
 {
+	// This is the memory that the entry will be added to
+	memory_pointer mem = this->get_memory_model()->get_first_memory() ;
+	// check before changing the dialog, because it may already be open
+	if (mem->is_locked())
+	{
+		user_feedback( mem_engine::locked_message_id(mem) ) ;
+		return false ;
+	}
+
 	init_edit_window() ;
-	
+
 	get_editor()->m_is_add = true ;
 	// set the records into the edit dialog
 	get_editor()->set_old_record(record_pointer(new record_local())) ;
 	get_editor()->set_new_record(record_pointer(new record_local())) ;
 	
-	// This is the memory that the entry will be added to
-	memory_pointer mem = this->get_memory_model()->get_first_memory() ;
 	get_editor()->set_memory_id( mem->get_id() ) ;
 
 	search_match_ptr match(mem->make_match(get_new_record())) ;
@@ -303,9 +321,11 @@ bool CCommonWindowFunctionality::show_edit_dialog_for_new_entry(const int title_
 	// the display state we were in when we started editing it.
 	get_editor()->set_display_state( NEW_RECORD_DISPLAY_STATE ) ;
 
-	get_editor()->SetWindowText( R2T( title_id ) ) ;
 #ifndef UNIT_TEST
+	get_editor()->SetWindowText( R2T( title_id ) ) ;
 	get_editor()->ShowWindow( SW_SHOW ) ;
+#else
+	title_id ;
 #endif
 
 	return true ;
@@ -453,8 +473,10 @@ void CCommonWindowFunctionality::show_edit_dialog( record_pointer record, const 
 	get_editor()->set_memory_id( memory_id ) ;
 	// remember our display state
 	get_editor()->set_display_state( get_display_state() ) ;
+#ifdef UNIT_TEST
+	title_id ;
+#else
 	get_editor()->SetWindowText( R2T( title_id ) ) ;
-#ifndef UNIT_TEST
 	// show the dialog
 	init_edit_window( SW_SHOW ) ;
 #endif
@@ -586,6 +608,7 @@ bool CCommonWindowFunctionality::save_memory_as_file(memory_pointer mem, const C
 	mem->set_location( file_name ) ;
 	if ( name_changed )
 	{
+		mem_engine::unlocked_for_save unlocked( *mem->get_memory_info() ) ;
 		mem->set_creator_to_current_user() ;
 	}
 
@@ -596,6 +619,7 @@ bool CCommonWindowFunctionality::save_memory_as_file(memory_pointer mem, const C
 
 	// the write failed: keep the memory's previous name, path and creator
 	mem->set_location( previous_location ) ;
+	mem_engine::unlocked_for_save unlocked( *mem->get_memory_info() ) ;
 	mem->get_memory_info()->set_creator( previous_creator ) ;
 	return false ;
 }

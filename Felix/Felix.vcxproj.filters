@@ -270,6 +270,9 @@
     <ClCompile Include="..\common\xpmenu\ToolBarXP.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="edit_page.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="view_interface.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -700,6 +703,12 @@
       <Filter>Source Files\mem_engine</Filter>
     </ClCompile>
     <ClCompile Include="memory_local.cpp">
+      <Filter>Source Files\mem_engine</Filter>
+    </ClCompile>
+    <ClCompile Include="edit_page_test.cpp">
+      <Filter>Source Files\mem_engine</Filter>
+    </ClCompile>
+    <ClCompile Include="locked_memory_test.cpp">
       <Filter>Source Files\mem_engine</Filter>
     </ClCompile>
     <ClCompile Include="memory_local_test.cpp">
@@ -1396,6 +1405,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="UserStringDlg.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="edit_page.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="view_interface.h">

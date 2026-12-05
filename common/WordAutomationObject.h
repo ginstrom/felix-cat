@@ -325,6 +325,15 @@ public:
 
 	void set_status_bar( const _bstr_t &text )
 	{
+		put_status_bar( text ) ;
+		WordSelection selection = get_selection() ;
+		WordRange range = selection.get_range() ;
+		range.select() ;
+	}
+	// Leaves the selection alone. Reselecting its range can change it: a
+	// column selection's range also covers cells outside the column (#73).
+	void put_status_bar( const _bstr_t &text )
+	{
 		HRESULT hr = m_member->put_StatusBar( text ) ;
 		ASSERT_HRESULT( hr ) ;
 		if (! SUCCEEDED(hr) )
@@ -333,9 +342,6 @@ public:
 			logging::log_error("Failed to set status bar text.") ;
 			logging::log_exception(e) ;
 		}
-		WordSelection selection = get_selection() ;
-		WordRange range = selection.get_range() ;
-		range.select() ;
 	}
 	WordApplication() : m_active(true), m_active_window(NULL) {}
 	WordApplication( const word_app_ptr cpy ) : m_active(true), m_active_window(NULL), base_object( cpy ) {}

@@ -51,6 +51,7 @@ namespace mem_engine
 		  void check_bail_from_load( bool was_saved, except::CException &e, const CString& file_name );
 		  // TranslationMemory
 		  bool add_record(record_pointer record) ;
+		  bool restore_record(record_pointer record) ;
 
 		  void perform_add( key_type &key, record_pointer record );
 		  bool should_add(key_type &key, record_pointer record);
@@ -82,7 +83,11 @@ namespace mem_engine
 		  bool perform_search( search_match_container &matches, 
 			  const search_query_params &params ) ;
 		  record_pointer add_by_id(size_t recid, const wstring source, const wstring trans);
-		  void replace(const record_pointer old_rec, record_pointer new_rec);
+		  bool replace(const record_pointer old_rec, record_pointer new_rec);
+		  record_collection_type::iterator find_stored(record_pointer record);
+		  record_collection_type::iterator find_by_text(const key_type &key);
+		  void store_record(record_pointer record);
+		  bool update_record(record_pointer record, const wstring source, const wstring trans);
 
 		  void make_dirty();
 		  void get_gloss_100(search_match_container& matches, 
@@ -91,6 +96,8 @@ namespace mem_engine
 			  const search_query_params& params);
 		  bool clear_memory();
 		  bool record_exists( record_pointer rec );
+		  bool holds_record( record_pointer rec );
+		  void record_was_edited( record_pointer rec );
 		  record_pointer get_record_at( const size_t index );
 		  void tabulate_fonts( font_tabulator &tabulator );
 		  rel_tuple get_reliability_stats();

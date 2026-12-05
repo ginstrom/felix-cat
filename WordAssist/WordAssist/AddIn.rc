@@ -793,6 +793,8 @@ END
 STRINGTABLE 
 BEGIN
     IDS_PROPSHEET_TITLE_E   "Felix Preferences"
+    IDS_CELL_BOUNDARY_E     "The selection crosses a cell boundary, so nothing was inserted. Select text within one cell."
+    IDS_CELL_BOUNDARY_J     "選択範囲がセルの境界をまたいでいるため、何も挿入しませんでした。1つのセル内で選択してください。"
     IDS_PROPSHEET_TITLE_J   "Felixのユーザ設定"
 END
 

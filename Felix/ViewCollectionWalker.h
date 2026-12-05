@@ -35,11 +35,11 @@ public:
 
 	~CViewCollectionWalker(void);
 
-	void EraseCurrentRecord( SearchMatchType &match, mem_engine::felix_query *matches, const wstring id, MemoryControllerType memories ) const;
-	void RecordsToElements( mem_engine::felix_query *matches, html::collection_ptr collection ) const;
+	void EraseRecord( SearchMatchType match, MemoryControllerType memories ) const;
 
 	void CheckLinkUrl( element_wrapper_ptr element, const wstring doc_path ) const;
 	void RepairLinkUrl( element_wrapper_ptr element, const wstring doc_path ) const;
+	//! Ignores spaces around the number. Throws an exception if it isn't a number.
 	void SetReliabilityFromElement( element_wrapper_ptr element, record_pointer & record ) const;
 	void SetValidatedFromElement( element_wrapper_ptr element, record_pointer & record ) const;
 	void SetItemFromElement( element_wrapper_ptr element, record_pointer rec, wstring id ) const;
@@ -51,6 +51,6 @@ public:
 		SearchMatchType match, 
 		MatchListType &match_list ) const;
 
-	void RecordToElement( MSHTML::IHTMLElementPtr &element, record_pointer &rec ) const;
+	void RecordToElement( element_wrapper_ptr element, record_pointer rec ) const;
 
 };

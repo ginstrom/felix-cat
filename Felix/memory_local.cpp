@@ -77,10 +77,10 @@ namespace mem_engine
 		return m_header.is_locked() ;
 	}
 	// TranslationMemory
-	void memory_local::perform_add( key_type &key, record_pointer record  )
+	void memory_local::perform_add( key_type & /* key */, record_pointer record  )
 	{
 		record->set_cmp_maker(&m_cmp_maker) ;
-		m_records[key] = record ;
+		store_record(record) ;
 
 		// ensure creator and modified-by are set...
 		record->get_creator() ;
@@ -98,7 +98,7 @@ namespace mem_engine
 	}
 	bool memory_local::should_add(key_type &key, record_pointer record)
 	{
-		if (m_records.find(key) == m_records.end())
+		if (find_by_text(key) == m_records.end())
 		{
 			return true ;
 		}
@@ -142,6 +142,34 @@ namespace mem_engine
 		}
 
 		return was_added ;
+	}
+
+	// Undo uses this to put records back exactly as they were (#122). Unlike add_record(),
+	// it keeps a record whose source or translation is empty, doesn't drop a record
+	// because another one has the same text, and doesn't change its context.
+	bool memory_local::restore_record( record_pointer record )
+	{
+		if ( m_header.is_locked() )
+		{
+			return false ;
+		}
+		record->set_cmp_maker( &m_cmp_maker ) ;
+		// Any free key will do: find_stored() doesn't rely on the key.
+		key_type key = get_key( record ) ;
+		while ( m_records.find( key ) != m_records.end() )
+		{
+			key.second += L' ' ;
+		}
+		m_records[key] = record ;
+
+		const size_t recid = record->get_id() ;
+		if ( ! recid || m_ids.find( recid ) != m_ids.end() )
+		{
+			record->set_id( get_next_id() ) ;
+		}
+		m_ids.insert( record->get_id() ) ;
+		make_dirty() ;
+		return true ;
 	}
 
 	//! Finds match candidates using the fast version of the edit distance algorithm.
@@ -272,15 +300,20 @@ namespace mem_engine
 		// if we didn't erase anything, then don't mark
 		// the memory as dirty. 
 
-		const bool was_erased = record_exists(record) ;
-		if ( was_erased )
+		auto pos = find_stored(record) ;
+		if ( pos == m_records.end() )
 		{
-			key_type key = this->get_key(record) ;
-			m_records.erase(key) ;
-			make_dirty() ;
+			// not one of our records, but it may be a copy of one
+			pos = find_by_text( get_key(record) ) ;
+		}
+		if ( pos == m_records.end() )
+		{
+			return false ;	// didn't erase anything.
 		}
 
-		return was_erased ;	// didn't erase anything.
+		m_records.erase(pos) ;
+		make_dirty() ;
+		return true ;
 	}
 
 	// Function name	: memory::get_location
@@ -328,7 +361,10 @@ namespace mem_engine
 				"<memory>\r\n";
 			output_device.write( rec_start ) ;
 
-			m_header.set_count( static_cast< long >( size() ) ) ;
+			{
+				unlocked_for_save unlocked( m_header ) ;
+				m_header.set_count( static_cast< long >( size() ) ) ;
+			}
 			m_header.write_header( &output_device ) ;
 
 			output_device.write( "<records>\r\n" ) ;
@@ -397,10 +433,7 @@ namespace mem_engine
 		{
 			if (recid == rec->get_id())
 			{
-				this->erase(rec) ;
-				rec->set_source(source) ;
-				rec->set_trans(trans) ;
-				this->add_record(rec) ;
+				this->update_record(rec, source, trans) ;
 				return rec ;
 			}
 		}
@@ -412,18 +445,132 @@ namespace mem_engine
 		return rec ;
 	}
 
-	void memory_local::replace(const record_pointer old_rec, record_pointer new_rec)
+	// Finds this record itself, not another record with the same text. Its key can be
+	// out of date: some edits change a stored record directly, and changing "one
+	// translation per source" changes what every key should be.
+	record_collection_type::iterator memory_local::find_stored( record_pointer record )
 	{
+		auto pos = m_records.find( get_key(record) ) ;
+		if ( pos != m_records.end() && pos->second == record )
+		{
+			return pos ;
+		}
+		return std::find_if( m_records.begin(), m_records.end(),
+			[&record](const record_collection_type::value_type &entry){ return entry.second == record ; } ) ;
+	}
+
+	// Finds a record whose current text matches its key. A record that was edited
+	// directly can still be under its old text; that isn't a match.
+	record_collection_type::iterator memory_local::find_by_text( const key_type &key )
+	{
+		auto pos = m_records.find( key ) ;
+		if ( pos != m_records.end() && get_key(pos->second) != key )
+		{
+			return m_records.end() ;
+		}
+		return pos ;
+	}
+
+	// Stores a record under its current text, replacing any record stored there with
+	// the same text. If the one there has different text, because it was edited
+	// directly, it's moved, not lost.
+	void memory_local::store_record( record_pointer record )
+	{
+		const key_type key = get_key( record ) ;
+		record_pointer displaced ;
+		auto pos = m_records.find( key ) ;
+		if ( pos != m_records.end() && get_key(pos->second) != key )
+		{
+			displaced = pos->second ;
+		}
+		m_records[key] = record ;
+
+		if ( displaced )
+		{
+			// Another record may already be under its current text. Any free key will
+			// do then: find_stored() doesn't rely on the key.
+			key_type free_key = get_key( displaced ) ;
+			while ( m_records.find( free_key ) != m_records.end() )
+			{
+				free_key.second += L' ' ;
+			}
+			m_records[free_key] = displaced ;
+		}
+	}
+
+	// Erasing the record and adding it again would give it a new ID, because
+	// erase() doesn't free IDs: a deleted record's ID must not be reused (#75).
+	bool memory_local::update_record( record_pointer record, const wstring source, const wstring trans )
+	{
+		if ( m_header.is_locked() )
+		{
+			return false ;
+		}
+		if ( source.empty() || trans.empty() )
+		{
+			throw except::CBadRecordException( IDS_TRANS_OR_SOURCE_EMPTY ) ;
+		}
+
+		auto pos = find_stored( record ) ;
+		if ( pos == m_records.end() )
+		{
+			// It isn't stored, but a record with the same current text may have replaced
+			// it. Don't compare IDs: that record can have a new ID, for example after a
+			// merge, and an unrelated record can have this one's.
+			pos = find_by_text( get_key(record) ) ;
+		}
+
+		const bool is_stored = pos != m_records.end() ;
+		const size_t stored_id = is_stored ? pos->second->get_id() : 0 ;
+		if ( is_stored )
+		{
+			m_records.erase( pos ) ;
+		}
+
+		record->set_source( source ) ;
+		record->set_trans( trans ) ;
+		if ( ! is_stored )
+		{
+			add_record( record ) ;
+			return true ;
+		}
+
+		record->set_id( stored_id ? stored_id : get_next_id() ) ;
+		if ( record->get_context_rich().empty() && ! m_default_context.empty() )
+		{
+			record->set_context( m_default_context ) ;
+		}
+		record->set_cmp_maker( &m_cmp_maker ) ;
+		store_record( record ) ;
+		m_ids.insert( record->get_id() ) ;
+		make_dirty() ;
+		return true ;
+	}
+
+	bool memory_local::replace(const record_pointer old_rec, record_pointer new_rec)
+	{
+		if ( m_header.is_locked() )
+		{
+			return false ;
+		}
 		this->erase(old_rec) ;
 		// ensure creator and modified-by are set...
 		new_rec->get_creator() ;
 		new_rec->get_modified_by() ;
 
 		new_rec->set_cmp_maker(&m_cmp_maker) ;
-		m_records[get_key(new_rec)] = new_rec ;
+		// Keep the record's ID: scripts may use it. Only a record with none gets one,
+		// and that ID isn't given to another record (#121).
+		if ( ! new_rec->get_id() )
+		{
+			new_rec->set_id( get_next_id() ) ;
+		}
+		m_ids.insert( new_rec->get_id() ) ;
+		store_record( new_rec ) ;
 
 		// memory is now dirty
 		make_dirty();
+		return true ;
 	}
 
 	size_t memory_local::get_next_id()
@@ -570,6 +717,17 @@ namespace mem_engine
 	bool memory_local::record_exists(record_pointer rec)
 	{
 		return ( m_records.find( get_key(rec) ) != m_records.end() ) ;
+	}
+	bool memory_local::holds_record(record_pointer rec)
+	{
+		return find_stored(rec) != m_records.end() ;
+	}
+	void memory_local::record_was_edited(record_pointer rec)
+	{
+		if (holds_record(rec))
+		{
+			make_dirty() ;
+		}
 	}
 	record_pointer memory_local::get_record_at(const size_t index)
 	{

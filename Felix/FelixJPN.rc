@@ -324,7 +324,7 @@ CAPTION "メモリ"
 FONT 10, "ＭＳ ゴシック", 400, 0, 0x80
 BEGIN
     LTEXT           "最小一致スコア(&S)",IDC_MIN_MATCH_STATIC,44,10,98,13,SS_CENTERIMAGE
-    EDITTEXT        IDC_MIN_MATCH_EDIT,9,10,27,13,ES_NUMBER
+    EDITTEXT        IDC_MIN_MATCH_EDIT,9,10,27,13,ES_NUMBER | ES_AUTOHSCROLL
     CONTROL         "Spin1",IDC_MIN_MATCH_SPIN,"msctls_updown32",UDS_WRAP | UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS,36,10,11,13
     GROUPBOX        "一致条件",IDC_STATIC,7,31,201,68
     CONTROL         "大文字と小文字を区別しない(&I)",IDC_IGNORE_CASE_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,40,153,14
@@ -575,7 +575,7 @@ BEGIN
     CONTROL         "ひらがなとカタカナを区別しない(&H)",IDC_GLOSS_IGNORE_HIR_KAT_CHECK,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,99,142,16
     LTEXT           "ファジーマッチの最小一致スコア (&F)",IDC_FUZZY_MATCH_STATIC,57,33,161,13,SS_CENTERIMAGE
-    EDITTEXT        IDC_FUZZY_EDIT,17,33,29,12,ES_NUMBER
+    EDITTEXT        IDC_FUZZY_EDIT,17,33,29,12,ES_NUMBER | ES_AUTOHSCROLL
     CONTROL         "Spin1",IDC_FUZZY_SPIN,"msctls_updown32",UDS_WRAP | UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS,43,31,11,13
     GROUPBOX        "用語の獲得形式",IDC_STATIC,9,124,196,47
     CONTROL         "エントリをテキスト形式として獲得する(&T)",IDC_GLOSS_PLAINTEXT_CHECK,
@@ -1128,6 +1128,13 @@ BEGIN
     IDS_UPDATE_LATEST       "最新バージョンのFelix（%1）をお使いです。"
     IDS_UPDATE_AVAILABLE    "Felixの新しいバージョン %1 が公開されています。\n現在のバージョンは %2 です。\n\nダウンロードページを開きますか？"
     IDS_UPDATE_FAILED       "アップデートを確認できませんでした。インターネット接続を確認するか、しばらくしてからもう一度お試しください。\n\n(%1)"
+    IDS_MSG_UNKNOWN_LANGUAGE "リストにない言語です。リストから言語を選択してください。"
+    IDS_REPLACE_NO_MORE_MATCHES "これ以上一致するエントリはありません。[検索] をクリックすると、最初の一致から表示します。"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TRIM_SPACES_LEFT "原文または訳文が空、または空白の削除で空になるため、そのままにしたエントリ：%1"
 END
 
 STRINGTABLE
@@ -1516,7 +1523,7 @@ BEGIN
     IDS_NO_MORE_MATCHES     "これ以上一致するものはありません"
     IDS_NOTHING_TO_REPLACE  "置換する一致箇所が選択されていません"
     IDS_SELECT_MEMORY_FIRST "先にリストからメモリを選択してください"
-    IDS_GLOSSARY_EMPTY_NO_SAVE "用語集が空のため、保存するものがありません"
+    IDS_GLOSSARY_EMPTY_NO_SAVE "開いている用語集がありません"
     IDS_SCORE               "スコア"
 END
 

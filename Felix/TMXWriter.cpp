@@ -197,7 +197,10 @@ std::wstring CTMXWriter::cleanUpForTMX(std::wstring& text_chunk)
 
 	for ( pos = stripped.begin() ; pos != stripped.end() ; )
 	{
-		if ( static_cast< unsigned short >( *pos ) < 20u )
+		// Tabs are fine in XML. Everything else below a space is a line break or a
+		// character XML 1.0 doesn't allow (#84).
+		const unsigned short c = static_cast< unsigned short >( *pos ) ;
+		if ( c < 0x20u && c != 0x09u )
 		{
 			pos = stripped.erase( pos ) ;
 		}

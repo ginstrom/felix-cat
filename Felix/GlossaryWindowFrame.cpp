@@ -479,7 +479,7 @@ LRESULT GlossaryWindowFrame::on_file_save_as( )
 {
 	if ( m_model->empty() )
 	{
-		logging::log_error("Glossary Save As: glossary is empty") ;
+		logging::log_error("Glossary Save As: no glossary is open") ;
 		user_feedback( IDS_GLOSSARY_EMPTY_NO_SAVE ) ;
 		return 0L ;
 	}
@@ -544,7 +544,6 @@ LRESULT GlossaryWindowFrame::on_edit_replace( )
 
 LRESULT GlossaryWindowFrame::on_add( )
 {
-	m_editor->m_is_add = false ;
 	show_edit_dialog_for_new_entry( IDS_ADD_GLOSS_ENTRY ) ;
 	return 0;
 }
@@ -825,6 +824,7 @@ bool GlossaryWindowFrame::add_record( memory_pointer mem, record_pointer record 
 	}
 	// this is to allow the entry to be edited or deleted
 	m_new_record = record ;
+	set_new_record_memory_id(mem->get_id()) ;
 
 	// remember where we were, we may want to navigate back
 	// remember where we are, makes a difference how we respond to user input
@@ -935,28 +935,17 @@ record_pointer GlossaryWindowFrame::get_record( size_t pos )
 
 LRESULT GlossaryWindowFrame::handle_user_search()
 {
-	prep_user_search();
+	// only do searching when edit mode is off
+	m_view_interface.put_edit_mode( false ) ;
 
+	perform_concordance_search(m_find.get_search_params()) ;
 	m_is_trans_concordance = false ;
-	perform_concordance_search() ;
 
 	// give the user feedback
 	this->set_display_state(CONCORDANCE_DISPLAY_STATE) ;
 	this->show_view_content() ;
 
 	return 0L ;
-}
-
-void GlossaryWindowFrame::prep_user_search()
-{
-	// remember where we are, makes a difference how we respond to user input
-	set_display_state( CONCORDANCE_DISPLAY_STATE ) ;
-
-	// only do searching when edit mode is off
-	m_view_interface.put_edit_mode( false ) ;
-
-	m_concordance_matches.clear() ;
-	m_concordance_matches.m_params = m_find.get_search_params() ;
 }
 
 void GlossaryWindowFrame::give_user_search_feedback()
@@ -1021,6 +1010,12 @@ LRESULT GlossaryWindowFrame::on_view_status_bar( )
 LRESULT GlossaryWindowFrame::on_view_edit_mode(WindowsMessage &)
 {
 	SENSE( "on_view_edit_mode" ) ;
+
+	// check before the menu and the Find dialogs change
+	if ( ! m_view_interface.is_edit_mode() && m_view_state->refuse_edit_mode() )
+	{
+		return 0L ;
+	}
 #ifdef UNIT_TEST
 	return 0L ;
 #else
@@ -1036,6 +1031,33 @@ LRESULT GlossaryWindowFrame::on_view_edit_mode(WindowsMessage &)
 
 	return 0L ;
 #endif
+}
+
+void GlossaryWindowFrame::leave_edit_mode()
+{
+	if ( m_view_state->m_view->is_edit_mode() )
+	{
+		m_status_text.Empty() ;
+		WindowsMessage message ;
+		on_view_edit_mode( message ) ;
+		// If the edits couldn't be saved, the reason is in the status bar, and another
+		// lookup would replace it
+		if ( m_status_text == resource_string( IDS_NO_MATCHES )
+			|| m_status_text == resource_string( IDS_GLOSSARY_LOCKED )
+			|| m_status_text == resource_string( IDS_MEMORY_LOCKED ) )
+		{
+			m_dropped_edits_message = m_status_text ;
+		}
+	}
+}
+
+void GlossaryWindowFrame::show_dropped_edits_message()
+{
+	if ( ! m_dropped_edits_message.IsEmpty() )
+	{
+		user_feedback( m_dropped_edits_message ) ;
+		m_dropped_edits_message.Empty() ;
+	}
 }
 
 void GlossaryWindowFrame::ToggleEditMode()
@@ -1154,6 +1176,7 @@ bool GlossaryWindowFrame::clear_memory()
 	m_concordance_matches.clear() ;
 
 	m_new_record = record_pointer(new record_local()) ;
+	set_new_record_memory_id(0) ;	// the blank record isn't in a glossary
 	set_window_title() ;
 	
 	m_view_interface.set_text(R2W(IDS_GLOSSARY_CLEARED)) ;
@@ -1441,8 +1464,10 @@ bool GlossaryWindowFrame::get_concordances( const wstring query_string )
 		return false ;
 	}
 
-	prep_concordance_search(query_string);
-	perform_concordance_search();
+	// only do searching when edit mode is off
+	m_view_interface.put_edit_mode( false ) ;
+
+	perform_concordance_search(get_concordance_params(query_string));
 	
 	show_concordance_results();
 	m_view_interface.set_scroll_pos(0) ;
@@ -1456,33 +1481,28 @@ void GlossaryWindowFrame::show_concordance_results()
 	show_view_content() ;
 }
 
-void GlossaryWindowFrame::perform_concordance_search()
+void GlossaryWindowFrame::perform_concordance_search(const search_query_params &params)
 {
+	// if this throws an exception, the old results must still match the page
 	search_match_container matches ;
-	if (! m_concordance_matches.get_source_plain().empty())
+	if (! params.get_source_plain().empty())
 	{
-		m_model->perform_search( matches, m_concordance_matches.m_params ) ;
+		m_model->perform_search( matches, params ) ;
 	}
+
+	m_concordance_matches.m_params = params ;
 	m_concordance_matches.set_matches( matches ) ;
 }
 
-void GlossaryWindowFrame::config_concordance_search_settings()
+search_query_params GlossaryWindowFrame::get_concordance_params(const std::wstring& query_string)
 {
-	m_concordance_matches.m_params.m_ignore_case = true ;
-	m_concordance_matches.m_params.m_ignore_width =		!! m_properties_gloss->m_data.m_ignore_width ;
-	m_concordance_matches.m_params.m_ignore_hira_kata =	!! m_properties_gloss->m_data.m_ignore_hir_kat ;
-}
-
-void GlossaryWindowFrame::prep_concordance_search(const std::wstring& query_string)
-{
-	// only do searching when edit mode is off
-	m_view_interface.put_edit_mode( false ) ;
-
-	// this will hold our matches
-	m_concordance_matches.clear() ;
-	m_concordance_matches.set_query( query_string ) ;
-
-	config_concordance_search_settings();
+	search_query_params params ;
+	params.m_show_marking = m_concordance_matches.show_marking() ;
+	params.set_source( query_string ) ;
+	params.m_ignore_case = true ;
+	params.m_ignore_width =		!! m_properties_gloss->m_data.m_ignore_width ;
+	params.m_ignore_hira_kata =	!! m_properties_gloss->m_data.m_ignore_hir_kat ;
+	return params ;
 }
 
 bool GlossaryWindowFrame::get_translation_concordances(const wstring query_string)
@@ -1495,13 +1515,12 @@ bool GlossaryWindowFrame::get_translation_concordances(const wstring query_strin
 		return false ;
 	}
 
-	// this will hold our matches
-	m_concordance_matches.clear() ;
-	m_concordance_matches.set_trans( query_string ) ;
+	search_query_params params ;
+	params.m_show_marking = m_concordance_matches.show_marking() ;
+	params.set_trans( query_string ) ;
+	params.m_ignore_case = true ;
 
-	m_concordance_matches.m_params.m_ignore_case = true ;
-
-	perform_concordance_search() ;
+	perform_concordance_search(params) ;
 	
 	// remember where we were
 	// in the future, make an array of states to allow Explorer-style page navigation
@@ -2378,9 +2397,10 @@ BOOL GlossaryWindowFrame::handle_sw_exception( except::CSWException &e, const CS
 	return CCommonWindowFunctionality::handle_sw_exception(e, failure_message) ;
 }
 
-void GlossaryWindowFrame::edit_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
+bool GlossaryWindowFrame::edit_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
 {
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
+	const DISPLAY_STATE previous_state = get_display_state() ;
 	set_display_state( static_cast< DISPLAY_STATE >( display_state ) ) ;
 	ATLASSERT( get_display_state() == display_state ) ;
 
@@ -2388,20 +2408,27 @@ void GlossaryWindowFrame::edit_edit_record( mem_engine::record_pointer new_recor
 
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
 
-	m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
+	if (! m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
 		new_record,
-		false) ;
+		false))
+	{
+		// redrawing the view could replace the message
+		set_display_state( previous_state ) ;
+		return false ;
+	}
 
 #ifdef UNIT_TEST
-	return ;
+	return true ;
 #else
 	show_view_content() ;
+	return true ;
 #endif
 }
 
-void GlossaryWindowFrame::add_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
+bool GlossaryWindowFrame::add_edit_record( mem_engine::record_pointer new_record, LPARAM display_state )
 {
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
+	const DISPLAY_STATE previous_state = get_display_state() ;
 	set_display_state( static_cast< DISPLAY_STATE >( display_state ) ) ;
 	ATLASSERT( get_display_state() == display_state ) ;
 
@@ -2409,14 +2436,20 @@ void GlossaryWindowFrame::add_edit_record( mem_engine::record_pointer new_record
 
 	ATLASSERT( m_editor->get_memory_id() > 0 ) ;
 
-	m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
+	if (! m_view_state->retrieve_edit_record(m_editor->get_memory_id(),
 		new_record,
-		true) ;
+		true))
+	{
+		// redrawing the view could replace the message
+		set_display_state( previous_state ) ;
+		return false ;
+	}
 
 #ifdef UNIT_TEST
-	return ;
+	return true ;
 #else
 	show_view_content() ;
+	return true ;
 #endif
 }
 

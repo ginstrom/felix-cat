@@ -9,6 +9,9 @@
 #include "record_local.h"
 #include "output_device_fake.h"
 #include "MockListener.h"
+#include "TMXReader.h"
+#include "memory_local.h"
+#include "input_device_fake.h"
 
 #include <boost/test/unit_test.hpp>
 #ifdef UNIT_TEST
@@ -193,10 +196,74 @@ BOOST_AUTO_TEST_SUITE( CTMXWriterTestCase )
 		CTMXWriter tmx_writer(static_cast< CProgressListener* >(&dummy), 
 			get_props(), 
 			CUserName().as_wstring() ) ;
+		// issue #84: tabs are valid in XML and stay in the segment
 		wstring inStr = L"f\too hi!" ;
 		wstring outStr = tmx_writer.cleanUpForTMX( inStr ) ;
-		wstring expected = L"foo hi!" ;
+		wstring expected = L"f\too hi!" ;
 		BOOST_CHECK_EQUAL( outStr, expected) ;
+	}
+	namespace
+	{
+		wstring clean(const wstring &in)
+		{
+			CMockListener dummy ;
+			CTMXWriter tmx_writer(static_cast< CProgressListener* >(&dummy),
+				get_props(),
+				CUserName().as_wstring() ) ;
+			wstring text(in) ;
+			return tmx_writer.cleanUpForTMX( text ) ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( cleanUpForTmx_removes_line_breaks )
+	{
+		BOOST_CHECK(L"abc" == clean(L"a\nb\rc")) ;
+	}
+	BOOST_AUTO_TEST_CASE( cleanUpForTmx_removes_characters_xml_forbids )
+	{
+		const wchar_t forbidden[] = { 0x01, 0x08, 0x0B, 0x0C, 0x0E, 0x13, 0x14, 0x18, 0x1F } ;
+		for (size_t i = 0 ; i < sizeof(forbidden)/sizeof(forbidden[0]) ; ++i)
+		{
+			wstring in = L"a" ;
+			in += forbidden[i] ;
+			in += L"b" ;
+			BOOST_CHECK_MESSAGE(L"ab" == clean(in), "control character " << (unsigned)forbidden[i] << " was kept") ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( cleanUpForTmx_keeps_space_and_delete )
+	{
+		BOOST_CHECK(L"a b\x7f" L"c" == clean(L"a b\x7f" L"c")) ;
+	}
+	// issue #84: tab export and import round trip
+	BOOST_AUTO_TEST_CASE( tab_survives_tmx_export_and_import )
+	{
+		CMockListener dummy ;
+		CTMXWriter tmx_writer(static_cast< CProgressListener* >(&dummy),
+			get_props(),
+			CUserName().as_wstring() ) ;
+		tmx_writer.m_data[L"srclang"] = cpptempl::make_data(L"EN-US") ;
+		tmx_writer.m_data[L"translang"] = cpptempl::make_data(L"FR-CA") ;
+
+		mem_engine::record_pointer rec(new mem_engine::record_local()) ;
+		rec->set_source(L"one\ttwo") ;
+		rec->set_trans(L"un\tdeux") ;
+		CResHtmlFile resFile( _T("TMX_TU") ) ;
+		wstring tu = tmx_writer.make_tu(rec, (LPCWSTR)resFile.text()) ;
+		BOOST_CHECK(tu.find(L"<seg>one\ttwo</seg>") != wstring::npos) ;
+		BOOST_CHECK(tu.find(L"<seg>un\tdeux</seg>") != wstring::npos) ;
+
+		wstring tmx = L"<?xml version=\"1.0\" ?><!DOCTYPE tmx SYSTEM \"tmx14.dtd\"><tmx version=\"1.4\">"
+			L"<header creationtoolversion=\"1.0.0\" datatype=\"winres\" segtype=\"sentence\" adminlang=\"EN-US\" srclang=\"EN-US\" o-tmf=\"abc\" creationtool=\"XYZTool\"></header><body>" ;
+		tmx += tu ;
+		tmx += L"</body></tmx>" ;
+		InputDeviceFake *fake = new InputDeviceFake ;
+		fake->set_view(string2string(tmx)) ;
+		input_device_ptr input(fake) ;
+		mem_engine::memory_pointer mem(new mem_engine::memory_local(get_props())) ;
+		CTMXReader reader(mem, static_cast< CProgressListener* >(&dummy)) ;
+		reader.load_tmx_memory(_T("C:\\test\\tabs.tmx"), input) ;
+		BOOST_REQUIRE_EQUAL(1u, mem->size()) ;
+		BOOST_CHECK(L"one\ttwo" == mem->get_record_at(0)->get_source_plain()) ;
+		BOOST_CHECK(L"un\tdeux" == mem->get_record_at(0)->get_trans_plain()) ;
 	}
 BOOST_AUTO_TEST_SUITE_END()
 

@@ -5,6 +5,7 @@
 #pragma once
 
 
+#include <memory>
 #include "resource.h"	// for our context menu...
 #include "app_state.h"
 #include "WordParser.h"
@@ -15,6 +16,8 @@
 #include "logging.h"
 #import "Felix.tlb"\
 	rename("TranslateAccelerator", "FelixTranslateAccelerator")
+
+class translation_commands ;
 
 class WordController 
 {
@@ -36,7 +39,6 @@ public:
 	bool				m_is_trans_mode ;
 	app_state			m_properties ;
 	Abbreviations		m_abbreviations ;
-	bool				m_isAndSetAction ;
 
 
 	WordApplication			m_word_object ;
@@ -70,7 +72,10 @@ public:
 	bool IsActive();
 	bool SelectionIsEmpty();
 
-	virtual void write_translation(const wstring& text, bool as_plaintext );
+	// False if nothing was written because the selection crosses a cell boundary (#73).
+	bool write_translation(const wstring& text, bool as_plaintext );
+	// Writes without checking the selection: only translation_commands may call this.
+	virtual void write_over_selection(const wstring& text, bool as_plaintext );
 	virtual _bstr_t get_selection_text( bool as_plaintext ) ;
 
 	void OnWindowActivate();
@@ -137,6 +142,7 @@ public:
 	void OnDocumentOpenAction(LPDISPATCH doc);
 	void set_parser(LPDISPATCH parser);
 private:
+	bool report_current_exception( CString action ) ;
 	bool handle_exception(std::exception &e, CString msg );
 	bool handle_exception(except::CComException &com_exception, CString msg );
 	bool handle_exception(except::CWinException &e, CString msg );
@@ -148,6 +154,14 @@ private:
 	void configure_parser_font_settings(std::shared_ptr<WordParser> parser);
 
 	void configure_writer_font_settings(word_writer& writer);
+
+	// The commands' logic is in translation_commands, where it is unit tested.
+	// These connect it to Word and Felix.
+	class command_host ;
+	class selection_segments ;
+	class document_segments ;
+	std::unique_ptr<command_host>			m_host ;
+	std::unique_ptr<translation_commands>	m_commands ;
 
 private:
 	Felix::IAppPtr getAssistant(void);
