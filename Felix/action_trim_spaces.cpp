@@ -20,7 +20,7 @@ namespace action
 		{
 			return wstring() ;
 		}
-		return wstring(static_cast<LPCWSTR>(system_message_w(IDS_TRIM_SPACES_LEFT, int_arg_w(static_cast<int>(m_num_left))))) ;
+		return wstring(static_cast<LPCWSTR>(system_message_w(IDS_TRIM_SPACES_LEFT, static_cast<LPCWSTR>(int_arg_w(static_cast<int>(m_num_left)))))) ;
 	}
 
 	//! Returns string value of resource ID (for localization)
