@@ -419,6 +419,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClCompile Include="ConcordanceDialog.cpp" />
     <ClCompile Include="ConnectionDlg.cpp" />
     <ClCompile Include="..\common\distance.cpp" />
+    <ClCompile Include="..\common\winhttp_transport.cpp" />
     <ClCompile Include="document_wrapper.cpp" />
     <ClCompile Include="..\common\xpmenu\Draw.cpp" />
     <ClCompile Include="Drop.cpp" />
@@ -682,6 +683,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClCompile Include="destination_parser_test.cpp" />
     <ClCompile Include="..\common\distance_test.cpp" />
     <ClCompile Include="..\common\scoring_vectors_test.cpp" />
+    <ClCompile Include="..\common\winhttp_transport_test.cpp" />
     <ClCompile Include="EditFormParser_test.cpp" />
     <ClCompile Include="EditModeFindDlg_test.cpp" />
     <ClCompile Include="EditTransRecordDialog_test.cpp" />
@@ -1043,6 +1045,9 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClInclude Include="..\common\CustomTabCtrl.h" />
     <ClInclude Include="..\common\dispatchwrapper.h" />
     <ClInclude Include="..\common\distance.h" />
+    <ClInclude Include="..\common\winhttp_handle.h" />
+    <ClInclude Include="..\common\http_transport.h" />
+    <ClInclude Include="..\common\winhttp_transport.h" />
     <ClInclude Include="document_wrapper.h" />
     <ClInclude Include="..\common\xpmenu\Draw.h" />
     <ClInclude Include="Drop.h" />

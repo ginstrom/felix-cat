@@ -93,6 +93,9 @@
     <ClCompile Include="..\common\distance.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\common\winhttp_transport.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="document_wrapper.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -334,6 +337,9 @@
       <Filter>Source Files\tests</Filter>
     </ClCompile>
     <ClCompile Include="..\common\scoring_vectors_test.cpp">
+      <Filter>Source Files\tests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\common\winhttp_transport_test.cpp">
       <Filter>Source Files\tests</Filter>
     </ClCompile>
     <ClCompile Include="element_wrapper_test.cpp">
@@ -1099,6 +1105,15 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\common\distance.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\common\winhttp_handle.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\common\http_transport.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\common\winhttp_transport.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="document_wrapper.h">

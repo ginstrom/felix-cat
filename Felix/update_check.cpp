@@ -1,10 +1,8 @@
 #include "stdafx.h"
 #include "update_check.h"
 
-#include <winhttp.h>
+#include "winhttp_handle.h"
 #include <regex>
-
-#pragma comment(lib, "winhttp.lib")
 
 namespace updates
 {
@@ -115,28 +113,8 @@ namespace updates
 		return day_number(now) ;
 	}
 
-	namespace
-	{
-		//! Closes a WinHTTP handle on scope exit.
-		class internet_handle
-		{
-			HINTERNET m_handle ;
-			internet_handle(const internet_handle&) ;
-			internet_handle& operator=(const internet_handle&) ;
-		public:
-			explicit internet_handle(HINTERNET handle) : m_handle(handle) {}
-			~internet_handle() { if (m_handle) { ::WinHttpCloseHandle(m_handle) ; } }
-			operator HINTERNET() const { return m_handle ; }
-		} ;
-
-		std::string last_error(const char *step)
-		{
-			const DWORD code = ::GetLastError() ;	// before anything can overwrite it
-			std::ostringstream out ;
-			out << step << " failed (error " << code << ")" ;
-			return out.str() ;
-		}
-	}
+	using winhttp::internet_handle ;
+	using winhttp::last_error ;
 
 	bool fetch_latest_release(std::string &body, std::string &error)
 	{
