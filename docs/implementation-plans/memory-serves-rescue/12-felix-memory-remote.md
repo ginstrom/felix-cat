@@ -256,7 +256,7 @@ Commits (felix-cat, `feature/memory-serves-client`, prefix `[MS-12]` as the orch
 4. Server id: `add_record` copies `added->get_id()`; test `add_record_existing_key_takes_the_existing_id` scripts `record-add-existing` (200, id 2); `add_record_sets_the_server_id` checks a 201 and that no `id` is sent.
 5. Dates: `get_created_on`/`get_modified_on` convert the server's UTC text with `parse_wire_time` + `utc_to_local` and format it with `misc_wrappers::date::get_date_time_string()` (`yyyy/MM/dd HH:mm:ss`, local time). That is how local memories store `created_on` (`memory_header::set_created_on_to_local_time`), what the memory manager templates show as text, and what `CComMemory::get_CreatedOn` parses back with `misc_wrappers::date(wstring)`. Text that isn't the wire form is shown unchanged. Tests `info_dates_are_shown_as_local_time`, `an_info_date_that_isnt_a_wire_time_is_shown_unchanged`.
 6. `/login` still never sends a token: `connect_with_credentials_logs_in_and_later_requests_carry_the_token` and `login_again_sends_the_new_token` check `Authorization` is absent on `/login`.
-7. BUILDING.md: last-run paragraph replaced (no skipped tests, FakeTransport + `TestData\memory_serves\v1\`, no Python), counts updated, the "14 skipped" bullet under "Not done yet" removed, `requires_prog_id` noted as unused, and a **Proxies** paragraph after "Update check": the Memory Serves transport uses `WINHTTP_ACCESS_TYPE_NO_PROXY`, the update check keeps `WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY`.
+7. BUILDING.md: last-run paragraph replaced (no skipped tests, FakeTransport + `TestData\memory_serves\v1\`, no Python), counts updated, the "14 skipped" bullet under "Not done yet" removed, and a **Proxies** paragraph after "Update check": the Memory Serves transport uses `WINHTTP_ACCESS_TYPE_NO_PROXY`, the update check keeps `WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY`.
 
 **Tests**
 
@@ -283,7 +283,7 @@ Not tested automatically: the 10-second expiry itself (no injectable clock; it i
 
 - Deleted (they exist only for the remote COM servers): `python_tools/MemoryEngine.py`, `MemoryEngineFake.py`, `setup_fakes.py` (built the fake COM exe), `ProfileMemoryEngine.py`, `profile_memengine.py` and its `profile_memengine.stats`, `integ/__init__.py` + `integ/integ_records.py` (the package was "Integration tests for Memory Serves"), `test/test_remote_memory.py`, `test/test_remote_record.py`, `test/test_memory_engine.py`, `test/test_mem_engine_record.py`, `test/profile_memory_engine.py`, `test/profile_mem_engine_record.py`.
 - Cut, not deleted: `setup.py` (also builds the other Python tools) no longer imports or packages `MemoryEngine`; `felix_prefs` takes its version from `FelixUtilities` instead of `MemoryEngine`, and the py2exe name/dist folder `MemoryEngine` became `PythonTools`. `FakeFelix.py`: `FelixMatchFake` starts with `Record = None` instead of a `Felix.RemoteRecordFake`. `ProfileExcel.py`: `test_felix` uses `FakeFelix.App` as its arbitrary COM object, and the two lines that set `CurrentMatch.Record` to `Felix.RemoteRecordFake` are gone. These are Python 2 + pywin32 scripts that nothing builds or runs (BUILDING.md, issue #14); I couldn't run them.
-- `.hgignore`: the two `python_tools/MemoryEngine*` lines removed. `common/test_paths.h`: the `requires_prog_id` example and skip message no longer name the fake.
+- `.hgignore`: the two `python_tools/MemoryEngine*` lines removed. `common/test_paths.h`: `requires_prog_id` and its helper `prog_id_registered` deleted in review round 1 (maintainer decision; nothing else used them), and the BUILDING.md mention with them.
 - `git grep -n "record_remote\|Felix.RemoteMemory\|Felix.RemoteRecord\|MemoryEngine"` now matches only `docs/`.
 - Suggested comment for [#14](https://github.com/ginstrom/felix-cat/issues/14) (not posted; posting needs the maintainer's approval):
 
@@ -293,9 +293,8 @@ Not tested automatically: the 10-second expiry itself (no injectable clock; it i
 
 1. Commit prefix `[MS-12]` and several commits, per the orchestrator's brief, instead of "one commit with prefix `[12]`".
 2. No C7 signature changed. `memory_remote`'s private members and `INFO_LIFETIME_MS` are additions; `convert_candidates(CComVariant)` and the public `m_engine` are gone.
-3. Info getters no longer throw on a failed read (the COM version did): they log and keep the last info, so a server outage doesn't put dialogs in the memory list. Design §4.4's "for writes, Felix also prompts once for credentials in the Connect dialog" is **not** done: this step's task file forbids dialog changes (#93); a failed write shows the error as before.
-4. `requires_prog_id` in `common/test_paths.h` has no users now; it is kept (deleting it isn't in the plan).
-5. `fileTestCase_bom_size` is a top-level test case, which `run-test-suites.ps1` lists with Ran 0; it passes (4 assertions). Totals below count it.
+3. Info getters no longer throw on a failed read (the COM version did): they log and keep the last info, so a server outage doesn't put dialogs in the memory list. Design §4.4's "for writes, Felix also prompts once for credentials in the Connect dialog" is **not** done: this step's task file forbids dialog changes (#93); a failed write shows the error as before. Maintainer decision (review round 1): for 3.0, a failed write showing the existing error is acceptable, and the §4.4 credentials prompt is not required.
+4. `fileTestCase_bom_size` is a top-level test case, which `run-test-suites.ps1` lists with Ran 0; it passes (4 assertions). Totals below count it.
 
 **Runs** (runlog store; state = commit[+dirty hash])
 
@@ -315,3 +314,18 @@ Not tested automatically: the 10-second expiry itself (no injectable clock; it i
 A11 evidence: nothing in the C++ tree or project files names `python_tools`, and `git grep -n "record_remote\|Felix.RemoteMemory\|Felix.RemoteRecord\|MemoryEngine"` matches only files under `docs/`. One of those, `docs/CODE_SIGNING_POLICY.md` (lines 90–93), still says remote memories are handled by the separately installed `Felix.RemoteMemory` component; that is now wrong, but it is published policy text, so it's left for the maintainer.
 
 **Commits:** `ed1843b` client `/info` without token; `6a22b33` `connection_string`, `memory_remote` rewrite, tests, `record_remote` deleted; `c5b625a` Python COM servers removed, BUILDING.md; `31ea345` this record; and the docs-only commit adding these final runs.
+
+### Review round 1 fixes (2026-12-05)
+
+| Finding | Fix | Red / green |
+|---|---|---|
+| `Felix.vcxproj.filters:262` had a literal TAB in `Source Files<TAB>ests` (my edit script turned `\t` into a tab) | Restored `Source Files\tests`. No `<Filter>` in the file contains a tab now, and no added line in the branch diff contains a control character | – |
+| `add_by_id_exists` didn't check the PUT body | Asserts the PUT to `/records/1` carries `source: "source"` and `trans: "trans"` | Red under the reviewer's mutation (`set_source`/`set_trans` moved after `replace`): #95. Green: #97 |
+| `update_conflict_throws` passed even if a 409 fell through to add | Asserts no `POST …/records` after the 409 and that the message keeps the server's "Another record in this memory has that key" text | Red under the reviewer's mutation (`!= 404 && != 409`): #95. Green: #97 |
+| Maintainer: delete `requires_prog_id` | Deleted it and `prog_id_registered`, which only it used, from `common/test_paths.h`, and the BUILDING.md mention. No other code referred to either | Build #96 |
+
+Both mutations were applied together for one red build (#94) and run (#95): exactly `add_by_id_exists` and `update_conflict_throws` failed, 60 cases ran. Then `memory_remote.cpp` was restored byte for byte from a copy.
+
+Maintainer decision recorded above (deviation 3): for 3.0 a failed write showing the existing error is acceptable; the §4.4 credentials prompt is not required. `docs/CODE_SIGNING_POLICY.md` was reworded by the orchestrator (`24832eb`), not in this step's commits.
+
+Commits: `ce24c20` tests and filters tab; `382acb3` `requires_prog_id` deleted; plus this record.
