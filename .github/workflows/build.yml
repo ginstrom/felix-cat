@@ -75,8 +75,6 @@ jobs:
   memory-serves-fixtures:
     runs-on: windows-latest
     timeout-minutes: 10
-    # Remove this line once ginstrom/memory-serves is public and tagged.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
 
