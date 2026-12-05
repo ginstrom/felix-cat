@@ -66,5 +66,6 @@ Evidence folder: `qa-runs/3.0.3-import-export/` (main checkout, not committed). 
 - Added the TMX and Trados output tests above (blocking finding).
 - The message is now `throw except::CException(IDS_MSG_UNKNOWN_LANGUAGE)` instead of `TRUE_ENFORCE` (a typo isn't a program bug; same as #72). `CExportDialog` now derives from `CWindowExceptionHandler<CExportDialog>` (it named `CImportDialog`, so `handle_exception` cast `this` to the wrong type).
 - `TestCExportDialog` compares the exception text with `R2TS(IDS_MSG_UNKNOWN_LANGUAGE)` and has `unknown_language_message_is_in_the_resource_dll`, which fails when the resource DLL predates the string.
-- The worktree's `FelixTestingangngResource.dll` and `JpnResource.dll` predated ID 33200, so the string loaded as empty. They were rebuilt (see the feature doc, app checks).
+- The worktree's `Felix\Testing\lang\EngResource.dll` and `JpnResource.dll` predated ID 33200, so the string loaded as empty. They were rebuilt. The re-review of 07d7594 was clean.
+- App checks (feature doc, "App checks"): `OnOK` with typed names, unknown names and empty boxes passed in the app for all four formats, and the Japanese message (session s39, Release build of 07d7594).
 - Typed names are not trimmed (a trailing space is refused with the message).
