@@ -1,0 +1,14 @@
+﻿[2026-12-05T20:06:12] before copy: data.db:11264, data.pk:42
+[2026-12-05T20:06:12] settings.cfg(orig): [General]
+[2026-12-05T20:06:12] settings.cfg(orig): port=8765
+[2026-12-05T20:06:12] settings.cfg(orig): num_threads=6
+[2026-12-05T20:06:12] settings.cfg(orig): max_matches=20
+[2026-12-05T20:06:12] after copy: data.db:11264, data.pk:3462, prefs.pickle:759
+[2026-12-05T20:06:37] http 8765: Unable to connect to the remote server
+[2026-12-05T20:06:37] settings.cfg: [General]
+[2026-12-05T20:06:37] settings.cfg: port=8765
+[2026-12-05T20:06:37] settings.cfg: num_threads=6
+[2026-12-05T20:06:37] settings.cfg: max_matches=20
+[2026-12-05T20:06:37] data file data.db 11264
+[2026-12-05T20:06:37] data file data.pk 3462
+[2026-12-05T20:06:37] data file prefs.pickle 759

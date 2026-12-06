@@ -1,0 +1,19 @@
+INFO	2026-12-05 20:12:36	Launching Felix
+INFO	2026-12-05 20:12:36	Loading Scintilla library
+INFO	2026-12-05 20:12:36	Loading Windows libraries
+INFO	2026-12-05 20:12:36	Initializing COM server
+INFO	2026-12-05 20:12:36	Window is not visible; ignoring menu checkmark.
+INFO	2026-12-05 20:12:36	Window is not visible; ignoring menu checkmark.
+ERROR	2026-12-05 20:12:36	File does not exist.
+INFO	2026-12-05 20:12:36	Creating mainframe window
+ERROR	2026-12-05 20:12:36	File does not exist.
+INFO	2026-12-05 20:12:36	Initializing mainframe view
+INFO	2026-12-05 20:12:37	Setting up the glossary window
+INFO	2026-12-05 20:12:37	Initializing glossary dialog
+INFO	2026-12-05 20:12:37	Checking load history
+INFO	2026-12-05 20:12:37	Checking command line
+INFO	2026-12-05 20:12:37	Setting the doc UI handler
+INFO	2026-12-05 20:12:37	Doing post-launch checks
+ERROR	2026-12-05 20:13:48	Connect to Memory Server:
+Action Failed
+ERROR	2026-12-05 20:13:48	COM error 0x800401F3: Invalid class string ()

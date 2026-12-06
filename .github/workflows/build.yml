@@ -69,3 +69,15 @@ jobs:
             setup/Output/SHA256SUMS.txt
             setup/Output/release-notes.md
           if-no-files-found: error
+
+  # Fails when TestData/memory_serves/v1 drifts from the server tag in
+  # PINNED_VERSION.txt. Reads the tag from GitHub with git.
+  memory-serves-fixtures:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the vendored contract fixtures
+        shell: pwsh
+        run: tools\check-memory-serves-fixtures.ps1 -Repo ginstrom/memory-serves

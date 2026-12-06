@@ -223,3 +223,215 @@ Isolation: tests use only `FakeTransport`, with no sockets. The single WinHTTP i
 - [ ] The index row for 12 is set to `done` with the commit hash.
 
 ## 7. Execution record
+
+### Engineer record (2026-12-05)
+
+Commits (felix-cat, `feature/memory-serves-client`, prefix `[MS-12]` as the orchestrator asked, not `[12]`): see "Commits" at the end of this record.
+
+**What was built**
+
+- `Felix/connection_string.{h,cpp}`: `connection_target` / `parse_connection_string` (C7). Accepts the three path forms with or without `http://` and with one optional trailing `/`. Scheme and path are matched case-insensitively and surrounding spaces are trimmed; the host is kept as typed. `https://` → "Memory Serves 3.0 doesn't support HTTPS yet."; anything else (other scheme, no host, non-numeric port, unknown path, extra path segments, id that isn't 1–9 digits or is 0) → "That isn't a Memory Serves connection string."
+- `Felix/memory_remote.{h,cpp}` rewritten on `memory_serves_client`:
+  - Constructor `memory_remote(props, min_score = 0.5f, transport_ptr transport = transport_ptr())`; null means `std::make_shared<winhttp_transport>()`. The three call sites compile unchanged.
+  - Members: `m_transport`, `std::shared_ptr<memory_serves_client> m_client`, `m_base_url`, `m_remote_id`, and the info cache (`remote_memory_info m_info`, `DWORD m_info_tick`, `bool m_info_read`, all `mutable` because the `MemoryInfo` getters are const). `m_conn_str` stays the original string (history and Credential Manager key).
+  - `connect`: parse → **new client** → `check_server` → `login` if a user name is given → `get_memory(id)` (this read fills the info cache). Errors map to the design §4.3 messages: transport failure at any stage → "Could not reach Memory Serves at <host:port>."; `not_v1` → the 2.x message; 401 (bad login, or an anonymous read of a memory that needs a login) → "The user name or password is wrong."; 403 → "This user can't read that memory."; 404 → "There is no memory with ID <id> on this server."; any other server error keeps the server's message. `ConnectionDlg::OnOK` still appends its own hint (`IDS_CHECK_USER_AND_PASS` / `IDS_CHECK_LOGIN`), unchanged.
+  - `login` (public, no other callers): also builds a new client before logging in.
+  - Lookups (`get_match_candidates`, `get_rmatch_candidates`, `get_glossary_matches`, `perform_search`, `get_perfect_matches`, `record_exists`, and so `get_best_match_score`, `find_matches`, `find_trans_matches`) catch `except::CException` (including `memory_serves_error` and "not connected"), log with `log_error` + `log_exception`, and give no remote results. Results are `record_local` with `set_cmp_maker(&m_cmp_maker)`, rescored locally as before.
+  - Writes clear the info cache first, then let the exception propagate with the existing `add_to_message` texts (unchanged wording, including the old "Error adding record to remote memory" on a failed update).
+    - `add_record`: default context as before; `client->add_record`; the returned id is set on Felix's record. 201 and 200 (existing key) are handled the same way: the client's `check_status` accepts any 2xx and returns the server's record.
+    - `replace(old, new)`: `new->set_id(old->get_id())`, `update_record`; on 404, `add_record` and set the new id.
+    - `erase`: `delete_record` (404 is success in the client).
+    - `add_by_id`: `record_by_id`; found → set source/trans, `replace(rec, rec)` (PUT), return it; not found → new `record_local`, `add_record` (POST without `id`), return it with the server's id.
+  - Info: `size`/`get_count` = `size`, `is_memory` = `memtype == L"m"`, `get_location` = `name` (falls back to `m_conn_str` if the name is empty), the other getters read the cached fields. Cache lifetime 10 s (`INFO_LIFETIME_MS`, `GetTickCount` difference, wrap-safe). A failed read is logged, keeps the last info, and also waits out the lifetime, so a server that is down isn't asked again (and waited for, up to the timeouts) on every getter. Not connected → empty info, no request, no log.
+  - `get_record_at` returns an empty `record_local`. `get_records`, `load`, `batch_set_*`, the info setters etc. unchanged (throw or warn).
+- `Felix/memory_serves_client.cpp`: `send_once` no longer sends the token to `/info` either (carry-over 1).
+- `Felix/ConnectionDlg.cpp`: `TRACE(password)` removed; nothing else changed.
+- Deleted: `Felix/record_remote.{h,cpp}`, `Felix/record_remote_test.cpp`, and their entries in `Felix.vcxproj`, `.filters`, and the legacy `Felix/Felix.vcproj` and `Test_Felix/Test_Felix.vcproj`.
+
+**Carry-overs from step 11**
+
+1. `/info` token: test `test_memory_serves_client/check_server_after_login_sends_no_token` (red in #77/#79 with the fake's 599, green in #81). Fixed in `send_once`. `memory_remote` itself never calls `check_server` after a login (it makes a new client per connect), but the client is now safe either way.
+2. Stale identity: a new `memory_serves_client` per `connect` and per `memory_remote::login`, assigned before the login is tried. Tests `a_failed_reconnect_as_another_user_drops_the_old_token` and `a_failed_login_as_another_user_drops_the_old_token`: after the failed attempt, the next request carries no `Authorization`.
+3. Fixtures 22 (`forbidden-delete-anon`) and 23 (`unauthenticated-bad-token`) are used only as **scripted responses** (`fake->script(fake->fixture(...).response)`), so their Authorization headers never decide a match. Memory 2 has no fixture for `GET /memories/2` with a token, so the glossary tests script the second entry of `memories-list`. All connected tests log in as `translator`, because `memory-get` and the record fixtures need a Bearer token; anonymous connect tests script `info` + `memory-get`.
+4. Server id: `add_record` copies `added->get_id()`; test `add_record_existing_key_takes_the_existing_id` scripts `record-add-existing` (200, id 2); `add_record_sets_the_server_id` checks a 201 and that no `id` is sent.
+5. Dates: `get_created_on`/`get_modified_on` convert the server's UTC text with `parse_wire_time` + `utc_to_local` and format it with `misc_wrappers::date::get_date_time_string()` (`yyyy/MM/dd HH:mm:ss`, local time). That is how local memories store `created_on` (`memory_header::set_created_on_to_local_time`), what the memory manager templates show as text, and what `CComMemory::get_CreatedOn` parses back with `misc_wrappers::date(wstring)`. Text that isn't the wire form is shown unchanged. Tests `info_dates_are_shown_as_local_time`, `an_info_date_that_isnt_a_wire_time_is_shown_unchanged`.
+6. `/login` still never sends a token: `connect_with_credentials_logs_in_and_later_requests_carry_the_token` and `login_again_sends_the_new_token` check `Authorization` is absent on `/login`.
+7. BUILDING.md: last-run paragraph replaced (no skipped tests, FakeTransport + `TestData\memory_serves\v1\`, no Python), counts updated, the "14 skipped" bullet under "Not done yet" removed, and a **Proxies** paragraph after "Update check": the Memory Serves transport uses `WINHTTP_ACCESS_TYPE_NO_PROXY`, the update check keeps `WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY`.
+
+**Tests**
+
+`test_connection_string` (11 cases): every row of design §5.6.3 (v1 with/without trailing slash, `api/mems` with/without, `jsonapi/mems` with/without, no scheme, case and spaces), `https` rejection, 11 garbage strings, 5 bad ids.
+
+`test_memory_remote` (62 cases, 195 assertions), all on `FakeTransport::from_fixtures()`; scripted hits via a `matches_response` helper in the test file (no second fake):
+
+| Area | Cases |
+|---|---|
+| The 14 kept behaviours (§4.2) | `update`, `AddRecord`, `add_by_id_exists`, `GetMatchesSize1`, `increment_refcount`, `GetMatchesMarkup`, `GetTransMatchesMarkupWordAlgoIgnoreCaseQuery` (checks `field: "trans"`), `test_get_best_match_score_0_5`, `test_get_glossary_matches_50` (checks `/gloss`, `min_score` 0.5), `is_local`, `make_match` (location "Printer manual"), `get_perfect_matches_empty_mem`, `get_perfect_matches_two_matches`, `set_trans` (replaces `test_record_remote/set_trans`: new trans in the PUT body) |
+| Connect | 2.x string → `GET /api/v1/info` then `GET /api/v1/memories/1`; original string kept as `m_conn_str`/`get_fullpath`; parsed id used; credentials → `POST /login` without token, later requests `Bearer fake-token`; info fields; glossary `is_memory()` false |
+| Connect errors | unreachable (at `/info` and during login), 2.x HTML → not v1, wrong password, anonymous 401, 403, 404 (id 99 fixture), https and garbage rejected before any request |
+| R16 | scripted 401 → login → search: one re-login with the remembered password, results returned |
+| R17 lookups | `fail_next` on search, reverse search, gloss, concordance, best score, perfect matches, record_exists, plus a 500 on search: no throw, no results, `ERROR` logged |
+| R17 writes | `fail_next` on add (message keeps the transport text and "Error adding record to remote memory"), replace, erase; 409 on update and 403 on delete throw |
+| Edge cases | PUT 404 → POST, new id set; delete 404 is success; DELETE to the record id; default context sent; `add_by_id` not found → POST without `id`, server id 23 returned |
+| Info cache | reads within the lifetime send nothing after connect; a write makes the next read send again; a failed read keeps the last info, logs, and isn't retried at once; not connected → no requests |
+
+`test_memory_serves_client`: one new case (above), 63 in all.
+
+Not tested automatically: the 10-second expiry itself (no injectable clock; it is a `GetTickCount` comparison). No live server run in this step: the manual check against a step 07 server is left to step 13.
+
+**Python cleanup** (`git grep -n "MemoryEngine"` / `Felix.Remote`)
+
+- Deleted (they exist only for the remote COM servers): `python_tools/MemoryEngine.py`, `MemoryEngineFake.py`, `setup_fakes.py` (built the fake COM exe), `ProfileMemoryEngine.py`, `profile_memengine.py` and its `profile_memengine.stats`, `integ/__init__.py` + `integ/integ_records.py` (the package was "Integration tests for Memory Serves"), `test/test_remote_memory.py`, `test/test_remote_record.py`, `test/test_memory_engine.py`, `test/test_mem_engine_record.py`, `test/profile_memory_engine.py`, `test/profile_mem_engine_record.py`.
+- Cut, not deleted: `setup.py` (also builds the other Python tools) no longer imports or packages `MemoryEngine`; `felix_prefs` takes its version from `FelixUtilities` instead of `MemoryEngine`, and the py2exe name/dist folder `MemoryEngine` became `PythonTools`. `FakeFelix.py`: `FelixMatchFake` starts with `Record = None` instead of a `Felix.RemoteRecordFake`. `ProfileExcel.py`: `test_felix` uses `FakeFelix.App` as its arbitrary COM object, and the two lines that set `CurrentMatch.Record` to `Felix.RemoteRecordFake` are gone. These are Python 2 + pywin32 scripts that nothing builds or runs (BUILDING.md, issue #14); I couldn't run them.
+- `.hgignore`: the two `python_tools/MemoryEngine*` lines removed. `common/test_paths.h`: `requires_prog_id` and its helper `prog_id_registered` deleted in review round 1 (maintainer decision; nothing else used them), and the BUILDING.md mention with them.
+- `git grep -n "record_remote\|Felix.RemoteMemory\|Felix.RemoteRecord\|MemoryEngine"` now matches only `docs/`.
+- Suggested comment for [#14](https://github.com/ginstrom/felix-cat/issues/14) (not posted; posting needs the maintainer's approval):
+
+  > Felix no longer needs Python for Memory Serves. The remote-memory COM servers (`python_tools/MemoryEngine.py`, `MemoryEngineFake.py`) and their Python tests and profiling scripts are deleted; Felix talks to Memory Serves 3 through a native HTTP client (`Felix/memory_serves_client`, `Felix/memory_remote`), and the remote tests run against a C++ fake transport with no Python installed. The other Python 2 tools listed here (Rule Manager, shortcut/abbreviation editors, Word/Excel translation history) are unchanged and still unbuilt.
+
+**Deviations and notes**
+
+1. Commit prefix `[MS-12]` and several commits, per the orchestrator's brief, instead of "one commit with prefix `[12]`".
+2. No C7 signature changed. `memory_remote`'s private members and `INFO_LIFETIME_MS` are additions; `convert_candidates(CComVariant)` and the public `m_engine` are gone.
+3. Info getters no longer throw on a failed read (the COM version did): they log and keep the last info, so a server outage doesn't put dialogs in the memory list. Design §4.4's "for writes, Felix also prompts once for credentials in the Connect dialog" is **not** done: this step's task file forbids dialog changes (#93); a failed write shows the error as before. Maintainer decision (review round 1): for 3.0, a failed write showing the existing error is acceptable, and the §4.4 credentials prompt is not required.
+4. `fileTestCase_bom_size` is a top-level test case, which `run-test-suites.ps1` lists with Ran 0; it passes (4 assertions). Totals below count it.
+
+**Runs** (runlog store; state = commit[+dirty hash])
+
+| What | Result | Run |
+|---|---|---|
+| Red build: new tests, `connection_string` stub (returns an empty target), `memory_remote` stub (every method a no-op), the client unchanged | build ok | #76 |
+| Red tests, first try | `test_connection_string` 11/11 failed; `test_memory_serves_client` 1 failed (`check_server_after_login_sends_no_token`, the fake's 599); `test_memory_remote` aborted in its first case (a test helper read `requests.back()` of an empty list), so the rest were bare passes. `last()` now `BOOST_REQUIRE`s a request | #77 |
+| Red tests, after that fix | `test_connection_string` 11/11 failed; client 1 failed (as above); `test_memory_remote` 56 of 62 failed. The 6 that passed against the stubs: `is_local`, `connect_keeps_the_original_string_as_the_key`, `a_failed_best_score_lookup_is_zero`, `a_failed_perfect_match_lookup_is_empty`, `a_failed_record_exists_lookup_is_false`, `a_memory_that_isnt_connected_has_no_info_and_no_matches` (a do-nothing stub satisfies them; they guard against throwing) | #78 (build), #79 |
+| Green: build; the three suites | ok; 136 cases (62 + 11 + 63), 0 failed | #80, #81 |
+| Build after the Python cleanup | ok | #82 |
+| Full suites (uncommitted tree) | 315 suites, 2603 cases passed, 0 failed, **0 skipped**, 8119 assertions | #83 |
+| `Unicode_Release\|Win32` (uncommitted tree, same code) | exit 0; no warnings in the new or rewritten files | #84 |
+| **At clean `31ea345`**: Testing build | exit 0 (up to date: the binaries were built from this source in #82) | #85 |
+| `-Only test_memory_remote,test_connection_string,test_memory_serves_client` | 136 cases (62 + 11 + 63), 0 failed, 0 skipped | #86 |
+| Full `tools\run-test-suites.ps1` | 315 suites, 2603 cases passed (the runner prints 2602: it lists the top-level case `fileTestCase_bom_size` with Ran 0), 8119 assertions, 0 failed/crashed/timed out, **0 skipped** (A11; was 14) | #87 |
+
+A11 evidence: nothing in the C++ tree or project files names `python_tools`, and `git grep -n "record_remote\|Felix.RemoteMemory\|Felix.RemoteRecord\|MemoryEngine"` matches only files under `docs/`. `docs/CODE_SIGNING_POLICY.md` named `Felix.RemoteMemory` too; the orchestrator reworded it with the maintainer's approval (`24832eb`, corrected after review round 2).
+
+**Commits:** `ed1843b` client `/info` without token; `6a22b33` `connection_string`, `memory_remote` rewrite, tests, `record_remote` deleted; `c5b625a` Python COM servers removed, BUILDING.md; `31ea345` this record; and the docs-only commit adding these final runs.
+
+### Review round 1 fixes (2026-12-05)
+
+| Finding | Fix | Red / green |
+|---|---|---|
+| `Felix.vcxproj.filters:262` had a literal TAB in `Source Files<TAB>ests` (my edit script turned `\t` into a tab) | Restored `Source Files\tests`. No `<Filter>` in the file contains a tab now, and no added line in the branch diff contains a control character | – |
+| `add_by_id_exists` didn't check the PUT body | Asserts the PUT to `/records/1` carries `source: "source"` and `trans: "trans"` | Red under the reviewer's mutation (`set_source`/`set_trans` moved after `replace`): #95. Green: #97 |
+| `update_conflict_throws` passed even if a 409 fell through to add | Asserts no `POST …/records` after the 409 and that the message keeps the server's "Another record in this memory has that key" text | Red under the reviewer's mutation (`!= 404 && != 409`): #95. Green: #97 |
+| Maintainer: delete `requires_prog_id` | Deleted it and `prog_id_registered`, which only it used, from `common/test_paths.h`, and the BUILDING.md mention. No other code referred to either | Build #96 |
+
+Both mutations were applied together for one red build (#94) and run (#95): exactly `add_by_id_exists` and `update_conflict_throws` failed, 60 cases ran. Then `memory_remote.cpp` was restored byte for byte from a copy.
+
+Maintainer decision recorded above (deviation 3): for 3.0 a failed write showing the existing error is acceptable; the §4.4 credentials prompt is not required. `docs/CODE_SIGNING_POLICY.md` was reworded by the orchestrator (`24832eb`), not in this step's commits; review round 2 found it overstated credential storage and omitted startup reconnects, corrected with the maintainer's approval. Review round 2 (#101-#104): code clean.
+
+Commits: `ce24c20` tests and filters tab; `382acb3` `requires_prog_id` deleted; plus this record.
+
+Final runs at clean `68fbd6b`: Testing build #98 (up to date, built from this source in #96); `test_memory_remote`, `test_connection_string`, `test_memory_serves_client` #99 (136 cases, 0 failed); full `tools\run-test-suites.ps1` #100 (315 suites, 2603 cases passed, 8124 assertions, 0 failed, **0 skipped**). BUILDING.md's assertion count is updated to 8124 in the docs-only commit that adds this paragraph.
+
+### F-B: Search Memory window found nothing in remote memories (2026-12-05)
+
+Found by step 13 in the VM: with a Memory Serves 3.0 memory connected, File › Search Memory said "No Matches" for words in the memory, and the server got no request. Concordance from the menu worked.
+
+**Root cause.** The suspicion that `memory_remote::perform_search` was at fault was wrong: the Search window never calls it. `CSearchWindow::get_search_matches` calls `search_runner::get_matches` only `if (mem->is_local())`, because `get_matches` walks `mem->get_records()`, which remote memories don't have (`get_records` throws). That check is in the imported 3.0.x source (`f5fa89e`), so the COM version never searched remote memories in this window either. It is not a step 12 regression. The window uses search terms (`m_search_runner`), not `search_query_params`; the terms are untagged text, `source:`, `trans:`, `context:`, `created-by:`, `modified-by:`, dates, numbers, `validated:`, `regex:` and `mem:`/`gloss:`. Local memories are filtered with `get_matcher` over every record.
+
+**Fix: best effort over v1.** The C7 client has no method that lists a memory's records. The server has one: a paged `GET /api/v1/memories/{id}/records` (contract fixture `07-records-page`). It is not used here, because every search refresh would download the whole memory. v1 also has no regex search. So `search_runner::get_remote_matches` works like this:
+- It takes the **longest plain-text term** (round 2; it was the first): untagged, `source:` or `trans:`, not `regex:`, not empty or `*`. On a tie, the first one wins. A longer term narrows the server's answer most, so the `max_results` cap cuts less.
+- It asks the memory's `perform_search` with it. That means concordance on source, on trans, or both for an untagged term.
+- It drops duplicates by record id, then filters the candidates with **every** term, exactly as for local memories, and builds matches as `get_matches` does: memory id, location and trans markup.
+- `CSearchWindow::get_search_matches` calls it for non-local memories.
+
+Failures are logged by `perform_search` and give no results (R17).
+
+**Limits (documented in `match_filters.h`):**
+- Concordance returns at most the server's `max_results` records per field (20 in the fixtures), first by id, so a remote search can miss records. Since round 2, `memory_remote` logs a warning, "remote search results may be incomplete (server result limit reached)", when a field's answer has `max_results` records or more.
+- An untagged term matches context locally, but the server searches only source and trans.
+- A memory with `normalize_case` off matches case-sensitively on the server, while the local filter ignores case. A term in the wrong case can find nothing remotely.
+- The server matches tag-stripped text, so a term containing markup (for example `<b>`) finds nothing remotely.
+- A search made only of tag terms or regex terms asks the server nothing and shows nothing from remote memories. That is the old behaviour.
+- Replace (`get_replace_matches`) is unchanged and still local only.
+- Inactive remote memories are not searched: `memory_remote::perform_search` returns at once when the memory is not active. That matches concordance. The maintainer chose to leave it as documented.
+- The window waits for the server. In the worst case it freezes until the transport timeouts end the request. The maintainer chose to leave it as documented.
+
+**Tests:** new suite `test_search_window_remote` in `Felix/SearchWindow_test.cpp`, 8 cases. It drives `CSearchWindow::get_search_matches` with a `memory_remote` on `FakeTransport::from_fixtures()` in a `FelixModelInterfaceFake`.
+- "please" → concordance source (scripted empty) and trans (the `concordance-trans` fixture) → 3 matches with the memory's id and name.
+- `source:用紙トレイ` → one source request (the `concordance-source` fixture) → 2 matches.
+- `trans:please` → one trans request → 3 matches.
+- "please" + "printer" + `reliability-gt:1` → record 3 only.
+- A record found in both fields is shown once.
+- Tag-only, regex-only and `source:*` terms ask nothing.
+- A `mem:` filter for another memory asks nothing.
+- Transport failures give 0 matches and don't throw.
+
+No new contract exchange was needed. The empty source answers and the duplicate record are scripted responses.
+
+| What | Result | Run |
+|---|---|---|
+| Red: build with the new tests, no fix | ok | #107 |
+| Red: `test_search_window_remote` | 5 of 8 failed (no concordance request, 0 matches). The 3 "asks nothing"/"fails quietly" cases passed: the unfixed window asks nothing for any term | #108 |
+| Green: build; `test_search_window_remote`, `TestCSearchWindow`, `test_memory_remote`, `test_connection_string`, `test_memory_serves_client` | ok; 169 cases, 0 failed | #109, #110 |
+
+Commit: `9c800b3`. The final runs at a clean HEAD and the installer are recorded below.
+
+F-B final runs at clean `7fa79d7`:
+- Testing build #111. It was up to date: #109 built this source.
+- `test_memory_remote`, `test_connection_string`, `test_memory_serves_client`, `test_search_window_remote` and `TestCSearchWindow` #112: 169 cases, 0 failed.
+- Full `tools\run-test-suites.ps1` #113: 316 suites, 2611 cases passed, 8155 assertions, 0 failed, **0 skipped**.
+
+Installer for the step 13 recheck: `tools\build-installer.ps1 -Unsigned -NoRegister` at `7fa79d7`, runlog #114 (exit 0, 3m53s). The result is `setup\Output\Felix_Setup_3.0.2.exe`, 28,831,705 bytes, SHA-256 `fdca5e4ebd011568692008a03d957c7dd959d22781a49f8cedd9103e88cdbf74`. It is unsigned. The version is 3.0.2 because `FelixSetup.iss` is not bumped.
+
+### F-B round 2 (2026-12-05)
+
+Maintainer decision: keep the best-effort remote search, with these changes, test-first.
+
+1. **Longest term.** `get_remote_matches` sends the longest plain, `source:` or `trans:` term, not the first. Tests: `the_longest_text_term_goes_to_the_server` ("tray", "please" sends "please") and `a_longer_tagged_term_beats_a_shorter_plain_one` ("tray", `trans:please` sends one trans request). `every_term_filters_the_server_candidates` now uses "turn", "please", `reliability-gt:1`, so the longer "please" is sent.
+2. **Result-limit note.** The client learns `max_results` from `GET /info`. Concordance requests send no limit: the server applies its own. `memory_serves_client` gains `size_t max_results() const` (0 until `check_server` has read a positive number). This is an addition to C7. `memory_remote::perform_search` logs the warning above when a concordance answer has at least `max_results` records. Tests:
+   - `test_memory_serves_client`: `check_server_learns_max_results` (0 before, 20 from the fixture), `max_results_stays_unknown_without_a_number`;
+   - `test_memory_remote`: `a_concordance_at_the_server_limit_logs_a_note` (source), `a_trans_concordance_at_the_server_limit_logs_a_note`, `a_concordance_under_the_server_limit_logs_no_note` (19 records).
+3. **Limits.** The `normalize_case` and markup limits are added to `match_filters.h` and to the list above.
+4. **Test gaps.** `a_term_the_server_cant_search_is_skipped_for_a_later_one` (`trans:regex:^Please`, then "please"), `a_mem_filter_naming_this_memory_still_asks_the_server` (`mem:printer`), and `a_failed_server_search_gives_no_matches` now checks that an error is logged. These three passed before the fix: they cover existing behaviour.
+5. **Record wording.** The "records list" sentence above is corrected.
+6. **No change.** The timeout-bounded freeze and the inactive-memory skip are recorded above.
+
+| What | Result | Run |
+|---|---|---|
+| Red: build with the new tests and a `max_results()` stub returning 0 | ok | #119 |
+| Red: the five suites | 6 failed: the 3 longest-term cases in `test_search_window_remote` (first term sent), the 2 at-limit note cases in `test_memory_remote`, `check_server_learns_max_results` | #120 |
+| Green: build; the five suites | ok; 178 cases, 0 failed | #121, #122 |
+
+Commit: `da3326d`.
+
+F-B round 2 final runs at clean `32e869f`:
+- Testing build #123. It was up to date: #121 built this source.
+- `test_memory_remote`, `test_connection_string`, `test_memory_serves_client`, `test_search_window_remote` and `TestCSearchWindow` #124: 178 cases, 0 failed.
+- Full `tools\run-test-suites.ps1` #125: 316 suites, 2620 cases passed, 8180 assertions, 0 failed, **0 skipped** (from the suite blocks; the runner's own summary counts 2619 cases with assertions).
+
+Installer for the step 13 recheck: `tools\build-installer.ps1 -Unsigned -NoRegister` at `32e869f`, runlog #126 (exit 0, 2m18s). The result is `setup\Output\Felix_Setup_3.0.2.exe`, 28,833,554 bytes, SHA-256 `12ba7d5f4ac657f82c632c527bff644672c32c228b3af96f89665d2eea98469c`. It is unsigned, still version 3.0.2.
+
+### F-B round 3 (2026-12-05)
+
+The round 2 review was clean. Two small fixes, non-blocking, test-first:
+
+1. **`login` reads the server info.** `memory_remote::login` made a new client but never called `check_server`, so `max_results` stayed 0 after a login and the limit note never appeared. Nothing in the product calls `login` today. `login` now calls `check_server` before logging in. Its errors map as in `connect` (the shared helper in `memory_remote.cpp`): a 2.x server and an unreachable server give the same messages. Test: `after_login_a_concordance_at_the_server_limit_logs_a_note` in `test_memory_remote`.
+2. **Tie-breaking.** The longest-term choice compares trimmed lengths (`boost::trim_copy`), so spaces at the ends can't make a term win. Tests in `test_search_window_remote`:
+   - `of_two_terms_the_same_length_the_first_goes_to_the_server` ("tray", "turn" sends "tray");
+   - `trailing_spaces_dont_make_a_term_longer` ("turn", "tray" with three trailing spaces sends "turn").
+
+| What | Result | Run |
+|---|---|---|
+| Red: build with the new tests | ok | #131 |
+| Red: the five suites | 2 failed: `after_login_a_concordance_at_the_server_limit_logs_a_note` and `trailing_spaces_dont_make_a_term_longer`. The same-length test passed, because it covers existing behaviour | #132 |
+| Green: build; the five suites | ok; 181 cases, 0 failed | #133, #134 |
+| Mutation probe: `>` changed to `>=` in the length check (reverted) | both tie-break tests failed | #135, #136 |
+
+Commit: `82933c1`.
+
+F-B round 3 final runs at clean `68747cd`:
+- Testing build #137. It was up to date: #133 built this source.
+- `test_memory_remote`, `test_connection_string`, `test_memory_serves_client`, `test_search_window_remote` and `TestCSearchWindow` #138: 181 cases, 0 failed.
+- Full `tools\run-test-suites.ps1` #139: 316 suites, 2623 cases passed, 8189 assertions, 0 failed, **0 skipped** (from the suite blocks; the runner's own summary counts 2622 cases with assertions).
+
+No new installer: these changes don't touch what the VM tests.

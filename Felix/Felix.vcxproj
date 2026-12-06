@@ -336,6 +336,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     </ClCompile>
     <ClCompile Include="cpptempl_build.cpp" />
     <ClCompile Include="boost_test_wchar_shim.cpp" />
+    <ClCompile Include="boost_json_impl.cpp" />
     <ClCompile Include="$(CppTemplDir)\cpptempl_test.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Testing|Win32'">NotUsing</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Unicode_Debug|Win32'">NotUsing</PrecompiledHeader>
@@ -418,6 +419,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClCompile Include="ConcordanceDialog.cpp" />
     <ClCompile Include="ConnectionDlg.cpp" />
     <ClCompile Include="..\common\distance.cpp" />
+    <ClCompile Include="..\common\winhttp_transport.cpp" />
     <ClCompile Include="document_wrapper.cpp" />
     <ClCompile Include="..\common\xpmenu\Draw.cpp" />
     <ClCompile Include="Drop.cpp" />
@@ -632,6 +634,8 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClCompile Include="TabbedTextImporter.cpp" />
     <ClCompile Include="tag_name_holder.cpp" />
     <ClCompile Include="text_templates.cpp" />
+    <ClCompile Include="connection_string.cpp" />
+    <ClCompile Include="connection_string_test.cpp" />
     <ClCompile Include="update_check.cpp" />
     <ClCompile Include="update_check_test.cpp" />
     <ClCompile Include="..\common\xpmenu\ToolBarXP.cpp" />
@@ -681,6 +685,8 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClCompile Include="data_importer_test.cpp" />
     <ClCompile Include="destination_parser_test.cpp" />
     <ClCompile Include="..\common\distance_test.cpp" />
+    <ClCompile Include="..\common\scoring_vectors_test.cpp" />
+    <ClCompile Include="..\common\winhttp_transport_test.cpp" />
     <ClCompile Include="EditFormParser_test.cpp" />
     <ClCompile Include="EditModeFindDlg_test.cpp" />
     <ClCompile Include="EditTransRecordDialog_test.cpp" />
@@ -894,7 +900,9 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     </ClCompile>
     <ClCompile Include="memory_model_test.cpp" />
     <ClCompile Include="memory_remote.cpp" />
+    <ClCompile Include="memory_serves_client.cpp" />
     <ClCompile Include="memory_remote_test.cpp" />
+    <ClCompile Include="memory_serves_client_test.cpp" />
     <ClCompile Include="query.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Testing|Win32'">Disabled</Optimization>
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Testing|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -929,8 +937,6 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     </ClCompile>
     <ClCompile Include="record_local.cpp" />
     <ClCompile Include="record_local_test.cpp" />
-    <ClCompile Include="record_remote.cpp" />
-    <ClCompile Include="record_remote_test.cpp" />
     <ClCompile Include="record_test.cpp" />
     <ClCompile Include="search_match.cpp" />
     <ClCompile Include="search_match_test.cpp" />
@@ -1044,6 +1050,9 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClInclude Include="..\common\CustomTabCtrl.h" />
     <ClInclude Include="..\common\dispatchwrapper.h" />
     <ClInclude Include="..\common\distance.h" />
+    <ClInclude Include="..\common\winhttp_handle.h" />
+    <ClInclude Include="..\common\http_transport.h" />
+    <ClInclude Include="..\common\winhttp_transport.h" />
     <ClInclude Include="document_wrapper.h" />
     <ClInclude Include="..\common\xpmenu\Draw.h" />
     <ClInclude Include="Drop.h" />
@@ -1146,6 +1155,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClInclude Include="tag_name_holder.h" />
     <ClInclude Include="..\common\tag_stripper.h" />
     <ClInclude Include="text_templates.h" />
+    <ClInclude Include="connection_string.h" />
     <ClInclude Include="update_check.h" />
     <ClInclude Include="..\common\textstream_reader.h" />
     <ClInclude Include="..\common\xpmenu\ToolBarXP.h" />
@@ -1222,10 +1232,11 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClInclude Include="memory_local.h" />
     <ClInclude Include="memory_model.h" />
     <ClInclude Include="memory_remote.h" />
+    <ClInclude Include="fake_transport.h" />
+    <ClInclude Include="memory_serves_client.h" />
     <ClInclude Include="query.h" />
     <ClInclude Include="record.h" />
     <ClInclude Include="record_local.h" />
-    <ClInclude Include="record_remote.h" />
     <ClInclude Include="search_match.h" />
     <ClInclude Include="TranslationMemory.h" />
   </ItemGroup>

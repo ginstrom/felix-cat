@@ -1,0 +1,9 @@
+﻿[2026-12-06T07:47:24] token A len 43
+[2026-12-06T07:47:25] /api/v1/info with garbage token: HTTP=200
+[2026-12-06T07:47:25] /api/v1/info with token A before change: HTTP=200
+[2026-12-06T07:47:25] /api/v1/memories with garbage token: HTTP=401
+[2026-12-06T07:47:25] /api/v1/memories with token A before change: HTTP=403
+[2026-12-06T07:47:28] submitedit status 200
+[2026-12-06T07:47:28] /api/v1/info with token A after change: HTTP=200
+[2026-12-06T07:47:29] /api/v1/memories with token A after change: HTTP=401
+[2026-12-06T07:47:29] token B (new login) len 43; /memories: HTTP=403

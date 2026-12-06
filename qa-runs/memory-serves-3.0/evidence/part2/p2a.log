@@ -1,0 +1,38 @@
+﻿[2026-12-05T18:59:29] installer hash 829f09de09d0c8125ce7683ef0c264f4982cf2b566947274074cada77c006b30
+[2026-12-05T18:59:30] installing \\VBOXSVR\share\ms13\MemoryServes_Setup_2.1.3.exe /SILENT /SUPPRESSMSGBOXES
+[2026-12-05T19:00:07] installer exit 0
+[2026-12-05T19:00:07] HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall | Memory Serves_is1 | 2.1.3 | C:\Program Files (x86)\MemoryServes\
+[2026-12-05T19:00:07]   C:\Program Files (x86)\MemoryServes
+[2026-12-05T19:00:07] lnk C:\Users\Public\Desktop\Microsoft Edge.lnk -> C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe icon=C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe,0
+[2026-12-05T19:00:07] lnk C:\Users\felix-pc\Desktop\Memory Serves.lnk -> C:\Program Files (x86)\MemoryServes\MemoryServes.exe icon=C:\Program Files (x86)\MemoryServes\media\MemoryServes.ico,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Microsoft Edge.lnk -> C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe icon=C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Accessories\Remote Desktop Connection.lnk -> C:\WINDOWS\system32\mstsc.exe icon=%windir%\system32\mstsc.exe,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Accessories\Steps Recorder.lnk -> C:\WINDOWS\system32\psr.exe icon=%windir%\system32\psr.exe,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Accessories\Windows Media Player Legacy.lnk -> C:\Program Files (x86)\Windows Media Player\wmplayer.exe icon=%ProgramFiles(x86)%\Windows Media Player\wmplayer.exe,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Accessories\System Tools\Character Map.lnk -> C:\WINDOWS\system32\charmap.exe icon=%windir%\system32\charmap.exe,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Component Services.lnk -> C:\WINDOWS\system32\comexp.msc icon=%systemroot%\system32\comres.dll,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Computer Management.lnk -> C:\WINDOWS\system32\compmgmt.msc icon=%windir%\system32\Mycomput.dll,2
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\dfrgui.lnk -> C:\WINDOWS\system32\dfrgui.exe icon=%systemroot%\system32\dfrgui.exe,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Disk Cleanup.lnk -> C:\WINDOWS\system32\cleanmgr.exe icon=%windir%\system32\cleanmgr.exe,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Event Viewer.lnk -> C:\WINDOWS\system32\eventvwr.msc icon=%windir%\system32\miguiresource.dll,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\iSCSI Initiator.lnk -> C:\WINDOWS\system32\iscsicpl.exe icon=%windir%\system32\iscsicpl.dll,-1
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Memory Diagnostics Tool.lnk -> C:\WINDOWS\system32\MdSched.exe icon=%windir%\system32\MdSched.exe,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\ODBC Data Sources (32-bit).lnk -> C:\WINDOWS\syswow64\odbcad32.exe icon=%systemroot%\system32\odbcint.dll,-1439
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\ODBC Data Sources (64-bit).lnk -> C:\WINDOWS\system32\odbcad32.exe icon=%windir%\system32\odbcint.dll,-1439
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Performance Monitor.lnk -> C:\WINDOWS\system32\perfmon.msc icon=%windir%\system32\wdc.dll,-108
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\RecoveryDrive.lnk -> C:\WINDOWS\system32\RecoveryDrive.exe icon=%windir%\system32\RecoveryDrive.exe,-100
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Registry Editor.lnk -> C:\WINDOWS\regedit.exe icon=%windir%\regedit.exe,-100
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Resource Monitor.lnk -> C:\WINDOWS\system32\perfmon.exe icon=%windir%\system32\wdc.dll,-108
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\services.lnk -> C:\WINDOWS\system32\services.msc icon=%windir%\system32\filemgmt.dll,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\System Configuration.lnk -> C:\WINDOWS\system32\msconfig.exe icon=%windir%\system32\msconfig.exe,-3000
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\System Information.lnk -> C:\WINDOWS\system32\msinfo32.exe icon=%windir%\system32\msinfo32.exe,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Task Scheduler.lnk -> C:\WINDOWS\system32\taskschd.msc icon=%windir%\system32\miguiresource.dll,1
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Windows Defender Firewall with Advanced Security.lnk -> C:\WINDOWS\system32\WF.msc icon=%SystemRoot%\System32\AuthFWGP.dll,-101
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Memory Serves\Clear Users.lnk -> C:\Program Files (x86)\MemoryServes\ClearUsers.exe icon=,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Memory Serves\Memory Importer.lnk -> C:\Program Files (x86)\MemoryServes\MemoryImporter.exe icon=,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Memory Serves\Memory Serves.lnk -> C:\Program Files (x86)\MemoryServes\MemoryServes.exe icon=C:\Program Files (x86)\MemoryServes\media\MemoryServes.ico,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Memory Serves\Uninstall Memory Serves.lnk -> C:\Program Files (x86)\MemoryServes\unins000.exe icon=,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\System Tools\Task Manager.lnk -> C:\WINDOWS\system32\taskmgr.exe icon=%windir%\system32\Taskmgr.exe,-30651
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Windows PowerShell\Windows PowerShell ISE (x86).lnk -> C:\WINDOWS\syswow64\WindowsPowerShell\v1.0\PowerShell_ISE.exe icon=%SystemRoot%\system32\WindowsPowerShell\v1.0\powershell_ise.exe,0
+[2026-12-05T19:00:07] lnk C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Windows PowerShell\Windows PowerShell ISE.lnk -> C:\WINDOWS\system32\WindowsPowerShell\v1.0\PowerShell_ISE.exe icon=%SystemRoot%\system32\WindowsPowerShell\v1.0\powershell_ise.exe,0
+[2026-12-05T19:00:10] done

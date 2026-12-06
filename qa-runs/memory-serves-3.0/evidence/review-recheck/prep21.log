@@ -1,0 +1,7 @@
+﻿[2026-12-06T07:06:53] installing \\VBOXSVR\share\ms13\MemoryServes_Setup_2.1.3.exe /SILENT /SUPPRESSMSGBOXES
+[2026-12-06T07:07:18] installer exit 0
+[2026-12-06T07:07:18] default settings.cfg: [General] | port=8765 | num_threads=6 | max_matches=20
+[2026-12-06T07:07:18] settings.cfg now: [General]
+[2026-12-06T07:07:18] settings.cfg now: port=8765
+[2026-12-06T07:07:18] settings.cfg now: num_threads=6
+[2026-12-06T07:07:18] settings.cfg now: max_matches=25

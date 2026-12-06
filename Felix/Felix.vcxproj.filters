@@ -93,6 +93,9 @@
     <ClCompile Include="..\common\distance.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\common\winhttp_transport.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="document_wrapper.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -252,6 +255,12 @@
     <ClCompile Include="text_templates.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="connection_string.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="connection_string_test.cpp">
+      <Filter>Source Files\tests</Filter>
+    </ClCompile>
     <ClCompile Include="update_check.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -334,6 +343,12 @@
       <Filter>Source Files\tests</Filter>
     </ClCompile>
     <ClCompile Include="..\common\distance_test.cpp">
+      <Filter>Source Files\tests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\common\scoring_vectors_test.cpp">
+      <Filter>Source Files\tests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\common\winhttp_transport_test.cpp">
       <Filter>Source Files\tests</Filter>
     </ClCompile>
     <ClCompile Include="element_wrapper_test.cpp">
@@ -711,7 +726,13 @@
     <ClCompile Include="memory_remote.cpp">
       <Filter>Source Files\mem_engine</Filter>
     </ClCompile>
+    <ClCompile Include="memory_serves_client.cpp">
+      <Filter>Source Files\mem_engine</Filter>
+    </ClCompile>
     <ClCompile Include="memory_remote_test.cpp">
+      <Filter>Source Files\mem_engine</Filter>
+    </ClCompile>
+    <ClCompile Include="memory_serves_client_test.cpp">
       <Filter>Source Files\mem_engine</Filter>
     </ClCompile>
     <ClCompile Include="query.cpp">
@@ -727,12 +748,6 @@
       <Filter>Source Files\mem_engine</Filter>
     </ClCompile>
     <ClCompile Include="record_local_test.cpp">
-      <Filter>Source Files\mem_engine</Filter>
-    </ClCompile>
-    <ClCompile Include="record_remote.cpp">
-      <Filter>Source Files\mem_engine</Filter>
-    </ClCompile>
-    <ClCompile Include="record_remote_test.cpp">
       <Filter>Source Files\mem_engine</Filter>
     </ClCompile>
     <ClCompile Include="record_test.cpp">
@@ -1107,6 +1122,15 @@
     <ClInclude Include="..\common\distance.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\common\winhttp_handle.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\common\http_transport.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\common\winhttp_transport.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="document_wrapper.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -1359,6 +1383,9 @@
     <ClInclude Include="text_templates.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="connection_string.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="update_check.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -1581,6 +1608,12 @@
     <ClInclude Include="memory_remote.h">
       <Filter>Header Files\mem_engine</Filter>
     </ClInclude>
+    <ClInclude Include="fake_transport.h">
+      <Filter>Header Files\mem_engine</Filter>
+    </ClInclude>
+    <ClInclude Include="memory_serves_client.h">
+      <Filter>Header Files\mem_engine</Filter>
+    </ClInclude>
     <ClInclude Include="query.h">
       <Filter>Header Files\mem_engine</Filter>
     </ClInclude>
@@ -1588,9 +1621,6 @@
       <Filter>Header Files\mem_engine</Filter>
     </ClInclude>
     <ClInclude Include="record_local.h">
-      <Filter>Header Files\mem_engine</Filter>
-    </ClInclude>
-    <ClInclude Include="record_remote.h">
       <Filter>Header Files\mem_engine</Filter>
     </ClInclude>
     <ClInclude Include="search_match.h">

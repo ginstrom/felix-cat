@@ -16,16 +16,20 @@ Source design: [../../designs/memory-serves-rescue.md](../../designs/memory-serv
 | | Decision |
 |---|---|
 | Q1 | The repo is `ginstrom/memory-serves`. Creating it on GitHub and pushing is the maintainer's action. Steps work in a local repo until then. |
-| Q2 | New-install default privileges per design §5.2.3 (repeated in C4). |
+| Q2 | New-install default privileges per design §5.2.3 (repeated in C4). Confirmed by the maintainer 2026-12-02. |
 | Q4 | No pickle API compatibility. |
 | Q5 | Server version 3.0.0. |
 | Q6 | The Felix client ships in the next minor release ("3.1"). |
+| Schema: `records_key` | Maintainer decision 2026-12-02: `CREATE INDEX records_key ON records(memory_id, source)` is part of schema v1 (design §5.2.2); record-key lookups go through SQL. Replaces step 03's in-memory key index. |
+| Schema: memory ids | Maintainer decision 2026-12-02: `memories.id INTEGER PRIMARY KEY AUTOINCREMENT`, so memory ids are never reused; `bulk_load` advances the sequence past the loaded ids. |
+| Schema: user ids | Maintainer decision 2026-12-02: `users.id INTEGER PRIMARY KEY AUTOINCREMENT`, so user ids are never reused; `bulk_load` advances the sequence past the loaded ids. API tokens bind to the user id only, so a rename keeps a user's tokens (step 04). |
+| C3 refinement | Accepted by the maintainer 2026-12-02: below min_score, `matching.score()` returns Felix's value or 0.0 (exact at or above min_score); `vectors.json` keeps Felix's true values. See step 02 deviation 5. |
 
 ## Shared constraints (every step)
 
 - **No pushing, tagging, releases, repo creation, or GitHub settings changes** unless the maintainer says so in the executing brief. Never add `Co-Authored-By`, "Generated with" or any other AI attribution to commits, PRs or files.
 - **Tests first.** Any defect fix gets a failing regression test before the fix, in the same step. Fakes sit behind interfaces, with **one shared fake per interface**: `FakeTransport` in C7, and the server's CherryPy test client harness in C1. Be exact about what each test covers.
-- **Machine state.** Python is **not installed** on this machine (`python` is only the Microsoft Store alias), and neither is Inno Setup. Installing Python 3.12 (python.org installer) and, for step 06 only, Python 2.7 are downloads that need the maintainer's OK. Ask, and don't work around it. Server CI runs on GitHub `windows-latest` with Python 3.12/3.13 from `actions/setup-python`, and installs Inno Setup with `choco install innosetup`, as felix-cat's `release.yml` does.
+- **Machine state.** Python 3.12.10 is now installed (user-approved, `py -3.12`; bare `python` may still hit the Microsoft Store alias), and Inno Setup is not. Installing Python 3.12 (python.org installer) and, for step 06 only, Python 2.7 are downloads that need the maintainer's OK. Ask, and don't work around it. Server CI runs on GitHub `windows-latest` with Python 3.12/3.13 from `actions/setup-python`, and installs Inno Setup with `choco install innosetup`, as felix-cat's `release.yml` does.
 - **Felix builds and tests:** `msbuild Felix\Felix.vcxproj /p:Configuration=Testing /p:Platform=Win32 /m` (after a `Unicode_Debug` build of the resource DLLs; see BUILDING.md §5), then `powershell -ExecutionPolicy Bypass -File tools\run-test-suites.ps1 [-Only suite1,suite2]`. Test files pair with sources (`foo.cpp` + `foo_test.cpp`) inside `Felix\Felix.vcxproj`. `Testing` treats warnings as errors.
 - **Server tests:** `python -m pytest` from the server repo root, with `ruff check` clean. Every test is hermetic: temporary data folders (`tmp_path`), port 0 / ephemeral ports, no network beyond loopback.
 - **Legacy data is read-only.** No step modifies a 2.x `data.pk`/`data.db`/prefs file in place.
@@ -36,19 +40,19 @@ Source design: [../../designs/memory-serves-rescue.md](../../designs/memory-serv
 
 | ID | Task file | Outcome | Depends on | Status |
 |---|---|---|---|---|
-| 01 | [01-server-repo-bootstrap.md](01-server-repo-bootstrap.md) | Local `memory-serves` repo with provenance copy, Python 3 package skeleton, pytest-ported 2.x tests (allowed to fail, marked), CI workflow | none | pending (needs Python 3.12 installed) |
-| 02 | [02-matching.md](02-matching.md) | `matching.py` (normalize/score/subscore) equal to Felix's `CmpMaker` + `Distance::edist_score`; `fixtures/scoring/vectors.json` | 01 | pending |
-| 03 | [03-sqlite-store.md](03-sqlite-store.md) | `model.py` dataclasses + `store.py` SQLite store with write-through, key rules and match cache; core modules ported to Python 3 on top of it | 01, 02 | pending |
-| 04 | [04-auth.md](04-auth.md) | `auth.py`: scrypt + MD5 upgrade, token store, privileges and defaults, edit attribution | 03 | pending |
-| 05 | [05-web-ui-port.md](05-web-ui-port.md) | CherryPy app + Mako web UI on Python 3: autoescape + `rich` filter, CSRF, sessions, no backdoor, jQuery 3.7.1/UI 1.13.3, tray icon, CLI `serve`/`reset-admin` | 03, 04 | pending |
-| 06 | [06-legacy-import.md](06-legacy-import.md) | `legacy_import.py` (restricted unpickler, old SQLite), first-start import + banner + "Import 2.x data…", CLI `import-legacy`, import-failed mode, committed 2.x fixtures | 03, 04, 05 | pending (fixture generation needs Python 2.7 or the VM) |
-| 07 | [07-api-v1.md](07-api-v1.md) | `api_v1.py` per C5, 410 for old paths, `docs/api/v1.md`, `fixtures/contract/*.json` + replay test | 02, 04, 05 | pending |
-| 08 | [08-export.md](08-export.md) | `export.py`: Felix XML, TMX, ZIP; API + web download; Exporter retired | 05, 07 | pending |
-| 09 | [09-packaging-release.md](09-packaging-release.md) | PyInstaller spec, Inno Setup script (upgrade over 2.1.3, tasks, firewall), `release.yml`, Sphinx manual build | 06, 07, 08 | pending |
-| 10 | [10-felix-contract-vendoring.md](10-felix-contract-vendoring.md) | felix-cat: vendored fixtures in `TestData/memory_serves/v1/`, drift-check script + CI job, C++ scoring-vector test | 02, 07 | pending |
-| 11 | [11-felix-http-client.md](11-felix-http-client.md) | felix-cat: `http_transport`, `winhttp_transport` (shared WinHTTP helpers with `update_check.cpp`), `memory_serves_client`, `FakeTransport` | 10 | pending |
-| 12 | [12-felix-memory-remote.md](12-felix-memory-remote.md) | felix-cat: `connection_string`, `memory_remote` rewritten on the client, `record_remote` and Python COM servers deleted, remote tests unskipped, BUILDING.md updated | 11 | pending |
-| 13 | [13-end-to-end-acceptance.md](13-end-to-end-acceptance.md) | A1–A5 and A9 run for real (VM, plus host Word for A1), A6–A8 spot-checked, A10–A12 evidence collected; results under `qa-runs/memory-serves-3.0/`, Felix manual Connect page + "Sharing memories" page | 09, 12 | pending |
+| 01 | [01-server-repo-bootstrap.md](01-server-repo-bootstrap.md) | Local `memory-serves` repo with provenance copy, Python 3 package skeleton, pytest-ported 2.x tests (allowed to fail, marked), CI workflow | none | done (memory-serves `26d16f8`, `4afa0d6`, `5cf7065`, `c627e48`) |
+| 02 | [02-matching.md](02-matching.md) | `matching.py` (normalize/score/subscore) equal to Felix's `CmpMaker` + `Distance::edist_score`; `fixtures/scoring/vectors.json` | 01 | done (memory-serves `bad2c85`, `0b597a2`) |
+| 03 | [03-sqlite-store.md](03-sqlite-store.md) | `model.py` dataclasses + `store.py` SQLite store with write-through, key rules and match cache; core modules ported to Python 3 on top of it | 01, 02 | done (memory-serves `5e8e785`, `4795960`, `1699320`, `922b150`, `2e1d61a`) |
+| 04 | [04-auth.md](04-auth.md) | `auth.py`: scrypt + MD5 upgrade, token store, privileges and defaults, edit attribution | 03 | done (memory-serves `7b43814`, `4622a34`, `ea1ec34`, `f7800f0`; Q2 defaults confirmed by the maintainer 2026-12-02) |
+| 05 | [05-web-ui-port.md](05-web-ui-port.md) | CherryPy app + Mako web UI on Python 3: autoescape + `rich` filter, CSRF, sessions, no backdoor, jQuery 3.7.1/UI 1.13.3, tray icon, CLI `serve`/`reset-admin` | 03, 04 | done (memory-serves `f4b008c`, `dc64df0`, `830ea53`) |
+| 06 | [06-legacy-import.md](06-legacy-import.md) | `legacy_import.py` (restricted unpickler, old SQLite), first-start import + banner + "Import 2.x data…", CLI `import-legacy`, import-failed mode, committed 2.x fixtures | 03, 04, 05 | done (memory-serves `75eb46d`..`86206be` after rebase; main fast-forwarded) |
+| 07 | [07-api-v1.md](07-api-v1.md) | `api_v1.py` per C5, 410 for old paths, `docs/api/v1.md`, `fixtures/contract/*.json` + replay test | 02, 04, 05 | done (memory-serves `71b7d94`..`76d02de` after rebase, integration `5ab9607`; local tag `v3.0.0-api.1` → `5ab9607`) |
+| 08 | [08-export.md](08-export.md) | `export.py`: Felix XML, TMX, ZIP; API + web download; Exporter retired | 05, 07 | done (memory-serves `97f76e4`..`61d89b1`, `52d32db`, `52f6df0`; main fast-forwarded to `52f6df0`) |
+| 09 | [09-packaging-release.md](09-packaging-release.md) | PyInstaller spec, Inno Setup script (upgrade over 2.1.3, tasks, firewall), `release.yml`, Sphinx manual build | 06, 07, 08 | done (memory-serves `a3a49a0`..`bbe94bd`, `f23b712`, `897262c`; main fast-forwarded to `897262c`; VM fixes `4a56664`..`27a97da` on `ms-09-vm-fixes`, not merged) |
+| 10 | [10-felix-contract-vendoring.md](10-felix-contract-vendoring.md) | felix-cat: vendored fixtures in `TestData/memory_serves/v1/`, drift-check script + CI job, C++ scoring-vector test | 02, 07 | done (felix-cat `da33c23`, `09c0c0d`, `b715606`; pinned `v3.0.0-api.1`) |
+| 11 | [11-felix-http-client.md](11-felix-http-client.md) | felix-cat: `http_transport`, `winhttp_transport` (shared WinHTTP helpers with `update_check.cpp`), `memory_serves_client`, `FakeTransport` | 10 | done (felix-cat `fb06fc2`..`5f7e5e6`, `da5504c`, `b30df4f`, `d956c9c`, `50003df`, `342ca34`) |
+| 12 | [12-felix-memory-remote.md](12-felix-memory-remote.md) | felix-cat: `connection_string`, `memory_remote` rewritten on the client, `record_remote` and Python COM servers deleted, remote tests unskipped, BUILDING.md updated | 11 | done (felix-cat `ed1843b`..`db0fa78`, `ce24c20`..`be4ff9d`, policy `24832eb`/`a027f38`) |
+| 13 | [13-end-to-end-acceptance.md](13-end-to-end-acceptance.md) | A1–A5 and A9 run for real (VM, plus host Word for A1), A6–A8 spot-checked, A10–A12 evidence collected; results under `qa-runs/memory-serves-3.0/`, Felix manual Connect page + "Sharing memories" page | 09, 12 | done (felix-cat `2d05dfb`..`fd98961`; recheck `d1a696e`) |
 
 **Execution order.**
 
@@ -87,7 +91,7 @@ The original 2.1.3 sources are kept, untouched, under `legacy/MemoryServes/` and
 - `LogEntry(id: int, severity: str, at, message: str, user: str)`
 
 `memoryserves.store.Store`:
-- `Store.open(path: Path) -> Store` creates the C2 schema (design §5.2.2) if absent, WAL, `synchronous=FULL`, `schema_version` = 1. Also `close()`.
+- `Store.open(path: Path) -> Store` creates the C2 schema (design §5.2.2) if absent, WAL, `synchronous=FULL`, `schema_version` = 1. Also `close()`. Schema notes (maintainer, 2026-12-02): `CREATE INDEX records_key ON records(memory_id, source)` is part of schema v1 and record-key lookups go through it; `memories.id` and `users.id` are `INTEGER PRIMARY KEY AUTOINCREMENT` (users: maintainer decision 2026-12-02, step 04).
 - Memories: `list_memories() -> list[Memory]`, `get_memory(id) -> Memory | None`, `create_memory(fields: dict) -> Memory`, `update_memory(id, fields: dict) -> Memory` (raises `NotFound`), `delete_memory(id) -> bool`, `memory_size(id) -> int`.
 - Records:
   - `get_record(memory_id, record_id) -> Record | None`
@@ -97,12 +101,12 @@ The original 2.1.3 sources are kept, untouched, under `legacy/MemoryServes/` and
   - `delete_record(memory_id, record_id) -> bool`
   - `find_records(memory_id, predicate, limit) -> list[Record]` for the web UI's search/replace.
 - Match cache: `match_entries(memory_id) -> Sequence[tuple[int, str, str]]`, which is `(record_id, source_cmp, trans_cmp)` with cmp from `matching.normalize` under the current settings. It's kept current on writes and rebuilt by `rebuild_match_cache()` when normalization settings change.
-- Users: `list_users()`, `get_user(id)`, `get_user_by_name(name)`, `create_user(name, role, password_hash, ip="")`, `update_user(id, fields)`, `delete_user(id)`.
+- Users: `list_users()`, `get_user(id)`, `get_user_by_name(name)`, `create_user(name, role, password_hash, ip="")`, `create_first_user(name, role, password_hash, ip="")` (creates the user only while there are no users, check and insert in one write transaction; `KeyConflict` otherwise; the welcome page uses it; review fix 2026-12-06), `update_user(id, fields)`, `delete_user(id)`.
 - Settings: `get_setting(key, default=None)`, `set_setting(key, value)` (JSON-serialisable values). Setting `normalize_*` calls `rebuild_match_cache()`. Setting `one_trans_per_source` to true collapses each memory to the most recently modified record per source, then rebuilds the cache, in the same transaction. Keys: `normalize_case`, `normalize_width`, `normalize_hira` (bool, default true), `one_trans_per_source` (bool, default false), `privileges` (C4 shape), `legacy_import_report` (C8 shape or absent), `data_folder` (str).
 - Log: `add_log(severity, message, user="")`, `list_log(limit=200) -> list[LogEntry]`.
-- `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the AUTOINCREMENT sequence past them, all in one transaction.
+- `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the records, memories and users AUTOINCREMENT sequences past them, all in one transaction. Clarification (maintainer decision 2026-12-04, step 06): `bulk_load(..., *, last_record_id=0)` advances the records sequence to at least `last_record_id`; the 2.x import passes `next_id - 1`, so record ids deleted in 2.x are never reissued. Memories and users have no 2.x counter and continue from their highest imported id.
 - Exceptions: `memoryserves.store.NotFound`, `memoryserves.store.KeyConflict`.
-- Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock. Record ids are never reused.
+- Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock. Record, memory and user ids are never reused.
 
 **C3. Matching** (produced by 02; consumed by 03, 07, 10)
 `memoryserves.matching`:
@@ -111,6 +115,8 @@ The original 2.1.3 sources are kept, untouched, under `legacy/MemoryServes/` and
 - `subscore(entry: str, query: str, min_score: float) -> float`: exactly `Distance::subdist_score(entry, query)` (`common/distance.cpp:316`), the approximate-substring (Sellers) score Felix uses for glossary lookups. It's 1.0 when `entry` is a substring of `query`.
 
 Superset invariant: `score(a, b, m) >= m` whenever Felix's `edist_score >= m` for the same normalized inputs.
+
+Refinement (accepted): below min_score, score() returns Felix's value or 0.0 (maintainer decision 2026-12-02); vectors.json keeps Felix's true values.
 
 `fixtures/scoring/vectors.json`: a JSON array of `{"name": str, "a": str, "b": str, "flags": {"case": bool, "width": bool, "hira": bool}, "normalized_a": str, "normalized_b": str, "min_score": float, "score": float, "subscore": float}`. Scores are rounded to 6 decimals, and comparisons use an absolute tolerance of 1e-6.
 
@@ -124,14 +130,14 @@ Superset invariant: `score(a, b, m) >= m` whenever Felix's `edist_score >= m` fo
   - anon: `tm_read`, `rec_read`, `rec_create`, `rec_update`
 - `hash_password(pw) -> str`. The format is `scrypt$32768$8$1$<salt b64>$<hash b64>`, with a 16-byte salt and 32-byte key. Imported hashes use the form `md5$<hex>`.
 - `verify_password(pw, stored) -> tuple[bool, bool]` returns `(ok, needs_rehash)`.
-- `TokenStore(store, ttl: timedelta = timedelta(hours=12), clock=time.monotonic)` (in memory, thread-safe, sliding expiry; `lookup` re-reads the user from `store`, so a deleted or demoted user takes effect at once): `issue(user) -> str` (`secrets.token_urlsafe(32)`), `lookup(token) -> User | None`, `revoke(token)`.
+- `TokenStore(store, ttl: timedelta = timedelta(hours=12), clock=time.monotonic)` (in memory, thread-safe, sliding expiry; `lookup` re-reads the user from `store`, so a deleted user's tokens end at once; a token, and a web session, ends when its user's password or role changes (`auth.credential_stamp(user)`, SHA-256 of role and password hash, stored with each token and session; a rename keeps them; privileges are per role and re-read on every request; review fix 2026-12-06)): `issue(user) -> str` (`secrets.token_urlsafe(32)`), `lookup(token) -> User | None`, `revoke(token)`.
 - `role_for(user: User | None) -> str`; `has_priv(role, priv, privileges) -> bool`.
 - `attribute_user(request_user: User | None, remote_ip: str, store) -> str`: the user's name, else the name of a user whose `ip` matches, else `"anonymous"`.
 - Errors `Unauthenticated` and `Forbidden(priv)`.
 
 **C5. JSON API v1** (produced by 07, with the export endpoints by 08; consumed by 10–12)
 Base `http://<host>:<port>/api/v1`; the default port is 8765. Requests and responses use `application/json; charset=utf-8`. The optional header is `Authorization: Bearer <token>`; without it the caller is `anon`. Times are ISO 8601 UTC with `Z` (`2026-11-30T08:00:00Z`). Clients ignore unknown response fields; the server ignores unknown request fields.
-Errors: `{"error":{"code":"<code>","message":"<text>"}}`, with 400 `bad_request`, 401 `unauthenticated`, 403 `forbidden`, 404 `not_found`, 409 `conflict` or `languages_required`, 410 `gone`, 500 `internal`. Never HTML.
+Errors: `{"error":{"code":"<code>","message":"<text>"}}`, with 400 `bad_request`, 401 `unauthenticated`, 403 `forbidden`, 404 `not_found`, 409 `conflict` or `languages_required`, 410 `gone`, 500 `internal`. Never HTML. 400 `bad_request` also when the `Host` header names a host the server doesn't answer to (allowed: IP literals, `localhost`, the computer's short or full name or its mDNS name `<short name>.local`, the configured host, the `allowed_hosts` setting; a request without `Host` is served; a malformed Host, such as text after `]` other than `:port` or a name with characters DNS names don't have, is refused). Changing a user's password or role (web or `reset-admin`) ends all that user's tokens (401). (Review fixes 2026-12-06.)
 Objects:
 - Memory: `{"id","name","memtype":"m"|"g","size","creator","created_on","client","notes","source_language","target_language","modified_by","modified_on"}`
 - Record: `{"id","memory_id","source","trans","context","created_by","modified_by","date_created","last_modified","reliability":0-9,"validated":bool,"ref_count"}`
@@ -155,7 +161,7 @@ Objects:
 | `POST /memories/{id}/search` | rec_read | `{"query","min_score","field":"source"\|"trans"}` | `{"matches":[Match]}`: top `max_results`, score desc, ties by id asc |
 | `POST /memories/{id}/gloss` | rec_read | `{"query","min_score"}` | `{"matches":[Match]}`: min_score 1.0 → normalized source is a substring of the normalized query; else `subscore ≥ min_score`. Longest source first, top `max_results` |
 | `POST /memories/{id}/concordance` | rec_read | `{"query","field"}` | `{"records":[Record]}`: normalized substring, first `max_results` by id |
-| `GET /memories/{id}/export?format=felix\|tmx` | tm_read | – | attachment · 409 `languages_required` (TMX without language codes) |
+| `GET /memories/{id}/export?format=felix\|tmx` | tm_read, rec_read | – | attachment · 409 `languages_required` (TMX without language codes) |
 | `GET /export/all.zip` | site_admin | – | attachment, ZIP of Felix XML files |
 
 `/api/<anything else>` and `/jsonapi/<anything>` return 410 `gone` with the message `Memory Serves 3 uses /api/v1/. Update Felix to 3.1 or later.` An unknown path under `/api/v1/` returns 404 `not_found` (JSON), which is what the export rows return until step 08 adds them.
@@ -178,7 +184,7 @@ Objects:
 - `common/http_transport.h`:
   - `struct http_request { std::wstring method; std::wstring url; std::vector<std::pair<std::wstring, std::wstring>> headers; std::string body; };` (body is UTF-8)
   - `struct http_response { int status = 0; std::string body; };`
-  - `class http_transport { public: virtual ~http_transport() {} virtual http_response send(const http_request &req) = 0; };` It throws `except::CException` on transport failure (unreachable host, timeout).
+  - `class http_transport { public: virtual ~http_transport() {} virtual http_response send(const http_request &req) = 0; };` It throws `except::CException` on transport failure (unreachable host, timeout). The WinHTTP implementation opens its session with `WINHTTP_ACCESS_TYPE_NO_PROXY` (Memory Serves is a LAN service; passwords and tokens must not pass through a proxy). `update_check.cpp` keeps the automatic proxy.
   - `typedef std::shared_ptr<http_transport> transport_ptr;`
 - `common/winhttp_transport.h/.cpp`: `class winhttp_transport : public http_transport`. Timeouts are resolve 5000, connect 5000, send 15000 and receive 15000 ms. HTTP only, no redirects. The WinHTTP RAII handle and `last_error` helpers move to `common/winhttp_handle.h`, shared with `Felix/update_check.cpp`.
 - `Felix/memory_serves_client.h/.cpp`, namespace `mem_engine`:
@@ -189,6 +195,7 @@ Objects:
     - `memory_serves_client(transport_ptr transport, wstring base_url);` (base ends in `/api/v1`)
     - `void check_server();` (`GET /info`; throws `memory_serves_error` code `not_v1` if `api_version != 1` or the response isn't v1 JSON)
     - `void login(wstring user, wstring pass);` (remembers the credentials for one re-login on 401)
+    - `size_t max_results() const;` (the server's `max_results` from the last `check_server`; 0 until known. Added 2026-12-05 for F-B: the Search window logs a note when a remote concordance field reaches it)
     - `remote_memory_info get_memory(long id);`
     - `std::vector<remote_match> search(long id, wstring query, double min_score, bool on_trans);`
     - `std::vector<remote_match> gloss(long id, wstring query, double min_score);`
@@ -200,7 +207,7 @@ Objects:
   - Records are `record_local` with `set_id(server id)`. JSON goes through Boost.JSON. `boost/json/src.hpp` is compiled in exactly one translation unit, `Felix/boost_json_impl.cpp` (created by step 10, whose C++ scoring-vector test is the first user). Every other file includes only `boost/json.hpp`.
   - `add_by_id(recid, source, trans)` on a remote memory: if `record_by_id` finds it, update source and trans; otherwise add it with a **server-assigned** id. 2.x behaved the same way, because its client dropped `id` before adding.
 - `Felix/fake_transport.h` (test only): `class FakeTransport : public http_transport` with:
-  - `static std::shared_ptr<FakeTransport> from_fixtures();` loads C6 exchanges from `TestData/memory_serves/v1/contract` via `repo_path` in `common/test_paths.h`. A request matches an exchange when method, path and body match, with `"<any>"` acting as a wildcard.
+  - `static std::shared_ptr<FakeTransport> from_fixtures();` loads C6 exchanges from `TestData/memory_serves/v1/contract` via `repo_path` in `common/test_paths.h`. A request matches an exchange when the method and full path match exactly, every key of the fixture's request body is present in the request with a matching value (`"<any>"` matches any value; extra request keys are allowed, as the server ignores unknown fields), and the `Authorization` header agrees: a fixture `Bearer <token>` matches any Bearer header, a literal token matches exactly, and a fixture without `Authorization` matches only a request without one. The first matching exchange in file-name order wins. (Clarified 2026-12-05 in step 11 review: exact body equality can't serve both whole-record sends and the fixtures' partial bodies.)
   - `void script(http_response r);` queues a response. Queued responses are returned first, in order, **before** fixture matching.
   - `void fail_next(wstring message);` (the next send throws `CException`)
   - `std::vector<http_request> requests;`
@@ -210,17 +217,19 @@ Objects:
 `memoryserves.legacy_import.run(data_folder: Path, store_path: Path) -> ImportReport | None`:
 - Returns None if there's no legacy data.
 - Otherwise it writes `store_path.with_suffix(".db.importing")` and renames it on success. On failure it raises `LegacyImportError` and leaves `store_path` absent.
-- `ImportReport(source: Literal["data.pk","data.db"], memories: int, glossaries: int, records: int, users: int, imported_at: datetime)` is stored as the setting `legacy_import_report` = `{"source","memories","glossaries","records","users","imported_at"}`.
+- `ImportReport(source: Literal["data.pk","data.db"], memories: int, glossaries: int, records: int, users: int, imported_at: datetime, anon_site_admin: bool = False)` is stored as the setting `legacy_import_report` = `{"source","memories","glossaries","records","users","imported_at","anon_site_admin"}`.
+
+Search order (maintainer decision 2026-12-04, step 06): on first start, Retry and "Import 2.x data…", the importer looks in the data folder, then `%ProgramData%\MemoryServes\data`, then `%LOCALAPPDATA%\MemoryServes\data` (2.x's fallback); the first folder with 2.x data wins. `import-legacy <folder>` uses only the folder given. Repairs are logged per item plus one summary entry with counts. In import-failed mode, Retry and "Import 2.x data…" are allowed from the server computer itself (loopback address with a local Host header) or a logged-in `site_admin`.
 
 Hook: `memoryserves.app.run_legacy_import_if_needed(data_folder: Path, store_path: Path) -> ImportReport | None`. 05 creates it as a stub that returns None, marked `# STEP 06`, and 06 fills it in.
 
 Import-failed mode: if the hook raises `LegacyImportError`, the app starts without a store. Every web page shows the error with a **Retry import** button (admin), the API behaves as in C5, and `GET /info` still works.
 
-First start = `store_path` absent. The banner text is `Imported {memories} memories, {glossaries} glossaries, {records} records and {users} users from Memory Serves 2.x on {date}. The original files were not changed.` The CLI is `memoryserves-cli import-legacy <data_folder> [--db <path>]`.
+First start = `store_path` absent. The banner text is `Imported {memories} memories, {glossaries} glossaries, {records} records and {users} users from Memory Serves 2.x on {date}. The original files were not changed.` When the kept 2.x permissions give the anon role `site_admin`, the banner adds a warning linking to Users > Permissions, and every page shows a warning to users with `site_admin` until it is fixed; the log and CLI summary use the import-time flag, the home page uses the current privileges (review fix 2026-12-06). The CLI is `memoryserves-cli import-legacy <data_folder> [--db <path>]`.
 
 **C9. Server data folder and release outputs** (produced by 05/09; consumed by 06, 13)
-- Data folder: `%ProgramData%\MemoryServes\data` (2.x's default); the store is `memoryserves.db` there.
-- Logs: `%ProgramData%\MemoryServes\logs\memoryserves.log`.
+- Data folder: `%ProgramData%\Memory Serves 3\data`; the store is `memoryserves.db` there. 3.x never creates 2.x's `MemoryServes` folders, because 2.1.3 uses `%ProgramData%\MemoryServes` whenever it exists (maintainer decision 2026-12-06; supersedes the `%ProgramData%\MemoryServes` text quoted in step files 05, 06, 09 and 13).
+- Logs: `%ProgramData%\Memory Serves 3\logs\memoryserves.log`. Compiled templates: `%LOCALAPPDATA%\Memory Serves 3\templates-<version>`.
 - Executables: `memoryserves.exe` (windowed tray app) and `memoryserves-cli.exe` (console: `serve`, `import-legacy`, `reset-admin`, `export`).
 - Installer: `packaging\Output\MemoryServes-Setup-<version>.exe` plus `SHA256SUMS.txt` (`<lowercase sha256><two spaces><name>`, LF line endings).
 
@@ -253,7 +262,7 @@ Acceptance criteria:
 - [ ] Every step is `done`, with evidence in its execution record.
 - [ ] Server: `python -m pytest` and `ruff check` are green locally and in CI. A local `release.yml` dry run (`workflow_dispatch`) builds the installer.
 - [ ] felix-cat: the full `run-test-suites.ps1` run shows 0 failed and **0 skipped remote suites**, and the fixture drift check passes.
-- [ ] A1–A12 are recorded under `qa-runs/memory-serves-3.0/`.
+- [x] A1–A12 are recorded under `qa-runs/memory-serves-3.0/` (A1c Word deferred; A12 2026-12-06).
 
 ## Open questions and blockers
 

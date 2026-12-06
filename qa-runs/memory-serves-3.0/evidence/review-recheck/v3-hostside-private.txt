@@ -1,0 +1,9 @@
+== []
+{"product": "Memory Serves", "version": "3.0.0", "api_version": 1, "normalize": {"case": false, "width": false, "hira": true}, "one_trans_per_source": false, "max_results": 20}
+[HTTP 200]
+== [Host: 127.0.0.1:8765]
+{"product": "Memory Serves", "version": "3.0.0", "api_version": 1, "normalize": {"case": false, "width": false, "hira": true}, "one_trans_per_source": false, "max_results": 20}
+[HTTP 200]
+== [Host: rebind.example]
+{"error": {"code": "bad_request", "message": "Memory Serves does not answer to this host name. Use the server computer's name or IP address, or ask an administrator to add the name under Allowed host names in Preferences."}}
+[HTTP 400]

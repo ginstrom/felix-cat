@@ -1,0 +1,63 @@
+﻿[2026-12-05T20:43:40] before uninstall: running memoryserves 5780
+[2026-12-05T20:43:44] uninstaller exit 0
+[2026-12-05T20:43:47] after uninstall: STILL running memoryserves 5780
+[2026-12-05T20:43:47] app folder exists: True
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\memoryserves.exe 7399252
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\MemoryServes.exe.log 213
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\base_library.zip 1333717
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\libcrypto-3.dll 5231472
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\libffi-8.dll 39696
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\libssl-3.dll 794992
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\pyexpat.pyd 205304
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\python3.dll 70376
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\python312.dll 6945272
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\select.pyd 33136
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\sqlite3.dll 1583608
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\ucrtbase.dll 1122768
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\unicodedata.pyd 1140592
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\VCRUNTIME140.dll 120400
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\VCRUNTIME140_1.dll 49776
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\_bz2.pyd 86896
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\_ctypes.pyd 127480
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\_decimal.pyd 262000
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\_elementtree.pyd 135160
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\_hashlib.pyd 68976
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\_lzma.pyd 161136
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\_queue.pyd 33784
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\_socket.pyd 85496
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\_sqlite3.pyd 126184
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\_ssl.pyd 179432
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\_uuid.pyd 27128
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\_wmi.pyd 40304
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\_zoneinfo.pyd 49656
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\markupsafe\_speedups.cp312-win_amd64.pyd 11776
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\nh3\nh3.pyd 1597952
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\pywin32_system32\pywintypes312.dll 136192
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\rapidfuzz\fuzz_cpp_avx2.cp312-win_amd64.pyd 799744
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\rapidfuzz\process_cpp_impl.cp312-win_amd64.pyd 511488
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\rapidfuzz\utils_cpp.cp312-win_amd64.pyd 162304
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\rapidfuzz\_feature_detector_cpp.cp312-win_amd64.pyd 34816
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\rapidfuzz\distance\metrics_cpp_avx2.cp312-win_amd64.pyd 1537536
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\rapidfuzz\distance\_initialize_cpp.cp312-win_amd64.pyd 236032
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\rapidfuzz.libs\msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll 575056
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\win32\win32api.pyd 138752
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\win32\win32event.pyd 30208
+[2026-12-05T20:43:47]   left C:\Program Files (x86)\MemoryServes\_internal\win32\win32service.pyd 60416
+[2026-12-05T20:43:47] tree C:\Users\felix-pc\AppData\Local\MemoryServes exists=True
+[2026-12-05T20:43:47]   \access.log 402
+[2026-12-05T20:43:47]   \error.log 297
+[2026-12-05T20:43:47]   \message.log 3632
+[2026-12-05T20:43:47]   \data\data.db 11264
+[2026-12-05T20:43:47]   \data\data.pk 3462
+[2026-12-05T20:43:47]   \data\prefs.pickle 759
+[2026-12-05T20:43:47]   \templates-3.0.0\base.html.py 2809
+[2026-12-05T20:43:47]   \templates-3.0.0\help.html.py 4358
+[2026-12-05T20:43:47]   \templates-3.0.0\index.html.py 5102
+[2026-12-05T20:43:47]   \templates-3.0.0\_common.html.py 20102
+[2026-12-05T20:43:47] tree C:\ProgramData\MemoryServes exists=True
+[2026-12-05T20:43:47]   \data\memoryserves.db 49152
+[2026-12-05T20:43:47]   \data\memoryserves.db-shm 32768
+[2026-12-05T20:43:47]   \data\memoryserves.db-wal 12392
+[2026-12-05T20:43:47]   \logs\memoryserves.log 3604
+[2026-12-05T20:43:47] settings.cfg exists: False
+[2026-12-05T20:43:47] firewall rule after uninstall:  No rules match the specified criteria. 

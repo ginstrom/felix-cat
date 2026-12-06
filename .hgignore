@@ -60,8 +60,6 @@ python_tools/build
 python_tools/CleanupOfficeMenus/CleanUpOffice
 python_tools/CleanupOfficeMenus/build
 *.orig
-python_tools/MemoryEngine
-python_tools/MemoryEngineFake
 *.kpf
 python_tools/RuleManager/.settings
 *.pyproj

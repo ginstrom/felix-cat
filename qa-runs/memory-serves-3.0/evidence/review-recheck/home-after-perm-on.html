@@ -1,0 +1,110 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Memory Serves :: Home</title>
+    
+    <link rel="shortcut icon" href="/favicon.ico" type="image/vnd.microsoft.icon" />
+    <link rel="icon" href="/favicon.ico" type="image/vnd.microsoft.icon" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <link rel="stylesheet" type="text/css" href="/media/style.css" media="screen"/>
+    <link rel="stylesheet" type="text/css" href="/media/css/jquery-ui-1.13.3.min.css" />
+    <script type="text/javascript" src="/media/js/jquery-3.7.1.min.js"></script>
+    <script type="text/javascript" src="/media/js/jquery-ui-1.13.3.min.js"></script>
+    <script type="text/javascript" src="/media/copytext.js"></script>
+    <script type="text/javascript" src="/media/memoryserves.js"></script>
+
+    
+
+</head>
+<body>
+    <div id="wrapper">
+        
+        <div id="menubar">
+            <ul id="nav">
+                <li><a href="/">Home</a> </li>
+                <li><a href="/memories/">Memories</a> </li>
+                <li><a href="/glossaries/">Glossaries</a></li>
+                <li><a href="/globalsearch/">Global Search</a></li>
+                <li><a href="/help/">Help</a></li>
+                <li><a href="/users/login/?next=%2F">Log In</a></li>
+                <li><form method="post" action="/exit/" class="inline" id="quit_form"><input type="hidden" name="csrf_token" value="E4OI2tq6W0b_7G5dYYnejf49GHNEAypnQw4QG_QBOkw" /><button type="submit" class="linkbutton">Quit</button></form></li>
+            </ul>
+        </div>
+
+
+        <div class="container">
+            <div class="content">
+                <div class="error" id="anon-admin-warning">Warning: anonymous visitors (the anon role) have the
+                    site_admin privilege, so anyone who can reach this server can administer it.
+                    <a href="/users/permissions">Review the permissions</a>.</div>
+                
+
+
+
+<div class="success" id="legacy-banner">Imported 2 memories, 1 glossaries, 5 records and 3 users from Memory Serves 2.x on 2026-12-05. The original files were not changed. Warning: the 2.x permissions, which were kept, gave anonymous visitors (the anon role) the site_admin privilege, so anyone who can reach this server can administer it. Review them on the Permissions page (Users &gt; Permissions).</div>
+
+<h1>Memory Serves</h1>
+
+<p>Memory Serves is now running at <a href="http://10.0.2.15:8765/">http://10.0.2.15:8765/</a>.
+</p>
+
+<p>To connect to a TM or glossary, go to the
+<a href="/memories/" title="View and manage memories">Memories</a> or
+<a href="/glossaries/" title="View and manage glossaries">Glossaries</a> page,
+and copy the connection string of the desired TM/glossary. You can also
+<a href="/memories/add">upload a memory</a> or <a href="/glossaries/add">glossary</a>.</p>
+
+<p>For more instructions, see the <a href="/help/">built-in help page</a>
+or the <a href="http://felix-cat.com/media/manuals/memory-serves/">online manual</a>.</p>
+
+<table class="props">
+    <caption>Preferences</caption>
+    <tr>
+        <th>Normalize case:</th>
+        <td>False</td>
+    </tr>
+    <tr>
+        <th>Normalize hiragana/katakana:</th>
+        <td>True</td>
+    </tr>
+    <tr>
+        <th>Normalize width:</th>
+        <td>False</td>
+    </tr>
+    <tr>
+        <th>One translation per source:</th>
+        <td>False</td>
+    </tr>
+    <tr>
+        <th>Show system tray icon:</th>
+        <td>False</td>
+    </tr>
+</table>
+
+<h2>Actions</h2>
+<ul>
+    <li><a href="/memories/" title="View and manage memories">Memories</a></li>
+    <li><a href="/glossaries/" title="View and manage glossaries">Glossaries</a></li>
+    <li><a href="/admin/" title="Manage Memory Serves">Admin</a></li>
+    <li><a href="/preferences/" title="Set preferences">Preferences</a></li>
+    <li><a href="/users/" title="View and manage users">Users</a></li>
+</ul>
+
+
+            </div>
+        </div>
+
+        <br />
+    </div>
+    
+    <div id="footer">
+        <p><a href="http://felix-cat.com/tools/memory-serves/" title="Visit the Memory Serves website">Memory Serves</a> version 3.0.0
+        | Copyright &copy; GITS
+        | <a href="/admin/">Admin</a>
+        </p>
+    </div>
+
+</body>
+</html>
+
+

@@ -760,14 +760,6 @@
 				>
 			</File>
 			<File
-				RelativePath="..\Felix\record_remote.cpp"
-				>
-			</File>
-			<File
-				RelativePath="..\Felix\record_remote_test.cpp"
-				>
-			</File>
-			<File
 				RelativePath="..\Felix\record_test.cpp"
 				>
 			</File>
@@ -1447,10 +1439,6 @@
 			</File>
 			<File
 				RelativePath="..\Felix\record_local.h"
-				>
-			</File>
-			<File
-				RelativePath="..\Felix\record_remote.h"
 				>
 			</File>
 			<File

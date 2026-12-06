@@ -40,7 +40,7 @@ When this step is done:
 ```sql
 CREATE TABLE schema_version (version INTEGER NOT NULL);           -- 1
 CREATE TABLE memories (
-  id INTEGER PRIMARY KEY, name TEXT NOT NULL, memtype TEXT NOT NULL CHECK (memtype IN ('m','g')),
+  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, memtype TEXT NOT NULL CHECK (memtype IN ('m','g')),
   creator TEXT, created_on TEXT, client TEXT, source_language TEXT, target_language TEXT,
   notes TEXT, modified_by TEXT, modified_on TEXT);
 CREATE TABLE records (
@@ -50,7 +50,8 @@ CREATE TABLE records (
   reliability INTEGER NOT NULL DEFAULT 0, validated INTEGER NOT NULL DEFAULT 0,
   ref_count INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX records_memory ON records(memory_id);
-CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, role TEXT NOT NULL,
+CREATE INDEX records_key ON records(memory_id, source);
+CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, role TEXT NOT NULL,
   password_hash TEXT NOT NULL, ip TEXT NOT NULL DEFAULT '');
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);  -- prefs + privileges as JSON
 CREATE TABLE log (id INTEGER PRIMARY KEY, severity TEXT, at TEXT, message TEXT, user TEXT);
@@ -79,7 +80,7 @@ CREATE TABLE log (id INTEGER PRIMARY KEY, severity TEXT, at TEXT, message TEXT, 
 > - `LogEntry(id: int, severity: str, at, message: str, user: str)`
 >
 > `memoryserves.store.Store`:
-> - `Store.open(path: Path) -> Store` creates the C2 schema (design §5.2.2) if absent, WAL, `synchronous=FULL`, `schema_version` = 1. Also `close()`.
+> - `Store.open(path: Path) -> Store` creates the C2 schema (design §5.2.2) if absent, WAL, `synchronous=FULL`, `schema_version` = 1. Also `close()`. Schema notes (maintainer, 2026-12-02): `CREATE INDEX records_key ON records(memory_id, source)` is part of schema v1 and record-key lookups go through it; `memories.id` and `users.id` are `INTEGER PRIMARY KEY AUTOINCREMENT` (users: maintainer decision 2026-12-02, step 04).
 > - Memories: `list_memories() -> list[Memory]`, `get_memory(id) -> Memory | None`, `create_memory(fields: dict) -> Memory`, `update_memory(id, fields: dict) -> Memory` (raises `NotFound`), `delete_memory(id) -> bool`, `memory_size(id) -> int`.
 > - Records:
 >   - `get_record(memory_id, record_id) -> Record | None`
@@ -92,9 +93,9 @@ CREATE TABLE log (id INTEGER PRIMARY KEY, severity TEXT, at TEXT, message TEXT, 
 > - Users: `list_users()`, `get_user(id)`, `get_user_by_name(name)`, `create_user(name, role, password_hash, ip="")`, `update_user(id, fields)`, `delete_user(id)`.
 > - Settings: `get_setting(key, default=None)`, `set_setting(key, value)` (JSON-serialisable values). Setting `normalize_*` calls `rebuild_match_cache()`. Setting `one_trans_per_source` to true collapses each memory to the most recently modified record per source, then rebuilds the cache, in the same transaction. Keys: `normalize_case`, `normalize_width`, `normalize_hira` (bool, default true), `one_trans_per_source` (bool, default false), `privileges` (C4 shape), `legacy_import_report` (C8 shape or absent), `data_folder` (str).
 > - Log: `add_log(severity, message, user="")`, `list_log(limit=200) -> list[LogEntry]`.
-> - `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the AUTOINCREMENT sequence past them, all in one transaction.
+> - `bulk_load(memories, records, users, settings: dict, log)` works only on an empty store. It keeps the given ids and advances the records, memories and users AUTOINCREMENT sequences past them, all in one transaction.
 > - Exceptions: `memoryserves.store.NotFound`, `memoryserves.store.KeyConflict`.
-> - Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock. Record ids are never reused.
+> - Invariants: every mutating method commits before returning. Writes are serialised by one process-wide lock. Record, memory and user ids are never reused.
 
 **Note:** `memory_size` and the Memory `size` field used by later steps both mean the record count.
 
@@ -174,7 +175,7 @@ This step uses only `normalize`.
 
 - Nothing pickles.
 - No module-level mutable data store. Everything goes through a `Store` instance passed in, which later steps inject.
-- Record ids are never reused.
+- Record, memory and user ids are never reused (users: step 04, maintainer decision 2026-12-02).
 - Keys are case- and whitespace-sensitive on the raw `source`/`trans`, as in 2.x. The `_cmp` forms are only for matching.
 
 ## Verification
@@ -235,3 +236,119 @@ Run `python -m pytest` and `ruff check` from the server repo root. All tests are
 - **Long runs** (full test suite, benchmark): run them in the background or with a generous timeout, and read only the tail.
 
 ## Execution record
+
+Engineer run, 2026-12-02. Server repo `C:\Users\softw\Downloads\ginstrom-felix-0eb229b09823\memory-serves` (local, not pushed), from `0b597a2`. Runlog IDs are in the server repo's store.
+
+**Commits (memory-serves, branch `main`):**
+
+- `5e8e785` `[MS-03] Model dataclasses, SQLite store with key rules and match cache, store fixture`
+- `4795960` `[MS-03] Port the search filters and search-and-replace onto the store`
+- `1699320` `[MS-03] In-memory key index for record-key lookups; match-cache benchmark`
+- `922b150` `[MS-03] Store docstring: the key index; close() forgets it`
+
+Files: `src/memoryserves/{model.py, store.py, settings.py, search.py}`, `tests/conftest.py` (`store` fixture), `tests/{test_model.py, test_store.py, test_store_2x_api.py, test_search.py, bench_match_cache.py}`, and the ported `tests/legacy/server/{test_model, test_search, test_globalsearch, test_repository, test_settings, test_dataloader, test_api}.py`.
+
+**What now works.** `Store.open` creates the §5.2.2 schema exactly (WAL, `synchronous=FULL`, `foreign_keys=ON` on every thread's connection, `schema_version` 1; a different version raises `RuntimeError`). Every C2 method exists with the C2 names, signatures and exceptions. Each write takes the process-wide lock, runs one `BEGIN IMMEDIATE` transaction and commits before returning; caches change only after the commit. Record ids are never reused, and `bulk_load` keeps ids (the AUTOINCREMENT sequence follows the highest loaded id). The match cache returns immutable snapshots of `(id, source_cmp, trans_cmp)`, follows every record write, and is rebuilt when a `normalize_*` setting changes. `memoryserves.search` holds the ported 2.x filters and replace helpers plus store-backed `search_records`, `replace_find`, `replace_record` and `replace_all` (`memory_id=None` is the 2.x global search).
+
+**Verification (server repo)**
+
+- Red: `tests/test_model.py`, `tests/test_store.py` and the ported `test_model.py` against the step 01 stubs failed to import `Store` (#59). First green #60 (121 passed). Mutation check: with the write lock replaced by `nullcontext` and `BEGIN`, the 8-thread test failed with 7 `database is locked` errors (not logged in runlog; run directly and reverted).
+- Ported search tests: 188 passed (#62). `search.py` was written before its ported 2.x tests ran, so there was no failing run for it; as a check, two mutations (`-gt` as `>=`, `created-by`/`modified-by` filters returning everything) made 8 ported tests fail, then were reverted. Global search port: 1 failure in the port itself (a test mutated a returned record; fixed by passing `last_modified` to the add), 64 passed (#63).
+- Key index (a defect found by the benchmark): with SQL key lookups a new-key upsert into a 100,000-record memory took **61.8 ms** (#65, red). After the in-memory key index: **1.6 ms** p50 (#67). The new hash-collision test failed before the index existed (#66, `no attribute '_key_hash'`) and passes now.
+- Final, on committed HEAD `922b150` with a clean tree: `python -m pytest -q` **643 passed, 499 skipped** (#68; baseline at `0b597a2` was 196 passed, 847 skipped, #58). `ruff check`: All checks passed (#69). Benchmark #70 (numbers in [log.md](log.md)).
+
+**Concurrency and durability (A6)**
+
+- `test_concurrent_upserts_from_8_threads`: 8 threads × 200 upserts, half shared keys and half per-thread, released together by a barrier. Ends with exactly 900 records, distinct ids, distinct keys, a 900-entry match cache and no errors.
+- `test_every_connection_is_wal_full_with_foreign_keys`: `journal_mode=wal`, `synchronous=2`, `foreign_keys=1` on the main thread and on 3 other threads.
+- `test_an_acknowledged_write_survives_a_hard_kill`: 20 iterations; each child process opens the store, upserts, prints the id and blocks; the parent kills it with `Popen.kill()` (`TerminateProcess`) and reopens the store. All 20 records are found. This proves commit-before-return against a process kill. Power loss is covered by `synchronous=FULL` (checked per connection), not by a test.
+
+**Carried-forward items**
+
+- *Lone surrogates.* SQLite's driver can't bind a `str` that UTF-8 can't encode, so such text is stored as a BLOB of its `surrogatepass` UTF-8 bytes and decoded on read; all other text stays TEXT. A string always gets the same form, so equality lookups work. Tests: `test_lone_surrogates_round_trip_and_keep_their_key` (source/trans/context/created_by/memory name with lone surrogates; upsert finds the key again; a different valid string is a different key; `find_records` and the match cache work; values survive reopen), `test_entities_that_normalize_to_lone_surrogates_stay_in_the_cache` (`&#xD800;` gives a `\ud800` cmp), and `test_one_trans_collapse_with_surrogate_sources`.
+- *The 82 pickle-API tests step 01 deleted from `test_api.py`* (plus the 11 in `test_glossary.py`):
+  - **42 are covered by the store** in `tests/test_store_2x_api.py`, one test per 2.x test or group, each naming the 2.x tests in its docstring: TestAddMem 1, TestDelMem 2, TestDelete 3, TestRecordById 5, TestUpdate 10, TestAdd 14 (`getrange`/`get_page` as `list_records`, ordered by id), TestAddOneSource 4, TestApi 3 (`test_info`, `test_mems` memory info, `test_mems_none`).
+  - Two behaviours change on purpose: `TestUpdate.test_nonexistent` (2.x added the record) is now `NotFound`, and `TestUpdate.test_to_dup` (2.x merged the records) is now `KeyConflict`, as C2 and C5 (404, 409) require.
+  - **8 (TestMemSearch)** are query-filter searches, now `search.search_records`; the ported `test_search.py` (TestSearchTags, TestSearchMemories, TestRefineQuery) covers the same filters. C5 has no memsearch endpoint.
+  - **Deferred to step 07 (29 + the search half of 1):** TestSearch 13, TestRSearch 7, TestConcordance 6, TestRConcordance 3, the search step of `TestUpdate.test_reliability_then_find`, and the 11 `test_glossary.py` tests (gloss endpoint). Step 07's search endpoints consume `match_entries`.
+  - **Deferred to step 04 (1):** TestLogin.test_success.
+  - **Removed (2):** TestApi.test_commands_rec_by_id and test_commands_get_page (pickle-API command URLs, Q4).
+- *Legacy placeholders and markers.*
+  - Un-marked at module level (tests that still wait for a later step are marked per class or test, with the step named): `test_model.py` (38 pass; 33 marked for steps 04 and 06), `test_search.py` (188 pass; 4 marked for step 05), `test_globalsearch.py` (64 pass; 7 marked for steps 05 and 08), `test_repository.py` (24 pass; 46 marked for steps 05 and 08), `test_settings.py` (14 pass; 8 marked for step 05).
+  - Still marked: `test_dataloader.py` (pickle repair, step 06) and `test_api.py` (step 07).
+  - **No placeholder is obsolete.** `memoryserves_2x` is still imported by the marked tests in every ported module, `lxml` by `test_globalsearch`, `test_repository` and the TMX tests, `sqlalchemy` by `test_legacy` and `test_site_records`, and `wx` by `test_memory_importer`. `tests/legacy/conftest.py` is unchanged.
+
+**Deleted tests (removed behaviour)**
+
+- `test_model.py` (13):
+  - TestEnsureU ×3 and TestModelFuncs.test_make_unicode_u/_a: Python 2 `unicode`/byte-string coercion.
+  - TestMem2D.test_memtype and `test_get_data`: `mem2d` and the `Data` globals.
+  - TestModelFuncs.test_user_name: the default attribution to the server's Windows user. Attribution is C4's `attribute_user` (step 04).
+  - TestMemoryRecord.test_id/test_id_none/test_memory_id/test_memory_id_none: `MemoryRecord`'s string-to-int coercion and 0 defaults. `Record` is a typed dataclass and the store assigns ids.
+  - TestMemoryRecord.test_created: the 2.x date-string parse in the `MemoryRecord` constructor. The same parse is still covered by the marked TestRecord.test_created and TestModelParsing.test_parse_time_str (step 06).
+- `test_search.py` (2): TestEnsureU.test_unicode/test_utf8 (Python 2).
+- `test_globalsearch.py` (3): test_mem_missing, test_replace_all_no_mem, test_replace_all_delete_no_mem. Records whose memory doesn't exist can't occur: the foreign key cascades.
+- `test_repository.py` (6): TestCreateMemoryConfig1/2.test_normalize_case/_hira/_width. 2.x copied the preferences into each memory; normalization is now one store setting, tested by `test_changing_a_normalize_setting_rebuilds_the_cache`.
+- `test_dataloader.py` (3): TestSave ×3, the pickle save loop.
+- `test_api.py` (2): TestApi.test_synch_prefs_and_mem_true/false. The match-cache rebuild replaces `synch_prefs`.
+
+Ported with changed inputs or assertions:
+
+- TestUpdateRecValues date tests use ISO 8601 text instead of `2008/01/01 10:10:10`.
+- Record cmp assertions read `match_entries` or `norm(text)`.
+- TestCreateMemoryConfig2.test_created_on checks that the time is within a minute of now. The 2.x check, that it starts with "201", has failed since 2020.
+- TestIsKeyValid.test_tuple_false_two gained its missing `assert`.
+- The duplicate 2.x `test_validated_true` (the second one shadowed the first) is now `test_validated_false`.
+- Python-shadowed duplicates in `test_search.py` (`test_ftm`, `test_xml`, `test_trans`) stay as they were.
+
+**Deviations and decisions (none changes a contract a later step relies on)**
+
+1. **One-trans collapse tie-break.** 2.x `reflect_one_trans` only swapped `model.MAKE_KEY`. It deleted nothing; the surviving record per source was decided at the next restart by pickle dict order. So 2.x has no tie-break to keep. Following C2: the most recently modified record wins, a record with no `last_modified` loses, and equal times keep the highest id. Times are whole seconds, so same-second edits fall to the id.
+2. *(Superseded in review round 1: the maintainer added the `records_key` index; see below.)* **Key lookups use an in-memory key index, not a SQL index.** The §5.2.2 schema has no index on `source` and is kept exactly. Each Store keeps, per memory, record ids by key hash. The index is built on the first write to a memory (0.7 s at 100,000 records), used and updated only under the write lock after commit, and every candidate is confirmed against its row. The write lock is module-level (C2's "process-wide"). One Store per data file per process is assumed (the app opens one); a second Store on the same file wouldn't see the first's cache or key index.
+3. `search.py` is a new module, not in C1's path list. The task names the work but not the path.
+4. **Store choices C2 leaves open:**
+   - `find_records(None, …)` searches every memory, and `limit=None` means no limit.
+   - `match_entries` raises `NotFound` for an unknown memory.
+   - Missing settings return the caller's `default`, else `settings.DEFAULTS`; no settings rows are written at creation, so `bulk_load` sees an empty store.
+   - A duplicate user name raises `KeyConflict`; an unknown role or an empty name raises `ValueError`.
+   - `list_log` is newest first.
+   - New memories default to empty language codes (2.x used "Default"; step 08 decides how TMX treats them).
+   - Updates set `last_modified`/`modified_on` to now when the caller omits them (2.x didn't); `date_created` changes only when given.
+   - `reliability`/`ref_count` accept integer strings and `validated` accepts "true"/"false", as 2.x form values did; other text is a `ValueError`.
+   - `bulk_load` raises `KeyConflict` on duplicate record keys under the loaded `one_trans_per_source`.
+   - `connection_pragmas()` is a small public diagnostic used by the schema test.
+5. Times are stored to the whole second (`2026-11-30T08:00:00Z`, as in the design).
+
+**For later steps**
+
+- **07:**
+  - Reviewer: the first `match_entries` build (about 6 s at 100,000 records; 4.6 s in #75) holds `_cache_lock`, so writers' after-commit cache updates wait behind it. The length-bucket prefilter is needed.
+  - Scanning 100,000 records with `matching.score` takes **p95 1.37 s**, over the 300 ms target, so the length-bucket prefilter (design §8) is needed.
+  - The first `match_entries` build for a 100,000-record memory takes 6.2 s (normalization). It holds the cache lock, which delays other memories' `match_entries` and every writer's post-commit cache update. Consider warming caches at startup or per-memory locks.
+- **05:**
+  - `search_records` returns every record when there are no filters, as 2.x `get_search_results` did. The search pages must show none until there is a filter (the marked `test_empty_string` tests).
+  - The replace pages use `replace_find`/`replace_record`/`replace_all`. `replace_record` reports when it replaced a duplicate, for the 2.x message.
+- **08 (reviewer):** lone-surrogate text needs an XML/TMX export policy (XML can't carry it). Any SQL `WHERE`/`LIKE`/`lower()`/`length()` on `source` or `trans` must pass its operand through `store._enc`, because such text is stored as a BLOB.
+- **06:** `bulk_load` takes dataclasses or dicts. Times must be aware or ISO text with a zone; naive 2.x datetimes need a zone first. Record keys must be unique.
+- **04:** `create_user`/`update_user` validate the role against `ROLES` and raise `KeyConflict` for a taken name.
+
+### Review round 1 (2026-12-02)
+
+Reviewer (opus, runlog #71/#72 at `922b150`): no blocking defects. The maintainer approved two schema changes the same day, and the reviewer's finding 3 was fixed with them.
+
+**Commit:** `2e1d61a` `[MS-03] records_key index replaces the in-memory key index; memories AUTOINCREMENT; replace over a duplicate in one transaction`.
+
+- **`records_key` index.** `CREATE INDEX records_key ON records(memory_id, source)` is in schema v1. The in-memory key index (`_KeyIndex`, `_key_hash`) is gone, and key lookups are SQL queries inside the writer's `BEGIN IMMEDIATE` transaction, so they also see writes made through another Store or process. The reviewer had shown that two Stores on one file could create a duplicate key at `922b150` (`created=True`, size 3). New tests: `test_two_stores_on_one_file_never_duplicate_a_key` and `test_key_lookup_uses_the_records_key_index` (`EXPLAIN QUERY PLAN`). The hash-collision test went with the index. The module-level write lock stays: it is still what serialises this process's writers (without it the 8-thread test fails with `database is locked`, see above), and it is C2's process-wide lock.
+- **Memory ids never reused.** `memories.id` is `INTEGER PRIMARY KEY AUTOINCREMENT`; explicit ids in `bulk_load` advance its sequence as they do for records. `test_a_reused_memory_id_starts_with_no_keys` (which asserted reuse) became `test_memory_ids_are_never_reused`, plus `test_bulk_load_advances_the_memory_ids_past_the_loaded_ones`.
+- **Finding 3: replace over a duplicate in one transaction.** `search._write_replacement` deleted the duplicate and updated the record in two transactions, so a crash between them lost a record. New `Store.update_record_replacing(memory_id, record_id, fields) -> (Record, bool)` (extra to C2, like `connection_pragmas`) deletes the records that already have the new key and updates the record in one transaction. Tests: `test_replace_over_a_duplicate_is_one_transaction` (the update fails after the delete; both records are still there) and `test_replace_over_a_duplicate_replaces_it`.
+- **Contracts and design:** C2 in [index.md](index.md) and its copy above gained the schema notes, the memories sequence in `bulk_load` and "memory ids are never reused". Both changes are in the "Decisions in force" table. Design §5.2.2 and the schema copy in this file have the two lines.
+
+**Verification (server repo):**
+
+- Red: #73, 6 failures. The schema test failed on the missing `records_key`, `test_two_stores_on_one_file_never_duplicate_a_key` failed (duplicate created), and so did the query-plan test, both memory-id tests, and `test_replace_over_a_duplicate_is_one_transaction` (the duplicate was gone after the failed update).
+- Green: #74 (store, search and 2.x-API tests, 109 passed). On committed HEAD `2e1d61a` with a clean tree: `python -m pytest -q` **647 passed, 499 skipped** (#76); `ruff check .` clean (#77).
+- Benchmark #75 (same machine and data as #70): `bulk_load` 3.79 s (1.72 s in #70; it now also builds `records_key`); first `match_entries` build 4.59 s; scan p50 525 ms, p95 1,038 ms (still over 300 ms); first upsert 11.6 ms (700 ms with the key index); upsert new key p50 1.7 ms / p95 2.0 ms; existing key p50 1.7 ms / p95 2.0 ms.
+
+### Review round 2 (2026-12-02)
+
+Reviewer (opus, runlog #78 pytest 647 passed / 499 skipped, #79 ruff clean, at `2e1d61a`): **clean**. The reviewer confirmed that 5 of the 6 new round-1 tests fail on `922b150`. The maintainer accepted `Store.update_record_replacing` outside C2: it is a public Store helper, used by `search._write_replacement` and available to steps 05 and 07. Closing edits: the C2 excerpts in 05 and 06 were re-copied from [index.md](index.md) (`bulk_load` sequences, memory ids never reused), and this file's scope invariant now says record and memory ids are never reused.

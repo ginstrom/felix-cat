@@ -1,0 +1,116 @@
+﻿[2026-12-05T19:00:31] starting C:\Program Files (x86)\MemoryServes\MemoryServes.exe
+[2026-12-05T19:00:57] proc MemoryServes 6076
+[2026-12-05T19:00:57] absent C:\ProgramData\MemoryServes
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\access.log 0
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\error.log 0
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\message.log 0
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\MITLicense.txt 1085
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\MITLicenseJ.txt 1442
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\msversion.txt 77
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\settings.cfg 53
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\data\data.db 11264
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\admin_index.html.py 2028
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\admin_index.html.pyc 2581
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\base.html.py 4190
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\base.html.pyc 3812
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\base.html.pyo 3827
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\browse.html.py 26541
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\browse.html.pyc 15707
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\create_repo.html.py 2786
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\create_repo.html.pyc 3287
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\download_tmx.html.py 4882
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\download_tmx.html.pyc 4114
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\edit_repo.html.py 3677
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\edit_repo.html.pyc 3840
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\exit.html.py 2041
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\exit.html.pyc 2295
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries_add.html.py 2042
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries_add.html.pyc 2667
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries_index.html.py 7447
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries_index.html.pyc 5764
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\help.html.py 4115
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\help.html.pyc 4634
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\index.html.py 4418
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\index.html.pyc 4271
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\login.html.py 2309
+[2026-12-05T19:00:57] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\login.html.pyc 2834
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\log_error.html.py 2379
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\log_error.html.pyc 2639
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\log_index.html.py 3560
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\log_index.html.pyc 3199
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\log_server.html.py 2398
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\log_server.html.pyc 2653
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories_add.html.py 2035
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories_add.html.pyc 2644
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories_index.html.py 7433
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories_index.html.pyc 5741
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memory.xml.py 3630
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memory.xml.pyc 2897
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\merge.html.py 2664
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\merge.html.pyc 2916
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\preferences.html.py 4817
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\preferences.html.pyc 4274
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records_edit.html.py 5144
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records_edit.html.pyc 4854
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records_view.html.py 4362
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records_view.html.pyc 4096
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\replace.html.py 17816
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\replace.html.pyc 13003
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search.html.py 22562
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search.html.pyc 15285
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_add.html.py 2783
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_add.html.pyc 3278
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_edit.html.py 4121
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_edit.html.pyc 3951
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_index.html.py 3951
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_index.html.pyc 3420
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_permissions.html.py 18355
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_permissions.html.pyc 11996
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_view.html.py 2470
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_view.html.pyc 2683
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_welcome.html.py 2505
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_welcome.html.pyc 3128
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_welcome.html.pyo 3158
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\view.html.py 9039
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\view.html.pyc 7356
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries\add.html.py 2111
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries\add.html.pyc 2682
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries\index.html.py 7737
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries\index.html.pyc 5934
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories\add.html.py 2102
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories\add.html.pyc 2660
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories\index.html.py 7724
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories\index.html.pyc 5909
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\add.html.py 4646
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\add.html.pyc 4662
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\edit.html.py 5143
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\edit.html.pyc 4857
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\records_edit.html.py 5163
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\records_edit.html.pyc 4921
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\records_view.html.py 4377
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\records_view.html.pyc 4163
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\view.html.py 4505
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\view.html.pyc 4156
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\base.html.py 12748
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\base.html.pyc 8103
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\globalreplace.html.py 14989
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\globalreplace.html.pyc 11846
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\globalsearch.html.py 33205
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\globalsearch.html.pyc 20058
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\help.html.py 4694
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\help.html.pyc 5070
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\replace.html.py 18977
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\replace.html.pyc 13642
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\search.html.py 36407
+[2026-12-05T19:00:58] file C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\search.html.pyc 21295
+[2026-12-05T19:00:58] absent C:\Users\felix-pc\AppData\Roaming\MemoryServes
+[2026-12-05T19:00:58] file C:\Program Files (x86)\MemoryServes\ClearUsers.exe 22528
+[2026-12-05T19:00:58] file C:\Program Files (x86)\MemoryServes\library.zip 8689161
+[2026-12-05T19:00:58] file C:\Program Files (x86)\MemoryServes\MemoryImporter.exe 30208
+[2026-12-05T19:00:58] file C:\Program Files (x86)\MemoryServes\MemoryServes.exe 195808
+[2026-12-05T19:00:58] file C:\Program Files (x86)\MemoryServes\MITLicense.txt 1085
+[2026-12-05T19:00:58] file C:\Program Files (x86)\MemoryServes\MITLicenseJ.txt 1442
+[2026-12-05T19:00:58] file C:\Program Files (x86)\MemoryServes\unins000.dat 81455
+[2026-12-05T19:00:58] file C:\Program Files (x86)\MemoryServes\unins000.exe 1179153
+[2026-12-05T19:01:03] http 8765: Unable to connect to the remote server
+[2026-12-05T19:01:03] done

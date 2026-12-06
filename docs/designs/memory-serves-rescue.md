@@ -196,7 +196,7 @@ SQLite via the stdlib `sqlite3` (SQLAlchemy is dropped), at `<data_folder>\memor
 ```sql
 CREATE TABLE schema_version (version INTEGER NOT NULL);           -- 1
 CREATE TABLE memories (
-  id INTEGER PRIMARY KEY, name TEXT NOT NULL, memtype TEXT NOT NULL CHECK (memtype IN ('m','g')),
+  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, memtype TEXT NOT NULL CHECK (memtype IN ('m','g')),
   creator TEXT, created_on TEXT, client TEXT, source_language TEXT, target_language TEXT,
   notes TEXT, modified_by TEXT, modified_on TEXT);
 CREATE TABLE records (
@@ -206,7 +206,8 @@ CREATE TABLE records (
   reliability INTEGER NOT NULL DEFAULT 0, validated INTEGER NOT NULL DEFAULT 0,
   ref_count INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX records_memory ON records(memory_id);
-CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, role TEXT NOT NULL,
+CREATE INDEX records_key ON records(memory_id, source);
+CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, role TEXT NOT NULL,
   password_hash TEXT NOT NULL, ip TEXT NOT NULL DEFAULT '');
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);  -- prefs + privileges as JSON
 CREATE TABLE log (id INTEGER PRIMARY KEY, severity TEXT, at TEXT, message TEXT, user TEXT);
@@ -424,7 +425,7 @@ P5 can start as soon as P2 has tagged a fixture set, in parallel with P3 and P4.
 **Felix (C++ suites, `tools/run-test-suites.ps1`)**
 
 - `test_connection_string`: every row of §5.6.3.
-- `test_memory_serves_client`: each endpoint against the fake. The 401→relogin→retry path. 500, timeout and connection-refused paths raise `memory_serves_error` with the right status.
+- `test_memory_serves_client`: each endpoint against the fake. The 401→relogin→retry path. 500 raises `memory_serves_error` with the right status; timeout and connection-refused raise the transport's `except::CException` (`memory_serves_error` derives from it), so callers catch `memory_serves_error` first. (Amended 2026-12-05 to match C7 in the plan.)
 - `test_memory_remote` / `test_record_remote` (rewritten): today's 14 tests' behaviors, plus:
   - lookup failure → no candidates and a log entry (R17)
   - write failure → exception

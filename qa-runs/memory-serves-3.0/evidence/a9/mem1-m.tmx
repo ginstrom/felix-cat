@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='utf-8'?>
+<tmx version="1.4">
+  <header creationtoolversion="1.0.0" datatype="html" segtype="sentence" adminlang="EN-US" srclang="JA" o-tmf="Felix" creationtool="Felix" />
+  <body>
+    <tu tuid="1" creationid="ms13admin" srclang="JA" usagecount="0" creationdate="20261205T082107Z" changedate="20261205T082107Z" changeid="ms13admin">
+      <tuv xml:lang="JA">
+        <seg>日本語のテスト</seg>
+      </tuv>
+      <tuv xml:lang="EN">
+        <seg>Japanese test</seg>
+      </tuv>
+    </tu>
+    <tu tuid="2" creationid="ms13admin" srclang="JA" usagecount="0" creationdate="20261205T082107Z" changedate="20261205T082107Z" changeid="ms13admin">
+      <tuv xml:lang="JA">
+        <seg>ホームページ</seg>
+      </tuv>
+      <tuv xml:lang="EN">
+        <seg>Home page</seg>
+      </tuv>
+    </tu>
+    <tu tuid="3" creationid="felix-pc" srclang="JA" usagecount="0" creationdate="20261205T085142Z" changedate="20261205T085226Z" changeid="felix-pc">
+      <tuv xml:lang="JA">
+        <seg>ms13 registered in Felix</seg>
+      </tuv>
+      <tuv xml:lang="EN">
+        <seg>ms13 registrado en Felix</seg>
+      </tuv>
+    </tu>
+    <tu tuid="4" creationid="ms13admin" srclang="JA" usagecount="0" creationdate="20261205T085730Z" changedate="20261205T085730Z" changeid="ms13admin">
+      <tuv xml:lang="JA">
+        <seg>alert(1)bold</seg>
+      </tuv>
+      <tuv xml:lang="EN">
+        <seg>xss test bold</seg>
+      </tuv>
+    </tu>
+    <tu tuid="5" creationid="ms13admin" srclang="JA" usagecount="0" creationdate="20261205T085750Z" changedate="20261205T085750Z" changeid="ms13admin">
+      <tuv xml:lang="JA">
+        <seg>a6-kill-test</seg>
+      </tuv>
+      <tuv xml:lang="EN">
+        <seg>a6 record added just before kill</seg>
+      </tuv>
+    </tu>
+  </body>
+</tmx>

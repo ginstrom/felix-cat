@@ -70,16 +70,17 @@
             
   <div class="section" id="connect-to-a-memory-on-the-server">
 <span id="mem-connect"></span><span id="index-0"></span><h1>4.2.13. Connect to a Memory on the Server<a class="headerlink" href="#connect-to-a-memory-on-the-server" title="Permalink to this headline">¶</a></h1>
-<p>This feature requires <strong>Memory Serves</strong>, a separate tool for sharing Felix data over a local network. The current Felix installer does not include it.</p>
+<p>This feature requires <strong>Memory Serves</strong> 3.0 or later, a separate download that shares Felix data over a local network. The Felix installer does not include it. Get it from the <a class="reference external" href="https://github.com/ginstrom/memory-serves/releases">Memory Serves releases page</a>, and see <a class="reference internal" href="../sharing-memories.html"><em>Sharing Memories</em></a> for how to install it.</p>
 <p>Once you have Memory Serves running, copy the connection string for the desired memory, and then from Felix, select <em class="menuselection">File ‣ Connect</em>...</p>
 <div class="figure">
 <img alt="The Felix Connect menu" src="../_images/felix_menu_connect.png" />
 <p class="caption">The Felix Connect menu selection</p>
 </div>
-<p>The Connection Dialog appears. Copy in the connection string, and click <strong>OK</strong>.</p>
+<p>The Connection Dialog appears. Copy in the connection string, and click <strong>OK</strong>. A Memory Serves 3.0 connection string looks like <code class="docutils literal"><span class="pre">http://&lt;server&gt;:8765/api/v1/memories/&lt;id&gt;</span></code>, where <code class="docutils literal"><span class="pre">&lt;server&gt;</span></code> is the name or IP address of the computer running Memory Serves. Connection strings from Memory Serves 2.x (<code class="docutils literal"><span class="pre">http://&lt;server&gt;:8765/api/mems/&lt;id&gt;/</span></code>) still work, as long as the server itself is Memory Serves 3.0 or later.</p>
 <img alt="The Felix Connection Dialog" src="../_images/connection_dialog.png" />
 <p>This will connect you to the Felix memory on the Memory Serves server. The memory will behave just like an ordinary Felix memory, except you won’t need to save it (the server will take care of that).</p>
 <p>If a login is required, select &#8220;Login required,&#8221; and fill in the username and password. Select &#8220;Remember credentials&#8221; if you want to store this login information for next time.</p>
+<p class="last"><strong>Note:</strong> Felix 3.1 and later cannot connect to a Memory Serves 2.x server. If you see &#8220;This server is Memory Serves 2.x or older,&#8221; install Memory Serves 3.0 over it (your memories are imported automatically), or keep using an older Felix with it.</p>
 </div>
 
 

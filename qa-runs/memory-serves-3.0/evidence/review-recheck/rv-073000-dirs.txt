@@ -1,0 +1,7 @@
+[2026-12-06T07:29:57] C:\ProgramData\Memory Serves 3 exists: True
+[2026-12-06T07:29:57] C:\ProgramData\MemoryServes exists: False
+[2026-12-06T07:29:57] C:\Users\felix-pc\AppData\Local\MemoryServes exists: True
+[2026-12-06T07:29:57] C:\Users\felix-pc\AppData\Local\Memory Serves 3 exists: True
+[2026-12-06T07:29:57] LA3 \templates-3.0.0\base.html.py 3304
+[2026-12-06T07:29:57] LA3 \templates-3.0.0\index.html.py 5102
+[2026-12-06T07:29:57] LA3 \templates-3.0.0\_common.html.py 20102

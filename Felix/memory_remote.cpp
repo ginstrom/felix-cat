@@ -1,68 +1,271 @@
 #include "StdAfx.h"
 #include "memory_remote.h"
+#include "connection_string.h"
+#include "winhttp_transport.h"
 #include "logging.h"
 
 namespace mem_engine
 {
 	using namespace except ;
 
+	namespace
+	{
+		//! "host:port" from "http://host:port/api/v1", for messages.
+		wstring host_and_port(const wstring &base_url)
+		{
+			wstring rest = base_url ;
+			const size_t scheme = rest.find(L"://") ;
+			if (scheme != wstring::npos)
+			{
+				rest = rest.substr(scheme + 3) ;
+			}
+			return rest.substr(0, rest.find(L'/')) ;
+		}
+
+		wstring number_text(long number)
+		{
+			std::wostringstream out ;
+			out << number ;
+			return out.str() ;
+		}
+
+		__declspec(noreturn) void unreachable(const wstring &base_url)
+		{
+			const wstring message = L"Could not reach Memory Serves at " + host_and_port(base_url) + L"." ;
+			throw CException(CString(message.c_str())) ;
+		}
+
+		//! GET /info: checks for a v1 server and learns its max_results.
+		void check_server(memory_serves_client &client, const wstring &base_url)
+		{
+			try
+			{
+				client.check_server() ;
+			}
+			catch (memory_serves_error &e)
+			{
+				if (e.code() == "not_v1")
+				{
+					throw CException(_T("This server is Memory Serves 2.x or older. Felix 3 needs Memory Serves 3.0 or later.")) ;
+				}
+				throw ;
+			}
+			catch (CException &)
+			{
+				unreachable(base_url) ;
+			}
+		}
+
+		//! A failed login or memory read during connect, as the user sees it
+		//! (design 4.3). Other errors keep the server's message.
+		__declspec(noreturn) void connect_failed(memory_serves_error &e, long memory_id)
+		{
+			switch (e.status())
+			{
+			case 401:
+				throw CException(_T("The user name or password is wrong.")) ;
+			case 403:
+				throw CException(_T("This user can't read that memory.")) ;
+			case 404:
+				{
+					const wstring message = L"There is no memory with ID " + number_text(memory_id) + L" on this server." ;
+					throw CException(CString(message.c_str())) ;
+				}
+			default:
+				throw ;
+			}
+		}
+
+		//! Server UTC text -> Felix's local "yyyy/MM/dd HH:mm:ss"; other text unchanged.
+		wstring local_date_text(const wstring &wire)
+		{
+			misc_wrappers::date utc ;
+			misc_wrappers::date local ;
+			if (parse_wire_time(string(CW2A(wire.c_str(), CP_UTF8)), utc) && utc_to_local(utc, local))
+			{
+				return local.get_date_time_string() ;
+			}
+			return wire ;
+		}
+
+		//! Concordance gives at most the server's max_results records; a full
+		//! answer may have left some out.
+		void note_result_limit(size_t found, size_t max_results)
+		{
+			if (max_results > 0 && found >= max_results)
+			{
+				logging::log_warn("Memory Serves: remote search results may be incomplete (server result limit reached)") ;
+			}
+		}
+
+		void log_lookup_failure(const char *what, CException &e)
+		{
+			logging::log_error(string("Memory Serves ") + what + " failed; no remote results for this lookup") ;
+			logging::log_exception(e) ;
+		}
+	}
+
+	memory_remote::memory_remote(app_props::props_ptr props, double min_score, transport_ptr transport) :
+		CTranslationMemory(props, min_score),
+		m_transport(transport ? transport : transport_ptr(std::make_shared<winhttp_transport>())),
+		m_remote_id(0),
+		m_info_tick(0),
+		m_info_read(false)
+	{
+		m_match_maker.set_minimum_score(min_score) ;
+		m_is_saved = true ;
+	}
 
 	bool memory_remote::connect( CString conn_str, CString username, CString password )
 	{
 		m_conn_str = conn_str ;
-		bool success = (VARIANT_FALSE != m_engine.method(L"Connect", static_cast< LPCWSTR >( CT2W(conn_str) )).boolVal) ;
-		if (! success)
+		m_client.reset() ;
+		clear_info_cache() ;
+
+		const connection_target target = parse_connection_string(static_cast<LPCWSTR>(CT2W(conn_str))) ;
+		m_base_url = target.base_url ;
+		m_remote_id = target.memory_id ;
+
+		// A new client for every connect: a failed login as another user must
+		// not leave the previous user's token in use.
+		m_client = std::make_shared<memory_serves_client>(m_transport, m_base_url) ;
+		check_server(*m_client, m_base_url) ;
+
+		try
 		{
-			throw except::CException(CString(_T("Failed to connect to memory: ")) + conn_str) ;
+			if (! username.IsEmpty())
+			{
+				m_client->login(static_cast<LPCWSTR>(CT2W(username)), static_cast<LPCWSTR>(CT2W(password))) ;
+			}
+			m_info = m_client->get_memory(m_remote_id) ;
+			m_info_tick = ::GetTickCount() ;
+			m_info_read = true ;
+		}
+		catch (memory_serves_error &e)
+		{
+			connect_failed(e, m_remote_id) ;
+		}
+		catch (CException &)
+		{
+			unreachable(m_base_url) ;
 		}
 
-		// log in if required
-		if (! username.IsEmpty())
-		{
-			this->login(username, password) ;
-		}
-
-		// check for demo status
 		refresh_status() ;
-
-		return success ;
+		return true ;
 	}
+
 	bool memory_remote::login(CString username, CString password)
 	{
-		CComVariant vuser(username) ;
-		CComVariant vpass(password) ;
-		bool success = (VARIANT_FALSE != m_engine.method(L"Login", vuser, vpass).boolVal) ;
-		if (! success)
+		if (m_base_url.empty())
 		{
-			throw except::CException(CString(_T("Failed to log in"))) ;
+			throw CException(_T("Not connected to Memory Serves")) ;
 		}
-		return success ;
+		// A new client, so a failed login as another user drops the old token.
+		m_client = std::make_shared<memory_serves_client>(m_transport, m_base_url) ;
+		clear_info_cache() ;
+		check_server(*m_client, m_base_url) ;
+		try
+		{
+			m_client->login(static_cast<LPCWSTR>(CT2W(username)), static_cast<LPCWSTR>(CT2W(password))) ;
+		}
+		catch (memory_serves_error &e)
+		{
+			if (e.status() == 401)
+			{
+				throw CException(_T("The user name or password is wrong.")) ;
+			}
+			throw ;
+		}
+		catch (CException &)
+		{
+			unreachable(m_base_url) ;
+		}
+		return true ;
 	}
 
+	std::shared_ptr<memory_serves_client> memory_remote::client() const
+	{
+		if (! m_client)
+		{
+			throw CException(_T("Not connected to Memory Serves")) ;
+		}
+		return m_client ;
+	}
+
+	const remote_memory_info &memory_remote::info() const
+	{
+		if (! m_client)
+		{
+			return m_info ;	// not connected: empty info, nothing to log
+		}
+		if (m_info_read && ::GetTickCount() - m_info_tick < INFO_LIFETIME_MS)
+		{
+			return m_info ;
+		}
+		// A failed read also waits out the lifetime, so a server that is down
+		// isn't asked again (and waited for) on every info getter.
+		m_info_tick = ::GetTickCount() ;
+		m_info_read = true ;
+		try
+		{
+			m_info = m_client->get_memory(m_remote_id) ;
+		}
+		catch (CException &e)
+		{
+			logging::log_error("Memory Serves: failed to read the memory info; keeping the last info") ;
+			logging::log_exception(e) ;
+		}
+		return m_info ;
+	}
+
+	void memory_remote::clear_info_cache()
+	{
+		m_info_read = false ;
+	}
+
+	void memory_remote::add_candidates(trans_set &candidates, const std::vector<remote_match> &matches)
+	{
+		FOREACH(const remote_match &match, matches)
+		{
+			match.record->set_cmp_maker(&m_cmp_maker) ;
+			candidates.insert(match.record) ;
+		}
+	}
+
+	void memory_remote::add_candidates(trans_set &candidates, const std::vector<record_pointer> &records)
+	{
+		FOREACH(record_pointer record, records)
+		{
+			record->set_cmp_maker(&m_cmp_maker) ;
+			candidates.insert(record) ;
+		}
+	}
+
+	/************************************************************************/
+	/* Lookups: a failure is logged and gives no remote results (R17)       */
+	/************************************************************************/
 
 	void memory_remote::get_match_candidates( trans_set &candidates, const wstring query, double min_score )
 	{
-		CComVariant matches = this->m_engine.method(L"Search", query.c_str(), min_score) ;
-		this->convert_candidates(candidates, matches) ;
+		try
+		{
+			add_candidates(candidates, client()->search(m_remote_id, query, min_score, false)) ;
+		}
+		catch (CException &e)
+		{
+			log_lookup_failure("search", e) ;
+		}
 	}
 
 	void memory_remote::get_rmatch_candidates( trans_set &candidates, const wstring query, double min_score )
 	{
-		CComVariant matches = this->m_engine.method(L"ReverseSearch", query.c_str(), min_score) ;
-		this->convert_candidates(candidates, matches) ;
-	}
-
-	void memory_remote::convert_candidates( trans_set &candidates, CComVariant disp )
-	{
-		CDispatchWrapper matches(disp.pdispVal) ;
-		const int count = matches.prop_get(L"Count").iVal ;
-
-		for (int i = 0 ; i < count ; ++i)
+		try
 		{
-			CComVariant match = matches.method(L"Item", i) ;
-			record_pointer record(new record_remote(CDispatchWrapper(match.pdispVal))) ;
-			record->set_cmp_maker(&m_cmp_maker) ;
-			candidates.insert(record) ;
+			add_candidates(candidates, client()->search(m_remote_id, query, min_score, true)) ;
+		}
+		catch (CException &e)
+		{
+			log_lookup_failure("reverse search", e) ;
 		}
 	}
 
@@ -70,7 +273,7 @@ namespace mem_engine
 	{
 		trans_set candidates ;
 
-		this->get_match_candidates(candidates, query, 0.5f); 
+		this->get_match_candidates(candidates, query, 0.5f);
 
 		Distance distance ;
 		double best_score = 0.0f ;
@@ -89,14 +292,14 @@ namespace mem_engine
 		return best_score ;
 	}
 
-	bool memory_remote::get_glossary_matches( search_match_container &matches, 
+	bool memory_remote::get_glossary_matches( search_match_container &matches,
 												const search_query_params &params )
 	{
 		if ( ! m_is_active )
 		{
 			return true ;
 		}
-		if ( params.m_source.empty() ) 
+		if ( params.m_source.empty() )
 		{
 			return true ;
 		}
@@ -105,9 +308,16 @@ namespace mem_engine
 
 		const double min_score = static_cast< double >( m_gloss_properties->get_min_score() ) / 100.0f ;
 
-		CComVariant com_matches = this->m_engine.method(L"Gloss", params.get_source_rich().c_str(), min_score) ;
 		trans_set candidates ;
-		this->convert_candidates(candidates, com_matches) ;
+		try
+		{
+			add_candidates(candidates, client()->gloss(m_remote_id, params.get_source_rich(), min_score)) ;
+		}
+		catch (CException &e)
+		{
+			log_lookup_failure("glossary lookup", e) ;
+			return false ;
+		}
 
 		if ( m_gloss_properties->get_min_score() < 100 )
 		{
@@ -121,7 +331,7 @@ namespace mem_engine
 				match->set_record(record) ;
 				if(m_match_maker.fuzzy_gloss_score(needle, haystack, match))
 				{
-					set_gloss_fuzzy_match(matches, params, match);	
+					set_gloss_fuzzy_match(matches, params, match);
 					match = this->make_match() ;
 				}
 			}
@@ -130,10 +340,6 @@ namespace mem_engine
 		}
 		else
 		{
-			const Segment segment(&m_cmp_maker, params.get_source_rich()) ;
-			const wstring query_cmp = segment.cmp() ;
-			gloss_match_tester tester(query_cmp) ;
-
 			FOREACH( record_pointer record, candidates)
 			{
 				search_match_ptr match(this->make_match(record)) ;
@@ -144,14 +350,13 @@ namespace mem_engine
 		return ( false == matches.empty() ) ;
 	}
 
-	bool memory_remote::perform_search( search_match_container &matches, 
+	bool memory_remote::perform_search( search_match_container &matches,
 										const search_query_params &params )
 	{
 		if( ! m_is_active )
 		{
 			return true ;
 		}
-
 
 		// No support for regular expressions...
 		if ( params.m_use_regex )
@@ -160,16 +365,22 @@ namespace mem_engine
 		}
 
 		trans_set candidates ;
-
-		if (! params.m_source.empty())
+		try
 		{
-			CComVariant com_matches = this->m_engine.method(L"Concordance", params.m_source.c_str()) ;
-			this->convert_candidates(candidates, com_matches) ;
+			if (! params.m_source.empty() || ! params.m_trans.empty())
+			{
+				const bool on_trans = params.m_source.empty() ;
+				std::shared_ptr<memory_serves_client> server = client() ;
+				const std::vector<record_pointer> records =
+					server->concordance(m_remote_id, on_trans ? params.m_trans : params.m_source, on_trans) ;
+				note_result_limit(records.size(), server->max_results()) ;
+				add_candidates(candidates, records) ;
+			}
 		}
-		else if (! params.m_trans.empty())
+		catch (CException &e)
 		{
-			CComVariant com_matches = this->m_engine.method(L"ReverseConcordance", params.m_trans.c_str()) ;
-			this->convert_candidates(candidates, com_matches) ;
+			log_lookup_failure("concordance", e) ;
+			return false ;
 		}
 
 		FOREACH(record_pointer record, candidates)
@@ -181,118 +392,178 @@ namespace mem_engine
 		return ( ! matches.empty() ) ;
 	}
 
-	bool memory_remote::erase( const record_pointer record )
+	size_t memory_remote::get_perfect_matches( search_match_container &matches, const wstring &query )
+	{
+		trans_set candidates ;
+		try
+		{
+			add_candidates(candidates, client()->search(m_remote_id, query, 1.0, false)) ;
+		}
+		catch (CException &e)
+		{
+			log_lookup_failure("perfect-match search", e) ;
+		}
+
+		// Collect the matches with exact match of plain source
+		FOREACH(record_pointer record, candidates)
+		{
+			if (record->get_source_plain() == query)
+			{
+				search_match_ptr match = this->make_match(record) ;
+				matches.insert(match) ;
+			}
+		}
+		return matches.size() ;
+	}
+
+	bool memory_remote::record_exists( record_pointer rec )
 	{
 		try
 		{
-			record_remote rec(record) ;
-			this->m_engine.method(L"DeleteRecord", rec.get_engine()) ;
+			return !! client()->record_by_id(m_remote_id, rec->get_id()) ;
 		}
-		catch (_com_error& e)
+		catch (CException &e)
 		{
-			BANNER("Error in memory_remote::erase") ;
+			log_lookup_failure("record_exists", e) ;
+			return false ;
+		}
+	}
 
+	/************************************************************************/
+	/* Writes: a failure throws, and the UI says the change wasn't saved    */
+	/************************************************************************/
+
+	bool memory_remote::erase( const record_pointer record )
+	{
+		clear_info_cache() ;
+		try
+		{
+			client()->delete_record(m_remote_id, record->get_id()) ;	// 404 is success
+		}
+		catch (CException &e)
+		{
 			logging::log_error("Failed to remove record from remote memory") ;
-
-			except::CComException com_e(e) ;
-			com_e.add_to_message(_T("Error removing record from remote memory")) ;
-			throw com_e ;
+			logging::log_exception(e) ;
+			e.add_to_message(_T("Error removing record from remote memory")) ;
+			throw ;
 		}
 		return true ;
 	}
 
 	bool memory_remote::add_record( record_pointer record )
 	{
+		clear_info_cache() ;
 		try
 		{
-
 			if (record->get_context_rich().empty() && ! m_default_context.empty())
 			{
 				record->set_context(m_default_context) ;
 			}
-			record_remote rec(record) ;
-			this->m_engine.method(L"AddRecord", rec.get_engine()) ;
-			record->set_id(rec.get_id()) ;
+			// A new record answers 201; one whose key exists answers 200 with
+			// the existing record. Either way, take the server's id.
+			record_pointer added = client()->add_record(m_remote_id, record) ;
+			record->set_id(added->get_id()) ;
 		}
-		catch (_com_error& e)
+		catch (CException &e)
 		{
-			BANNER("Error in memory_remote::add_record") ;
 			logging::log_error("Failed to add remote record") ;
 			logging::log_exception(e) ;
-
-			CComException com_e(e) ;
-			com_e.add_to_message(_T("Error adding record to remote memory")) ;
-			com_e.add_to_message(R2T(IDS_CHECK_USER_AND_PASS)) ;
-			throw com_e ;
+			e.add_to_message(_T("Error adding record to remote memory")) ;
+			e.add_to_message(R2T(IDS_CHECK_USER_AND_PASS)) ;
+			throw ;
 		}
 		return true ;
 	}
 
 	bool memory_remote::replace( const record_pointer old_rec, record_pointer new_rec )
 	{
+		clear_info_cache() ;
 		try
 		{
-			record_remote rec(new_rec) ;
-			rec.set_id(old_rec->get_id()) ;
-			this->m_engine.method(L"UpdateRecord", rec.get_engine()) ;
+			new_rec->set_id(old_rec->get_id()) ;
+			try
+			{
+				client()->update_record(m_remote_id, new_rec) ;
+			}
+			catch (memory_serves_error &e)
+			{
+				if (e.status() != 404)
+				{
+					throw ;
+				}
+				// Deleted on the server while Felix held it: add it again.
+				record_pointer added = client()->add_record(m_remote_id, new_rec) ;
+				new_rec->set_id(added->get_id()) ;
+			}
 		}
-		catch (_com_error& e)
+		catch (CException &e)
 		{
-			BANNER("Error in memory_remote::add_record") ;
 			logging::log_error("Failed to update remote record") ;
 			logging::log_exception(e) ;
-
-			ATLASSERT("Failed to add remote record" && FALSE) ;
-
-			except::CComException com_e(e) ;
-			com_e.add_to_message(_T("Error adding record to remote memory")) ;
-			throw com_e ;
+			e.add_to_message(_T("Error adding record to remote memory")) ;
+			throw ;
 		}
 		return true ;
 	}
 
+	// Correct Translation and add_by_id: update the record in place with one
+	// PUT, so it keeps its ID (3.0.3 #75), instead of the base class's delete
+	// and add. Empty text is refused before anything is sent, and `record` is
+	// changed only once the server has the change.
+	bool memory_remote::update_record( record_pointer record, const wstring source, const wstring trans )
+	{
+		if ( source.empty() || trans.empty() )
+		{
+			throw except::CBadRecordException( IDS_TRANS_OR_SOURCE_EMPTY ) ;
+		}
+		record_pointer updated = record->clone() ;
+		updated->set_source( source ) ;
+		updated->set_trans( trans ) ;
+		this->replace( record, updated ) ;	// throws if it wasn't saved
+
+		record->set_source( source ) ;
+		record->set_trans( trans ) ;
+		record->set_id( updated->get_id() ) ;	// a new ID only if it had gone from the server
+		return true ;
+	}
 
 	mem_engine::record_pointer memory_remote::add_by_id( size_t recid, const wstring source, const wstring trans )
 	{
+		record_pointer record ;
 		try
 		{
-			CComVariant id((long)recid) ;
-			CComVariant recvar = this->m_engine.method(L"RecordById", id) ;
-			if (recvar.vt == VT_NULL)
-			{
-				record_remote *remrec = new record_remote(CDispatchWrapper(L"Felix.RemoteRecord")) ;
-				// prevent memory leaks
-				try
-				{
-					remrec->set_id(recid) ;
-					remrec->set_source(source) ;
-					remrec->set_trans(trans) ;
-					this->m_engine.method(L"AddRecord", remrec->get_engine()) ;
-				}
-				catch (...)
-				{
-					delete remrec ;
-					throw ;				
-				}
-				return record_pointer(remrec) ;
-			}
-			record_pointer record(new record_remote(CDispatchWrapper(recvar.pdispVal))) ;
-			record->set_source(source) ;
-			record->set_trans(trans) ;
-			return record ;
+			record = client()->record_by_id(m_remote_id, recid) ;
 		}
-		catch (_com_error& e)
+		catch (CException &e)
 		{
-			BANNER("Error in memory_remote::add_record") ;
 			logging::log_error("Failed to retrieve remote record by id") ;
 			logging::log_exception(e) ;
-
-			ATLASSERT("Failed to retrieve remote record" && FALSE) ;
-			CComException com_e(e) ;
-			com_e.add_to_message(_T("Error adding record to remote memory")) ;
-			throw com_e ;
+			e.add_to_message(_T("Error adding record to remote memory")) ;
+			throw ;
 		}
+
+		if (record)
+		{
+			record->set_cmp_maker(&m_cmp_maker) ;
+			record->set_source(source) ;
+			record->set_trans(trans) ;
+			this->replace(record, record) ;
+			return record ;
+		}
+
+		// Not on the server: add it, and the server assigns the id (2.x's
+		// client also dropped the id before adding).
+		record = record_pointer(new record_local) ;
+		record->set_cmp_maker(&m_cmp_maker) ;
+		record->set_source(source) ;
+		record->set_trans(trans) ;
+		this->add_record(record) ;
+		return record ;
 	}
+
+	/************************************************************************/
+	/* Not supported for remote memories                                    */
+	/************************************************************************/
 
 	void memory_remote::batch_set_reliability( size_t )
 	{
@@ -324,7 +595,7 @@ namespace mem_engine
 	mem_engine::record_pointer memory_remote::get_record_at( const size_t )
 	{
 		logging::log_warn("get_record_at not implemented for remote memories/glossaries.") ;
-		return record_pointer(new record_remote) ;
+		return record_pointer(new record_local) ;
 	}
 
 	void memory_remote::set_cmp_params( const search_query_params &params )
@@ -343,24 +614,6 @@ namespace mem_engine
 		}
 	}
 
-	bool memory_remote::record_exists( record_pointer rec )
-	{
-		try
-		{
-			CComVariant id((long)rec->get_id()) ;
-			CComVariant recvar = this->m_engine.method(L"RecordById", id) ;
-			return recvar.vt != VT_NULL;
-		}
-		catch (_com_error& e)
-		{
-			BANNER("Error in memory_remote::record_exists") ;
-			logging::log_error("record_exists: Failed to retrieve remote record by id") ;
-			logging::log_exception(e) ;
-
-			return false ;
-		}
-	}
-
 	bool memory_remote::clear_memory()
 	{
 		logging::log_warn("clear_memory not implemented for remote memories/glossaries.") ;
@@ -372,9 +625,14 @@ namespace mem_engine
 		logging::log_warn("set_location not implemented for remote memories/glossaries.") ;
 	}
 
+	/************************************************************************/
+	/* Size, name, location: from the cached memory info                    */
+	/************************************************************************/
+
 	size_t memory_remote::size()
 	{
-		return static_cast< size_t >( this->m_engine.method(L"GetInfo", L"size").lVal ) ;
+		const long count = info().size ;
+		return count > 0 ? static_cast< size_t >( count ) : 0u ;
 	}
 
 	bool memory_remote::empty()
@@ -384,17 +642,12 @@ namespace mem_engine
 
 	CString memory_remote::get_location()
 	{
-		try
+		const wstring name = info().name ;
+		if (name.empty())
 		{
-			return CString(m_engine.method(L"GetInfo", L"name").bstrVal) ;
+			return m_conn_str ;
 		}
-		catch(_com_error &e)
-		{
-			logging::log_error("memory_remote: failed to retrieve memory name") ;
-			logging::log_exception(e) ;
-			throw except::CComException(e) ;
-		}
-
+		return CString(name.c_str()) ;
 	}
 
 	CString memory_remote::get_fullpath()
@@ -431,8 +684,6 @@ namespace mem_engine
 	/************************************************************************/
 	/* MemoryInfo                                                           */
 	/************************************************************************/
-
-	// None of these are implemented yet...
 
 	void memory_remote::set_locked_off()
 	{
@@ -471,31 +722,11 @@ namespace mem_engine
 		return user_name ;
 	}
 
-	/*
-	info fields:
-		modified_by
-		name
-		creator
-		notes
-		source_language
-		normalize_case
-		normalize_hira
-		created_on
-		client
-		normalize_width
-		modified_on
-		memtype
-		size
-		id
-		target_language
-	*/
-
 	// getters
 
 	wstring memory_remote::get_creator() const
 	{
-		logging::log_debug("memory_remote: retrieving memory creator") ;
-		return BSTR2wstring(const_cast<memory_remote*>(this)->m_engine.method(L"GetInfo", L"creator").bstrVal) ;
+		return info().creator ;
 	}
 
 	wstring memory_remote::get_field() const
@@ -505,42 +736,32 @@ namespace mem_engine
 
 	wstring memory_remote::get_created_on() const
 	{
-		logging::log_debug("memory_remote: retrieving memory creation date") ;
-		CComVariant created = const_cast<memory_remote*>(this)->m_engine.method(L"GetInfo", L"created_on");
-		created.ChangeType(VT_BSTR) ;
-		return BSTR2wstring(created.bstrVal) ;
+		return local_date_text(info().created_on) ;
 	}
 
 	wstring memory_remote::get_modified_by() const
 	{
-		logging::log_debug("memory_remote: retrieving memory modifier name") ;
-		return BSTR2wstring(const_cast<memory_remote*>(this)->m_engine.method(L"GetInfo", L"modified_by").bstrVal) ;
+		return info().modified_by ;
 	}
 
 	wstring memory_remote::get_modified_on() const
 	{
-		logging::log_debug("memory_remote: retrieving memory modified date") ;
-		CComVariant modified = const_cast<memory_remote*>(this)->m_engine.method(L"GetInfo", L"modified_on");
-		modified.ChangeType(VT_BSTR) ;
-		return BSTR2wstring(modified.bstrVal) ;
+		return local_date_text(info().modified_on) ;
 	}
 
 	wstring memory_remote::get_source_language() const
 	{
-		logging::log_debug("memory_remote: retrieving memory source language") ;
-		return BSTR2wstring(const_cast<memory_remote*>(this)->m_engine.method(L"GetInfo", L"source_language").bstrVal) ;
+		return info().source_language ;
 	}
 
 	wstring memory_remote::get_target_language() const
 	{
-		logging::log_debug("memory_remote: retrieving memory target language") ;
-		return BSTR2wstring(const_cast<memory_remote*>(this)->m_engine.method(L"GetInfo", L"target_language").bstrVal) ;
+		return info().target_language ;
 	}
 
 	wstring memory_remote::get_client() const
 	{
-		logging::log_debug("memory_remote: retrieving memory client") ;
-		return BSTR2wstring(const_cast<memory_remote*>(this)->m_engine.method(L"GetInfo", L"client").bstrVal) ;
+		return info().client ;
 	}
 
 	wstring memory_remote::get_creation_tool() const
@@ -560,8 +781,7 @@ namespace mem_engine
 
 	bool memory_remote::is_memory() const
 	{
-		logging::log_debug("memory_remote: retrieving memory type") ;
-		return BSTR2wstring(const_cast<memory_remote*>(this)->m_engine.method(L"GetInfo", L"memtype").bstrVal) == L"m";
+		return info().memtype == L"m" ;
 	}
 
 	// setters
@@ -650,26 +870,4 @@ namespace mem_engine
 	{
 		this->set_location( location ) ;
 	}
-
-	size_t memory_remote::get_perfect_matches( search_match_container &matches, const wstring &query )
-	{
-		trans_set candidates ;
-
-		// Get the matches from the remote mem
-		CComVariant remote_matches = this->m_engine.method(L"Search", query.c_str(), 1.0) ;
-		this->convert_candidates(candidates, remote_matches) ;
-
-		// Collect the matches with exact match of plain source
-		FOREACH(record_pointer record, candidates)
-		{
-			if (record->get_source_plain() == query)
-			{
-				search_match_ptr match = this->make_match(record) ;
-				matches.insert(match) ;
-			}
-		}
-		return matches.size() ;
-	}
-
-
 }

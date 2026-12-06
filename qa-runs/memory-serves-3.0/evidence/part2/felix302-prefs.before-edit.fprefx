@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<properties>
+	<properties_memory>
+		<min_score>50</min_score>
+		<ignore_case>true</ignore_case>
+		<ignore_width>false</ignore_width>
+		<ignore_hir_kat>false</ignore_hir_kat>
+		<plaintext>false</plaintext>
+		<assess_format_penalty>false</assess_format_penalty>
+		<place_numbers>true</place_numbers>
+		<place_gloss>false</place_gloss>
+		<place_rules>false</place_rules>
+		<one_trans_per_source>false</one_trans_per_source>
+	</properties_memory>
+	<properties_glossary>
+		<min_score>100</min_score>
+		<max_add>15</max_add>
+		<numbering>1</numbering>
+		<back_color>16777215</back_color>
+		<ignore_case>true</ignore_case>
+		<plaintext>false</plaintext>
+		<to_lower>false</to_lower>
+		<ignore_width>false</ignore_width>
+		<ignore_hir_kat>false</ignore_hir_kat>
+		<simple_view>false</simple_view>
+	</properties_glossary>
+	<properties_general>
+		<window_size>199</window_size>
+		<preferred_gui_lang>9</preferred_gui_lang>
+		<merge_choice>477</merge_choice>
+		<load_prev_mem_on_startup>false</load_prev_mem_on_startup>
+		<load_prev_gloss_on_startup>false</load_prev_gloss_on_startup>
+		<show_markup>true</show_markup>
+		<first_launch>false</first_launch>
+		<query_merge>true</query_merge>
+		<old_mem_mgr>false</old_mem_mgr>
+		<must_login>true</must_login>
+		<save_credentials>false</save_credentials>
+		<user_name>felix-pc</user_name>
+	</properties_general>
+	<properties_algorithm>
+		<match_algo>263</match_algo>
+	</properties_algorithm>
+	<properties_view>
+		<back_color>16777215</back_color>
+		<query_color>0</query_color>
+		<source_color>0</source_color>
+		<trans_color>0</trans_color>
+		<mem_mousewheel>0</mem_mousewheel>
+		<gloss_mousewheel>0</gloss_mousewheel>
+		<single_screen_matches>false</single_screen_matches>
+		<show_gloss_matches>false</show_gloss_matches>
+	</properties_view>
+	<properties_qc>
+		<check_numbers>false</check_numbers>
+		<check_all_caps>false</check_all_caps>
+		<check_gloss>false</check_gloss>
+		<live_checking>false</live_checking>
+		<qc_glosses />
+	</properties_qc>
+	<loaded_history>
+		<loaded_mems />
+		<loaded_gloss />
+		<loaded_remote_mems />
+		<loaded_remote_gloss />
+		<memory_location></memory_location>
+		<glossary_location></glossary_location>
+		<preferences_location></preferences_location>
+	</loaded_history>
+</properties>

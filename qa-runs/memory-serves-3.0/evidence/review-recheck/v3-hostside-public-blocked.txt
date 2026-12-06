@@ -1,0 +1,4 @@
+> Accept: */*
+> 
+* Operation timed out after 8000 milliseconds with 0 bytes received
+* Closing connection 0

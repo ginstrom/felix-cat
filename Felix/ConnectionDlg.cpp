@@ -82,7 +82,6 @@ LRESULT CConnectionDlg::OnOK( WORD wID )
 		ATLTRACE("Connecting to TM\n") ;
 		TRACE(conn_str) ;
 		TRACE(username) ;
-		TRACE(password) ;
 		// will also log in if username and password are not empty.
 		mem->connect(conn_str, username, password) ;
 	}

@@ -1,0 +1,4 @@
+[2026-12-06T07:07:33] C:\ProgramData\Memory Serves 3 exists: False
+[2026-12-06T07:07:33] C:\ProgramData\MemoryServes exists: False
+[2026-12-06T07:07:33] C:\Users\felix-pc\AppData\Local\MemoryServes exists: True
+[2026-12-06T07:07:33] C:\Users\felix-pc\AppData\Local\Memory Serves 3 exists: False

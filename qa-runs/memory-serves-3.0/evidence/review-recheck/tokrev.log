@@ -1,0 +1,3 @@
+﻿[2026-12-06T07:44:54] login taro: {"token": "aigecbJQj6ISnKRleG8ZLefEy_0gJ9tP1YkGOh8csT4", "user": {"name": "taro", "role": "user"}} HTTP=200
+[2026-12-06T07:44:54] token len 43
+[2026-12-06T07:44:55] old token before change: {"product": "Memory Serves", "version": "3.0.0", "api_version": 1, "normalize": {"case": false, "width": false, "hira": true}, "one_trans_per_source": false, "max_results": 20} HTTP=200

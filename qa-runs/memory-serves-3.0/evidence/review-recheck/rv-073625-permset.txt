@@ -1,0 +1,5 @@
+[2026-12-06T07:36:21] checked now: admin.rec_create admin.rec_delete admin.rec_read admin.rec_update admin.site_admin admin.tm_create admin.tm_delete admin.tm_read admin.tm_update anon.rec_read anon.tm_read guest.rec_create guest.rec_read guest.rec_update guest.site_admin guest.tm_create guest.tm_delete guest.tm_read guest.tm_update
+[2026-12-06T07:36:21] submitpermissions status 200
+[2026-12-06T07:36:21] home page (anonymous): banner id present=True; import-note text present=True
+[2026-12-06T07:36:21] admin page: banner present=True
+[2026-12-06T07:36:21] permissions page: banner present=True; anon.site_admin checked=True

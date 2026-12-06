@@ -1,0 +1,4 @@
+﻿[2026-12-06T07:39:03] installing \\VBOXSVR\share\ms13\Felix_Setup_3.0.2-ms13build-fb2.exe /SILENT /SUPPRESSMSGBOXES
+[2026-12-06T07:39:21] installer exit 0
+[2026-12-06T07:39:26] after install: memoryserves pid 5484 elevated
+[2026-12-06T07:39:26] HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall | Memory Serves_is1 | 3.0.0 | C:\Program Files (x86)\MemoryServes\

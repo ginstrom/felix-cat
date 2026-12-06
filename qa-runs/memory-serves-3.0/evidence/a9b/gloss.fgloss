@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE memory >
+<!-- Created by MemoryServes v 3.0.0 -->
+<memory>
+<head>
+<creator>ms13admin</creator>
+<created_on>2026/12/05 18:09:59</created_on>
+<creation_tool>MemoryServes</creation_tool>
+<creation_tool_version>3.0.0</creation_tool_version>
+<num_records>3</num_records>
+<locked>false</locked>
+<is_memory>false</is_memory>
+</head>
+<records>
+    <record>
+        <id>6</id>
+        <source><![CDATA[用語]]></source>
+        <trans><![CDATA[term]]></trans>
+        <context><![CDATA[]]></context>
+        <date_created>2026/12/05 18:09:59</date_created>
+        <last_modified>2026/12/05 18:09:59</last_modified>
+        <reliability>0</reliability>
+        <validated>false</validated>
+        <ref_count>0</ref_count>
+        <creator>ms13admin</creator>
+        <modified_by>ms13admin</modified_by>
+    </record>
+    <record>
+        <id>7</id>
+        <source><![CDATA[翻訳メモリ]]></source>
+        <trans><![CDATA[translation memory]]></trans>
+        <context><![CDATA[]]></context>
+        <date_created>2026/12/05 18:09:59</date_created>
+        <last_modified>2026/12/05 18:09:59</last_modified>
+        <reliability>0</reliability>
+        <validated>false</validated>
+        <ref_count>0</ref_count>
+        <creator>ms13admin</creator>
+        <modified_by>ms13admin</modified_by>
+    </record>
+    <record>
+        <id>8</id>
+        <source><![CDATA[ホームページ]]></source>
+        <trans><![CDATA[home page]]></trans>
+        <context><![CDATA[]]></context>
+        <date_created>2026/12/05 18:09:59</date_created>
+        <last_modified>2026/12/05 18:09:59</last_modified>
+        <reliability>0</reliability>
+        <validated>false</validated>
+        <ref_count>0</ref_count>
+        <creator>ms13admin</creator>
+        <modified_by>ms13admin</modified_by>
+    </record>
+</records>
+</memory>

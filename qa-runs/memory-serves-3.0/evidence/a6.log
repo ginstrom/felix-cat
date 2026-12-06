@@ -1,0 +1,4 @@
+﻿[2026-12-05T17:57:50] add: 201 id=5
+[2026-12-05T17:58:02] killed; port still up: False
+[2026-12-05T18:02:03] restarted; port up: False
+[2026-12-05T18:02:11] a6 present after restart: False  total=

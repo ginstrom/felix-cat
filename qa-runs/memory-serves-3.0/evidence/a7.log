@@ -1,0 +1,1 @@
+﻿[2026-12-05T17:57:30] xss record: 201 {"id": 4, "memory_id": 1, "source": "<script>alert(1)</script><b>bold</b>", "trans": "xss test <b>bold</b>", "context": "", "created_by": "ms13admin", "modified_by": "ms13admin", "date_created": "2026-12-05T08:57:30Z", "last_modified": "2026-12-05T08:57:30Z", "reliability": 0, "validated": false, "ref_count": 0}

@@ -176,3 +176,50 @@ No product code changes. No Japanese manual pages. No pushing, tagging or publis
 - [ ] index.md status for 13 is updated with commits, and a summary line (pass counts, open defects) is added to [log.md](log.md).
 
 ## Execution record
+
+### Phase 1 (no VM), engineer, 2026-12-05
+
+Status: **Phase 1 done; the VM phase (A1-A9, spot checks, must-checks) has not run.**
+
+- **Felix build:** `tools\build-installer.ps1 -Unsigned -NoRegister` at `00061c4`, runlog #105 (exit 0, 10m19s). `setup\Output\Felix_Setup_3.0.2.exe`, 28,829,923 bytes, SHA-256 `eb959f06f2992e799fd880e59aef3de5ce7ed6caeea44e04d0982ee8c86dc1a1`. Version 3.0.2 because `FelixSetup.iss` is not bumped.
+- **Memory Serves installer:** step 09 did not ask for a rebuild. `MemoryServes-Setup-3.0.0.exe` from `memory-serves-09\packaging\Output` hashes to `2d184852...607e`, equal to its `SHA256SUMS.txt`.
+- **Manual:** both Connect pages updated; new `docs/manual/en/sharing-memories.html`, linked from both, `index.html` and the sidebar of 66 other English pages. Commit `2d05dfb`. Not yet opened in a browser (VM phase).
+- **Run sheet and VM script:** `qa-runs/memory-serves-3.0/` (git-ignored folder, added with `git add -f`), commit `a43d9f0`.
+- **Artifacts** in `C:\VMs\FelixTest\share\ms13\` with hashes in `SHA256-ms13.txt`.
+- No pushes, tags or releases; `index.md` and `log.md` untouched (orchestrator).
+
+### Phase 2 (VM), engineer, 2026-12-05
+
+Status: **Part 1 (clean install) and Part 2 (2.1.3 upgrade) run on the VM; the F-B recheck waits for the final Felix build. Full results, evidence and reproductions: `qa-runs/memory-serves-3.0/README.md` (git-ignored; `git add -f`).**
+
+- **Passed:** A1 (A1c Word step deferred), A2, A3, A4, A5, A6, A7 (browse page), A8, A9; must-checks glossary root `<memory>`, DST-off times, system proxy, 32-bit installer mode, F3 (confirmed), F2, one uninstall entry, rollback to 2.1.3. A10 and A11 are evidence-only, A12 waits for the maintainer.
+- **A2 detail:** the importer read the 2.1.3 default data folder `%LOCALAPPDATA%\MemoryServes\data` (the fixture's `prefs.pickle` names a missing `data_folder`); banner and counts 2 memories, 1 glossary, 5 records, 3 users match the fixture; `data.pk` and `prefs.pickle` SHA-256 identical after the upgrade.
+- **Candidate defects, not fixed:** F-C (step 09: Restart Manager cannot close the running server or tray app; GUI upgrade errors with "DeleteFile failed; code 5", silent upgrade exits 5, silent uninstall leaves the running app's files); F-D (step 09: about 30 py2exe files such as `python27.dll` and `*.pyd` stay in the app folder after the upgrade); F-B (step 12: Search Memory window; being fixed on the host, recheck pending a new build). F2: the old desktop shortcut shows a blank icon but still works.
+- **Decisions recorded:** F-A firewall rule stays private-only and gets documented (separate docs change, step 09 and the manual); N-1 `created_by` stays Felix's user name.
+- **Observations:** Felix 3.0.2 saves no history entry or credential on a failed connect (seeded by hand for A3); A3 reconnect needs the "load previous memories on startup" preference, off by default; 2.1.3 binds to the machine IP, not localhost, and keeps its data in `%LOCALAPPDATA%`.
+- **Commits:** `5367693`, `4ff782e`, `c9026ed`, `a5ea178` and the Part 2 results commit that follows this entry. No pushes, tags or releases.
+
+### Recheck session (VM), engineer, 2026-12-06
+
+Run with the 09fix installer (`ms-09-vm-fixes` 31a868a) and the fb2 Felix. Full table, evidence and driver: `qa-runs/memory-serves-3.0/README.md` ("Recheck session"; git-ignored, `git add -f`), `evidence/recheck/`.
+
+- **Passed:** F-D and F3 path (GUI upgrade over a running 2.1.3: no close error, program folder holds only 3.0 files and `unins000.*`, both 2.1.3 data folders byte-identical); F-C upgrades over a running 3.0 (`/SILENT`, `/VERYSILENT`, elevated start: exit 0, files replaced, `Bus EXITED` in the log); F-C silent uninstall while running; F3 after the upgrade (`settings.cfg` same hash with `max_matches=25`, no `.2x-backup`, data kept); F3 with no `settings.cfg` (`%LOCALAPPDATA%\MemoryServes` never created, no backup); F-D custom folder (own `media\`, `templates\`, `notes.txt` survive install and uninstall); F-B (Search Memory "line" and "registered" 2 of 2, concordance POSTs in the server log, again after a graceful-exit reconnect); F-A (wizard text, private-only rule, `installing.html` in the VM browser, `sharing-memories.html` from the share).
+- **New observations, nothing fixed:**
+  - A 3.0 whose tray icon is off (the imported 2.x preference `show_systray_icon` was off in the fixture) or one started with `memoryserves-cli serve` has no tray window, so setup ends it with `taskkill /F`; the log has no shutdown lines. With the icon on the shutdown is clean. Intended in the `.iss`, but worth a line in the manual.
+  - Reinstalling 2.1.3 after uninstalling 3.0 replaces the kept `settings.cfg` with the 2.1.3 default (`max_matches` 25 back to 20). The manual and `sharing-memories.html` say only that `settings.cfg` is kept by the uninstaller.
+  - 3.0's compiled templates stay in `%LOCALAPPDATA%\MemoryServes\templates-3.0.0` after an uninstall (the manual says they can be deleted); the 2.1.3 uninstaller leaves `MPR.dll`; `modules\*.pyo` made by 2.1.3 at run time stay.
+  - Felix writes `loaded_history` only on a graceful exit; a killed Felix does not reconnect at the next start.
+  - The Windows Firewall prompts for `memoryserves-cli.exe serve` on a Public network (F-A again).
+- **Not completed:** `memoryserves-cli serve` running during setup (stopped at the firewall prompt, maintainer-only). **Not run:** unresponsive tray, forced-kill failure, uninstall by another admin.
+- Driver and evidence only; no product code changed. The VM was powered off and restored to "Clean Windows 11".
+
+
+### Review recheck (VM), engineer, 2026-12-06
+
+Run with `MemoryServes-Setup-3.0.0-review.exe` (`ms-09-vm-fixes` 8cff882) and the fb2 Felix. Full table, evidence and driver: `qa-runs/memory-serves-3.0/README.md` ("Review recheck session"; git-ignored, `git add -f`), `evidence/review-recheck/`.
+
+- **Passed:** upgrade (2.x folders byte-identical, import 2/1/5/3, data in `%ProgramData%\Memory Serves 3`, `%ProgramData%\MemoryServes` never created, templates in `%LOCALAPPDATA%\Memory Serves 3`); anon site_admin banner (shown on home and admin when granted, gone with the home-page note when removed; the fixture's anon has no site_admin, so it was granted first); Host check (localhost, 127.0.0.1, 10.0.2.15, FELIX load; a foreign Host gets 400; from the host the Host is 127.0.0.1:8765 and accepted, but only with the VM profile set to Private, F-A); fb2 Felix connects and searches by IP and by computer name; token revocation (old token 401 on `/api/v1/memories` after the password change); uninstall and rollback (`%ProgramData%\MemoryServes` absent, `settings.cfg` kept with `max_matches=25`, reinstalled 2.1.3 resets it to 20 and the copy-back restores 25, 2.1.3 web UI lists the fixture memories and glossary).
+- **Rollback check used a variant `prefs.pickle`, and why.** The fixture's own `prefs.pickle` names a `data_folder` that does not exist in the VM, so 2.1.3 started with it shows the Welcome page and no data regardless of the data files. The recheck therefore used `fixtures/v2-realfolder/prefs.pickle`, the same file with `data_folder` pointing at the real `%LOCALAPPDATA%\MemoryServes\data`. It was in place for the whole run (unchanged hash). The check proves the 2.x data survived untouched and 2.1.3 reads it once pointed at it; it does not exercise the fixture's original prefs, which cannot show data in 2.1.3 on this VM either way.
+- **Observations, nothing fixed:** `/api/v1/info` is public and ignores a bad token (not a revocation probe); with anon site_admin the home page shows the red banner plus an extra sentence on the import banner; the manual's rollback text says the `modules` folder is removed, but run-time `.pyo` files made by 2.1.3 stay; 2.1.3 raises a firewall prompt again after a reinstall (cancelled).
+- **Not done:** the installed manual was not opened in the VM browser (3.0 was already uninstalled when item 7 came; the source `installing.rst` of the build was compared instead).
+- Driver and evidence only; no product code changed.

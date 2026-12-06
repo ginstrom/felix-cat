@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE memory >
+<!-- Created by MemoryServes v 3.0.0 -->
+<memory>
+<head>
+<creator>ms13admin</creator>
+<created_on>2026/12/05 17:21:07</created_on>
+<creation_tool>MemoryServes</creation_tool>
+<creation_tool_version>3.0.0</creation_tool_version>
+<num_records>5</num_records>
+<locked>false</locked>
+<is_memory>true</is_memory>
+</head>
+<records>
+    <record>
+        <id>1</id>
+        <source><![CDATA[日本語のテスト]]></source>
+        <trans><![CDATA[Japanese test]]></trans>
+        <context><![CDATA[vm]]></context>
+        <date_created>2026/12/05 17:21:07</date_created>
+        <last_modified>2026/12/05 17:21:07</last_modified>
+        <reliability>0</reliability>
+        <validated>false</validated>
+        <ref_count>0</ref_count>
+        <creator>ms13admin</creator>
+        <modified_by>ms13admin</modified_by>
+    </record>
+    <record>
+        <id>2</id>
+        <source><![CDATA[ホームページ]]></source>
+        <trans><![CDATA[Home page]]></trans>
+        <context><![CDATA[]]></context>
+        <date_created>2026/12/05 17:21:07</date_created>
+        <last_modified>2026/12/05 17:21:07</last_modified>
+        <reliability>0</reliability>
+        <validated>false</validated>
+        <ref_count>0</ref_count>
+        <creator>ms13admin</creator>
+        <modified_by>ms13admin</modified_by>
+    </record>
+    <record>
+        <id>3</id>
+        <source><![CDATA[ms13 registered in Felix]]></source>
+        <trans><![CDATA[ms13 registrado en Felix]]></trans>
+        <context><![CDATA[]]></context>
+        <date_created>2026/12/05 17:51:42</date_created>
+        <last_modified>2026/12/05 17:52:26</last_modified>
+        <reliability>0</reliability>
+        <validated>false</validated>
+        <ref_count>0</ref_count>
+        <creator>felix-pc</creator>
+        <modified_by>felix-pc</modified_by>
+    </record>
+    <record>
+        <id>4</id>
+        <source><![CDATA[<script>alert(1)</script><b>bold</b>]]></source>
+        <trans><![CDATA[xss test <b>bold</b>]]></trans>
+        <context><![CDATA[]]></context>
+        <date_created>2026/12/05 17:57:30</date_created>
+        <last_modified>2026/12/05 17:57:30</last_modified>
+        <reliability>0</reliability>
+        <validated>false</validated>
+        <ref_count>0</ref_count>
+        <creator>ms13admin</creator>
+        <modified_by>ms13admin</modified_by>
+    </record>
+    <record>
+        <id>5</id>
+        <source><![CDATA[a6-kill-test]]></source>
+        <trans><![CDATA[a6 record added just before kill]]></trans>
+        <context><![CDATA[]]></context>
+        <date_created>2026/12/05 17:57:50</date_created>
+        <last_modified>2026/12/05 17:57:50</last_modified>
+        <reliability>0</reliability>
+        <validated>false</validated>
+        <ref_count>0</ref_count>
+        <creator>ms13admin</creator>
+        <modified_by>ms13admin</modified_by>
+    </record>
+</records>
+</memory>

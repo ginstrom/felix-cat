@@ -1,0 +1,188 @@
+﻿[2026-12-05T20:31:09] inventory a2-after-upgrade
+[2026-12-05T20:31:09] HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall | Memory Serves_is1 | 3.0.0 | C:\Program Files (x86)\MemoryServes\
+[2026-12-05T20:31:09] app\library.zip: False
+[2026-12-05T20:31:09] app\python27.dll: True
+[2026-12-05T20:31:09] app\w9xpopen.exe: False
+[2026-12-05T20:31:09] app\ClearUsers.exe: False
+[2026-12-05T20:31:09] app\MemoryImporter.exe: False
+[2026-12-05T20:31:09] app\media: False
+[2026-12-05T20:31:09] app\templates: False
+[2026-12-05T20:31:09] app\modules: False
+[2026-12-05T20:31:09] app\msversion.txt: False
+[2026-12-05T20:31:09] app\MITLicense.txt: True
+[2026-12-05T20:31:09] app\unins000.exe: True
+[2026-12-05T20:31:09] app\memoryserves.exe: True
+[2026-12-05T20:31:09] app\_internal: True
+[2026-12-05T20:31:09] pyd/dll in app root: API-MS-Win-Core-LocalRegistry-L1-1-0.dll, edist.pyd, gdiplus.dll, lxml.etree.pyd, markupsafe._speedups.pyd, MPR.dll, MSVCP90.dll, MSVCR90.DLL, normalizer.pyd, python27.dll, pywintypes27.dll, select.pyd, simplejson._speedups.pyd, sqlalchemy.cprocessors.pyd, sqlalchemy.cresultproxy.pyd, sqlite3.dll, win32api.pyd, win32event.pyd, win32gui.pyd, win32service.pyd, wxbase30u_net_vc90.dll, wxbase30u_vc90.dll, wxmsw30u_adv_vc90.dll, wxmsw30u_core_vc90.dll, wxmsw30u_html_vc90.dll, _ctypes.pyd, _hashlib.pyd, _socket.pyd, _sqlite3.pyd, _ssl.pyd
+[2026-12-05T20:31:09] tree C:\Users\felix-pc\AppData\Local\MemoryServes
+[2026-12-05T20:31:09]   \access.log 402
+[2026-12-05T20:31:09]   \error.log 297
+[2026-12-05T20:31:09]   \message.log 3632
+[2026-12-05T20:31:09]   \MITLicense.txt 1085
+[2026-12-05T20:31:09]   \MITLicenseJ.txt 1442
+[2026-12-05T20:31:09]   \msversion.txt 77
+[2026-12-05T20:31:09]   \settings.cfg 53
+[2026-12-05T20:31:09]   \data\data.db 11264
+[2026-12-05T20:31:09]   \data\data.pk 3462
+[2026-12-05T20:31:09]   \data\prefs.pickle 759
+[2026-12-05T20:31:09]   \media\ajax-loader.gif 3208
+[2026-12-05T20:31:09]   \media\favicon.ico 1406
+[2026-12-05T20:31:09]   \media\MemoryServes.ico 161862
+[2026-12-05T20:31:09]   \media\reset-fonts-grids.css 5680
+[2026-12-05T20:31:09]   \media\style.css 4182
+[2026-12-05T20:31:09]   \media\css\jquery-ui-1.8.custom.css 30942
+[2026-12-05T20:31:09]   \media\css\images\ui-bg_glass_55_c6f769_1x400.png 172
+[2026-12-05T20:31:09]   \media\css\images\ui-bg_gloss-wave_100_ece8da_500x100.png 2130
+[2026-12-05T20:31:09]   \media\css\images\ui-bg_highlight-hard_100_f5f3e5_1x100.png 110
+[2026-12-05T20:31:09]   \media\css\images\ui-bg_highlight-hard_100_fafaf4_1x100.png 96
+[2026-12-05T20:31:09]   \media\css\images\ui-bg_highlight-hard_15_459e00_1x100.png 114
+[2026-12-05T20:31:09]   \media\css\images\ui-bg_highlight-hard_95_cccccc_1x100.png 105
+[2026-12-05T20:31:09]   \media\css\images\ui-bg_highlight-soft_25_67b021_1x100.png 165
+[2026-12-05T20:31:09]   \media\css\images\ui-bg_highlight-soft_95_ffedad_1x100.png 130
+[2026-12-05T20:31:09]   \media\css\images\ui-bg_inset-soft_15_2b2922_1x100.png 119
+[2026-12-05T20:31:09]   \media\css\images\ui-icons_808080_256x240.png 5355
+[2026-12-05T20:31:09]   \media\css\images\ui-icons_847e71_256x240.png 4369
+[2026-12-05T20:31:09]   \media\css\images\ui-icons_8dc262_256x240.png 5355
+[2026-12-05T20:31:09]   \media\css\images\ui-icons_cd0a0a_256x240.png 4369
+[2026-12-05T20:31:09]   \media\css\images\ui-icons_eeeeee_256x240.png 4369
+[2026-12-05T20:31:09]   \media\css\images\ui-icons_ffffff_256x240.png 4369
+[2026-12-05T20:31:09]   \media\js\jquery-1.4.2.min.js 72174
+[2026-12-05T20:31:09]   \media\js\jquery-ui-1.8.custom.min.js 215547
+[2026-12-05T20:31:09]   \media\manual\.buildinfo 234
+[2026-12-05T20:31:09]   \media\manual\admin.html 7627
+[2026-12-05T20:31:09]   \media\manual\connecting-from-felix.html 4490
+[2026-12-05T20:31:09]   \media\manual\downloading.html 5148
+[2026-12-05T20:31:09]   \media\manual\faq.html 7123
+[2026-12-05T20:31:09]   \media\manual\genindex.html 5455
+[2026-12-05T20:31:09]   \media\manual\getting-started.html 6976
+[2026-12-05T20:31:09]   \media\manual\index.html 7029
+[2026-12-05T20:31:09]   \media\manual\memory-importer.html 5039
+[2026-12-05T20:31:09]   \media\manual\objects.inv 298
+[2026-12-05T20:31:09]   \media\manual\search-and-replace.html 15397
+[2026-12-05T20:31:09]   \media\manual\search.html 3050
+[2026-12-05T20:31:09]   \media\manual\searchindex.js 4598
+[2026-12-05T20:31:09]   \media\manual\web-interface.html 8321
+[2026-12-05T20:31:09]   \media\manual\.doctrees\admin.doctree 10573
+[2026-12-05T20:31:09]   \media\manual\.doctrees\connecting-from-felix.doctree 5124
+[2026-12-05T20:31:09]   \media\manual\.doctrees\downloading.doctree 6944
+[2026-12-05T20:31:09]   \media\manual\.doctrees\environment.pickle 23062
+[2026-12-05T20:31:09]   \media\manual\.doctrees\faq.doctree 12212
+[2026-12-05T20:31:09]   \media\manual\.doctrees\getting-started.doctree 12056
+[2026-12-05T20:31:09]   \media\manual\.doctrees\index.doctree 6274
+[2026-12-05T20:31:09]   \media\manual\.doctrees\memory-importer.doctree 6886
+[2026-12-05T20:31:09]   \media\manual\.doctrees\search-and-replace.doctree 55677
+[2026-12-05T20:31:09]   \media\manual\.doctrees\web-interface.doctree 16346
+[2026-12-05T20:31:09]   \media\manual\_images\memory_importer.png 20339
+[2026-12-05T20:31:09]   \media\manual\_images\memserves_mem_connstring.png 14500
+[2026-12-05T20:31:09]   \media\manual\_images\tn_memory_serves_small.png 20304
+[2026-12-05T20:31:09]   \media\manual\_images\tn_memory_serves_welcome.png 21566
+[2026-12-05T20:31:09]   \media\manual\_sources\admin.txt 2609
+[2026-12-05T20:31:09]   \media\manual\_sources\connecting-from-felix.txt 652
+[2026-12-05T20:31:09]   \media\manual\_sources\downloading.txt 1286
+[2026-12-05T20:31:09]   \media\manual\_sources\faq.txt 2270
+[2026-12-05T20:31:09]   \media\manual\_sources\getting-started.txt 1987
+[2026-12-05T20:31:09]   \media\manual\_sources\index.txt 481
+[2026-12-05T20:31:09]   \media\manual\_sources\memory-importer.txt 1254
+[2026-12-05T20:31:09]   \media\manual\_sources\search-and-replace.txt 7228
+[2026-12-05T20:31:09]   \media\manual\_sources\web-interface.txt 2462
+[2026-12-05T20:31:09]   \media\manual\_static\ajax-loader.gif 673
+[2026-12-05T20:31:09]   \media\manual\_static\basic.css 8441
+[2026-12-05T20:31:09]   \media\manual\_static\comment-bright.png 3500
+[2026-12-05T20:31:09]   \media\manual\_static\comment-close.png 3578
+[2026-12-05T20:31:09]   \media\manual\_static\comment.png 3445
+[2026-12-05T20:31:09]   \media\manual\_static\default.css 4040
+[2026-12-05T20:31:09]   \media\manual\_static\doctools.js 6840
+[2026-12-05T20:31:09]   \media\manual\_static\down-pressed.png 368
+[2026-12-05T20:31:09]   \media\manual\_static\down.png 363
+[2026-12-05T20:31:09]   \media\manual\_static\file.png 392
+[2026-12-05T20:31:09]   \media\manual\_static\jquery.js 72174
+[2026-12-05T20:31:09]   \media\manual\_static\memory_importer.png 20339
+[2026-12-05T20:31:09]   \media\manual\_static\memory_serves.png 39015
+[2026-12-05T20:31:09]   \media\manual\_static\memory_serves_small.png 81485
+[2026-12-05T20:31:09]   \media\manual\_static\memory_serves_welcome.png 40077
+[2026-12-05T20:31:09]   \media\manual\_static\memserves_connstring.png 13781
+[2026-12-05T20:31:09]   \media\manual\_static\memserves_mem_connstring.png 14500
+[2026-12-05T20:31:09]   \media\manual\_static\minus.png 199
+[2026-12-05T20:31:09]   \media\manual\_static\plus.png 199
+[2026-12-05T20:31:09]   \media\manual\_static\pygments.css 3993
+[2026-12-05T20:31:09]   \media\manual\_static\searchtools.js 16043
+[2026-12-05T20:31:09]   \media\manual\_static\sidebar.js 4740
+[2026-12-05T20:31:09]   \media\manual\_static\tn_memory_serves_small.png 20304
+[2026-12-05T20:31:09]   \media\manual\_static\tn_memory_serves_welcome.png 21566
+[2026-12-05T20:31:09]   \media\manual\_static\underscore.js 8574
+[2026-12-05T20:31:09]   \media\manual\_static\up-pressed.png 372
+[2026-12-05T20:31:09]   \media\manual\_static\up.png 363
+[2026-12-05T20:31:09]   \media\manual\_static\websupport.js 25246
+[2026-12-05T20:31:09]   \templates\admin_index.html 518
+[2026-12-05T20:31:09]   \templates\base.html 2137
+[2026-12-05T20:31:09]   \templates\browse.html 9361
+[2026-12-05T20:31:09]   \templates\create_repo.html 1225
+[2026-12-05T20:31:09]   \templates\download_tmx.html 1881
+[2026-12-05T20:31:09]   \templates\edit_repo.html 1531
+[2026-12-05T20:31:09]   \templates\exit.html 1167
+[2026-12-05T20:31:09]   \templates\help.html 2687
+[2026-12-05T20:31:09]   \templates\index.html 1761
+[2026-12-05T20:31:09]   \templates\login.html 664
+[2026-12-05T20:31:09]   \templates\log_error.html 504
+[2026-12-05T20:31:09]   \templates\log_index.html 913
+[2026-12-05T20:31:09]   \templates\log_server.html 513
+[2026-12-05T20:31:09]   \templates\memory.xml 1068
+[2026-12-05T20:31:09]   \templates\merge.html 674
+[2026-12-05T20:31:09]   \templates\preferences.html 2217
+[2026-12-05T20:31:09]   \templates\users_add.html 1216
+[2026-12-05T20:31:09]   \templates\users_edit.html 1871
+[2026-12-05T20:31:09]   \templates\users_index.html 1033
+[2026-12-05T20:31:09]   \templates\users_permissions.html 12561
+[2026-12-05T20:31:09]   \templates\users_view.html 410
+[2026-12-05T20:31:09]   \templates\users_welcome.html 956
+[2026-12-05T20:31:09]   \templates\view.html 3399
+[2026-12-05T20:31:09]   \templates\glossaries\add.html 593
+[2026-12-05T20:31:09]   \templates\glossaries\index.html 2445
+[2026-12-05T20:31:09]   \templates\memories\add.html 587
+[2026-12-05T20:31:09]   \templates\memories\index.html 2438
+[2026-12-05T20:31:09]   \templates\records\add.html 2080
+[2026-12-05T20:31:09]   \templates\records\edit.html 2364
+[2026-12-05T20:31:09]   \templates\records\view.html 1328
+[2026-12-05T20:31:09]   \templates\search\base.html 4908
+[2026-12-05T20:31:09]   \templates\search\globalreplace.html 10089
+[2026-12-05T20:31:09]   \templates\search\globalsearch.html 15217
+[2026-12-05T20:31:09]   \templates\search\help.html 3006
+[2026-12-05T20:31:09]   \templates\search\replace.html 10662
+[2026-12-05T20:31:09]   \templates\search\search.html 15211
+[2026-12-05T20:31:09]   \templates-3.0.0\base.html.py 2809
+[2026-12-05T20:31:09]   \templates-3.0.0\index.html.py 5102
+[2026-12-05T20:31:09]   \templates-3.0.0\_common.html.py 20102
+[2026-12-05T20:31:09] tree C:\ProgramData\MemoryServes
+[2026-12-05T20:31:09]   \data\memoryserves.db 49152
+[2026-12-05T20:31:09]   \data\memoryserves.db-shm 32768
+[2026-12-05T20:31:09]   \data\memoryserves.db-wal 0
+[2026-12-05T20:31:09]   \logs\memoryserves.log 3604
+[2026-12-05T20:31:09] sha256 C:\Users\felix-pc\AppData\Local\MemoryServes\data\data.pk 74a966875d16cb3102c86272d7075440a7e15ba4b7218bf7e5117252baac26a7
+[2026-12-05T20:31:09] sha256 C:\Users\felix-pc\AppData\Local\MemoryServes\data\prefs.pickle 60fb1fc3d18c586d098a887c86a3e1a379fedc48e6a393e6aaf4308f1dece2da
+[2026-12-05T20:31:09] sha256 C:\Users\felix-pc\AppData\Local\MemoryServes\settings.cfg f41cd0849584aaa4cb4fdda42bf4fc750fb6a9b3849bd06937bbfca53fc64f41
+[2026-12-05T20:31:09] desktop lnk C:\Users\felix-pc\Desktop\Memory Serves.lnk -> C:\Program Files (x86)\MemoryServes\MemoryServes.exe icon=C:\Program Files (x86)\MemoryServes\media\MemoryServes.ico,0 icon-exists=False
+[2026-12-05T20:31:09] startmenu Memory Serves Manual.lnk
+[2026-12-05T20:31:09] startmenu Memory Serves.lnk
+[2026-12-05T20:31:09] startmenu Uninstall Memory Serves.lnk
+[2026-12-05T20:31:09] startup Memory Serves.lnk
+[2026-12-05T20:31:09] proc memoryserves 5780
+[2026-12-05T20:31:09] == memoryserves.log
+[2026-12-05T20:31:09]   2026-12-05 20:30:13,738 WARNING memoryserves.legacy_import Legacy import: user 'guest' has the unknown role 'superuser'; imported as 'user'
+[2026-12-05T20:31:09]   2026-12-05 20:30:13,756 INFO memoryserves.app Imported 2 memories, 1 glossaries, 5 records and 3 users from Memory Serves 2.x on 2026-12-05. The original files were not changed.
+[2026-12-05T20:31:09]   2026-12-05 20:30:13,774 INFO cherrypy.error [05/Dec/2026:20:30:13] ENGINE Bus STARTING
+[2026-12-05T20:31:09]   2026-12-05 20:30:13,774 INFO cherrypy.error [05/Dec/2026:20:30:13] ENGINE Bus STARTING
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,010 INFO cherrypy.error [05/Dec/2026:20:30:14] ENGINE Serving on http://0.0.0.0:8765
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,010 INFO cherrypy.error [05/Dec/2026:20:30:14] ENGINE Serving on http://0.0.0.0:8765
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,011 INFO cherrypy.error [05/Dec/2026:20:30:14] ENGINE Bus STARTED
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,011 INFO cherrypy.error [05/Dec/2026:20:30:14] ENGINE Bus STARTED
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,011 INFO memoryserves.app Memory Serves 3.0.0 listening on 0.0.0.0:8765 (data folder C:\ProgramData\MemoryServes\data)
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,139 INFO cherrypy.error [05/Dec/2026:20:30:14] ENGINE Started monitor thread 'Session cleanup'.
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,139 INFO cherrypy.error [05/Dec/2026:20:30:14] ENGINE Started monitor thread 'Session cleanup'.
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,319 INFO cherrypy.access.1372241116288 127.0.0.1 - - [05/Dec/2026:20:30:14] "GET / HTTP/1.1" 200 3223 "" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,348 INFO cherrypy.access.1372241116288 127.0.0.1 - - [05/Dec/2026:20:30:14] "GET /media/css/jquery-ui-1.13.3.min.css HTTP/1.1" 200 30782 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,389 INFO cherrypy.access.1372241116288 127.0.0.1 - - [05/Dec/2026:20:30:14] "GET /media/style.css HTTP/1.1" 200 4515 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,402 INFO cherrypy.access.1372241116288 127.0.0.1 - - [05/Dec/2026:20:30:14] "GET /media/copytext.js HTTP/1.1" 200 1500 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,405 INFO cherrypy.access.1372241116288 127.0.0.1 - - [05/Dec/2026:20:30:14] "GET /media/memoryserves.js HTTP/1.1" 200 4224 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,428 INFO cherrypy.access.1372241116288 127.0.0.1 - - [05/Dec/2026:20:30:14] "GET /media/js/jquery-3.7.1.min.js HTTP/1.1" 200 87533 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,465 INFO cherrypy.access.1372241116288 127.0.0.1 - - [05/Dec/2026:20:30:14] "GET /media/js/jquery-ui-1.13.3.min.js HTTP/1.1" 200 254963 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+[2026-12-05T20:31:10]   2026-12-05 20:30:14,548 INFO cherrypy.access.1372241116288 127.0.0.1 - - [05/Dec/2026:20:30:14] "GET /favicon.ico HTTP/1.1" 200 1406 "http://127.0.0.1:8765/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"

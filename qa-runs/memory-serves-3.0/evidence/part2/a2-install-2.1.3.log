@@ -1,0 +1,2067 @@
+﻿2026-12-05 18:59:35.010   Log opened. (Time zone: UTC+09:00)
+2026-12-05 18:59:35.012   Setup version: Inno Setup version 5.3.6 (u)
+2026-12-05 18:59:35.012   Original Setup EXE: \\VBOXSVR\share\ms13\MemoryServes_Setup_2.1.3.exe
+2026-12-05 18:59:35.012   Setup command line: /SL5="$60322,18037455,141824,\\VBOXSVR\share\ms13\MemoryServes_Setup_2.1.3.exe" /SILENT /SUPPRESSMSGBOXES /LOG="\\VBOXSVR\results\ms13\a2-install-2.1.3.log" 
+2026-12-05 18:59:35.014   Windows version: 6.02.9200  (NT platform: Yes)
+2026-12-05 18:59:35.014   64-bit Windows: Yes
+2026-12-05 18:59:35.014   Processor architecture: x64
+2026-12-05 18:59:35.016   User privileges: Administrative
+2026-12-05 18:59:35.023   64-bit install mode: No
+2026-12-05 18:59:35.025   Created temporary directory: C:\Users\felix-pc\AppData\Local\Temp\is-GSLF7.tmp
+2026-12-05 18:59:36.667   Starting the installation process.
+2026-12-05 18:59:36.910   Creating directory: C:\Program Files (x86)\MemoryServes
+2026-12-05 18:59:36.910   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes
+2026-12-05 18:59:36.912   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\templates
+2026-12-05 18:59:36.914   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\modules
+2026-12-05 18:59:36.914   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\media
+2026-12-05 18:59:36.916   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual
+2026-12-05 18:59:36.916   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\data
+2026-12-05 18:59:36.918   Directory for uninstall files: C:\Program Files (x86)\MemoryServes
+2026-12-05 18:59:36.918   Creating new uninstall log: C:\Program Files (x86)\MemoryServes\unins000.dat
+2026-12-05 18:59:36.922   -- File entry --
+2026-12-05 18:59:36.926   Dest filename: C:\Program Files (x86)\MemoryServes\unins000.exe
+2026-12-05 18:59:36.980   Time stamp of our file: 2026-12-05 18:59:31.985
+2026-12-05 18:59:36.983   Installing the file.
+2026-12-05 18:59:37.010   Uninstaller requires administrator: Yes
+2026-12-05 18:59:37.012   Successfully installed the file.
+2026-12-05 18:59:37.014   -- File entry --
+2026-12-05 18:59:37.019   Dest filename: C:\Program Files (x86)\MemoryServes\API-MS-Win-Core-LocalRegistry-L1-1-0.dll
+2026-12-05 18:59:37.019   Time stamp of our file: 2013-08-01 17:48:14.000
+2026-12-05 18:59:37.021   Installing the file.
+2026-12-05 18:59:37.025   Successfully installed the file.
+2026-12-05 18:59:37.026   -- File entry --
+2026-12-05 18:59:37.028   Dest filename: C:\Program Files (x86)\MemoryServes\bz2.pyd
+2026-12-05 18:59:37.030   Time stamp of our file: 2012-04-10 23:31:56.000
+2026-12-05 18:59:37.030   Installing the file.
+2026-12-05 18:59:37.044   Successfully installed the file.
+2026-12-05 18:59:37.044   -- File entry --
+2026-12-05 18:59:37.049   Dest filename: C:\Program Files (x86)\MemoryServes\ClearUsers.exe
+2026-12-05 18:59:37.049   Time stamp of our file: 2015-01-29 07:10:46.000
+2026-12-05 18:59:37.049   Installing the file.
+2026-12-05 18:59:37.055   Successfully installed the file.
+2026-12-05 18:59:37.057   -- File entry --
+2026-12-05 18:59:37.059   Dest filename: C:\Program Files (x86)\MemoryServes\edist.pyd
+2026-12-05 18:59:37.059   Time stamp of our file: 2011-07-21 21:12:38.000
+2026-12-05 18:59:37.059   Installing the file.
+2026-12-05 18:59:37.075   Successfully installed the file.
+2026-12-05 18:59:37.075   -- File entry --
+2026-12-05 18:59:37.077   Dest filename: C:\Program Files (x86)\MemoryServes\gdiplus.dll
+2026-12-05 18:59:37.079   Time stamp of our file: 2007-07-18 14:33:54.000
+2026-12-05 18:59:37.079   Installing the file.
+2026-12-05 18:59:37.348   Successfully installed the file.
+2026-12-05 18:59:37.350   -- File entry --
+2026-12-05 18:59:37.352   Dest filename: C:\Program Files (x86)\MemoryServes\library.zip
+2026-12-05 18:59:37.352   Time stamp of our file: 2015-01-29 07:10:46.000
+2026-12-05 18:59:37.352   Installing the file.
+2026-12-05 18:59:38.068   Successfully installed the file.
+2026-12-05 18:59:38.068   -- File entry --
+2026-12-05 18:59:38.070   Dest filename: C:\Program Files (x86)\MemoryServes\lxml.etree.pyd
+2026-12-05 18:59:38.073   Time stamp of our file: 2011-02-28 05:30:28.000
+2026-12-05 18:59:38.073   Installing the file.
+2026-12-05 18:59:38.475   Successfully installed the file.
+2026-12-05 18:59:38.475   -- File entry --
+2026-12-05 18:59:38.477   Dest filename: C:\Program Files (x86)\MemoryServes\lxml.objectify.pyd
+2026-12-05 18:59:38.479   Time stamp of our file: 2011-02-28 05:30:32.000
+2026-12-05 18:59:38.479   Installing the file.
+2026-12-05 18:59:38.718   Successfully installed the file.
+2026-12-05 18:59:38.718   -- File entry --
+2026-12-05 18:59:38.720   Dest filename: C:\Program Files (x86)\MemoryServes\markupsafe._speedups.pyd
+2026-12-05 18:59:38.722   Time stamp of our file: 2014-09-28 12:14:58.000
+2026-12-05 18:59:38.722   Installing the file.
+2026-12-05 18:59:38.728   Successfully installed the file.
+2026-12-05 18:59:38.729   -- File entry --
+2026-12-05 18:59:38.732   Dest filename: C:\Program Files (x86)\MemoryServes\MemoryImporter.exe
+2026-12-05 18:59:38.732   Time stamp of our file: 2015-01-29 07:10:46.000
+2026-12-05 18:59:38.734   Installing the file.
+2026-12-05 18:59:38.740   Successfully installed the file.
+2026-12-05 18:59:38.742   -- File entry --
+2026-12-05 18:59:38.744   Dest filename: C:\Program Files (x86)\MemoryServes\MemoryServes.exe
+2026-12-05 18:59:38.744   Time stamp of our file: 2015-01-29 07:10:46.000
+2026-12-05 18:59:38.744   Installing the file.
+2026-12-05 18:59:38.772   Successfully installed the file.
+2026-12-05 18:59:38.772   -- File entry --
+2026-12-05 18:59:38.774   Dest filename: C:\Program Files (x86)\MemoryServes\MITLicense.txt
+2026-12-05 18:59:38.776   Time stamp of our file: 2008-08-09 09:51:24.000
+2026-12-05 18:59:38.776   Installing the file.
+2026-12-05 18:59:38.780   Successfully installed the file.
+2026-12-05 18:59:38.782   -- File entry --
+2026-12-05 18:59:38.784   Dest filename: C:\Program Files (x86)\MemoryServes\MITLicenseJ.txt
+2026-12-05 18:59:38.784   Time stamp of our file: 2008-08-09 09:51:24.000
+2026-12-05 18:59:38.784   Installing the file.
+2026-12-05 18:59:38.788   Successfully installed the file.
+2026-12-05 18:59:38.790   -- File entry --
+2026-12-05 18:59:38.793   Dest filename: C:\Program Files (x86)\MemoryServes\MPR.dll
+2026-12-05 18:59:38.793   Time stamp of our file: 2009-07-13 17:15:40.000
+2026-12-05 18:59:38.793   Installing the file.
+2026-12-05 18:59:38.806   Successfully installed the file.
+2026-12-05 18:59:38.808   -- File entry --
+2026-12-05 18:59:38.810   Dest filename: C:\Program Files (x86)\MemoryServes\MSVCP90.dll
+2026-12-05 18:59:38.810   Time stamp of our file: 2008-07-28 22:05:08.000
+2026-12-05 18:59:38.810   Installing the file.
+2026-12-05 18:59:38.847   Successfully installed the file.
+2026-12-05 18:59:38.854   -- File entry --
+2026-12-05 18:59:38.857   Dest filename: C:\Program Files (x86)\MemoryServes\MSVCR90.DLL
+2026-12-05 18:59:38.859   Time stamp of our file: 2008-07-28 22:05:08.000
+2026-12-05 18:59:38.859   Installing the file.
+2026-12-05 18:59:38.937   Successfully installed the file.
+2026-12-05 18:59:38.937   -- File entry --
+2026-12-05 18:59:38.939   Dest filename: C:\Program Files (x86)\MemoryServes\normalizer.pyd
+2026-12-05 18:59:38.941   Time stamp of our file: 2011-07-21 21:12:54.000
+2026-12-05 18:59:38.941   Installing the file.
+2026-12-05 18:59:38.978   Successfully installed the file.
+2026-12-05 18:59:38.978   -- File entry --
+2026-12-05 18:59:38.980   Dest filename: C:\Program Files (x86)\MemoryServes\perfmon.pyd
+2026-12-05 18:59:38.982   Time stamp of our file: 2012-10-27 06:20:16.000
+2026-12-05 18:59:38.983   Installing the file.
+2026-12-05 18:59:38.989   Successfully installed the file.
+2026-12-05 18:59:38.989   -- File entry --
+2026-12-05 18:59:38.991   Dest filename: C:\Program Files (x86)\MemoryServes\pyexpat.pyd
+2026-12-05 18:59:38.993   Time stamp of our file: 2012-04-10 23:31:56.000
+2026-12-05 18:59:38.993   Installing the file.
+2026-12-05 18:59:39.012   Successfully installed the file.
+2026-12-05 18:59:39.015   -- File entry --
+2026-12-05 18:59:39.017   Dest filename: C:\Program Files (x86)\MemoryServes\python27.dll
+2026-12-05 18:59:39.019   Time stamp of our file: 2012-04-10 23:31:54.000
+2026-12-05 18:59:39.019   Installing the file.
+2026-12-05 18:59:39.310   Successfully installed the file.
+2026-12-05 18:59:39.310   -- File entry --
+2026-12-05 18:59:39.312   Dest filename: C:\Program Files (x86)\MemoryServes\pywintypes27.dll
+2026-12-05 18:59:39.314   Time stamp of our file: 2012-10-27 06:20:08.000
+2026-12-05 18:59:39.314   Installing the file.
+2026-12-05 18:59:39.331   Successfully installed the file.
+2026-12-05 18:59:39.331   -- File entry --
+2026-12-05 18:59:39.333   Dest filename: C:\Program Files (x86)\MemoryServes\select.pyd
+2026-12-05 18:59:39.335   Time stamp of our file: 2012-04-10 23:31:56.000
+2026-12-05 18:59:39.335   Installing the file.
+2026-12-05 18:59:39.340   Successfully installed the file.
+2026-12-05 18:59:39.342   -- File entry --
+2026-12-05 18:59:39.342   Dest filename: C:\Program Files (x86)\MemoryServes\servicemanager.pyd
+2026-12-05 18:59:39.344   Time stamp of our file: 2012-10-27 06:21:24.000
+2026-12-05 18:59:39.344   Installing the file.
+2026-12-05 18:59:39.354   Successfully installed the file.
+2026-12-05 18:59:39.356   -- File entry --
+2026-12-05 18:59:39.358   Dest filename: C:\Program Files (x86)\MemoryServes\simplejson._speedups.pyd
+2026-12-05 18:59:39.358   Time stamp of our file: 2014-09-28 12:23:48.000
+2026-12-05 18:59:39.358   Installing the file.
+2026-12-05 18:59:39.366   Successfully installed the file.
+2026-12-05 18:59:39.366   -- File entry --
+2026-12-05 18:59:39.368   Dest filename: C:\Program Files (x86)\MemoryServes\sqlalchemy.cprocessors.pyd
+2026-12-05 18:59:39.370   Time stamp of our file: 2014-09-28 12:16:08.000
+2026-12-05 18:59:39.370   Installing the file.
+2026-12-05 18:59:39.376   Successfully installed the file.
+2026-12-05 18:59:39.376   -- File entry --
+2026-12-05 18:59:39.378   Dest filename: C:\Program Files (x86)\MemoryServes\sqlalchemy.cresultproxy.pyd
+2026-12-05 18:59:39.381   Time stamp of our file: 2014-09-28 12:16:08.000
+2026-12-05 18:59:39.381   Installing the file.
+2026-12-05 18:59:39.386   Successfully installed the file.
+2026-12-05 18:59:39.386   -- File entry --
+2026-12-05 18:59:39.388   Dest filename: C:\Program Files (x86)\MemoryServes\sqlite3.dll
+2026-12-05 18:59:39.390   Time stamp of our file: 2012-04-10 23:31:32.000
+2026-12-05 18:59:39.390   Installing the file.
+2026-12-05 18:59:39.472   Successfully installed the file.
+2026-12-05 18:59:39.472   -- File entry --
+2026-12-05 18:59:39.474   Dest filename: C:\Program Files (x86)\MemoryServes\unicodedata.pyd
+2026-12-05 18:59:39.476   Time stamp of our file: 2012-04-10 23:31:54.000
+2026-12-05 18:59:39.476   Installing the file.
+2026-12-05 18:59:39.544   Successfully installed the file.
+2026-12-05 18:59:39.544   -- File entry --
+2026-12-05 18:59:39.546   Dest filename: C:\Program Files (x86)\MemoryServes\win32api.pyd
+2026-12-05 18:59:39.548   Time stamp of our file: 2012-10-27 06:21:14.000
+2026-12-05 18:59:39.548   Installing the file.
+2026-12-05 18:59:39.562   Successfully installed the file.
+2026-12-05 18:59:39.564   -- File entry --
+2026-12-05 18:59:39.566   Dest filename: C:\Program Files (x86)\MemoryServes\win32event.pyd
+2026-12-05 18:59:39.568   Time stamp of our file: 2012-10-27 06:20:26.000
+2026-12-05 18:59:39.568   Installing the file.
+2026-12-05 18:59:39.574   Successfully installed the file.
+2026-12-05 18:59:39.576   -- File entry --
+2026-12-05 18:59:39.578   Dest filename: C:\Program Files (x86)\MemoryServes\win32evtlog.pyd
+2026-12-05 18:59:39.578   Time stamp of our file: 2012-10-27 06:21:10.000
+2026-12-05 18:59:39.580   Installing the file.
+2026-12-05 18:59:39.588   Successfully installed the file.
+2026-12-05 18:59:39.590   -- File entry --
+2026-12-05 18:59:39.593   Dest filename: C:\Program Files (x86)\MemoryServes\win32gui.pyd
+2026-12-05 18:59:39.594   Time stamp of our file: 2012-10-27 06:21:16.000
+2026-12-05 18:59:39.594   Installing the file.
+2026-12-05 18:59:39.618   Successfully installed the file.
+2026-12-05 18:59:39.618   -- File entry --
+2026-12-05 18:59:39.620   Dest filename: C:\Program Files (x86)\MemoryServes\win32pipe.pyd
+2026-12-05 18:59:39.622   Time stamp of our file: 2012-10-27 06:20:40.000
+2026-12-05 18:59:39.622   Installing the file.
+2026-12-05 18:59:39.633   Successfully installed the file.
+2026-12-05 18:59:39.633   -- File entry --
+2026-12-05 18:59:39.635   Dest filename: C:\Program Files (x86)\MemoryServes\win32service.pyd
+2026-12-05 18:59:39.637   Time stamp of our file: 2012-10-27 06:20:54.000
+2026-12-05 18:59:39.637   Installing the file.
+2026-12-05 18:59:39.646   Successfully installed the file.
+2026-12-05 18:59:39.648   -- File entry --
+2026-12-05 18:59:39.650   Dest filename: C:\Program Files (x86)\MemoryServes\win32wnet.pyd
+2026-12-05 18:59:39.652   Time stamp of our file: 2012-10-27 06:20:58.000
+2026-12-05 18:59:39.652   Installing the file.
+2026-12-05 18:59:39.662   Successfully installed the file.
+2026-12-05 18:59:39.663   -- File entry --
+2026-12-05 18:59:39.665   Dest filename: C:\Program Files (x86)\MemoryServes\wx._controls_.pyd
+2026-12-05 18:59:39.667   Time stamp of our file: 2014-09-09 14:28:04.000
+2026-12-05 18:59:39.667   Installing the file.
+2026-12-05 18:59:39.740   Successfully installed the file.
+2026-12-05 18:59:39.742   -- File entry --
+2026-12-05 18:59:39.742   Dest filename: C:\Program Files (x86)\MemoryServes\wx._core_.pyd
+2026-12-05 18:59:39.745   Time stamp of our file: 2014-09-09 14:27:28.000
+2026-12-05 18:59:39.745   Installing the file.
+2026-12-05 18:59:39.829   Successfully installed the file.
+2026-12-05 18:59:39.829   -- File entry --
+2026-12-05 18:59:39.831   Dest filename: C:\Program Files (x86)\MemoryServes\wx._gdi_.pyd
+2026-12-05 18:59:39.831   Time stamp of our file: 2014-09-09 14:27:48.000
+2026-12-05 18:59:39.831   Installing the file.
+2026-12-05 18:59:39.904   Successfully installed the file.
+2026-12-05 18:59:39.906   -- File entry --
+2026-12-05 18:59:39.906   Dest filename: C:\Program Files (x86)\MemoryServes\wx._misc_.pyd
+2026-12-05 18:59:39.908   Time stamp of our file: 2014-09-09 14:28:14.000
+2026-12-05 18:59:39.908   Installing the file.
+2026-12-05 18:59:39.966   Successfully installed the file.
+2026-12-05 18:59:39.967   -- File entry --
+2026-12-05 18:59:39.970   Dest filename: C:\Program Files (x86)\MemoryServes\wx._windows_.pyd
+2026-12-05 18:59:39.970   Time stamp of our file: 2014-09-09 14:27:54.000
+2026-12-05 18:59:39.970   Installing the file.
+2026-12-05 18:59:40.023   Successfully installed the file.
+2026-12-05 18:59:40.025   -- File entry --
+2026-12-05 18:59:40.027   Dest filename: C:\Program Files (x86)\MemoryServes\wxbase30u_net_vc90.dll
+2026-12-05 18:59:40.027   Time stamp of our file: 2014-09-09 14:24:26.000
+2026-12-05 18:59:40.027   Installing the file.
+2026-12-05 18:59:40.045   Successfully installed the file.
+2026-12-05 18:59:40.047   -- File entry --
+2026-12-05 18:59:40.049   Dest filename: C:\Program Files (x86)\MemoryServes\wxbase30u_vc90.dll
+2026-12-05 18:59:40.051   Time stamp of our file: 2014-09-09 14:24:22.000
+2026-12-05 18:59:40.051   Installing the file.
+2026-12-05 18:59:40.241   Successfully installed the file.
+2026-12-05 18:59:40.243   -- File entry --
+2026-12-05 18:59:40.246   Dest filename: C:\Program Files (x86)\MemoryServes\wxmsw30u_adv_vc90.dll
+2026-12-05 18:59:40.247   Time stamp of our file: 2014-09-09 14:25:40.000
+2026-12-05 18:59:40.247   Installing the file.
+2026-12-05 18:59:40.362   Successfully installed the file.
+2026-12-05 18:59:40.364   -- File entry --
+2026-12-05 18:59:40.366   Dest filename: C:\Program Files (x86)\MemoryServes\wxmsw30u_core_vc90.dll
+2026-12-05 18:59:40.368   Time stamp of our file: 2014-09-09 14:25:26.000
+2026-12-05 18:59:40.368   Installing the file.
+2026-12-05 18:59:40.883   Successfully installed the file.
+2026-12-05 18:59:40.883   -- File entry --
+2026-12-05 18:59:40.885   Dest filename: C:\Program Files (x86)\MemoryServes\wxmsw30u_html_vc90.dll
+2026-12-05 18:59:40.887   Time stamp of our file: 2014-09-09 14:25:56.000
+2026-12-05 18:59:40.888   Installing the file.
+2026-12-05 18:59:40.951   Successfully installed the file.
+2026-12-05 18:59:40.952   -- File entry --
+2026-12-05 18:59:40.954   Dest filename: C:\Program Files (x86)\MemoryServes\_ctypes.pyd
+2026-12-05 18:59:40.954   Time stamp of our file: 2012-04-10 23:31:56.000
+2026-12-05 18:59:40.956   Installing the file.
+2026-12-05 18:59:40.969   Successfully installed the file.
+2026-12-05 18:59:40.969   -- File entry --
+2026-12-05 18:59:40.971   Dest filename: C:\Program Files (x86)\MemoryServes\_hashlib.pyd
+2026-12-05 18:59:40.973   Time stamp of our file: 2012-04-10 23:31:56.000
+2026-12-05 18:59:40.973   Installing the file.
+2026-12-05 18:59:41.014   Successfully installed the file.
+2026-12-05 18:59:41.017   -- File entry --
+2026-12-05 18:59:41.019   Dest filename: C:\Program Files (x86)\MemoryServes\_socket.pyd
+2026-12-05 18:59:41.021   Time stamp of our file: 2012-04-10 23:31:54.000
+2026-12-05 18:59:41.021   Installing the file.
+2026-12-05 18:59:41.029   Successfully installed the file.
+2026-12-05 18:59:41.030   -- File entry --
+2026-12-05 18:59:41.032   Dest filename: C:\Program Files (x86)\MemoryServes\_sqlite3.pyd
+2026-12-05 18:59:41.034   Time stamp of our file: 2012-04-10 23:31:54.000
+2026-12-05 18:59:41.034   Installing the file.
+2026-12-05 18:59:41.043   Successfully installed the file.
+2026-12-05 18:59:41.045   -- File entry --
+2026-12-05 18:59:41.046   Dest filename: C:\Program Files (x86)\MemoryServes\_ssl.pyd
+2026-12-05 18:59:41.049   Time stamp of our file: 2012-04-10 23:31:56.000
+2026-12-05 18:59:41.049   Installing the file.
+2026-12-05 18:59:41.150   Successfully installed the file.
+2026-12-05 18:59:41.150   -- File entry --
+2026-12-05 18:59:41.152   Dest filename: C:\Program Files (x86)\MemoryServes\_win32sysloader.pyd
+2026-12-05 18:59:41.154   Time stamp of our file: 2012-10-27 06:21:08.000
+2026-12-05 18:59:41.154   Installing the file.
+2026-12-05 18:59:41.160   Successfully installed the file.
+2026-12-05 18:59:41.162   -- File entry --
+2026-12-05 18:59:41.164   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\ajax-loader.gif
+2026-12-05 18:59:41.166   Time stamp of our file: 2008-05-14 04:19:00.000
+2026-12-05 18:59:41.166   Installing the file.
+2026-12-05 18:59:41.172   Successfully installed the file.
+2026-12-05 18:59:41.174   -- File entry --
+2026-12-05 18:59:41.177   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\favicon.ico
+2026-12-05 18:59:41.177   Time stamp of our file: 2008-05-01 20:03:26.000
+2026-12-05 18:59:41.177   Installing the file.
+2026-12-05 18:59:41.181   Successfully installed the file.
+2026-12-05 18:59:41.183   -- File entry --
+2026-12-05 18:59:41.186   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\MemoryServes.ico
+2026-12-05 18:59:41.188   Time stamp of our file: 2002-10-20 10:35:06.000
+2026-12-05 18:59:41.188   Installing the file.
+2026-12-05 18:59:41.208   Successfully installed the file.
+2026-12-05 18:59:41.208   -- File entry --
+2026-12-05 18:59:41.210   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\reset-fonts-grids.css
+2026-12-05 18:59:41.212   Time stamp of our file: 2009-06-17 14:52:52.000
+2026-12-05 18:59:41.212   Installing the file.
+2026-12-05 18:59:41.218   Successfully installed the file.
+2026-12-05 18:59:41.218   -- File entry --
+2026-12-05 18:59:41.220   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\style.css
+2026-12-05 18:59:41.222   Time stamp of our file: 2011-12-11 01:11:08.000
+2026-12-05 18:59:41.222   Installing the file.
+2026-12-05 18:59:41.228   Successfully installed the file.
+2026-12-05 18:59:41.230   -- File entry --
+2026-12-05 18:59:41.232   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\jquery-ui-1.8.custom.css
+2026-12-05 18:59:41.232   Time stamp of our file: 2010-03-23 01:06:28.000
+2026-12-05 18:59:41.234   Installing the file.
+2026-12-05 18:59:41.234   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css
+2026-12-05 18:59:41.241   Successfully installed the file.
+2026-12-05 18:59:41.241   -- File entry --
+2026-12-05 18:59:41.248   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-bg_glass_55_c6f769_1x400.png
+2026-12-05 18:59:41.250   Time stamp of our file: 2010-03-23 01:06:22.000
+2026-12-05 18:59:41.250   Installing the file.
+2026-12-05 18:59:41.258   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images
+2026-12-05 18:59:41.264   Successfully installed the file.
+2026-12-05 18:59:41.272   -- File entry --
+2026-12-05 18:59:41.274   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-bg_gloss-wave_100_ece8da_500x100.png
+2026-12-05 18:59:41.276   Time stamp of our file: 2010-03-23 01:06:22.000
+2026-12-05 18:59:41.276   Installing the file.
+2026-12-05 18:59:41.278   Successfully installed the file.
+2026-12-05 18:59:41.280   -- File entry --
+2026-12-05 18:59:41.290   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-bg_highlight-hard_100_f5f3e5_1x100.png
+2026-12-05 18:59:41.292   Time stamp of our file: 2010-03-23 01:06:20.000
+2026-12-05 18:59:41.292   Installing the file.
+2026-12-05 18:59:41.301   Successfully installed the file.
+2026-12-05 18:59:41.307   -- File entry --
+2026-12-05 18:59:41.309   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-bg_highlight-hard_100_fafaf4_1x100.png
+2026-12-05 18:59:41.309   Time stamp of our file: 2010-03-23 01:06:22.000
+2026-12-05 18:59:41.311   Installing the file.
+2026-12-05 18:59:41.315   Successfully installed the file.
+2026-12-05 18:59:41.315   -- File entry --
+2026-12-05 18:59:41.319   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-bg_highlight-hard_15_459e00_1x100.png
+2026-12-05 18:59:41.319   Time stamp of our file: 2010-03-23 01:06:22.000
+2026-12-05 18:59:41.321   Installing the file.
+2026-12-05 18:59:41.328   Successfully installed the file.
+2026-12-05 18:59:41.328   -- File entry --
+2026-12-05 18:59:41.330   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-bg_highlight-hard_95_cccccc_1x100.png
+2026-12-05 18:59:41.332   Time stamp of our file: 2010-03-23 01:06:28.000
+2026-12-05 18:59:41.332   Installing the file.
+2026-12-05 18:59:41.335   Successfully installed the file.
+2026-12-05 18:59:41.337   -- File entry --
+2026-12-05 18:59:41.337   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-bg_highlight-soft_25_67b021_1x100.png
+2026-12-05 18:59:41.340   Time stamp of our file: 2010-03-23 01:06:22.000
+2026-12-05 18:59:41.340   Installing the file.
+2026-12-05 18:59:41.344   Successfully installed the file.
+2026-12-05 18:59:41.345   -- File entry --
+2026-12-05 18:59:41.347   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-bg_highlight-soft_95_ffedad_1x100.png
+2026-12-05 18:59:41.347   Time stamp of our file: 2010-03-23 01:06:22.000
+2026-12-05 18:59:41.349   Installing the file.
+2026-12-05 18:59:41.353   Successfully installed the file.
+2026-12-05 18:59:41.356   -- File entry --
+2026-12-05 18:59:41.358   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-bg_inset-soft_15_2b2922_1x100.png
+2026-12-05 18:59:41.358   Time stamp of our file: 2010-03-23 01:06:26.000
+2026-12-05 18:59:41.358   Installing the file.
+2026-12-05 18:59:41.364   Successfully installed the file.
+2026-12-05 18:59:41.367   -- File entry --
+2026-12-05 18:59:41.369   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-icons_808080_256x240.png
+2026-12-05 18:59:41.371   Time stamp of our file: 2010-03-23 01:06:24.000
+2026-12-05 18:59:41.371   Installing the file.
+2026-12-05 18:59:41.377   Successfully installed the file.
+2026-12-05 18:59:41.379   -- File entry --
+2026-12-05 18:59:41.381   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-icons_847e71_256x240.png
+2026-12-05 18:59:41.383   Time stamp of our file: 2010-03-23 01:06:24.000
+2026-12-05 18:59:41.383   Installing the file.
+2026-12-05 18:59:41.389   Successfully installed the file.
+2026-12-05 18:59:41.392   -- File entry --
+2026-12-05 18:59:41.405   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-icons_8dc262_256x240.png
+2026-12-05 18:59:41.407   Time stamp of our file: 2010-03-23 01:06:26.000
+2026-12-05 18:59:41.409   Installing the file.
+2026-12-05 18:59:41.414   Successfully installed the file.
+2026-12-05 18:59:41.414   -- File entry --
+2026-12-05 18:59:41.416   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-icons_cd0a0a_256x240.png
+2026-12-05 18:59:41.419   Time stamp of our file: 2010-03-23 01:06:26.000
+2026-12-05 18:59:41.419   Installing the file.
+2026-12-05 18:59:41.423   Successfully installed the file.
+2026-12-05 18:59:41.425   -- File entry --
+2026-12-05 18:59:41.427   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-icons_eeeeee_256x240.png
+2026-12-05 18:59:41.427   Time stamp of our file: 2010-03-23 01:06:26.000
+2026-12-05 18:59:41.429   Installing the file.
+2026-12-05 18:59:41.433   Successfully installed the file.
+2026-12-05 18:59:41.435   -- File entry --
+2026-12-05 18:59:41.437   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\css\images\ui-icons_ffffff_256x240.png
+2026-12-05 18:59:41.437   Time stamp of our file: 2010-03-23 01:06:26.000
+2026-12-05 18:59:41.439   Installing the file.
+2026-12-05 18:59:41.443   Successfully installed the file.
+2026-12-05 18:59:41.445   -- File entry --
+2026-12-05 18:59:41.447   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\js\jquery-1.4.2.min.js
+2026-12-05 18:59:41.447   Time stamp of our file: 2010-02-25 04:48:54.000
+2026-12-05 18:59:41.447   Installing the file.
+2026-12-05 18:59:41.449   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\media\js
+2026-12-05 18:59:41.461   Successfully installed the file.
+2026-12-05 18:59:41.463   -- File entry --
+2026-12-05 18:59:41.465   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\js\jquery-ui-1.8.custom.min.js
+2026-12-05 18:59:41.467   Time stamp of our file: 2010-03-23 01:06:28.000
+2026-12-05 18:59:41.467   Installing the file.
+2026-12-05 18:59:41.493   Successfully installed the file.
+2026-12-05 18:59:41.493   -- File entry --
+2026-12-05 18:59:41.495   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\.buildinfo
+2026-12-05 18:59:41.497   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:41.497   Installing the file.
+2026-12-05 18:59:41.503   Successfully installed the file.
+2026-12-05 18:59:41.503   -- File entry --
+2026-12-05 18:59:41.505   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\admin.html
+2026-12-05 18:59:41.507   Time stamp of our file: 2012-04-12 05:04:48.000
+2026-12-05 18:59:41.509   Installing the file.
+2026-12-05 18:59:41.515   Successfully installed the file.
+2026-12-05 18:59:41.517   -- File entry --
+2026-12-05 18:59:41.517   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\connecting-from-felix.html
+2026-12-05 18:59:41.519   Time stamp of our file: 2012-04-12 05:05:08.000
+2026-12-05 18:59:41.519   Installing the file.
+2026-12-05 18:59:41.523   Successfully installed the file.
+2026-12-05 18:59:41.525   -- File entry --
+2026-12-05 18:59:41.527   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\downloading.html
+2026-12-05 18:59:41.529   Time stamp of our file: 2012-04-12 05:05:16.000
+2026-12-05 18:59:41.529   Installing the file.
+2026-12-05 18:59:41.602   Successfully installed the file.
+2026-12-05 18:59:41.604   -- File entry --
+2026-12-05 18:59:41.605   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\faq.html
+2026-12-05 18:59:41.605   Time stamp of our file: 2012-04-12 05:05:32.000
+2026-12-05 18:59:41.607   Installing the file.
+2026-12-05 18:59:41.613   Successfully installed the file.
+2026-12-05 18:59:41.615   -- File entry --
+2026-12-05 18:59:41.617   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\genindex.html
+2026-12-05 18:59:41.619   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:41.619   Installing the file.
+2026-12-05 18:59:41.625   Successfully installed the file.
+2026-12-05 18:59:41.626   -- File entry --
+2026-12-05 18:59:41.629   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\getting-started.html
+2026-12-05 18:59:41.631   Time stamp of our file: 2012-04-12 05:04:48.000
+2026-12-05 18:59:41.631   Installing the file.
+2026-12-05 18:59:41.635   Successfully installed the file.
+2026-12-05 18:59:41.637   -- File entry --
+2026-12-05 18:59:41.641   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\index.html
+2026-12-05 18:59:41.641   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:41.641   Installing the file.
+2026-12-05 18:59:41.647   Successfully installed the file.
+2026-12-05 18:59:41.649   -- File entry --
+2026-12-05 18:59:41.651   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\memory-importer.html
+2026-12-05 18:59:41.653   Time stamp of our file: 2012-04-12 05:05:56.000
+2026-12-05 18:59:41.653   Installing the file.
+2026-12-05 18:59:41.659   Successfully installed the file.
+2026-12-05 18:59:41.659   -- File entry --
+2026-12-05 18:59:41.663   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\objects.inv
+2026-12-05 18:59:41.663   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:41.665   Installing the file.
+2026-12-05 18:59:41.669   Successfully installed the file.
+2026-12-05 18:59:41.671   -- File entry --
+2026-12-05 18:59:41.673   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\search-and-replace.html
+2026-12-05 18:59:41.675   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:41.675   Installing the file.
+2026-12-05 18:59:41.679   Successfully installed the file.
+2026-12-05 18:59:41.682   -- File entry --
+2026-12-05 18:59:41.684   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\search.html
+2026-12-05 18:59:41.685   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:41.685   Installing the file.
+2026-12-05 18:59:41.689   Successfully installed the file.
+2026-12-05 18:59:41.691   -- File entry --
+2026-12-05 18:59:41.691   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\searchindex.js
+2026-12-05 18:59:41.693   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:41.693   Installing the file.
+2026-12-05 18:59:41.697   Successfully installed the file.
+2026-12-05 18:59:41.697   -- File entry --
+2026-12-05 18:59:41.697   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\web-interface.html
+2026-12-05 18:59:41.697   Time stamp of our file: 2012-04-12 05:07:58.000
+2026-12-05 18:59:41.697   Installing the file.
+2026-12-05 18:59:41.714   Successfully installed the file.
+2026-12-05 18:59:41.714   -- File entry --
+2026-12-05 18:59:41.716   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\.doctrees\admin.doctree
+2026-12-05 18:59:41.718   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:41.718   Installing the file.
+2026-12-05 18:59:41.718   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\.doctrees
+2026-12-05 18:59:41.722   Successfully installed the file.
+2026-12-05 18:59:41.724   -- File entry --
+2026-12-05 18:59:41.726   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\.doctrees\connecting-from-felix.doctree
+2026-12-05 18:59:41.726   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:41.728   Installing the file.
+2026-12-05 18:59:41.731   Successfully installed the file.
+2026-12-05 18:59:41.734   -- File entry --
+2026-12-05 18:59:41.736   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\.doctrees\downloading.doctree
+2026-12-05 18:59:41.736   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:41.738   Installing the file.
+2026-12-05 18:59:41.744   Successfully installed the file.
+2026-12-05 18:59:41.744   -- File entry --
+2026-12-05 18:59:41.746   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\.doctrees\environment.pickle
+2026-12-05 18:59:41.749   Time stamp of our file: 2011-01-04 05:48:16.000
+2026-12-05 18:59:41.749   Installing the file.
+2026-12-05 18:59:41.757   Successfully installed the file.
+2026-12-05 18:59:41.757   -- File entry --
+2026-12-05 18:59:41.759   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\.doctrees\faq.doctree
+2026-12-05 18:59:41.759   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:41.761   Installing the file.
+2026-12-05 18:59:41.766   Successfully installed the file.
+2026-12-05 18:59:41.768   -- File entry --
+2026-12-05 18:59:41.770   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\.doctrees\getting-started.doctree
+2026-12-05 18:59:41.770   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:41.772   Installing the file.
+2026-12-05 18:59:41.774   Successfully installed the file.
+2026-12-05 18:59:41.778   -- File entry --
+2026-12-05 18:59:41.780   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\.doctrees\index.doctree
+2026-12-05 18:59:41.780   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:41.782   Installing the file.
+2026-12-05 18:59:41.786   Successfully installed the file.
+2026-12-05 18:59:41.788   -- File entry --
+2026-12-05 18:59:41.790   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\.doctrees\memory-importer.doctree
+2026-12-05 18:59:41.792   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:41.792   Installing the file.
+2026-12-05 18:59:41.799   Successfully installed the file.
+2026-12-05 18:59:41.799   -- File entry --
+2026-12-05 18:59:41.801   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\.doctrees\search-and-replace.doctree
+2026-12-05 18:59:41.801   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:41.801   Installing the file.
+2026-12-05 18:59:41.808   Successfully installed the file.
+2026-12-05 18:59:41.810   -- File entry --
+2026-12-05 18:59:41.810   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\.doctrees\web-interface.doctree
+2026-12-05 18:59:41.812   Time stamp of our file: 2011-01-04 05:48:16.000
+2026-12-05 18:59:41.812   Installing the file.
+2026-12-05 18:59:41.819   Successfully installed the file.
+2026-12-05 18:59:41.820   -- File entry --
+2026-12-05 18:59:41.822   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_images\memory_importer.png
+2026-12-05 18:59:41.822   Time stamp of our file: 2009-04-15 05:18:12.000
+2026-12-05 18:59:41.825   Installing the file.
+2026-12-05 18:59:41.825   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_images
+2026-12-05 18:59:41.831   Successfully installed the file.
+2026-12-05 18:59:41.833   -- File entry --
+2026-12-05 18:59:41.835   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_images\memserves_mem_connstring.png
+2026-12-05 18:59:41.836   Time stamp of our file: 2009-04-16 20:47:50.000
+2026-12-05 18:59:41.836   Installing the file.
+2026-12-05 18:59:41.847   Successfully installed the file.
+2026-12-05 18:59:41.847   -- File entry --
+2026-12-05 18:59:41.849   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_images\tn_memory_serves_small.png
+2026-12-05 18:59:41.851   Time stamp of our file: 2008-07-31 17:45:26.000
+2026-12-05 18:59:41.851   Installing the file.
+2026-12-05 18:59:41.860   Successfully installed the file.
+2026-12-05 18:59:41.862   -- File entry --
+2026-12-05 18:59:41.864   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_images\tn_memory_serves_welcome.png
+2026-12-05 18:59:41.864   Time stamp of our file: 2008-07-11 15:39:22.000
+2026-12-05 18:59:41.866   Installing the file.
+2026-12-05 18:59:41.884   Successfully installed the file.
+2026-12-05 18:59:41.886   -- File entry --
+2026-12-05 18:59:41.888   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_sources\admin.txt
+2026-12-05 18:59:41.890   Time stamp of our file: 2012-04-12 05:04:46.000
+2026-12-05 18:59:41.890   Installing the file.
+2026-12-05 18:59:41.890   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_sources
+2026-12-05 18:59:41.894   Successfully installed the file.
+2026-12-05 18:59:41.896   -- File entry --
+2026-12-05 18:59:41.898   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_sources\connecting-from-felix.txt
+2026-12-05 18:59:41.898   Time stamp of our file: 2012-04-12 05:05:06.000
+2026-12-05 18:59:41.900   Installing the file.
+2026-12-05 18:59:41.904   Successfully installed the file.
+2026-12-05 18:59:41.906   -- File entry --
+2026-12-05 18:59:41.908   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_sources\downloading.txt
+2026-12-05 18:59:41.908   Time stamp of our file: 2012-04-12 05:05:14.000
+2026-12-05 18:59:41.908   Installing the file.
+2026-12-05 18:59:41.915   Successfully installed the file.
+2026-12-05 18:59:41.916   -- File entry --
+2026-12-05 18:59:41.918   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_sources\faq.txt
+2026-12-05 18:59:41.918   Time stamp of our file: 2012-04-12 05:05:32.000
+2026-12-05 18:59:41.918   Installing the file.
+2026-12-05 18:59:41.926   Successfully installed the file.
+2026-12-05 18:59:41.926   -- File entry --
+2026-12-05 18:59:41.928   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_sources\getting-started.txt
+2026-12-05 18:59:41.928   Time stamp of our file: 2011-01-02 19:52:50.000
+2026-12-05 18:59:41.930   Installing the file.
+2026-12-05 18:59:41.934   Successfully installed the file.
+2026-12-05 18:59:41.934   -- File entry --
+2026-12-05 18:59:41.938   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_sources\index.txt
+2026-12-05 18:59:41.938   Time stamp of our file: 2011-01-04 06:26:10.000
+2026-12-05 18:59:41.938   Installing the file.
+2026-12-05 18:59:41.942   Successfully installed the file.
+2026-12-05 18:59:41.944   -- File entry --
+2026-12-05 18:59:41.946   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_sources\memory-importer.txt
+2026-12-05 18:59:41.947   Time stamp of our file: 2012-04-12 05:05:54.000
+2026-12-05 18:59:41.947   Installing the file.
+2026-12-05 18:59:41.952   Successfully installed the file.
+2026-12-05 18:59:41.954   -- File entry --
+2026-12-05 18:59:41.956   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_sources\search-and-replace.txt
+2026-12-05 18:59:41.956   Time stamp of our file: 2012-04-12 05:10:20.000
+2026-12-05 18:59:41.956   Installing the file.
+2026-12-05 18:59:41.962   Successfully installed the file.
+2026-12-05 18:59:41.963   -- File entry --
+2026-12-05 18:59:41.965   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_sources\web-interface.txt
+2026-12-05 18:59:41.967   Time stamp of our file: 2012-04-12 05:07:56.000
+2026-12-05 18:59:41.967   Installing the file.
+2026-12-05 18:59:41.973   Successfully installed the file.
+2026-12-05 18:59:41.976   -- File entry --
+2026-12-05 18:59:41.978   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\ajax-loader.gif
+2026-12-05 18:59:41.978   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:41.979   Installing the file.
+2026-12-05 18:59:41.979   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static
+2026-12-05 18:59:41.984   Successfully installed the file.
+2026-12-05 18:59:41.986   -- File entry --
+2026-12-05 18:59:41.988   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\basic.css
+2026-12-05 18:59:41.988   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:41.990   Installing the file.
+2026-12-05 18:59:41.994   Successfully installed the file.
+2026-12-05 18:59:41.995   -- File entry --
+2026-12-05 18:59:41.997   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\comment-bright.png
+2026-12-05 18:59:41.999   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:41.999   Installing the file.
+2026-12-05 18:59:42.005   Successfully installed the file.
+2026-12-05 18:59:42.005   -- File entry --
+2026-12-05 18:59:42.008   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\comment-close.png
+2026-12-05 18:59:42.010   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.010   Installing the file.
+2026-12-05 18:59:42.017   Successfully installed the file.
+2026-12-05 18:59:42.019   -- File entry --
+2026-12-05 18:59:42.022   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\comment.png
+2026-12-05 18:59:42.022   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.024   Installing the file.
+2026-12-05 18:59:42.029   Successfully installed the file.
+2026-12-05 18:59:42.029   -- File entry --
+2026-12-05 18:59:42.031   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\default.css
+2026-12-05 18:59:42.033   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:42.033   Installing the file.
+2026-12-05 18:59:42.039   Successfully installed the file.
+2026-12-05 18:59:42.041   -- File entry --
+2026-12-05 18:59:42.045   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\doctools.js
+2026-12-05 18:59:42.045   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.045   Installing the file.
+2026-12-05 18:59:42.051   Successfully installed the file.
+2026-12-05 18:59:42.053   -- File entry --
+2026-12-05 18:59:42.055   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\down-pressed.png
+2026-12-05 18:59:42.057   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.057   Installing the file.
+2026-12-05 18:59:42.061   Successfully installed the file.
+2026-12-05 18:59:42.063   -- File entry --
+2026-12-05 18:59:42.065   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\down.png
+2026-12-05 18:59:42.065   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.065   Installing the file.
+2026-12-05 18:59:42.074   Successfully installed the file.
+2026-12-05 18:59:42.075   -- File entry --
+2026-12-05 18:59:42.077   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\file.png
+2026-12-05 18:59:42.079   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.079   Installing the file.
+2026-12-05 18:59:42.083   Successfully installed the file.
+2026-12-05 18:59:42.085   -- File entry --
+2026-12-05 18:59:42.087   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\jquery.js
+2026-12-05 18:59:42.087   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.089   Installing the file.
+2026-12-05 18:59:42.101   Successfully installed the file.
+2026-12-05 18:59:42.101   -- File entry --
+2026-12-05 18:59:42.104   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\memory_importer.png
+2026-12-05 18:59:42.104   Time stamp of our file: 2009-04-15 05:18:12.000
+2026-12-05 18:59:42.106   Installing the file.
+2026-12-05 18:59:42.115   Successfully installed the file.
+2026-12-05 18:59:42.115   -- File entry --
+2026-12-05 18:59:42.117   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\memory_serves.png
+2026-12-05 18:59:42.119   Time stamp of our file: 2008-07-11 15:32:00.000
+2026-12-05 18:59:42.119   Installing the file.
+2026-12-05 18:59:42.131   Successfully installed the file.
+2026-12-05 18:59:42.131   -- File entry --
+2026-12-05 18:59:42.134   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\memory_serves_small.png
+2026-12-05 18:59:42.136   Time stamp of our file: 2008-07-31 17:45:04.000
+2026-12-05 18:59:42.136   Installing the file.
+2026-12-05 18:59:42.159   Successfully installed the file.
+2026-12-05 18:59:42.161   -- File entry --
+2026-12-05 18:59:42.163   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\memory_serves_welcome.png
+2026-12-05 18:59:42.163   Time stamp of our file: 2008-07-11 15:39:14.000
+2026-12-05 18:59:42.163   Installing the file.
+2026-12-05 18:59:42.197   Successfully installed the file.
+2026-12-05 18:59:42.199   -- File entry --
+2026-12-05 18:59:42.207   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\memserves_connstring.png
+2026-12-05 18:59:42.209   Time stamp of our file: 2009-04-16 18:38:18.000
+2026-12-05 18:59:42.209   Installing the file.
+2026-12-05 18:59:42.223   Successfully installed the file.
+2026-12-05 18:59:42.223   -- File entry --
+2026-12-05 18:59:42.225   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\memserves_mem_connstring.png
+2026-12-05 18:59:42.235   Time stamp of our file: 2009-04-16 20:47:50.000
+2026-12-05 18:59:42.235   Installing the file.
+2026-12-05 18:59:42.246   Successfully installed the file.
+2026-12-05 18:59:42.248   -- File entry --
+2026-12-05 18:59:42.252   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\minus.png
+2026-12-05 18:59:42.252   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.252   Installing the file.
+2026-12-05 18:59:42.258   Successfully installed the file.
+2026-12-05 18:59:42.260   -- File entry --
+2026-12-05 18:59:42.260   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\plus.png
+2026-12-05 18:59:42.260   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.264   Installing the file.
+2026-12-05 18:59:42.275   Successfully installed the file.
+2026-12-05 18:59:42.275   -- File entry --
+2026-12-05 18:59:42.277   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\pygments.css
+2026-12-05 18:59:42.279   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:42.279   Installing the file.
+2026-12-05 18:59:42.283   Successfully installed the file.
+2026-12-05 18:59:42.285   -- File entry --
+2026-12-05 18:59:42.287   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\searchtools.js
+2026-12-05 18:59:42.287   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:42.287   Installing the file.
+2026-12-05 18:59:42.293   Successfully installed the file.
+2026-12-05 18:59:42.293   -- File entry --
+2026-12-05 18:59:42.295   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\sidebar.js
+2026-12-05 18:59:42.297   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.297   Installing the file.
+2026-12-05 18:59:42.301   Successfully installed the file.
+2026-12-05 18:59:42.301   -- File entry --
+2026-12-05 18:59:42.303   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\tn_memory_serves_small.png
+2026-12-05 18:59:42.305   Time stamp of our file: 2008-07-31 17:45:26.000
+2026-12-05 18:59:42.305   Installing the file.
+2026-12-05 18:59:42.315   Successfully installed the file.
+2026-12-05 18:59:42.315   -- File entry --
+2026-12-05 18:59:42.318   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\tn_memory_serves_welcome.png
+2026-12-05 18:59:42.318   Time stamp of our file: 2008-07-11 15:39:22.000
+2026-12-05 18:59:42.320   Installing the file.
+2026-12-05 18:59:42.329   Successfully installed the file.
+2026-12-05 18:59:42.331   -- File entry --
+2026-12-05 18:59:42.333   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\underscore.js
+2026-12-05 18:59:42.333   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.334   Installing the file.
+2026-12-05 18:59:42.341   Successfully installed the file.
+2026-12-05 18:59:42.341   -- File entry --
+2026-12-05 18:59:42.343   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\up-pressed.png
+2026-12-05 18:59:42.345   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.345   Installing the file.
+2026-12-05 18:59:42.353   Successfully installed the file.
+2026-12-05 18:59:42.355   -- File entry --
+2026-12-05 18:59:42.358   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\up.png
+2026-12-05 18:59:42.358   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.358   Installing the file.
+2026-12-05 18:59:42.362   Successfully installed the file.
+2026-12-05 18:59:42.362   -- File entry --
+2026-12-05 18:59:42.366   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\media\manual\_static\websupport.js
+2026-12-05 18:59:42.366   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:42.366   Installing the file.
+2026-12-05 18:59:42.373   Successfully installed the file.
+2026-12-05 18:59:42.375   -- File entry --
+2026-12-05 18:59:42.377   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\admin_index.html
+2026-12-05 18:59:42.378   Time stamp of our file: 2009-06-14 10:38:56.000
+2026-12-05 18:59:42.378   Installing the file.
+2026-12-05 18:59:42.384   Successfully installed the file.
+2026-12-05 18:59:42.386   -- File entry --
+2026-12-05 18:59:42.388   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\base.html
+2026-12-05 18:59:42.388   Time stamp of our file: 2011-01-04 05:58:06.000
+2026-12-05 18:59:42.388   Installing the file.
+2026-12-05 18:59:42.393   Successfully installed the file.
+2026-12-05 18:59:42.393   -- File entry --
+2026-12-05 18:59:42.400   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\browse.html
+2026-12-05 18:59:42.400   Time stamp of our file: 2010-07-10 16:34:40.000
+2026-12-05 18:59:42.400   Installing the file.
+2026-12-05 18:59:42.411   Successfully installed the file.
+2026-12-05 18:59:42.411   -- File entry --
+2026-12-05 18:59:42.414   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\create_repo.html
+2026-12-05 18:59:42.414   Time stamp of our file: 2008-07-04 07:22:30.000
+2026-12-05 18:59:42.416   Installing the file.
+2026-12-05 18:59:42.420   Successfully installed the file.
+2026-12-05 18:59:42.420   -- File entry --
+2026-12-05 18:59:42.422   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\download_tmx.html
+2026-12-05 18:59:42.424   Time stamp of our file: 2009-09-19 10:12:54.000
+2026-12-05 18:59:42.424   Installing the file.
+2026-12-05 18:59:42.428   Successfully installed the file.
+2026-12-05 18:59:42.430   -- File entry --
+2026-12-05 18:59:42.432   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\edit_repo.html
+2026-12-05 18:59:42.432   Time stamp of our file: 2009-07-11 19:28:10.000
+2026-12-05 18:59:42.434   Installing the file.
+2026-12-05 18:59:42.438   Successfully installed the file.
+2026-12-05 18:59:42.438   -- File entry --
+2026-12-05 18:59:42.441   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\exit.html
+2026-12-05 18:59:42.441   Time stamp of our file: 2009-04-08 01:44:14.000
+2026-12-05 18:59:42.443   Installing the file.
+2026-12-05 18:59:42.446   Successfully installed the file.
+2026-12-05 18:59:42.450   -- File entry --
+2026-12-05 18:59:42.450   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\help.html
+2026-12-05 18:59:42.453   Time stamp of our file: 2011-01-01 09:57:32.000
+2026-12-05 18:59:42.453   Installing the file.
+2026-12-05 18:59:42.457   Successfully installed the file.
+2026-12-05 18:59:42.457   -- File entry --
+2026-12-05 18:59:42.459   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\index.html
+2026-12-05 18:59:42.461   Time stamp of our file: 2011-12-12 23:52:08.000
+2026-12-05 18:59:42.461   Installing the file.
+2026-12-05 18:59:42.467   Successfully installed the file.
+2026-12-05 18:59:42.467   -- File entry --
+2026-12-05 18:59:42.469   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\login.html
+2026-12-05 18:59:42.469   Time stamp of our file: 2008-07-07 14:23:08.000
+2026-12-05 18:59:42.471   Installing the file.
+2026-12-05 18:59:42.475   Successfully installed the file.
+2026-12-05 18:59:42.477   -- File entry --
+2026-12-05 18:59:42.479   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\log_error.html
+2026-12-05 18:59:42.481   Time stamp of our file: 2011-12-12 23:48:22.000
+2026-12-05 18:59:42.481   Installing the file.
+2026-12-05 18:59:42.487   Successfully installed the file.
+2026-12-05 18:59:42.487   -- File entry --
+2026-12-05 18:59:42.489   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\log_index.html
+2026-12-05 18:59:42.491   Time stamp of our file: 2011-12-12 23:49:20.000
+2026-12-05 18:59:42.491   Installing the file.
+2026-12-05 18:59:42.497   Successfully installed the file.
+2026-12-05 18:59:42.497   -- File entry --
+2026-12-05 18:59:42.499   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\log_server.html
+2026-12-05 18:59:42.501   Time stamp of our file: 2011-12-12 23:49:48.000
+2026-12-05 18:59:42.501   Installing the file.
+2026-12-05 18:59:42.506   Successfully installed the file.
+2026-12-05 18:59:42.509   -- File entry --
+2026-12-05 18:59:42.509   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\memory.xml
+2026-12-05 18:59:42.511   Time stamp of our file: 2009-12-28 09:33:04.000
+2026-12-05 18:59:42.511   Installing the file.
+2026-12-05 18:59:42.515   Successfully installed the file.
+2026-12-05 18:59:42.517   -- File entry --
+2026-12-05 18:59:42.519   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\merge.html
+2026-12-05 18:59:42.519   Time stamp of our file: 2010-09-15 15:16:48.000
+2026-12-05 18:59:42.519   Installing the file.
+2026-12-05 18:59:42.525   Successfully installed the file.
+2026-12-05 18:59:42.525   -- File entry --
+2026-12-05 18:59:42.527   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\preferences.html
+2026-12-05 18:59:42.529   Time stamp of our file: 2012-04-12 00:30:26.000
+2026-12-05 18:59:42.529   Installing the file.
+2026-12-05 18:59:42.535   Successfully installed the file.
+2026-12-05 18:59:42.535   -- File entry --
+2026-12-05 18:59:42.537   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\users_add.html
+2026-12-05 18:59:42.539   Time stamp of our file: 2009-06-09 16:15:34.000
+2026-12-05 18:59:42.539   Installing the file.
+2026-12-05 18:59:42.545   Successfully installed the file.
+2026-12-05 18:59:42.547   -- File entry --
+2026-12-05 18:59:42.547   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\users_edit.html
+2026-12-05 18:59:42.549   Time stamp of our file: 2009-07-11 01:53:22.000
+2026-12-05 18:59:42.549   Installing the file.
+2026-12-05 18:59:42.555   Successfully installed the file.
+2026-12-05 18:59:42.555   -- File entry --
+2026-12-05 18:59:42.559   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\users_index.html
+2026-12-05 18:59:42.559   Time stamp of our file: 2011-12-14 22:36:58.000
+2026-12-05 18:59:42.559   Installing the file.
+2026-12-05 18:59:42.565   Successfully installed the file.
+2026-12-05 18:59:42.567   -- File entry --
+2026-12-05 18:59:42.569   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\users_permissions.html
+2026-12-05 18:59:42.569   Time stamp of our file: 2012-04-07 07:33:04.000
+2026-12-05 18:59:42.569   Installing the file.
+2026-12-05 18:59:42.573   Successfully installed the file.
+2026-12-05 18:59:42.575   -- File entry --
+2026-12-05 18:59:42.577   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\users_view.html
+2026-12-05 18:59:42.579   Time stamp of our file: 2009-07-11 23:44:44.000
+2026-12-05 18:59:42.579   Installing the file.
+2026-12-05 18:59:42.587   Successfully installed the file.
+2026-12-05 18:59:42.587   -- File entry --
+2026-12-05 18:59:42.589   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\users_welcome.html
+2026-12-05 18:59:42.589   Time stamp of our file: 2008-07-07 03:58:56.000
+2026-12-05 18:59:42.591   Installing the file.
+2026-12-05 18:59:42.595   Successfully installed the file.
+2026-12-05 18:59:42.595   -- File entry --
+2026-12-05 18:59:42.597   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\view.html
+2026-12-05 18:59:42.599   Time stamp of our file: 2010-09-15 15:16:42.000
+2026-12-05 18:59:42.599   Installing the file.
+2026-12-05 18:59:42.603   Successfully installed the file.
+2026-12-05 18:59:42.605   -- File entry --
+2026-12-05 18:59:42.608   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\glossaries\add.html
+2026-12-05 18:59:42.608   Time stamp of our file: 2010-09-15 13:14:02.000
+2026-12-05 18:59:42.608   Installing the file.
+2026-12-05 18:59:42.610   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\glossaries
+2026-12-05 18:59:42.617   Successfully installed the file.
+2026-12-05 18:59:42.617   -- File entry --
+2026-12-05 18:59:42.619   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\glossaries\index.html
+2026-12-05 18:59:42.621   Time stamp of our file: 2010-03-05 21:09:02.000
+2026-12-05 18:59:42.621   Installing the file.
+2026-12-05 18:59:42.629   Successfully installed the file.
+2026-12-05 18:59:42.631   -- File entry --
+2026-12-05 18:59:42.633   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\memories\add.html
+2026-12-05 18:59:42.635   Time stamp of our file: 2010-09-15 13:14:02.000
+2026-12-05 18:59:42.635   Installing the file.
+2026-12-05 18:59:42.637   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\memories
+2026-12-05 18:59:42.643   Successfully installed the file.
+2026-12-05 18:59:42.645   -- File entry --
+2026-12-05 18:59:42.647   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\memories\index.html
+2026-12-05 18:59:42.647   Time stamp of our file: 2010-03-17 19:56:24.000
+2026-12-05 18:59:42.649   Installing the file.
+2026-12-05 18:59:42.655   Successfully installed the file.
+2026-12-05 18:59:42.656   -- File entry --
+2026-12-05 18:59:42.658   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\records\add.html
+2026-12-05 18:59:42.658   Time stamp of our file: 2010-03-05 21:59:50.000
+2026-12-05 18:59:42.660   Installing the file.
+2026-12-05 18:59:42.660   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\records
+2026-12-05 18:59:42.664   Successfully installed the file.
+2026-12-05 18:59:42.666   -- File entry --
+2026-12-05 18:59:42.666   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\records\edit.html
+2026-12-05 18:59:42.668   Time stamp of our file: 2010-03-05 21:01:44.000
+2026-12-05 18:59:42.668   Installing the file.
+2026-12-05 18:59:42.675   Successfully installed the file.
+2026-12-05 18:59:42.675   -- File entry --
+2026-12-05 18:59:42.677   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\records\view.html
+2026-12-05 18:59:42.679   Time stamp of our file: 2010-03-05 21:01:44.000
+2026-12-05 18:59:42.679   Installing the file.
+2026-12-05 18:59:42.683   Successfully installed the file.
+2026-12-05 18:59:42.683   -- File entry --
+2026-12-05 18:59:42.685   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\search\base.html
+2026-12-05 18:59:42.687   Time stamp of our file: 2011-01-04 05:58:06.000
+2026-12-05 18:59:42.687   Installing the file.
+2026-12-05 18:59:42.689   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\search
+2026-12-05 18:59:42.693   Successfully installed the file.
+2026-12-05 18:59:42.693   -- File entry --
+2026-12-05 18:59:42.695   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\search\globalreplace.html
+2026-12-05 18:59:42.701   Time stamp of our file: 2011-01-04 05:58:06.000
+2026-12-05 18:59:42.701   Installing the file.
+2026-12-05 18:59:42.707   Successfully installed the file.
+2026-12-05 18:59:42.709   -- File entry --
+2026-12-05 18:59:42.709   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\search\globalsearch.html
+2026-12-05 18:59:42.711   Time stamp of our file: 2014-01-20 20:38:52.000
+2026-12-05 18:59:42.711   Installing the file.
+2026-12-05 18:59:42.715   Successfully installed the file.
+2026-12-05 18:59:42.717   -- File entry --
+2026-12-05 18:59:42.718   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\search\help.html
+2026-12-05 18:59:42.720   Time stamp of our file: 2011-01-01 09:57:32.000
+2026-12-05 18:59:42.720   Installing the file.
+2026-12-05 18:59:42.727   Successfully installed the file.
+2026-12-05 18:59:42.727   -- File entry --
+2026-12-05 18:59:42.729   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\search\replace.html
+2026-12-05 18:59:42.731   Time stamp of our file: 2011-01-04 05:58:06.000
+2026-12-05 18:59:42.731   Installing the file.
+2026-12-05 18:59:42.737   Successfully installed the file.
+2026-12-05 18:59:42.737   -- File entry --
+2026-12-05 18:59:42.741   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\templates\search\search.html
+2026-12-05 18:59:42.741   Time stamp of our file: 2011-02-05 17:30:06.000
+2026-12-05 18:59:42.741   Installing the file.
+2026-12-05 18:59:42.747   Successfully installed the file.
+2026-12-05 18:59:42.749   -- File entry --
+2026-12-05 18:59:42.750   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\admin_index.html.py
+2026-12-05 18:59:42.752   Time stamp of our file: 2011-12-12 23:47:04.000
+2026-12-05 18:59:42.752   Installing the file.
+2026-12-05 18:59:42.758   Successfully installed the file.
+2026-12-05 18:59:42.758   -- File entry --
+2026-12-05 18:59:42.761   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\admin_index.html.pyc
+2026-12-05 18:59:42.761   Time stamp of our file: 2013-11-30 16:31:52.000
+2026-12-05 18:59:42.763   Installing the file.
+2026-12-05 18:59:42.768   Successfully installed the file.
+2026-12-05 18:59:42.770   -- File entry --
+2026-12-05 18:59:42.772   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\base.html.py
+2026-12-05 18:59:42.774   Time stamp of our file: 2011-07-21 20:23:48.000
+2026-12-05 18:59:42.774   Installing the file.
+2026-12-05 18:59:42.778   Successfully installed the file.
+2026-12-05 18:59:42.780   -- File entry --
+2026-12-05 18:59:42.782   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\base.html.pyc
+2026-12-05 18:59:42.784   Time stamp of our file: 2015-01-01 10:28:52.000
+2026-12-05 18:59:42.784   Installing the file.
+2026-12-05 18:59:42.788   Successfully installed the file.
+2026-12-05 18:59:42.790   -- File entry --
+2026-12-05 18:59:42.792   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\browse.html.py
+2026-12-05 18:59:42.792   Time stamp of our file: 2011-09-20 00:28:02.000
+2026-12-05 18:59:42.794   Installing the file.
+2026-12-05 18:59:42.798   Successfully installed the file.
+2026-12-05 18:59:42.800   -- File entry --
+2026-12-05 18:59:42.802   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\browse.html.pyc
+2026-12-05 18:59:42.804   Time stamp of our file: 2015-01-05 20:44:38.000
+2026-12-05 18:59:42.804   Installing the file.
+2026-12-05 18:59:42.811   Successfully installed the file.
+2026-12-05 18:59:42.811   -- File entry --
+2026-12-05 18:59:42.814   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\create_repo.html.py
+2026-12-05 18:59:42.814   Time stamp of our file: 2011-12-12 22:54:50.000
+2026-12-05 18:59:42.816   Installing the file.
+2026-12-05 18:59:42.823   Successfully installed the file.
+2026-12-05 18:59:42.823   -- File entry --
+2026-12-05 18:59:42.825   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\create_repo.html.pyc
+2026-12-05 18:59:42.825   Time stamp of our file: 2014-09-28 12:33:48.000
+2026-12-05 18:59:42.827   Installing the file.
+2026-12-05 18:59:42.832   Successfully installed the file.
+2026-12-05 18:59:42.832   -- File entry --
+2026-12-05 18:59:42.834   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\download_tmx.html.py
+2026-12-05 18:59:42.834   Time stamp of our file: 2013-01-03 20:10:36.000
+2026-12-05 18:59:42.834   Installing the file.
+2026-12-05 18:59:42.834   Successfully installed the file.
+2026-12-05 18:59:42.845   -- File entry --
+2026-12-05 18:59:42.849   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\download_tmx.html.pyc
+2026-12-05 18:59:42.851   Time stamp of our file: 2015-01-01 10:28:52.000
+2026-12-05 18:59:42.851   Installing the file.
+2026-12-05 18:59:42.856   Successfully installed the file.
+2026-12-05 18:59:42.858   -- File entry --
+2026-12-05 18:59:42.860   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\edit_repo.html.py
+2026-12-05 18:59:42.861   Time stamp of our file: 2011-12-12 23:43:54.000
+2026-12-05 18:59:42.861   Installing the file.
+2026-12-05 18:59:42.868   Successfully installed the file.
+2026-12-05 18:59:42.870   -- File entry --
+2026-12-05 18:59:42.872   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\edit_repo.html.pyc
+2026-12-05 18:59:42.872   Time stamp of our file: 2011-12-12 23:43:54.000
+2026-12-05 18:59:42.872   Installing the file.
+2026-12-05 18:59:42.876   Successfully installed the file.
+2026-12-05 18:59:42.877   -- File entry --
+2026-12-05 18:59:42.880   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\exit.html.py
+2026-12-05 18:59:42.880   Time stamp of our file: 2011-07-21 20:24:06.000
+2026-12-05 18:59:42.882   Installing the file.
+2026-12-05 18:59:42.886   Successfully installed the file.
+2026-12-05 18:59:42.888   -- File entry --
+2026-12-05 18:59:42.890   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\exit.html.pyc
+2026-12-05 18:59:42.890   Time stamp of our file: 2015-01-05 20:40:06.000
+2026-12-05 18:59:42.900   Installing the file.
+2026-12-05 18:59:42.904   Successfully installed the file.
+2026-12-05 18:59:42.904   -- File entry --
+2026-12-05 18:59:42.905   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries_add.html.py
+2026-12-05 18:59:42.908   Time stamp of our file: 2009-11-27 19:08:26.000
+2026-12-05 18:59:42.908   Installing the file.
+2026-12-05 18:59:42.914   Successfully installed the file.
+2026-12-05 18:59:42.914   -- File entry --
+2026-12-05 18:59:42.918   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries_add.html.pyc
+2026-12-05 18:59:42.918   Time stamp of our file: 2009-11-27 19:08:26.000
+2026-12-05 18:59:42.918   Installing the file.
+2026-12-05 18:59:42.924   Successfully installed the file.
+2026-12-05 18:59:42.925   -- File entry --
+2026-12-05 18:59:42.927   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries_index.html.py
+2026-12-05 18:59:42.927   Time stamp of our file: 2009-11-27 19:07:08.000
+2026-12-05 18:59:42.927   Installing the file.
+2026-12-05 18:59:42.933   Successfully installed the file.
+2026-12-05 18:59:42.935   -- File entry --
+2026-12-05 18:59:42.937   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries_index.html.pyc
+2026-12-05 18:59:42.937   Time stamp of our file: 2009-12-28 03:59:04.000
+2026-12-05 18:59:42.937   Installing the file.
+2026-12-05 18:59:42.943   Successfully installed the file.
+2026-12-05 18:59:42.943   -- File entry --
+2026-12-05 18:59:42.945   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\help.html.py
+2026-12-05 18:59:42.947   Time stamp of our file: 2009-12-12 00:42:00.000
+2026-12-05 18:59:42.947   Installing the file.
+2026-12-05 18:59:42.951   Successfully installed the file.
+2026-12-05 18:59:42.953   -- File entry --
+2026-12-05 18:59:42.955   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\help.html.pyc
+2026-12-05 18:59:42.957   Time stamp of our file: 2010-03-17 00:45:02.000
+2026-12-05 18:59:42.957   Installing the file.
+2026-12-05 18:59:42.963   Successfully installed the file.
+2026-12-05 18:59:42.965   -- File entry --
+2026-12-05 18:59:42.965   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\index.html.py
+2026-12-05 18:59:42.967   Time stamp of our file: 2011-12-12 23:52:12.000
+2026-12-05 18:59:42.967   Installing the file.
+2026-12-05 18:59:42.971   Successfully installed the file.
+2026-12-05 18:59:42.973   -- File entry --
+2026-12-05 18:59:42.975   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\index.html.pyc
+2026-12-05 18:59:42.977   Time stamp of our file: 2015-01-05 20:38:52.000
+2026-12-05 18:59:42.977   Installing the file.
+2026-12-05 18:59:42.979   Successfully installed the file.
+2026-12-05 18:59:42.981   -- File entry --
+2026-12-05 18:59:42.983   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\login.html.py
+2026-12-05 18:59:42.983   Time stamp of our file: 2011-07-21 20:23:56.000
+2026-12-05 18:59:42.983   Installing the file.
+2026-12-05 18:59:42.989   Successfully installed the file.
+2026-12-05 18:59:42.989   -- File entry --
+2026-12-05 18:59:42.991   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\login.html.pyc
+2026-12-05 18:59:42.993   Time stamp of our file: 2015-01-05 20:42:28.000
+2026-12-05 18:59:42.993   Installing the file.
+2026-12-05 18:59:42.997   Successfully installed the file.
+2026-12-05 18:59:42.999   -- File entry --
+2026-12-05 18:59:43.002   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\log_error.html.py
+2026-12-05 18:59:43.002   Time stamp of our file: 2011-12-12 23:49:34.000
+2026-12-05 18:59:43.002   Installing the file.
+2026-12-05 18:59:43.009   Successfully installed the file.
+2026-12-05 18:59:43.012   -- File entry --
+2026-12-05 18:59:43.014   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\log_error.html.pyc
+2026-12-05 18:59:43.014   Time stamp of our file: 2013-01-03 23:25:30.000
+2026-12-05 18:59:43.016   Installing the file.
+2026-12-05 18:59:43.020   Successfully installed the file.
+2026-12-05 18:59:43.020   -- File entry --
+2026-12-05 18:59:43.024   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\log_index.html.py
+2026-12-05 18:59:43.024   Time stamp of our file: 2011-12-12 23:49:26.000
+2026-12-05 18:59:43.024   Installing the file.
+2026-12-05 18:59:43.028   Successfully installed the file.
+2026-12-05 18:59:43.030   -- File entry --
+2026-12-05 18:59:43.032   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\log_index.html.pyc
+2026-12-05 18:59:43.032   Time stamp of our file: 2013-01-03 23:24:34.000
+2026-12-05 18:59:43.034   Installing the file.
+2026-12-05 18:59:43.038   Successfully installed the file.
+2026-12-05 18:59:43.040   -- File entry --
+2026-12-05 18:59:43.042   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\log_server.html.py
+2026-12-05 18:59:43.044   Time stamp of our file: 2011-12-12 23:49:50.000
+2026-12-05 18:59:43.044   Installing the file.
+2026-12-05 18:59:43.048   Successfully installed the file.
+2026-12-05 18:59:43.051   -- File entry --
+2026-12-05 18:59:43.053   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\log_server.html.pyc
+2026-12-05 18:59:43.054   Time stamp of our file: 2013-01-03 23:25:32.000
+2026-12-05 18:59:43.054   Installing the file.
+2026-12-05 18:59:43.060   Successfully installed the file.
+2026-12-05 18:59:43.060   -- File entry --
+2026-12-05 18:59:43.062   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories_add.html.py
+2026-12-05 18:59:43.064   Time stamp of our file: 2009-11-27 19:08:26.000
+2026-12-05 18:59:43.064   Installing the file.
+2026-12-05 18:59:43.068   Successfully installed the file.
+2026-12-05 18:59:43.070   -- File entry --
+2026-12-05 18:59:43.071   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories_add.html.pyc
+2026-12-05 18:59:43.071   Time stamp of our file: 2009-11-27 19:08:26.000
+2026-12-05 18:59:43.071   Installing the file.
+2026-12-05 18:59:43.076   Successfully installed the file.
+2026-12-05 18:59:43.078   -- File entry --
+2026-12-05 18:59:43.080   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories_index.html.py
+2026-12-05 18:59:43.080   Time stamp of our file: 2009-11-27 19:07:06.000
+2026-12-05 18:59:43.082   Installing the file.
+2026-12-05 18:59:43.086   Successfully installed the file.
+2026-12-05 18:59:43.086   -- File entry --
+2026-12-05 18:59:43.088   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories_index.html.pyc
+2026-12-05 18:59:43.090   Time stamp of our file: 2009-12-28 03:59:04.000
+2026-12-05 18:59:43.090   Installing the file.
+2026-12-05 18:59:43.094   Successfully installed the file.
+2026-12-05 18:59:43.094   -- File entry --
+2026-12-05 18:59:43.098   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memory.xml.py
+2026-12-05 18:59:43.098   Time stamp of our file: 2011-07-21 20:25:52.000
+2026-12-05 18:59:43.098   Installing the file.
+2026-12-05 18:59:43.105   Successfully installed the file.
+2026-12-05 18:59:43.107   -- File entry --
+2026-12-05 18:59:43.109   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memory.xml.pyc
+2026-12-05 18:59:43.109   Time stamp of our file: 2015-01-01 10:28:30.000
+2026-12-05 18:59:43.109   Installing the file.
+2026-12-05 18:59:43.116   Successfully installed the file.
+2026-12-05 18:59:43.116   -- File entry --
+2026-12-05 18:59:43.118   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\merge.html.py
+2026-12-05 18:59:43.120   Time stamp of our file: 2013-11-30 16:07:04.000
+2026-12-05 18:59:43.120   Installing the file.
+2026-12-05 18:59:43.124   Successfully installed the file.
+2026-12-05 18:59:43.126   -- File entry --
+2026-12-05 18:59:43.128   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\merge.html.pyc
+2026-12-05 18:59:43.128   Time stamp of our file: 2013-11-30 16:07:04.000
+2026-12-05 18:59:43.128   Installing the file.
+2026-12-05 18:59:43.132   Successfully installed the file.
+2026-12-05 18:59:43.133   -- File entry --
+2026-12-05 18:59:43.138   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\preferences.html.py
+2026-12-05 18:59:43.138   Time stamp of our file: 2012-04-12 00:35:52.000
+2026-12-05 18:59:43.138   Installing the file.
+2026-12-05 18:59:43.142   Successfully installed the file.
+2026-12-05 18:59:43.144   -- File entry --
+2026-12-05 18:59:43.146   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\preferences.html.pyc
+2026-12-05 18:59:43.146   Time stamp of our file: 2013-12-01 14:34:04.000
+2026-12-05 18:59:43.146   Installing the file.
+2026-12-05 18:59:43.152   Successfully installed the file.
+2026-12-05 18:59:43.154   -- File entry --
+2026-12-05 18:59:43.156   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records_edit.html.py
+2026-12-05 18:59:43.156   Time stamp of our file: 2009-12-12 02:41:12.000
+2026-12-05 18:59:43.156   Installing the file.
+2026-12-05 18:59:43.162   Successfully installed the file.
+2026-12-05 18:59:43.164   -- File entry --
+2026-12-05 18:59:43.166   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records_edit.html.pyc
+2026-12-05 18:59:43.168   Time stamp of our file: 2009-12-28 04:22:42.000
+2026-12-05 18:59:43.168   Installing the file.
+2026-12-05 18:59:43.172   Successfully installed the file.
+2026-12-05 18:59:43.174   -- File entry --
+2026-12-05 18:59:43.176   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records_view.html.py
+2026-12-05 18:59:43.176   Time stamp of our file: 2009-12-12 00:30:08.000
+2026-12-05 18:59:43.176   Installing the file.
+2026-12-05 18:59:43.181   Successfully installed the file.
+2026-12-05 18:59:43.183   -- File entry --
+2026-12-05 18:59:43.183   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records_view.html.pyc
+2026-12-05 18:59:43.185   Time stamp of our file: 2009-12-28 04:22:48.000
+2026-12-05 18:59:43.185   Installing the file.
+2026-12-05 18:59:43.192   Successfully installed the file.
+2026-12-05 18:59:43.194   -- File entry --
+2026-12-05 18:59:43.196   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\replace.html.py
+2026-12-05 18:59:43.197   Time stamp of our file: 2009-12-12 00:41:06.000
+2026-12-05 18:59:43.197   Installing the file.
+2026-12-05 18:59:43.210   Successfully installed the file.
+2026-12-05 18:59:43.210   -- File entry --
+2026-12-05 18:59:43.213   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\replace.html.pyc
+2026-12-05 18:59:43.216   Time stamp of our file: 2009-12-12 00:41:06.000
+2026-12-05 18:59:43.217   Installing the file.
+2026-12-05 18:59:43.221   Successfully installed the file.
+2026-12-05 18:59:43.223   -- File entry --
+2026-12-05 18:59:43.225   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search.html.py
+2026-12-05 18:59:43.225   Time stamp of our file: 2009-12-12 00:40:02.000
+2026-12-05 18:59:43.225   Installing the file.
+2026-12-05 18:59:43.233   Successfully installed the file.
+2026-12-05 18:59:43.235   -- File entry --
+2026-12-05 18:59:43.237   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search.html.pyc
+2026-12-05 18:59:43.237   Time stamp of our file: 2009-12-28 04:22:22.000
+2026-12-05 18:59:43.239   Installing the file.
+2026-12-05 18:59:43.247   Successfully installed the file.
+2026-12-05 18:59:43.247   -- File entry --
+2026-12-05 18:59:43.249   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_add.html.py
+2026-12-05 18:59:43.252   Time stamp of our file: 2011-12-10 13:22:10.000
+2026-12-05 18:59:43.252   Installing the file.
+2026-12-05 18:59:43.256   Successfully installed the file.
+2026-12-05 18:59:43.258   -- File entry --
+2026-12-05 18:59:43.273   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_add.html.pyc
+2026-12-05 18:59:43.273   Time stamp of our file: 2012-04-15 11:46:18.000
+2026-12-05 18:59:43.275   Installing the file.
+2026-12-05 18:59:43.279   Successfully installed the file.
+2026-12-05 18:59:43.281   -- File entry --
+2026-12-05 18:59:43.283   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_edit.html.py
+2026-12-05 18:59:43.285   Time stamp of our file: 2011-12-10 13:19:08.000
+2026-12-05 18:59:43.285   Installing the file.
+2026-12-05 18:59:43.291   Successfully installed the file.
+2026-12-05 18:59:43.293   -- File entry --
+2026-12-05 18:59:43.296   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_edit.html.pyc
+2026-12-05 18:59:43.296   Time stamp of our file: 2011-12-10 13:19:08.000
+2026-12-05 18:59:43.296   Installing the file.
+2026-12-05 18:59:43.300   Successfully installed the file.
+2026-12-05 18:59:43.302   -- File entry --
+2026-12-05 18:59:43.303   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_index.html.py
+2026-12-05 18:59:43.305   Time stamp of our file: 2011-12-14 22:37:02.000
+2026-12-05 18:59:43.305   Installing the file.
+2026-12-05 18:59:43.309   Successfully installed the file.
+2026-12-05 18:59:43.312   -- File entry --
+2026-12-05 18:59:43.314   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_index.html.pyc
+2026-12-05 18:59:43.316   Time stamp of our file: 2013-11-30 16:31:56.000
+2026-12-05 18:59:43.316   Installing the file.
+2026-12-05 18:59:43.323   Successfully installed the file.
+2026-12-05 18:59:43.323   -- File entry --
+2026-12-05 18:59:43.325   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_permissions.html.py
+2026-12-05 18:59:43.327   Time stamp of our file: 2012-04-07 07:33:10.000
+2026-12-05 18:59:43.327   Installing the file.
+2026-12-05 18:59:43.334   Successfully installed the file.
+2026-12-05 18:59:43.335   -- File entry --
+2026-12-05 18:59:43.337   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_permissions.html.pyc
+2026-12-05 18:59:43.337   Time stamp of our file: 2013-04-23 06:37:16.000
+2026-12-05 18:59:43.339   Installing the file.
+2026-12-05 18:59:43.345   Successfully installed the file.
+2026-12-05 18:59:43.350   -- File entry --
+2026-12-05 18:59:43.352   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_view.html.py
+2026-12-05 18:59:43.355   Time stamp of our file: 2011-12-10 13:06:00.000
+2026-12-05 18:59:43.355   Installing the file.
+2026-12-05 18:59:43.359   Successfully installed the file.
+2026-12-05 18:59:43.361   -- File entry --
+2026-12-05 18:59:43.363   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_view.html.pyc
+2026-12-05 18:59:43.365   Time stamp of our file: 2012-11-24 22:36:44.000
+2026-12-05 18:59:43.365   Installing the file.
+2026-12-05 18:59:43.371   Successfully installed the file.
+2026-12-05 18:59:43.371   -- File entry --
+2026-12-05 18:59:43.373   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_welcome.html.py
+2026-12-05 18:59:43.375   Time stamp of our file: 2012-01-16 07:19:58.000
+2026-12-05 18:59:43.379   Installing the file.
+2026-12-05 18:59:43.386   Successfully installed the file.
+2026-12-05 18:59:43.386   -- File entry --
+2026-12-05 18:59:43.391   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\users_welcome.html.pyc
+2026-12-05 18:59:43.391   Time stamp of our file: 2015-01-05 20:38:32.000
+2026-12-05 18:59:43.393   Installing the file.
+2026-12-05 18:59:43.393   Successfully installed the file.
+2026-12-05 18:59:43.393   -- File entry --
+2026-12-05 18:59:43.393   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\view.html.py
+2026-12-05 18:59:43.407   Time stamp of our file: 2011-09-20 00:27:34.000
+2026-12-05 18:59:43.407   Installing the file.
+2026-12-05 18:59:43.414   Successfully installed the file.
+2026-12-05 18:59:43.414   -- File entry --
+2026-12-05 18:59:43.416   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\view.html.pyc
+2026-12-05 18:59:43.418   Time stamp of our file: 2015-01-05 20:39:16.000
+2026-12-05 18:59:43.418   Installing the file.
+2026-12-05 18:59:43.425   Successfully installed the file.
+2026-12-05 18:59:43.427   -- File entry --
+2026-12-05 18:59:43.429   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries\add.html.py
+2026-12-05 18:59:43.431   Time stamp of our file: 2013-01-01 18:50:08.000
+2026-12-05 18:59:43.431   Installing the file.
+2026-12-05 18:59:43.431   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries
+2026-12-05 18:59:43.435   Successfully installed the file.
+2026-12-05 18:59:43.437   -- File entry --
+2026-12-05 18:59:43.439   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries\add.html.pyc
+2026-12-05 18:59:43.441   Time stamp of our file: 2014-09-28 12:42:24.000
+2026-12-05 18:59:43.441   Installing the file.
+2026-12-05 18:59:43.447   Successfully installed the file.
+2026-12-05 18:59:43.450   -- File entry --
+2026-12-05 18:59:43.451   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries\index.html.py
+2026-12-05 18:59:43.453   Time stamp of our file: 2011-07-21 20:23:54.000
+2026-12-05 18:59:43.453   Installing the file.
+2026-12-05 18:59:43.459   Successfully installed the file.
+2026-12-05 18:59:43.461   -- File entry --
+2026-12-05 18:59:43.463   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\glossaries\index.html.pyc
+2026-12-05 18:59:43.465   Time stamp of our file: 2015-01-05 20:39:10.000
+2026-12-05 18:59:43.465   Installing the file.
+2026-12-05 18:59:43.473   Successfully installed the file.
+2026-12-05 18:59:43.475   -- File entry --
+2026-12-05 18:59:43.478   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories\add.html.py
+2026-12-05 18:59:43.480   Time stamp of our file: 2013-01-01 18:50:08.000
+2026-12-05 18:59:43.480   Installing the file.
+2026-12-05 18:59:43.480   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories
+2026-12-05 18:59:43.484   Successfully installed the file.
+2026-12-05 18:59:43.487   -- File entry --
+2026-12-05 18:59:43.489   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories\add.html.pyc
+2026-12-05 18:59:43.491   Time stamp of our file: 2014-09-28 12:34:48.000
+2026-12-05 18:59:43.491   Installing the file.
+2026-12-05 18:59:43.495   Successfully installed the file.
+2026-12-05 18:59:43.497   -- File entry --
+2026-12-05 18:59:43.499   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories\index.html.py
+2026-12-05 18:59:43.499   Time stamp of our file: 2011-07-21 20:23:52.000
+2026-12-05 18:59:43.502   Installing the file.
+2026-12-05 18:59:43.507   Successfully installed the file.
+2026-12-05 18:59:43.507   -- File entry --
+2026-12-05 18:59:43.509   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\memories\index.html.pyc
+2026-12-05 18:59:43.511   Time stamp of our file: 2015-01-05 20:39:00.000
+2026-12-05 18:59:43.511   Installing the file.
+2026-12-05 18:59:43.518   Successfully installed the file.
+2026-12-05 18:59:43.518   -- File entry --
+2026-12-05 18:59:43.519   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\add.html.py
+2026-12-05 18:59:43.521   Time stamp of our file: 2011-12-15 20:05:56.000
+2026-12-05 18:59:43.521   Installing the file.
+2026-12-05 18:59:43.523   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records
+2026-12-05 18:59:43.530   Successfully installed the file.
+2026-12-05 18:59:43.532   -- File entry --
+2026-12-05 18:59:43.533   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\add.html.pyc
+2026-12-05 18:59:43.535   Time stamp of our file: 2012-04-08 09:03:40.000
+2026-12-05 18:59:43.535   Installing the file.
+2026-12-05 18:59:43.541   Successfully installed the file.
+2026-12-05 18:59:43.541   -- File entry --
+2026-12-05 18:59:43.545   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\edit.html.py
+2026-12-05 18:59:43.545   Time stamp of our file: 2010-03-16 17:23:58.000
+2026-12-05 18:59:43.548   Installing the file.
+2026-12-05 18:59:43.553   Successfully installed the file.
+2026-12-05 18:59:43.555   -- File entry --
+2026-12-05 18:59:43.557   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\edit.html.pyc
+2026-12-05 18:59:43.559   Time stamp of our file: 2010-03-16 17:23:58.000
+2026-12-05 18:59:43.559   Installing the file.
+2026-12-05 18:59:43.567   Successfully installed the file.
+2026-12-05 18:59:43.569   -- File entry --
+2026-12-05 18:59:43.573   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\records_edit.html.py
+2026-12-05 18:59:43.573   Time stamp of our file: 2010-03-05 21:01:46.000
+2026-12-05 18:59:43.576   Installing the file.
+2026-12-05 18:59:43.583   Successfully installed the file.
+2026-12-05 18:59:43.585   -- File entry --
+2026-12-05 18:59:43.587   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\records_edit.html.pyc
+2026-12-05 18:59:43.589   Time stamp of our file: 2010-03-05 21:01:46.000
+2026-12-05 18:59:43.589   Installing the file.
+2026-12-05 18:59:43.595   Successfully installed the file.
+2026-12-05 18:59:43.595   -- File entry --
+2026-12-05 18:59:43.597   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\records_view.html.py
+2026-12-05 18:59:43.599   Time stamp of our file: 2010-03-05 21:02:04.000
+2026-12-05 18:59:43.601   Installing the file.
+2026-12-05 18:59:43.605   Successfully installed the file.
+2026-12-05 18:59:43.608   -- File entry --
+2026-12-05 18:59:43.610   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\records_view.html.pyc
+2026-12-05 18:59:43.612   Time stamp of our file: 2010-03-05 21:02:04.000
+2026-12-05 18:59:43.612   Installing the file.
+2026-12-05 18:59:43.620   Successfully installed the file.
+2026-12-05 18:59:43.620   -- File entry --
+2026-12-05 18:59:43.622   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\view.html.py
+2026-12-05 18:59:43.624   Time stamp of our file: 2011-11-19 12:11:04.000
+2026-12-05 18:59:43.624   Installing the file.
+2026-12-05 18:59:43.631   Successfully installed the file.
+2026-12-05 18:59:43.631   -- File entry --
+2026-12-05 18:59:43.633   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\records\view.html.pyc
+2026-12-05 18:59:43.635   Time stamp of our file: 2012-04-08 09:03:50.000
+2026-12-05 18:59:43.635   Installing the file.
+2026-12-05 18:59:43.642   Successfully installed the file.
+2026-12-05 18:59:43.642   -- File entry --
+2026-12-05 18:59:43.644   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\base.html.py
+2026-12-05 18:59:43.646   Time stamp of our file: 2013-11-30 16:07:04.000
+2026-12-05 18:59:43.647   Installing the file.
+2026-12-05 18:59:43.647   Creating directory: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search
+2026-12-05 18:59:43.653   Successfully installed the file.
+2026-12-05 18:59:43.655   -- File entry --
+2026-12-05 18:59:43.658   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\base.html.pyc
+2026-12-05 18:59:43.658   Time stamp of our file: 2013-11-30 16:07:04.000
+2026-12-05 18:59:43.660   Installing the file.
+2026-12-05 18:59:43.665   Successfully installed the file.
+2026-12-05 18:59:43.665   -- File entry --
+2026-12-05 18:59:43.667   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\globalreplace.html.py
+2026-12-05 18:59:43.669   Time stamp of our file: 2010-09-16 01:16:38.000
+2026-12-05 18:59:43.669   Installing the file.
+2026-12-05 18:59:43.675   Successfully installed the file.
+2026-12-05 18:59:43.675   -- File entry --
+2026-12-05 18:59:43.677   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\globalreplace.html.pyc
+2026-12-05 18:59:43.679   Time stamp of our file: 2010-09-16 01:16:38.000
+2026-12-05 18:59:43.679   Installing the file.
+2026-12-05 18:59:43.685   Successfully installed the file.
+2026-12-05 18:59:43.685   -- File entry --
+2026-12-05 18:59:43.687   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\globalsearch.html.py
+2026-12-05 18:59:43.689   Time stamp of our file: 2014-01-20 20:39:04.000
+2026-12-05 18:59:43.689   Installing the file.
+2026-12-05 18:59:43.693   Successfully installed the file.
+2026-12-05 18:59:43.695   -- File entry --
+2026-12-05 18:59:43.697   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\globalsearch.html.pyc
+2026-12-05 18:59:43.697   Time stamp of our file: 2014-01-20 20:39:04.000
+2026-12-05 18:59:43.697   Installing the file.
+2026-12-05 18:59:43.703   Successfully installed the file.
+2026-12-05 18:59:43.705   -- File entry --
+2026-12-05 18:59:43.707   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\help.html.py
+2026-12-05 18:59:43.707   Time stamp of our file: 2013-11-30 16:07:04.000
+2026-12-05 18:59:43.710   Installing the file.
+2026-12-05 18:59:43.713   Successfully installed the file.
+2026-12-05 18:59:43.715   -- File entry --
+2026-12-05 18:59:43.717   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\help.html.pyc
+2026-12-05 18:59:43.717   Time stamp of our file: 2013-11-30 16:07:04.000
+2026-12-05 18:59:43.717   Installing the file.
+2026-12-05 18:59:43.721   Successfully installed the file.
+2026-12-05 18:59:43.724   -- File entry --
+2026-12-05 18:59:43.726   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\replace.html.py
+2026-12-05 18:59:43.727   Time stamp of our file: 2013-11-30 16:07:04.000
+2026-12-05 18:59:43.727   Installing the file.
+2026-12-05 18:59:43.731   Successfully installed the file.
+2026-12-05 18:59:43.734   -- File entry --
+2026-12-05 18:59:43.736   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\replace.html.pyc
+2026-12-05 18:59:43.736   Time stamp of our file: 2013-11-30 16:07:04.000
+2026-12-05 18:59:43.738   Installing the file.
+2026-12-05 18:59:43.742   Successfully installed the file.
+2026-12-05 18:59:43.743   -- File entry --
+2026-12-05 18:59:43.745   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\search.html.py
+2026-12-05 18:59:43.745   Time stamp of our file: 2011-12-15 20:06:10.000
+2026-12-05 18:59:43.745   Installing the file.
+2026-12-05 18:59:43.751   Successfully installed the file.
+2026-12-05 18:59:43.753   -- File entry --
+2026-12-05 18:59:43.755   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\modules\search\search.html.pyc
+2026-12-05 18:59:43.755   Time stamp of our file: 2014-09-28 12:39:00.000
+2026-12-05 18:59:43.755   Installing the file.
+2026-12-05 18:59:43.765   Successfully installed the file.
+2026-12-05 18:59:43.765   -- File entry --
+2026-12-05 18:59:43.767   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\MITLicense.txt
+2026-12-05 18:59:43.767   Time stamp of our file: 2008-08-09 09:51:24.000
+2026-12-05 18:59:43.776   Installing the file.
+2026-12-05 18:59:43.782   Successfully installed the file.
+2026-12-05 18:59:43.782   -- File entry --
+2026-12-05 18:59:43.784   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\MITLicenseJ.txt
+2026-12-05 18:59:43.786   Time stamp of our file: 2008-08-09 09:51:24.000
+2026-12-05 18:59:43.786   Installing the file.
+2026-12-05 18:59:43.790   Successfully installed the file.
+2026-12-05 18:59:43.792   -- File entry --
+2026-12-05 18:59:43.794   Dest filename: C:\Program Files (x86)\MemoryServes\media\ajax-loader.gif
+2026-12-05 18:59:43.794   Time stamp of our file: 2008-05-14 04:19:00.000
+2026-12-05 18:59:43.796   Installing the file.
+2026-12-05 18:59:43.796   Creating directory: C:\Program Files (x86)\MemoryServes\media
+2026-12-05 18:59:43.820   Successfully installed the file.
+2026-12-05 18:59:43.820   -- File entry --
+2026-12-05 18:59:43.824   Dest filename: C:\Program Files (x86)\MemoryServes\media\favicon.ico
+2026-12-05 18:59:43.824   Time stamp of our file: 2008-05-01 20:03:26.000
+2026-12-05 18:59:43.826   Installing the file.
+2026-12-05 18:59:43.844   Successfully installed the file.
+2026-12-05 18:59:43.846   -- File entry --
+2026-12-05 18:59:43.849   Dest filename: C:\Program Files (x86)\MemoryServes\media\MemoryServes.ico
+2026-12-05 18:59:43.851   Time stamp of our file: 2002-10-20 10:35:06.000
+2026-12-05 18:59:43.851   Installing the file.
+2026-12-05 18:59:43.875   Successfully installed the file.
+2026-12-05 18:59:43.877   -- File entry --
+2026-12-05 18:59:43.879   Dest filename: C:\Program Files (x86)\MemoryServes\media\reset-fonts-grids.css
+2026-12-05 18:59:43.881   Time stamp of our file: 2009-06-17 14:52:52.000
+2026-12-05 18:59:43.881   Installing the file.
+2026-12-05 18:59:43.909   Successfully installed the file.
+2026-12-05 18:59:43.911   -- File entry --
+2026-12-05 18:59:43.913   Dest filename: C:\Program Files (x86)\MemoryServes\media\style.css
+2026-12-05 18:59:43.913   Time stamp of our file: 2011-12-11 01:11:08.000
+2026-12-05 18:59:43.915   Installing the file.
+2026-12-05 18:59:43.945   Successfully installed the file.
+2026-12-05 18:59:43.945   -- File entry --
+2026-12-05 18:59:43.947   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\jquery-ui-1.8.custom.css
+2026-12-05 18:59:43.947   Time stamp of our file: 2010-03-23 01:06:28.000
+2026-12-05 18:59:43.949   Installing the file.
+2026-12-05 18:59:43.949   Creating directory: C:\Program Files (x86)\MemoryServes\media\css
+2026-12-05 18:59:43.987   Successfully installed the file.
+2026-12-05 18:59:43.989   -- File entry --
+2026-12-05 18:59:43.991   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-bg_glass_55_c6f769_1x400.png
+2026-12-05 18:59:43.991   Time stamp of our file: 2010-03-23 01:06:22.000
+2026-12-05 18:59:43.991   Installing the file.
+2026-12-05 18:59:44.007   Creating directory: C:\Program Files (x86)\MemoryServes\media\css\images
+2026-12-05 18:59:44.052   Successfully installed the file.
+2026-12-05 18:59:44.054   -- File entry --
+2026-12-05 18:59:44.056   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-bg_gloss-wave_100_ece8da_500x100.png
+2026-12-05 18:59:44.058   Time stamp of our file: 2010-03-23 01:06:22.000
+2026-12-05 18:59:44.058   Installing the file.
+2026-12-05 18:59:44.082   Successfully installed the file.
+2026-12-05 18:59:44.084   -- File entry --
+2026-12-05 18:59:44.086   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-bg_highlight-hard_100_f5f3e5_1x100.png
+2026-12-05 18:59:44.088   Time stamp of our file: 2010-03-23 01:06:20.000
+2026-12-05 18:59:44.088   Installing the file.
+2026-12-05 18:59:44.109   Successfully installed the file.
+2026-12-05 18:59:44.111   -- File entry --
+2026-12-05 18:59:44.113   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-bg_highlight-hard_100_fafaf4_1x100.png
+2026-12-05 18:59:44.113   Time stamp of our file: 2010-03-23 01:06:22.000
+2026-12-05 18:59:44.115   Installing the file.
+2026-12-05 18:59:44.140   Successfully installed the file.
+2026-12-05 18:59:44.140   -- File entry --
+2026-12-05 18:59:44.143   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-bg_highlight-hard_15_459e00_1x100.png
+2026-12-05 18:59:44.143   Time stamp of our file: 2010-03-23 01:06:22.000
+2026-12-05 18:59:44.143   Installing the file.
+2026-12-05 18:59:44.165   Successfully installed the file.
+2026-12-05 18:59:44.168   -- File entry --
+2026-12-05 18:59:44.170   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-bg_highlight-hard_95_cccccc_1x100.png
+2026-12-05 18:59:44.170   Time stamp of our file: 2010-03-23 01:06:28.000
+2026-12-05 18:59:44.170   Installing the file.
+2026-12-05 18:59:44.190   Successfully installed the file.
+2026-12-05 18:59:44.191   -- File entry --
+2026-12-05 18:59:44.193   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-bg_highlight-soft_25_67b021_1x100.png
+2026-12-05 18:59:44.195   Time stamp of our file: 2010-03-23 01:06:22.000
+2026-12-05 18:59:44.197   Installing the file.
+2026-12-05 18:59:44.223   Successfully installed the file.
+2026-12-05 18:59:44.227   -- File entry --
+2026-12-05 18:59:44.229   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-bg_highlight-soft_95_ffedad_1x100.png
+2026-12-05 18:59:44.229   Time stamp of our file: 2010-03-23 01:06:22.000
+2026-12-05 18:59:44.231   Installing the file.
+2026-12-05 18:59:44.253   Successfully installed the file.
+2026-12-05 18:59:44.255   -- File entry --
+2026-12-05 18:59:44.257   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-bg_inset-soft_15_2b2922_1x100.png
+2026-12-05 18:59:44.259   Time stamp of our file: 2010-03-23 01:06:26.000
+2026-12-05 18:59:44.259   Installing the file.
+2026-12-05 18:59:44.281   Successfully installed the file.
+2026-12-05 18:59:44.281   -- File entry --
+2026-12-05 18:59:44.284   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-icons_808080_256x240.png
+2026-12-05 18:59:44.286   Time stamp of our file: 2010-03-23 01:06:24.000
+2026-12-05 18:59:44.286   Installing the file.
+2026-12-05 18:59:44.307   Successfully installed the file.
+2026-12-05 18:59:44.307   -- File entry --
+2026-12-05 18:59:44.311   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-icons_847e71_256x240.png
+2026-12-05 18:59:44.311   Time stamp of our file: 2010-03-23 01:06:24.000
+2026-12-05 18:59:44.311   Installing the file.
+2026-12-05 18:59:44.334   Successfully installed the file.
+2026-12-05 18:59:44.336   -- File entry --
+2026-12-05 18:59:44.338   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-icons_8dc262_256x240.png
+2026-12-05 18:59:44.340   Time stamp of our file: 2010-03-23 01:06:26.000
+2026-12-05 18:59:44.340   Installing the file.
+2026-12-05 18:59:44.366   Successfully installed the file.
+2026-12-05 18:59:44.368   -- File entry --
+2026-12-05 18:59:44.372   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-icons_cd0a0a_256x240.png
+2026-12-05 18:59:44.372   Time stamp of our file: 2010-03-23 01:06:26.000
+2026-12-05 18:59:44.372   Installing the file.
+2026-12-05 18:59:44.405   Successfully installed the file.
+2026-12-05 18:59:44.405   -- File entry --
+2026-12-05 18:59:44.407   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-icons_eeeeee_256x240.png
+2026-12-05 18:59:44.409   Time stamp of our file: 2010-03-23 01:06:26.000
+2026-12-05 18:59:44.409   Installing the file.
+2026-12-05 18:59:44.439   Successfully installed the file.
+2026-12-05 18:59:44.441   -- File entry --
+2026-12-05 18:59:44.443   Dest filename: C:\Program Files (x86)\MemoryServes\media\css\images\ui-icons_ffffff_256x240.png
+2026-12-05 18:59:44.443   Time stamp of our file: 2010-03-23 01:06:26.000
+2026-12-05 18:59:44.445   Installing the file.
+2026-12-05 18:59:44.471   Successfully installed the file.
+2026-12-05 18:59:44.471   -- File entry --
+2026-12-05 18:59:44.473   Dest filename: C:\Program Files (x86)\MemoryServes\media\js\jquery-1.4.2.min.js
+2026-12-05 18:59:44.475   Time stamp of our file: 2010-02-25 04:48:54.000
+2026-12-05 18:59:44.475   Installing the file.
+2026-12-05 18:59:44.477   Creating directory: C:\Program Files (x86)\MemoryServes\media\js
+2026-12-05 18:59:44.493   Successfully installed the file.
+2026-12-05 18:59:44.493   -- File entry --
+2026-12-05 18:59:44.495   Dest filename: C:\Program Files (x86)\MemoryServes\media\js\jquery-ui-1.8.custom.min.js
+2026-12-05 18:59:44.495   Time stamp of our file: 2010-03-23 01:06:28.000
+2026-12-05 18:59:44.497   Installing the file.
+2026-12-05 18:59:44.717   Successfully installed the file.
+2026-12-05 18:59:44.719   -- File entry --
+2026-12-05 18:59:44.721   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\.buildinfo
+2026-12-05 18:59:44.722   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:44.722   Installing the file.
+2026-12-05 18:59:44.722   Creating directory: C:\Program Files (x86)\MemoryServes\media\manual
+2026-12-05 18:59:44.749   Successfully installed the file.
+2026-12-05 18:59:44.751   -- File entry --
+2026-12-05 18:59:44.753   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\admin.html
+2026-12-05 18:59:44.755   Time stamp of our file: 2012-04-12 05:04:48.000
+2026-12-05 18:59:44.755   Installing the file.
+2026-12-05 18:59:44.838   Successfully installed the file.
+2026-12-05 18:59:44.838   -- File entry --
+2026-12-05 18:59:44.840   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\connecting-from-felix.html
+2026-12-05 18:59:44.842   Time stamp of our file: 2012-04-12 05:05:08.000
+2026-12-05 18:59:44.842   Installing the file.
+2026-12-05 18:59:44.906   Successfully installed the file.
+2026-12-05 18:59:44.906   -- File entry --
+2026-12-05 18:59:44.908   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\downloading.html
+2026-12-05 18:59:44.910   Time stamp of our file: 2012-04-12 05:05:16.000
+2026-12-05 18:59:44.910   Installing the file.
+2026-12-05 18:59:44.973   Successfully installed the file.
+2026-12-05 18:59:44.973   -- File entry --
+2026-12-05 18:59:44.975   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\faq.html
+2026-12-05 18:59:44.977   Time stamp of our file: 2012-04-12 05:05:32.000
+2026-12-05 18:59:44.978   Installing the file.
+2026-12-05 18:59:45.032   Successfully installed the file.
+2026-12-05 18:59:45.034   -- File entry --
+2026-12-05 18:59:45.034   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\genindex.html
+2026-12-05 18:59:45.036   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:45.036   Installing the file.
+2026-12-05 18:59:45.093   Successfully installed the file.
+2026-12-05 18:59:45.093   -- File entry --
+2026-12-05 18:59:45.095   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\getting-started.html
+2026-12-05 18:59:45.097   Time stamp of our file: 2012-04-12 05:04:48.000
+2026-12-05 18:59:45.097   Installing the file.
+2026-12-05 18:59:45.159   Successfully installed the file.
+2026-12-05 18:59:45.161   -- File entry --
+2026-12-05 18:59:45.163   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\index.html
+2026-12-05 18:59:45.163   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:45.165   Installing the file.
+2026-12-05 18:59:45.237   Successfully installed the file.
+2026-12-05 18:59:45.239   -- File entry --
+2026-12-05 18:59:45.241   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\memory-importer.html
+2026-12-05 18:59:45.241   Time stamp of our file: 2012-04-12 05:05:56.000
+2026-12-05 18:59:45.243   Installing the file.
+2026-12-05 18:59:45.311   Successfully installed the file.
+2026-12-05 18:59:45.312   -- File entry --
+2026-12-05 18:59:45.314   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\objects.inv
+2026-12-05 18:59:45.314   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:45.316   Installing the file.
+2026-12-05 18:59:45.337   Successfully installed the file.
+2026-12-05 18:59:45.339   -- File entry --
+2026-12-05 18:59:45.339   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\search-and-replace.html
+2026-12-05 18:59:45.341   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:45.341   Installing the file.
+2026-12-05 18:59:45.406   Successfully installed the file.
+2026-12-05 18:59:45.406   -- File entry --
+2026-12-05 18:59:45.408   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\search.html
+2026-12-05 18:59:45.410   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:45.410   Installing the file.
+2026-12-05 18:59:45.491   Successfully installed the file.
+2026-12-05 18:59:45.491   -- File entry --
+2026-12-05 18:59:45.493   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\searchindex.js
+2026-12-05 18:59:45.493   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:45.495   Installing the file.
+2026-12-05 18:59:45.539   Successfully installed the file.
+2026-12-05 18:59:45.539   -- File entry --
+2026-12-05 18:59:45.541   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\web-interface.html
+2026-12-05 18:59:45.543   Time stamp of our file: 2012-04-12 05:07:58.000
+2026-12-05 18:59:45.543   Installing the file.
+2026-12-05 18:59:45.607   Successfully installed the file.
+2026-12-05 18:59:45.609   -- File entry --
+2026-12-05 18:59:45.611   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\.doctrees\admin.doctree
+2026-12-05 18:59:45.614   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:45.616   Installing the file.
+2026-12-05 18:59:45.618   Creating directory: C:\Program Files (x86)\MemoryServes\media\manual\.doctrees
+2026-12-05 18:59:45.669   Successfully installed the file.
+2026-12-05 18:59:45.669   -- File entry --
+2026-12-05 18:59:45.671   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\.doctrees\connecting-from-felix.doctree
+2026-12-05 18:59:45.673   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:45.673   Installing the file.
+2026-12-05 18:59:45.723   Successfully installed the file.
+2026-12-05 18:59:45.723   -- File entry --
+2026-12-05 18:59:45.725   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\.doctrees\downloading.doctree
+2026-12-05 18:59:45.727   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:45.727   Installing the file.
+2026-12-05 18:59:45.753   Successfully installed the file.
+2026-12-05 18:59:45.755   -- File entry --
+2026-12-05 18:59:45.757   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\.doctrees\environment.pickle
+2026-12-05 18:59:45.759   Time stamp of our file: 2011-01-04 05:48:16.000
+2026-12-05 18:59:45.759   Installing the file.
+2026-12-05 18:59:45.795   Successfully installed the file.
+2026-12-05 18:59:45.795   -- File entry --
+2026-12-05 18:59:45.797   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\.doctrees\faq.doctree
+2026-12-05 18:59:45.799   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:45.799   Installing the file.
+2026-12-05 18:59:45.825   Successfully installed the file.
+2026-12-05 18:59:45.825   -- File entry --
+2026-12-05 18:59:45.827   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\.doctrees\getting-started.doctree
+2026-12-05 18:59:45.829   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:45.829   Installing the file.
+2026-12-05 18:59:45.857   Successfully installed the file.
+2026-12-05 18:59:45.859   -- File entry --
+2026-12-05 18:59:45.859   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\.doctrees\index.doctree
+2026-12-05 18:59:45.861   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:45.861   Installing the file.
+2026-12-05 18:59:45.887   Successfully installed the file.
+2026-12-05 18:59:45.890   -- File entry --
+2026-12-05 18:59:45.890   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\.doctrees\memory-importer.doctree
+2026-12-05 18:59:45.892   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:45.892   Installing the file.
+2026-12-05 18:59:45.921   Successfully installed the file.
+2026-12-05 18:59:45.923   -- File entry --
+2026-12-05 18:59:45.926   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\.doctrees\search-and-replace.doctree
+2026-12-05 18:59:45.928   Time stamp of our file: 2011-01-04 05:48:14.000
+2026-12-05 18:59:45.928   Installing the file.
+2026-12-05 18:59:45.954   Successfully installed the file.
+2026-12-05 18:59:45.957   -- File entry --
+2026-12-05 18:59:45.959   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\.doctrees\web-interface.doctree
+2026-12-05 18:59:45.959   Time stamp of our file: 2011-01-04 05:48:16.000
+2026-12-05 18:59:45.959   Installing the file.
+2026-12-05 18:59:45.994   Successfully installed the file.
+2026-12-05 18:59:45.996   -- File entry --
+2026-12-05 18:59:45.998   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_images\memory_importer.png
+2026-12-05 18:59:46.000   Time stamp of our file: 2009-04-15 05:18:12.000
+2026-12-05 18:59:46.000   Installing the file.
+2026-12-05 18:59:46.000   Creating directory: C:\Program Files (x86)\MemoryServes\media\manual\_images
+2026-12-05 18:59:46.022   Successfully installed the file.
+2026-12-05 18:59:46.024   -- File entry --
+2026-12-05 18:59:46.026   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_images\memserves_mem_connstring.png
+2026-12-05 18:59:46.026   Time stamp of our file: 2009-04-16 20:47:50.000
+2026-12-05 18:59:46.026   Installing the file.
+2026-12-05 18:59:46.051   Successfully installed the file.
+2026-12-05 18:59:46.051   -- File entry --
+2026-12-05 18:59:46.053   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_images\tn_memory_serves_small.png
+2026-12-05 18:59:46.056   Time stamp of our file: 2008-07-31 17:45:26.000
+2026-12-05 18:59:46.056   Installing the file.
+2026-12-05 18:59:46.078   Successfully installed the file.
+2026-12-05 18:59:46.080   -- File entry --
+2026-12-05 18:59:46.082   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_images\tn_memory_serves_welcome.png
+2026-12-05 18:59:46.082   Time stamp of our file: 2008-07-11 15:39:22.000
+2026-12-05 18:59:46.084   Installing the file.
+2026-12-05 18:59:46.104   Successfully installed the file.
+2026-12-05 18:59:46.104   -- File entry --
+2026-12-05 18:59:46.106   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_sources\admin.txt
+2026-12-05 18:59:46.108   Time stamp of our file: 2012-04-12 05:04:46.000
+2026-12-05 18:59:46.108   Installing the file.
+2026-12-05 18:59:46.110   Creating directory: C:\Program Files (x86)\MemoryServes\media\manual\_sources
+2026-12-05 18:59:46.136   Successfully installed the file.
+2026-12-05 18:59:46.136   -- File entry --
+2026-12-05 18:59:46.140   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_sources\connecting-from-felix.txt
+2026-12-05 18:59:46.140   Time stamp of our file: 2012-04-12 05:05:06.000
+2026-12-05 18:59:46.142   Installing the file.
+2026-12-05 18:59:46.167   Successfully installed the file.
+2026-12-05 18:59:46.167   -- File entry --
+2026-12-05 18:59:46.169   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_sources\downloading.txt
+2026-12-05 18:59:46.169   Time stamp of our file: 2012-04-12 05:05:14.000
+2026-12-05 18:59:46.171   Installing the file.
+2026-12-05 18:59:46.196   Successfully installed the file.
+2026-12-05 18:59:46.198   -- File entry --
+2026-12-05 18:59:46.200   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_sources\faq.txt
+2026-12-05 18:59:46.200   Time stamp of our file: 2012-04-12 05:05:32.000
+2026-12-05 18:59:46.200   Installing the file.
+2026-12-05 18:59:46.238   Successfully installed the file.
+2026-12-05 18:59:46.238   -- File entry --
+2026-12-05 18:59:46.242   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_sources\getting-started.txt
+2026-12-05 18:59:46.242   Time stamp of our file: 2011-01-02 19:52:50.000
+2026-12-05 18:59:46.242   Installing the file.
+2026-12-05 18:59:46.276   Successfully installed the file.
+2026-12-05 18:59:46.276   -- File entry --
+2026-12-05 18:59:46.278   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_sources\index.txt
+2026-12-05 18:59:46.280   Time stamp of our file: 2011-01-04 06:26:10.000
+2026-12-05 18:59:46.280   Installing the file.
+2026-12-05 18:59:46.314   Successfully installed the file.
+2026-12-05 18:59:46.317   -- File entry --
+2026-12-05 18:59:46.319   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_sources\memory-importer.txt
+2026-12-05 18:59:46.319   Time stamp of our file: 2012-04-12 05:05:54.000
+2026-12-05 18:59:46.319   Installing the file.
+2026-12-05 18:59:46.342   Successfully installed the file.
+2026-12-05 18:59:46.344   -- File entry --
+2026-12-05 18:59:46.346   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_sources\search-and-replace.txt
+2026-12-05 18:59:46.346   Time stamp of our file: 2012-04-12 05:10:20.000
+2026-12-05 18:59:46.348   Installing the file.
+2026-12-05 18:59:46.378   Successfully installed the file.
+2026-12-05 18:59:46.380   -- File entry --
+2026-12-05 18:59:46.382   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_sources\web-interface.txt
+2026-12-05 18:59:46.384   Time stamp of our file: 2012-04-12 05:07:56.000
+2026-12-05 18:59:46.386   Installing the file.
+2026-12-05 18:59:46.423   Successfully installed the file.
+2026-12-05 18:59:46.425   -- File entry --
+2026-12-05 18:59:46.425   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\ajax-loader.gif
+2026-12-05 18:59:46.427   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:46.428   Installing the file.
+2026-12-05 18:59:46.428   Creating directory: C:\Program Files (x86)\MemoryServes\media\manual\_static
+2026-12-05 18:59:46.455   Successfully installed the file.
+2026-12-05 18:59:46.457   -- File entry --
+2026-12-05 18:59:46.459   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\basic.css
+2026-12-05 18:59:46.459   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:46.461   Installing the file.
+2026-12-05 18:59:46.488   Successfully installed the file.
+2026-12-05 18:59:46.490   -- File entry --
+2026-12-05 18:59:46.492   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\comment-bright.png
+2026-12-05 18:59:46.492   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:46.492   Installing the file.
+2026-12-05 18:59:46.513   Successfully installed the file.
+2026-12-05 18:59:46.515   -- File entry --
+2026-12-05 18:59:46.515   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\comment-close.png
+2026-12-05 18:59:46.518   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:46.518   Installing the file.
+2026-12-05 18:59:46.546   Successfully installed the file.
+2026-12-05 18:59:46.546   -- File entry --
+2026-12-05 18:59:46.548   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\comment.png
+2026-12-05 18:59:46.550   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:46.550   Installing the file.
+2026-12-05 18:59:46.574   Successfully installed the file.
+2026-12-05 18:59:46.576   -- File entry --
+2026-12-05 18:59:46.578   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\default.css
+2026-12-05 18:59:46.578   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:46.578   Installing the file.
+2026-12-05 18:59:46.610   Successfully installed the file.
+2026-12-05 18:59:46.610   -- File entry --
+2026-12-05 18:59:46.615   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\doctools.js
+2026-12-05 18:59:46.615   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:46.617   Installing the file.
+2026-12-05 18:59:46.734   Successfully installed the file.
+2026-12-05 18:59:46.737   -- File entry --
+2026-12-05 18:59:46.739   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\down-pressed.png
+2026-12-05 18:59:46.739   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:46.741   Installing the file.
+2026-12-05 18:59:46.768   Successfully installed the file.
+2026-12-05 18:59:46.770   -- File entry --
+2026-12-05 18:59:46.781   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\down.png
+2026-12-05 18:59:46.783   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:46.783   Installing the file.
+2026-12-05 18:59:46.805   Successfully installed the file.
+2026-12-05 18:59:46.813   -- File entry --
+2026-12-05 18:59:46.815   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\file.png
+2026-12-05 18:59:46.815   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:46.817   Installing the file.
+2026-12-05 18:59:46.839   Successfully installed the file.
+2026-12-05 18:59:46.841   -- File entry --
+2026-12-05 18:59:46.843   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\jquery.js
+2026-12-05 18:59:46.845   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:46.845   Installing the file.
+2026-12-05 18:59:46.861   Successfully installed the file.
+2026-12-05 18:59:46.863   -- File entry --
+2026-12-05 18:59:46.865   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\memory_importer.png
+2026-12-05 18:59:46.867   Time stamp of our file: 2009-04-15 05:18:12.000
+2026-12-05 18:59:46.867   Installing the file.
+2026-12-05 18:59:46.893   Successfully installed the file.
+2026-12-05 18:59:46.895   -- File entry --
+2026-12-05 18:59:46.895   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\memory_serves.png
+2026-12-05 18:59:46.897   Time stamp of our file: 2008-07-11 15:32:00.000
+2026-12-05 18:59:46.897   Installing the file.
+2026-12-05 18:59:46.917   Successfully installed the file.
+2026-12-05 18:59:46.919   -- File entry --
+2026-12-05 18:59:46.919   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\memory_serves_small.png
+2026-12-05 18:59:46.921   Time stamp of our file: 2008-07-31 17:45:04.000
+2026-12-05 18:59:46.922   Installing the file.
+2026-12-05 18:59:46.944   Successfully installed the file.
+2026-12-05 18:59:46.944   -- File entry --
+2026-12-05 18:59:46.946   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\memory_serves_welcome.png
+2026-12-05 18:59:46.948   Time stamp of our file: 2008-07-11 15:39:14.000
+2026-12-05 18:59:46.948   Installing the file.
+2026-12-05 18:59:46.976   Successfully installed the file.
+2026-12-05 18:59:46.976   -- File entry --
+2026-12-05 18:59:46.978   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\memserves_connstring.png
+2026-12-05 18:59:46.980   Time stamp of our file: 2009-04-16 18:38:18.000
+2026-12-05 18:59:46.980   Installing the file.
+2026-12-05 18:59:47.003   Successfully installed the file.
+2026-12-05 18:59:47.005   -- File entry --
+2026-12-05 18:59:47.007   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\memserves_mem_connstring.png
+2026-12-05 18:59:47.009   Time stamp of our file: 2009-04-16 20:47:50.000
+2026-12-05 18:59:47.009   Installing the file.
+2026-12-05 18:59:47.035   Successfully installed the file.
+2026-12-05 18:59:47.037   -- File entry --
+2026-12-05 18:59:47.039   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\minus.png
+2026-12-05 18:59:47.039   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:47.039   Installing the file.
+2026-12-05 18:59:47.063   Successfully installed the file.
+2026-12-05 18:59:47.064   -- File entry --
+2026-12-05 18:59:47.066   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\plus.png
+2026-12-05 18:59:47.068   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:47.068   Installing the file.
+2026-12-05 18:59:47.091   Successfully installed the file.
+2026-12-05 18:59:47.091   -- File entry --
+2026-12-05 18:59:47.093   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\pygments.css
+2026-12-05 18:59:47.095   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:47.095   Installing the file.
+2026-12-05 18:59:47.122   Successfully installed the file.
+2026-12-05 18:59:47.122   -- File entry --
+2026-12-05 18:59:47.126   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\searchtools.js
+2026-12-05 18:59:47.126   Time stamp of our file: 2012-04-12 05:10:22.000
+2026-12-05 18:59:47.128   Installing the file.
+2026-12-05 18:59:47.192   Successfully installed the file.
+2026-12-05 18:59:47.194   -- File entry --
+2026-12-05 18:59:47.196   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\sidebar.js
+2026-12-05 18:59:47.198   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:47.198   Installing the file.
+2026-12-05 18:59:47.248   Successfully installed the file.
+2026-12-05 18:59:47.248   -- File entry --
+2026-12-05 18:59:47.250   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\tn_memory_serves_small.png
+2026-12-05 18:59:47.252   Time stamp of our file: 2008-07-31 17:45:26.000
+2026-12-05 18:59:47.252   Installing the file.
+2026-12-05 18:59:47.272   Successfully installed the file.
+2026-12-05 18:59:47.272   -- File entry --
+2026-12-05 18:59:47.274   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\tn_memory_serves_welcome.png
+2026-12-05 18:59:47.276   Time stamp of our file: 2008-07-11 15:39:22.000
+2026-12-05 18:59:47.276   Installing the file.
+2026-12-05 18:59:47.298   Successfully installed the file.
+2026-12-05 18:59:47.298   -- File entry --
+2026-12-05 18:59:47.300   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\underscore.js
+2026-12-05 18:59:47.302   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:47.302   Installing the file.
+2026-12-05 18:59:47.412   Successfully installed the file.
+2026-12-05 18:59:47.412   -- File entry --
+2026-12-05 18:59:47.414   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\up-pressed.png
+2026-12-05 18:59:47.416   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:47.416   Installing the file.
+2026-12-05 18:59:47.436   Successfully installed the file.
+2026-12-05 18:59:47.438   -- File entry --
+2026-12-05 18:59:47.440   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\up.png
+2026-12-05 18:59:47.442   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:47.442   Installing the file.
+2026-12-05 18:59:47.461   Successfully installed the file.
+2026-12-05 18:59:47.463   -- File entry --
+2026-12-05 18:59:47.464   Dest filename: C:\Program Files (x86)\MemoryServes\media\manual\_static\websupport.js
+2026-12-05 18:59:47.466   Time stamp of our file: 2011-12-13 07:56:24.000
+2026-12-05 18:59:47.466   Installing the file.
+2026-12-05 18:59:47.544   Successfully installed the file.
+2026-12-05 18:59:47.546   -- File entry --
+2026-12-05 18:59:47.548   Dest filename: C:\Program Files (x86)\MemoryServes\templates\admin_index.html
+2026-12-05 18:59:47.550   Time stamp of our file: 2009-06-14 10:38:56.000
+2026-12-05 18:59:47.550   Installing the file.
+2026-12-05 18:59:47.550   Creating directory: C:\Program Files (x86)\MemoryServes\templates
+2026-12-05 18:59:47.589   Successfully installed the file.
+2026-12-05 18:59:47.591   -- File entry --
+2026-12-05 18:59:47.592   Dest filename: C:\Program Files (x86)\MemoryServes\templates\base.html
+2026-12-05 18:59:47.594   Time stamp of our file: 2011-01-04 05:58:06.000
+2026-12-05 18:59:47.594   Installing the file.
+2026-12-05 18:59:47.650   Successfully installed the file.
+2026-12-05 18:59:47.652   -- File entry --
+2026-12-05 18:59:47.654   Dest filename: C:\Program Files (x86)\MemoryServes\templates\browse.html
+2026-12-05 18:59:47.656   Time stamp of our file: 2010-07-10 16:34:40.000
+2026-12-05 18:59:47.656   Installing the file.
+2026-12-05 18:59:47.730   Successfully installed the file.
+2026-12-05 18:59:47.730   -- File entry --
+2026-12-05 18:59:47.732   Dest filename: C:\Program Files (x86)\MemoryServes\templates\create_repo.html
+2026-12-05 18:59:47.732   Time stamp of our file: 2008-07-04 07:22:30.000
+2026-12-05 18:59:47.734   Installing the file.
+2026-12-05 18:59:47.782   Successfully installed the file.
+2026-12-05 18:59:47.784   -- File entry --
+2026-12-05 18:59:47.786   Dest filename: C:\Program Files (x86)\MemoryServes\templates\download_tmx.html
+2026-12-05 18:59:47.786   Time stamp of our file: 2009-09-19 10:12:54.000
+2026-12-05 18:59:47.788   Installing the file.
+2026-12-05 18:59:47.824   Successfully installed the file.
+2026-12-05 18:59:47.824   -- File entry --
+2026-12-05 18:59:47.826   Dest filename: C:\Program Files (x86)\MemoryServes\templates\edit_repo.html
+2026-12-05 18:59:47.828   Time stamp of our file: 2009-07-11 19:28:10.000
+2026-12-05 18:59:47.828   Installing the file.
+2026-12-05 18:59:47.860   Successfully installed the file.
+2026-12-05 18:59:47.862   -- File entry --
+2026-12-05 18:59:47.864   Dest filename: C:\Program Files (x86)\MemoryServes\templates\exit.html
+2026-12-05 18:59:47.866   Time stamp of our file: 2009-04-08 01:44:14.000
+2026-12-05 18:59:47.866   Installing the file.
+2026-12-05 18:59:47.900   Successfully installed the file.
+2026-12-05 18:59:47.902   -- File entry --
+2026-12-05 18:59:47.904   Dest filename: C:\Program Files (x86)\MemoryServes\templates\help.html
+2026-12-05 18:59:47.906   Time stamp of our file: 2011-01-01 09:57:32.000
+2026-12-05 18:59:47.906   Installing the file.
+2026-12-05 18:59:47.950   Successfully installed the file.
+2026-12-05 18:59:47.952   -- File entry --
+2026-12-05 18:59:47.954   Dest filename: C:\Program Files (x86)\MemoryServes\templates\index.html
+2026-12-05 18:59:47.954   Time stamp of our file: 2011-12-12 23:52:08.000
+2026-12-05 18:59:47.954   Installing the file.
+2026-12-05 18:59:47.997   Successfully installed the file.
+2026-12-05 18:59:47.997   -- File entry --
+2026-12-05 18:59:48.000   Dest filename: C:\Program Files (x86)\MemoryServes\templates\login.html
+2026-12-05 18:59:48.002   Time stamp of our file: 2008-07-07 14:23:08.000
+2026-12-05 18:59:48.002   Installing the file.
+2026-12-05 18:59:48.042   Successfully installed the file.
+2026-12-05 18:59:48.044   -- File entry --
+2026-12-05 18:59:48.044   Dest filename: C:\Program Files (x86)\MemoryServes\templates\log_error.html
+2026-12-05 18:59:48.046   Time stamp of our file: 2011-12-12 23:48:22.000
+2026-12-05 18:59:48.046   Installing the file.
+2026-12-05 18:59:48.080   Successfully installed the file.
+2026-12-05 18:59:48.084   -- File entry --
+2026-12-05 18:59:48.086   Dest filename: C:\Program Files (x86)\MemoryServes\templates\log_index.html
+2026-12-05 18:59:48.086   Time stamp of our file: 2011-12-12 23:49:20.000
+2026-12-05 18:59:48.086   Installing the file.
+2026-12-05 18:59:48.118   Successfully installed the file.
+2026-12-05 18:59:48.118   -- File entry --
+2026-12-05 18:59:48.120   Dest filename: C:\Program Files (x86)\MemoryServes\templates\log_server.html
+2026-12-05 18:59:48.122   Time stamp of our file: 2011-12-12 23:49:48.000
+2026-12-05 18:59:48.122   Installing the file.
+2026-12-05 18:59:48.152   Successfully installed the file.
+2026-12-05 18:59:48.154   -- File entry --
+2026-12-05 18:59:48.154   Dest filename: C:\Program Files (x86)\MemoryServes\templates\memory.xml
+2026-12-05 18:59:48.156   Time stamp of our file: 2009-12-28 09:33:04.000
+2026-12-05 18:59:48.156   Installing the file.
+2026-12-05 18:59:48.179   Successfully installed the file.
+2026-12-05 18:59:48.181   -- File entry --
+2026-12-05 18:59:48.181   Dest filename: C:\Program Files (x86)\MemoryServes\templates\merge.html
+2026-12-05 18:59:48.183   Time stamp of our file: 2010-09-15 15:16:48.000
+2026-12-05 18:59:48.184   Installing the file.
+2026-12-05 18:59:48.218   Successfully installed the file.
+2026-12-05 18:59:48.220   -- File entry --
+2026-12-05 18:59:48.222   Dest filename: C:\Program Files (x86)\MemoryServes\templates\preferences.html
+2026-12-05 18:59:48.222   Time stamp of our file: 2012-04-12 00:30:26.000
+2026-12-05 18:59:48.222   Installing the file.
+2026-12-05 18:59:48.263   Successfully installed the file.
+2026-12-05 18:59:48.263   -- File entry --
+2026-12-05 18:59:48.264   Dest filename: C:\Program Files (x86)\MemoryServes\templates\users_add.html
+2026-12-05 18:59:48.266   Time stamp of our file: 2009-06-09 16:15:34.000
+2026-12-05 18:59:48.266   Installing the file.
+2026-12-05 18:59:48.313   Successfully installed the file.
+2026-12-05 18:59:48.331   -- File entry --
+2026-12-05 18:59:48.337   Dest filename: C:\Program Files (x86)\MemoryServes\templates\users_edit.html
+2026-12-05 18:59:48.339   Time stamp of our file: 2009-07-11 01:53:22.000
+2026-12-05 18:59:48.339   Installing the file.
+2026-12-05 18:59:48.380   Successfully installed the file.
+2026-12-05 18:59:48.380   -- File entry --
+2026-12-05 18:59:48.392   Dest filename: C:\Program Files (x86)\MemoryServes\templates\users_index.html
+2026-12-05 18:59:48.400   Time stamp of our file: 2011-12-14 22:36:58.000
+2026-12-05 18:59:48.400   Installing the file.
+2026-12-05 18:59:48.446   Successfully installed the file.
+2026-12-05 18:59:48.446   -- File entry --
+2026-12-05 18:59:48.448   Dest filename: C:\Program Files (x86)\MemoryServes\templates\users_permissions.html
+2026-12-05 18:59:48.450   Time stamp of our file: 2012-04-07 07:33:04.000
+2026-12-05 18:59:48.450   Installing the file.
+2026-12-05 18:59:48.493   Successfully installed the file.
+2026-12-05 18:59:48.495   -- File entry --
+2026-12-05 18:59:48.498   Dest filename: C:\Program Files (x86)\MemoryServes\templates\users_view.html
+2026-12-05 18:59:48.498   Time stamp of our file: 2009-07-11 23:44:44.000
+2026-12-05 18:59:48.500   Installing the file.
+2026-12-05 18:59:48.540   Successfully installed the file.
+2026-12-05 18:59:48.540   -- File entry --
+2026-12-05 18:59:48.542   Dest filename: C:\Program Files (x86)\MemoryServes\templates\users_welcome.html
+2026-12-05 18:59:48.545   Time stamp of our file: 2008-07-07 03:58:56.000
+2026-12-05 18:59:48.545   Installing the file.
+2026-12-05 18:59:48.583   Successfully installed the file.
+2026-12-05 18:59:48.585   -- File entry --
+2026-12-05 18:59:48.588   Dest filename: C:\Program Files (x86)\MemoryServes\templates\view.html
+2026-12-05 18:59:48.588   Time stamp of our file: 2010-09-15 15:16:42.000
+2026-12-05 18:59:48.590   Installing the file.
+2026-12-05 18:59:48.690   Successfully installed the file.
+2026-12-05 18:59:48.690   -- File entry --
+2026-12-05 18:59:48.690   Dest filename: C:\Program Files (x86)\MemoryServes\templates\glossaries\add.html
+2026-12-05 18:59:48.694   Time stamp of our file: 2010-09-15 13:14:02.000
+2026-12-05 18:59:48.699   Installing the file.
+2026-12-05 18:59:48.699   Creating directory: C:\Program Files (x86)\MemoryServes\templates\glossaries
+2026-12-05 18:59:48.722   Successfully installed the file.
+2026-12-05 18:59:48.731   -- File entry --
+2026-12-05 18:59:48.731   Dest filename: C:\Program Files (x86)\MemoryServes\templates\glossaries\index.html
+2026-12-05 18:59:48.731   Time stamp of our file: 2010-03-05 21:09:02.000
+2026-12-05 18:59:48.731   Installing the file.
+2026-12-05 18:59:48.804   Successfully installed the file.
+2026-12-05 18:59:48.804   -- File entry --
+2026-12-05 18:59:48.806   Dest filename: C:\Program Files (x86)\MemoryServes\templates\memories\add.html
+2026-12-05 18:59:48.806   Time stamp of our file: 2010-09-15 13:14:02.000
+2026-12-05 18:59:48.808   Installing the file.
+2026-12-05 18:59:48.808   Creating directory: C:\Program Files (x86)\MemoryServes\templates\memories
+2026-12-05 18:59:48.850   Successfully installed the file.
+2026-12-05 18:59:48.852   -- File entry --
+2026-12-05 18:59:48.854   Dest filename: C:\Program Files (x86)\MemoryServes\templates\memories\index.html
+2026-12-05 18:59:48.854   Time stamp of our file: 2010-03-17 19:56:24.000
+2026-12-05 18:59:48.854   Installing the file.
+2026-12-05 18:59:48.937   Successfully installed the file.
+2026-12-05 18:59:48.939   -- File entry --
+2026-12-05 18:59:48.941   Dest filename: C:\Program Files (x86)\MemoryServes\templates\records\add.html
+2026-12-05 18:59:48.943   Time stamp of our file: 2010-03-05 21:59:50.000
+2026-12-05 18:59:48.943   Installing the file.
+2026-12-05 18:59:48.943   Creating directory: C:\Program Files (x86)\MemoryServes\templates\records
+2026-12-05 18:59:48.996   Successfully installed the file.
+2026-12-05 18:59:48.996   -- File entry --
+2026-12-05 18:59:48.998   Dest filename: C:\Program Files (x86)\MemoryServes\templates\records\edit.html
+2026-12-05 18:59:49.001   Time stamp of our file: 2010-03-05 21:01:44.000
+2026-12-05 18:59:49.001   Installing the file.
+2026-12-05 18:59:49.054   Successfully installed the file.
+2026-12-05 18:59:49.060   -- File entry --
+2026-12-05 18:59:49.080   Dest filename: C:\Program Files (x86)\MemoryServes\templates\records\view.html
+2026-12-05 18:59:49.082   Time stamp of our file: 2010-03-05 21:01:44.000
+2026-12-05 18:59:49.082   Installing the file.
+2026-12-05 18:59:49.118   Successfully installed the file.
+2026-12-05 18:59:49.118   -- File entry --
+2026-12-05 18:59:49.120   Dest filename: C:\Program Files (x86)\MemoryServes\templates\search\base.html
+2026-12-05 18:59:49.123   Time stamp of our file: 2011-01-04 05:58:06.000
+2026-12-05 18:59:49.123   Installing the file.
+2026-12-05 18:59:49.123   Creating directory: C:\Program Files (x86)\MemoryServes\templates\search
+2026-12-05 18:59:49.204   Successfully installed the file.
+2026-12-05 18:59:49.206   -- File entry --
+2026-12-05 18:59:49.208   Dest filename: C:\Program Files (x86)\MemoryServes\templates\search\globalreplace.html
+2026-12-05 18:59:49.210   Time stamp of our file: 2011-01-04 05:58:06.000
+2026-12-05 18:59:49.210   Installing the file.
+2026-12-05 18:59:49.299   Successfully installed the file.
+2026-12-05 18:59:49.299   -- File entry --
+2026-12-05 18:59:49.301   Dest filename: C:\Program Files (x86)\MemoryServes\templates\search\globalsearch.html
+2026-12-05 18:59:49.303   Time stamp of our file: 2014-01-20 20:38:52.000
+2026-12-05 18:59:49.303   Installing the file.
+2026-12-05 18:59:49.397   Successfully installed the file.
+2026-12-05 18:59:49.399   -- File entry --
+2026-12-05 18:59:49.401   Dest filename: C:\Program Files (x86)\MemoryServes\templates\search\help.html
+2026-12-05 18:59:49.401   Time stamp of our file: 2011-01-01 09:57:32.000
+2026-12-05 18:59:49.404   Installing the file.
+2026-12-05 18:59:49.440   Successfully installed the file.
+2026-12-05 18:59:49.440   -- File entry --
+2026-12-05 18:59:49.442   Dest filename: C:\Program Files (x86)\MemoryServes\templates\search\replace.html
+2026-12-05 18:59:49.444   Time stamp of our file: 2011-01-04 05:58:06.000
+2026-12-05 18:59:49.444   Installing the file.
+2026-12-05 18:59:49.524   Successfully installed the file.
+2026-12-05 18:59:49.524   -- File entry --
+2026-12-05 18:59:49.526   Dest filename: C:\Program Files (x86)\MemoryServes\templates\search\search.html
+2026-12-05 18:59:49.528   Time stamp of our file: 2011-02-05 17:30:06.000
+2026-12-05 18:59:49.528   Installing the file.
+2026-12-05 18:59:49.611   Successfully installed the file.
+2026-12-05 18:59:49.615   -- File entry --
+2026-12-05 18:59:49.617   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\msversion.txt
+2026-12-05 18:59:49.617   Time stamp of our file: 2015-01-29 07:10:48.000
+2026-12-05 18:59:49.617   Installing the file.
+2026-12-05 18:59:49.624   Successfully installed the file.
+2026-12-05 18:59:49.624   -- File entry --
+2026-12-05 18:59:49.627   Dest filename: C:\Users\felix-pc\AppData\Local\MemoryServes\settings.cfg
+2026-12-05 18:59:49.629   Time stamp of our file: 2011-12-16 09:36:52.000
+2026-12-05 18:59:49.629   Installing the file.
+2026-12-05 18:59:49.635   Successfully installed the file.
+2026-12-05 18:59:49.635   -- File entry --
+2026-12-05 18:59:49.637   Dest filename: C:\Users\felix-pc\AppData\Local\Temp\is-GSLF7.tmp\vcredist_x86.exe
+2026-12-05 18:59:49.639   Time stamp of our file: 2009-10-28 07:11:46.000
+2026-12-05 18:59:49.639   Installing the file.
+2026-12-05 18:59:50.036   Successfully installed the file.
+2026-12-05 18:59:50.038   -- File entry --
+2026-12-05 18:59:50.040   Dest filename: C:\Users\felix-pc\AppData\Local\Temp\is-GSLF7.tmp\vcredist_2010_x86.exe
+2026-12-05 18:59:50.040   Time stamp of our file: 2011-07-20 21:01:18.000
+2026-12-05 18:59:50.040   Installing the file.
+2026-12-05 18:59:51.268   Successfully installed the file.
+2026-12-05 18:59:51.273   -- Icon entry --
+2026-12-05 18:59:51.273   Filename: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Memory Serves\Uninstall Memory Serves.lnk
+2026-12-05 18:59:51.275   Creating directory: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Memory Serves
+2026-12-05 18:59:52.098   -- Icon entry --
+2026-12-05 18:59:52.098   Filename: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Memory Serves\Memory Serves.lnk
+2026-12-05 18:59:52.289   -- Icon entry --
+2026-12-05 18:59:52.289   Filename: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Memory Serves\Clear Users.lnk
+2026-12-05 18:59:52.426   -- Icon entry --
+2026-12-05 18:59:52.426   Filename: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Memory Serves\Memory Importer.lnk
+2026-12-05 18:59:52.521   -- Icon entry --
+2026-12-05 18:59:52.521   Filename: C:\Users\felix-pc\Desktop\Memory Serves.lnk
+2026-12-05 18:59:52.618   Installation process succeeded.
+2026-12-05 18:59:52.638   -- Run entry --
+2026-12-05 18:59:52.640   Run as: Current user
+2026-12-05 18:59:52.640   Type: Exec
+2026-12-05 18:59:52.640   Filename: C:\Users\felix-pc\AppData\Local\Temp\is-GSLF7.tmp\vcredist_x86.exe
+2026-12-05 18:59:52.640   Parameters: /qn
+2026-12-05 18:59:59.099   Process exit code: 0
+2026-12-05 18:59:59.101   -- Run entry --
+2026-12-05 18:59:59.101   Run as: Current user
+2026-12-05 18:59:59.103   Type: Exec
+2026-12-05 18:59:59.103   Filename: C:\Users\felix-pc\AppData\Local\Temp\is-GSLF7.tmp\vcredist_2010_x86.exe
+2026-12-05 18:59:59.113   Parameters: /q /norestart
+2026-12-05 19:00:06.678   Process exit code: 0
+2026-12-05 19:00:06.717   Need to restart Windows? No
+2026-12-05 19:00:06.791   Deinitializing Setup.
+2026-12-05 19:00:06.836   Log closed.

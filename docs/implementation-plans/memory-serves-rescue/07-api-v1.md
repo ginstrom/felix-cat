@@ -235,3 +235,155 @@ Delete what remains of the 2.1.3 `api.py`/`jsonapi.py` port from `src/`, if step
 - [ ] Handoff: the execution record names the tag and the fixture file list, for step 10 to vendor.
 
 ## Execution record
+
+### Engineer run 1 (2026-12-04)
+
+Worktree `memory-serves-07`, branch `ms-07-api-v1` from `dc64df0`, own `.venv` (Python 3.12.10, `requirements-dev.txt` + editable install). Step 06 ran in parallel; nothing of 06 is in this branch. Per the brief, `index.md` and `log.md` are not edited (the orchestrator owns them during the parallel run): the benchmark figures that the task file sends to `log.md` are here instead, and the index status/tag line is the orchestrator's.
+
+**Commits (memory-serves, on `dc64df0`):**
+
+| Commit | Subject |
+|---|---|
+| `a722efa` | Build a memory's match cache outside the cache lock, so writers don't wait for it |
+| `1f15982` | lookup.py: search, gloss and concordance with exact prefilters |
+| `e45c33e` | auth.authenticate for web and API logins; upsert_record allow_update and new_defaults |
+| `be6d81e` | JSON API v1 at /api/v1 per C5; 410 for /api/* and /jsonapi/* |
+| `8d8d454` | Contract fixtures (seed + 24 exchanges) and the replay test (C6) |
+| `8085f34` | Search benchmark; gloss q-gram filter; tighter Sellers loop |
+| `b4065ca` | docs/api/v1.md: the API v1 spec, with examples from the contract fixtures |
+
+**Not done here: the local tag `v3.0.0-api.1`.** The brief says the orchestrator lands the branch (06 and 07 each register a mount in `app.py`, and the second to land rebases), so a tag made now would sit on a commit that won't be on `main`. Tag the landed commit; the fixture set is unaffected by the rebase.
+
+**What now works.**
+
+- `src/memoryserves/api_v1.py`: every non-export C5 row, mounted at `/api` (and `GoneRoot` at `/jsonapi`) by `app.mount_routes`. One entry point, `dispatch`, for every v1 route (routing table `ROUTES`, bearer auth, import-failed check, exception mapping). Unknown v1 path → JSON 404; wrong method → 405 with code `bad_request` and an `Allow` header; `/api/<not v1>` and `/jsonapi/<anything>`, any method → 410 with the exact C5 message. `error_page.default` and `request.error_response` are JSON under both mounts, so errors CherryPy raises itself are JSON too; tracebacks go to the log only. The API app has no sessions, cookies, CSRF or trailing-slash redirects.
+- `src/memoryserves/lookup.py`: search, gloss and concordance over the match cache (see carried items 1-2).
+- `docs/api/v1.md`: C5 in full, with examples taken from the fixtures, the 410 and import-failed rules, compatibility rules, token lifetime and the re-login-once rule; the export rows marked "added in step 08".
+- `fixtures/contract/seed.json` and the 24 exchanges; `tests/test_contract_replay.py`.
+
+**Carried items.**
+
+1. *Gloss prefilter (step 02: subscore 7.8 s per 100k terms).* `lookup.gloss` walks the length groups longest first and stops once 20 are found; within a group it skips entries longer than the query by more than the edit budget `k`, entries none of whose `k+1` pieces occur in the query (pigeonhole), and entries with fewer than `L-1-2k` bigrams in the query (q-gram lemma), before running `subscore`. All three filters are exact. `_sellers` lost a `min()` and a bound-method lookup per character (same algorithm). Measured below.
+2. *Search length-bucket prefilter (step 03: p95 1.37 s).* The match cache keeps each field's cmp strings grouped by UTF-16 length (`Store.match_buckets`, updated incrementally with the cache, with per-bucket cached snapshots). `lookup.search` skips groups that `edist_score`'s own length bound rules out and scores each remaining group in one `rapidfuzz.process.extract` batch with that group's `maxdiff` cutoff; the score of a distance within the cutoff is `matching`'s formula. Text with supplementary-plane characters goes through `matching.score`/`subscore` directly (Python counts them as one character, Felix as two).
+3. *First `match_entries` build held `_cache_lock`.* Builds now read and normalize without the lock. A build registers before its SELECT; writers committed during it queue their cache update on the build (in commit order), and the builder applies the queue when it installs the cache. Concurrent readers of the same memory wait for the one build; readers of other memories and all writers don't wait. A build is discarded when its memory is deleted or the normalization changes (`rebuild_match_cache`), and the caller rebuilds.
+4. *Login timing.* `auth.authenticate(store, name, password)` (new, extra to C4) holds the rule for both front ends: one scrypt check on every path (`auth.dummy_hash()` for unknown names and `md5$` hashes). The web login (`web/admin.py`) now calls it instead of its own copy; `POST /login` uses it. Wrong password and unknown name give the same 401 body.
+5. *Rehash on API login.* Same function: a match with an `md5$` (or old-parameter scrypt) hash is rehashed and stored before the token is issued.
+
+Also: no SQL filter on `source`/`trans` was added (lookups use the match cache; key checks go through `_find_key`, which already uses `_enc`). Tokens stay bound to the user id (unchanged `TokenStore`).
+
+**Extras to C2/C4 (additive, no contract change).** `Store.upsert_record(..., allow_update=True, new_defaults=None)`: `allow_update=False` raises `KeyConflict` for an existing key inside the write transaction (used for "rec_create without rec_update → 403, record unchanged", race-free); `new_defaults` fills `created_by` only for a new record, so an upsert over an existing key keeps its creator. `Store.match_buckets(memory_id, field)`, `Store.normalize(text)`, `store.utf16_len`. `auth.authenticate`, `auth.dummy_hash`. `app_client.request(..., json_body=bytes)` in `tests/conftest.py` (the shared harness; no second one).
+
+**Tests (red → green).**
+
+- Cache build: `tests/test_match_cache.py` (5). Red #146 at `dc64df0`+changes: 4 failed (a write to the memory being built didn't finish in 5 s; writes during a build blocked the main thread until the build gave up; delete/settings-change cases), 1 passed (concurrent readers share one build: normal behavior). Green #147 (with test_store, test_store_2x_api, test_search: 118 passed).
+- Lookups: `tests/test_lookup.py` (28): each lookup equals a brute-force scan from C5 + `matching` over random English/Japanese/full-width/markup/surrogate-pair/lone-surrogate data at several `min_score`s and both fields, also after a batch of writes; plus ordering, the cap, empty queries, UTF-16 lengths. Red: collection ImportError (module absent). Green #148. Mutation checks: weakening the pieces count, the search length bound and the early exit each made a test fail; the gloss length bound `>` → `>=` survived, so `test_gloss_keeps_an_entry_longer_than_the_query_by_exactly_the_edit_budget` was added (fails on the mutant, passes on the code); dropping the `+1` in `_max_edits`' starting point survives because it only guards float rounding (equivalent mutant). Q-gram bound `2k` → `k` fails a gloss test.
+- `auth.authenticate` and the upsert options: 2 tests in `test_auth.py`, 2 in `test_store.py`; red with the source changes stashed (AttributeError / TypeError), green after.
+- API: `tests/test_api_v1.py` (127). Red: collection ImportError (#149). First green run #150: 5 failed — `/api` with no slash got CherryPy's trailing-slash redirect (fixed: `tools.trailing_slash.on: False`), and my test expected 2.x's 0.75 for "ham" vs "spam" where Felix's score is 0.5 (2 edits of 4; test corrected, as `matching` is the spec). The JSON error-page tests and the `/api` 410 tests were each seen failing with their config line removed.
+- Replay: `tests/test_contract_replay.py` (27: required names, file shape, matcher, replay). Red: fixtures absent (FileNotFoundError, missing names). Green after the fixtures; changing one fixture score by 1e-6 makes it fail.
+
+**Verification.**
+
+- Full suite #161 at `b4065ca`: **1346 passed, 156 skipped** (baseline #139 at `dc64df0`: 1155 passed, 268 skipped; the skipped count fell by the 2.x API tests removed, below). `ruff check` #164: clean.
+- Manual (Windows PowerShell 5.1, `memoryserves-cli serve --host 127.0.0.1 --port 8765` on a temp data folder): `Invoke-WebRequest http://127.0.0.1:8765/api/mems/1/` → WebException with status **410**, `Content-Type: application/json; charset=utf-8`; the body (read with curl) is `{"error": {"code": "gone", "message": "Memory Serves 3 uses /api/v1/. Update Felix to 3.1 or later."}}` (A8). `Invoke-RestMethod http://127.0.0.1:8765/api/v1/info` → `api_version` **1**. Also `POST /jsonapi/mems/1/` → 410, `GET /api/v1/memories/1/export?format=tmx` → 404 (until step 08), no `Set-Cookie` on `/api/v1/info`. Server stopped afterwards.
+
+**Measurements** (Windows 11, Intel64 Family 6 Model 158, Python 3.12.10; step 06's engineer was running tests on the same machine, so expect noise; data: step 03's 100,000 generated records, seed 3).
+
+| What | Before | After | Run |
+|---|---|---|---|
+| search at 0.7, 50 queries (half existing sources, half with 1-4 edits) | full `matching.score` scan: p50 692 ms, **p95 1,351 ms** | `lookup.search`: p50 36 ms, **p95 63 ms**; whole `POST …/search` in-process: p50 38 ms, **p95 72 ms** | #153 |
+| same, second run | p50 795 ms, p95 1,464 ms | p50 41 ms, p95 67 ms; API p95 72 ms | #157 |
+| gloss, 100,000 two-word terms, 108-char query | full `subscore` scan (3 queries): p50 10.5 s (#153), 11.1 s (#157) | at 0.7: p50 297 ms, **p95 835 ms** (#157; 445/1,023 ms before the q-gram filter, #153); at 1.0: p50 15 ms, p95 23 ms | #153, #157 |
+| an `upsert_record` started 0.2 s into the first 100,000-record build | `dc64df0`: 5,452 / 6,153 / 5,981 ms (it waited for the whole 5.7-6.4 s build) | 35 / 7.8 / 7.8 ms (build 6.2-6.5 s) | script below |
+
+All *after* search results equalled the *before* scan for the same 50 queries, and the 3 gloss queries likewise (asserted in the benchmark). The search target (p95 < 300 ms) is met, both for the lookup and through the API. Gloss has no target; its synthetic terms (400 word pairs × 1000 numbers) are near-duplicates of each other, so about 2,500 entries per query reach `subscore` and about 150 of them match: real glossaries should do better. The writer measurement ran `writer_during_build.py` (scratch script: 3 trials of "rebuild cache, start `match_entries` on a thread, sleep 0.2 s, time one upsert") once against `git archive dc64df0 src` and once against this branch; the benchmark's own line for it is "13.1 ms" (#157). Repeat with `python -m pytest -m bench tests/bench_search.py -s`.
+
+**2.x API tests mapped** (`tests/legacy/server/test_api.py`, `test_jsonapi.py`, `test_permissions.TestRequiresPriv`, and step 03's deferred `test_glossary.py`; the legacy files, with their helpers `apitest_base.py` and `usertests.py`, were deleted, as step 05 did for the tests it replaced):
+
+| 2.x | v1 |
+|---|---|
+| `TestRec2D`, `TestEncodeDict` (datetime encoding) | `test_list_memories` / `test_records_page` (C5 field order, `Z` times) |
+| `TestGetInfo`, `TestApi.test_info` | `test_get_memory_and_404`, `test_info` |
+| `TestAddMem`, `TestDelMem` | `test_create_memory`, `test_delete_memory` |
+| `TestAdd` (one, two, dup, simple twice, added records, mem doesn't exist) | `test_add_record_new_then_existing_key`, `test_add_record_to_a_missing_memory_is_404` |
+| `TestRecordById` (simple, wrong memory, wrong recid, add with no source/trans) | `test_get_record`, `test_add_record_bad_fields_are_400` |
+| `TestUpdate` (simple, j, j_unicode, other values, bad memid, no mem) | `test_update_record`, `test_update_missing_record_is_404_and_adds_nothing` |
+| `TestUpdate.test_nonexistent` (2.x added the record) | changed by C5: 404, never an add — `test_update_missing_record_is_404_and_adds_nothing` |
+| `TestUpdate.test_to_dup` (2.x merged) | changed by C5: 409 — `test_update_record_to_an_existing_key_is_409` |
+| `TestUpdate.test_reliability_then_find` | `test_search_sees_new_records_and_updated_values` |
+| `TestDelete` | `test_delete_record` |
+| `TestSearch` (13) | `test_search_source_and_trans`, `…_min_score` (75 → 0, 50 → 2 hits), `…_japanese_…`, `…_orders_by_score_then_id_…`, `…_of_a_missing_memory_is_404`, `…_empty_query_…`; dashes/twice covered by the brute-force equivalence tests. `test_search_ham`: Felix's score is 0.5, not 2.x's |
+| `TestRSearch` (7) | `field: "trans"` in `test_search_source_and_trans`, `test_search_equals_a_full_scan[trans]` |
+| `TestConcordance` (6), `TestRConcordance` (3) | `test_concordance`, `test_concordance_first_20_by_id`, `…_of_a_missing_memory_is_404` |
+| `test_glossary.py` (11) | `test_gloss_exact`, `test_gloss_fuzzy`, `test_gloss_caps_at_20_longest_first`; `TestGlossStuff` sort key (tags stripped, longest first): `test_gloss_orders_longest_source_first_then_id` |
+| `TestGetUser` (ip attribution) | `test_add_record_attributes_anon_by_ip` |
+| `TestLogin.test_user_does_not_exist` | `test_bad_login_is_401_with_one_message` |
+| `TestRequiresPriv` (16) | `test_each_route_checks_its_privilege` (13 routes), `test_admin_has_what_anon_lacks` |
+| `TestMemSearch` (`source:`/`trans:` filter terms) | dropped: no C5 endpoint (the web UI's search covers it) |
+| `TestApi.test_mems*`, `test_commands` (command dict), `test_synch_prefs_and_mem_*` | dropped (pickle/command-dict; the cache already replaced the sync in step 03) |
+
+**Deviations.**
+
+1. Routing is a regex table inside one `default` handler, not `MethodDispatcher`/`RoutesDispatcher`. Same paths and methods; it gives the single entry point the import-failed check needs.
+2. Benchmark figures are here, not in `log.md` (brief: don't edit `index.md`/`log.md` during the parallel run). The orchestrator may copy them.
+3. No `v3.0.0-api.1` tag yet (see above).
+4. `/api/v1/` paths may end in one `/` (Felix 2.x's habit); documented.
+
+**Assumptions** (recorded in `docs/api/v1.md`).
+
+- Exchange `request.path` is the full path from the server root (`/api/v1/...`), with the query string.
+- `search` and `gloss` need `min_score`; `field` defaults to `"source"`. `POST /memories` defaults `creator` and `modified_by` to the caller; `PATCH` defaults `modified_by`.
+- An `Authorization` header that isn't `Bearer <token>` is 401 (not anon). `POST /logout` without a valid token is 401.
+- Bodies over 16 MiB are 400 (C5 has no 413). Responses with lone surrogates fall back to `\u` escapes (still valid JSON).
+- Errors in import-failed mode come from `state.store is None` here.
+
+**Step 06 coordination (orchestrator note).** (1) The import-failed check sits at one marked point, `api_v1.dispatch` (`STEP 06 HOOK` comment), already returning C5's 500 `internal` with the C8 message for every v1 path but `GET /info` (`test_import_failed_mode`). Whichever lands second makes that line call 06's `app.import_failed_api_error()` (or enables `tools.ms_import_failed` in `api_v1.api_config`), keeping the API's 500 JSON body rather than the web pages' 503, and unskips 06's waiting HTTP test. (2) `ApiRoot` keeps only the `AppState`; `state.store` and `state.tokens` are read per request (`test_the_api_reads_the_store_and_tokens_per_request` swaps both at runtime). (3) `/api` and `/jsonapi` are mounted in `app.mount_routes`; 06's skipped test can target them once rebased.
+
+**Hand-off.**
+
+- Step 10 vendors `fixtures/contract/seed.json` and `01-info.json`, `02-login-bad.json`, `03-login-ok.json`, `04-memories-list.json`, `05-memory-get.json`, `06-memory-get-404.json`, `07-records-page.json`, `08-record-get.json`, `09-record-add-new.json`, `10-record-add-existing.json`, `11-record-update.json`, `12-record-update-404.json`, `13-record-update-conflict.json`, `14-record-delete.json`, `15-record-delete-404.json`, `16-search-source.json`, `17-search-trans.json`, `18-gloss-exact.json`, `19-gloss-fuzzy.json`, `20-concordance-source.json`, `21-concordance-trans.json`, `22-forbidden-delete-anon.json`, `23-unauthenticated-bad-token.json`, `24-old-api-gone.json`, at tag `v3.0.0-api.1` once the orchestrator makes it. Exchanges with `"Authorization": "Bearer <token>"` expect the token from `login-ok`; `"<any>"` appears only in `token` and in record time fields. The fake matches requests on method + full path (with query string) + body, as steps 11/12 say; headers are not compared, so every exchange has a distinct (method, path, body), which `test_no_two_exchanges_share_a_request` enforces (`15-record-delete-404` deletes record 999, which never existed; `23-unauthenticated-bad-token` reads `/api/v1/memories/2`, a path no other exchange uses). Within that rule, the token in the header can't select an exchange, so the fake's 401 for `unauthenticated-bad-token` comes from the path alone.
+- Step 08: the export rows return 404 now; add them to `ROUTES` in `api_v1.py` and their exchanges as `25-…`. `fixtures/contract` numbering leaves room.
+- Step 11/12 (client): 405 comes back as `bad_request`; record text can hold lone surrogates, sent as `\ud800` escapes.
+
+**Outside scope, noticed.** `ruff format --check` would reformat 36 files repo-wide (CI runs only `ruff check`). The benchmark synthetic glossary is adversarial for fuzzy gloss; a sample of a real glossary would give a more useful figure.
+
+### Review round 1 (2026-12-04)
+
+Reviewer (opus) at `b4065ca`: changes needed; 1 blocking, 6 non-blocking findings. All fixed except N5, which the orchestrator asked to document only.
+
+| Finding | Commit | Red | Green |
+|---|---|---|---|
+| **B1** `14-record-delete`/`15-record-delete-404` had the same request, and `05-memory-get`/`23-unauthenticated-bad-token` differed only by header; FakeTransport matches method + path + body. 15 now deletes record 999 (never existed); 23 reads `/api/v1/memories/2` (no other exchange uses it). New `test_no_two_exchanges_share_a_request`. Hand-off sentence above corrected; the matching rule and steps 11/12 unchanged. | `78bd6a2` | #190 (15 same as 14) | #191 (28 passed) |
+| **N1** deeply nested JSON (RecursionError) and `ref_count` ≥ 2^63 (OverflowError in SQLite) were 500 → 400. `ref_count` is bounded 0..2^63−1. | `d756c4b` | #193 (both 500) | #194 |
+| **N2** a non-empty body must be `Content-Type: application/json` (charset parameters allowed, media type case-insensitive); text/plain, forms, multipart, `application/jsonx` and no Content-Type are 400, and nothing is written. | `d756c4b` | #193 (201) | #194 |
+| **N3** the blanket `ValueError` → 400 is gone. Times are parsed in the API (`model.parse_time`, 400 naming the field; offsets are stored as UTC); memtype, reliability, ref_count, text types and non-empty keys were already checked there. Any other exception, a `ValueError` included, is 500 `internal`, logged, message not echoed. | `d756c4b` | #193 (400 with the text echoed; time messages didn't name the field) | #194 |
+| **N4** a body sent with `Transfer-Encoding` is 400 ("Send the request body with a Content-Length…") instead of being read as `{}`. Checked on a real cheroot server with curl: chunked → that 400; text/plain → 400; a 101 MB body → the API's JSON 400 (16 MiB limit). cheroot's own plain-text 413 for very large bodies is documented as a known edge. | `d756c4b` | #193 (200, body ignored) | #194 |
+| **N5** gloss never matches an entry whose normalized source is empty, even at `min_score` 0: documented in `docs/api/v1.md` (gloss section) and noted in `brute_gloss`. Behaviour unchanged. | `2316615` | – | – |
+| **N6** `test_any_stands_only_for_tokens_and_server_set_times`: `"<any>"` may appear only under `token`, `date_created`, `last_modified`, `created_on`, `modified_on`. It passes on the fixtures as they are, so the red run used a temporary edit (16-search-source's score set to `"<any>"`; restored). It checks the key, not that the time is server-set. | `2316615` | #196 (temporary edit) | #197 (29 passed) |
+
+`docs/api/v1.md` now states the content-type, Content-Length, nesting, integer-range and time rules, and the 400 row of the error table lists them. `app_client.request` takes `content_type` (`""` sends none).
+
+**Final runs at HEAD `2316615`, clean tree:** pytest #198 **1364 passed, 156 skipped**; `ruff check` #202 clean.
+
+**Benchmark table** (unchanged from run 1, copied here for log.md; Windows 11, Intel64 Family 6 Model 158, Python 3.12.10, 100,000 records of step 03's data, seed 3; step 06's tests were running on the same machine):
+
+| What | Before | After | Run |
+|---|---|---|---|
+| search at 0.7, 50 queries | full `matching.score` scan: p50 692 ms, p95 1,351 ms | `lookup.search` p50 36 ms, p95 63 ms; through the API p50 38 ms, p95 72 ms | #153 |
+| search, second run | p50 795 ms, p95 1,464 ms | p50 41 ms, p95 67 ms; API p95 72 ms | #157 |
+| gloss, 100,000 two-word terms, 108-char query | full `subscore` scan, 3 queries: p50 10.5 s (#153), 11.1 s (#157) | at 0.7: p50 297 ms, p95 835 ms (#157; 445/1,023 ms before the q-gram filter, #153); at 1.0: p50 15 ms, p95 23 ms | #153, #157 |
+| an upsert started 0.2 s into the first 100,000-record cache build | `dc64df0`: 5,452 / 6,153 / 5,981 ms | 35 / 7.8 / 7.8 ms (benchmark's own line: 13.1 ms, #157) | scratch script, 3 trials each |
+
+### Review round 2
+
+Review round 2: clean, R2-1 fixed.
+
+**R2-1** (commit `f8af570`): times whose UTC conversion falls outside years 1-9999 gave 500, not 400.
+- `model.parse_time` and `model.to_utc` now raise ValueError instead of OverflowError (helper `_in_utc`). So `POST`/`PUT` records with `date_created` or `last_modified`, and `POST`/`PATCH` memories with `created_on` or `modified_on`, answer 400 for `0001-01-01T00:00:00+01:00` and `9999-12-31T23:59:59-01:00`.
+- New tests: `test_record_times_outside_years_1_to_9999_in_utc_are_400`, `test_memory_times_outside_years_1_to_9999_in_utc_are_400`, and model tests for `parse_time` and `to_utc`.
+- The web callers had the same flaw. On Windows they also fail for any time before 1970: local-time conversion raises OSError (Errno 22), for example 1969-07-20. `web/mem_parser.parse_felix_time` now keeps the time as UTC instead of raising, and `web/downloads.to_date` keeps the stored zone (UTC). Tests cover year 1, year 9999 and 1969.
+- `legacy_import.py` is still a one-line stub on this branch. Step 06 should check its own time conversion for the same OverflowError and OSError cases.
+- Runs:
+  - Red: #207 (16 failed: API 500s and model/web errors). #210 (7 failed: web helpers at HEAD, including the 1969 cases; a temporary revert, restored).
+  - Green: #211 (18 passed).
+
+**Final runs at HEAD `f8af570`, clean tree:** pytest #212 **1382 passed, 156 skipped**; `ruff check` #215 clean.

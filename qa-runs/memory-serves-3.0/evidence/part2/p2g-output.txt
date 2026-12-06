@@ -1,0 +1,90 @@
+[2026-12-05T20:31:46] before logins memoryserves.db: md5=3 scrypt=0 | memoryserves.db-wal: md5=0 scrypt=0
+[2026-12-05T20:31:49] login admin: 200
+[2026-12-05T20:31:49] login admin: Cannot find drive. A drive with the name '{"token"' does not exist.
+Out-File : Cannot find drive. A drive with the name '{"token"' does not exist.
+At \\VBOXSVR\share\ms13\r2.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: ({"token":String) [Out-File], DriveNotFoundException
+    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-05T20:31:49] after admin memoryserves.db: md5=3 scrypt=0 | memoryserves.db-wal: md5=3 scrypt=1
+Out-File : Cannot find drive. A drive with the name '{"token"' does not exist.
+At \\VBOXSVR\share\ms13\r2.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: ({"token":String) [Out-File], DriveNotFoundException
+    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-05T20:31:49] login taro: 200
+[2026-12-05T20:31:49] login taro: Cannot find drive. A drive with the name '{"token"' does not exist.
+Out-File : Cannot find drive. A drive with the name '{"token"' does not exist.
+At \\VBOXSVR\share\ms13\r2.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: ({"token":String) [Out-File], DriveNotFoundException
+    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-05T20:31:49] after taro memoryserves.db: md5=3 scrypt=0 | memoryserves.db-wal: md5=4 scrypt=3
+Out-File : Cannot find drive. A drive with the name '{"token"' does not exist.
+At \\VBOXSVR\share\ms13\r2.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: ({"token":String) [Out-File], DriveNotFoundException
+    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-05T20:31:50] login guest: 200
+[2026-12-05T20:31:50] login guest: Cannot find drive. A drive with the name '{"token"' does not exist.
+Out-File : Cannot find drive. A drive with the name '{"token"' does not exist.
+At \\VBOXSVR\share\ms13\r2.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: ({"token":String) [Out-File], DriveNotFoundException
+    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-05T20:31:50] after guest memoryserves.db: md5=3 scrypt=0 | memoryserves.db-wal: md5=5 scrypt=6
+Out-File : Cannot find drive. A drive with the name '{"token"' does not exist.
+At \\VBOXSVR\share\ms13\r2.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: ({"token":String) [Out-File], DriveNotFoundException
+    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-05T20:31:50] login admin: The remote server returned an error: (401) Unauthorized.
+Out-File : Cannot find drive. A drive with the name '{"token"' does not exist.
+At \\VBOXSVR\share\ms13\r2.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: ({"token":String) [Out-File], DriveNotFoundException
+    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-05T20:31:50] after admin memoryserves.db: md5=3 scrypt=0 | memoryserves.db-wal: md5=5 scrypt=6
+Out-File : Cannot find drive. A drive with the name '{"token"' does not exist.
+At \\VBOXSVR\share\ms13\r2.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: ({"token":String) [Out-File], DriveNotFoundException
+    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+Out-File : Cannot find drive. A drive with the name '{"token"' does not exist.
+At \\VBOXSVR\share\ms13\r2.ps1:108 char:10
++     $m | Out-File "$R\a2-memories.json" -Encoding utf8; Log ("memorie ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: ({"token":String) [Out-File], DriveNotFoundException
+    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+[2026-12-05T20:31:50] memories: {"memories": [{"id": 1, "name": "??? TM", "memtype": "m", "size": 3, "creator": "admin", "created_on": "2010-04-05T00:30:15Z", "client": "ACME", "notes": "", "source_language": "Japanese", "target_language": "English", "modified_by": "admin", "modified_on": "2011-12-31T14:59:59Z"}, {"id": 2, "name": "Byte name", "memtype": "m", "size": 1, "creator": "admin", "created_on": "2010-04-05T00:30:15Z", "client": "ACME", "notes": "", "source_language": "Japanese", "target_language": "English", "modified_by": "admin", "modified_on": "2011-12-31T14:59:59Z"}, {"id": 5, "name": "Glossary", "memtype": "g", "size": 1, "creator": "admin", "created_on": "2010-04-05T00:30:15Z", "client": "ACME", "notes": "",
+Out-File : Cannot find drive. A drive with the name '{"token"' does not exist.
+At \\VBOXSVR\share\ms13\r2.ps1:4 char:75
++ ... at s), $m; $l; $l | Out-File "$R\$Phase.log" -Append -Encoding utf8 }
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: ({"token":String) [Out-File], DriveNotFoundException
+    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
+Out-File : Cannot find drive. A drive with the name '{"token"' does not exist.
+At \\VBOXSVR\share\ms13\r2.ps1:111 char:23
++ "PHASE $Phase DONE" | Out-File "$R\$Phase.done"
++                       ~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: ({"token":String) [Out-File], DriveNotFoundException
+    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.OutFileCommand
+ 
