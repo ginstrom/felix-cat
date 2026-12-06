@@ -31,3 +31,4 @@ Plan-wide record: measurements (search benchmark, test counts), review notes, an
 - 2026-12-06: Branch pushed and PR opened with the maintainer's OK: https://github.com/ginstrom/felix-cat/pull/159 (head `9789eca`).
 - 2026-12-06: With the maintainer's OK, removed server worktrees memory-serves-06/07/08/09/09fix and their merged local branches. Server tests now use `memory-serves\.venv`.
 - 2026-12-06: Maintainer decision: the Felix version changes to 3.1.0 at release time, after 3.0.3 ships and #159 merges, as its own step following the 3.0.3 checklist (same eight files); #159 keeps 3.0.2.
+- 2026-12-06: UCS-2 defect in common/StringConversions.h filed with the maintainer's OK: https://github.com/ginstrom/felix-cat/issues/160.
