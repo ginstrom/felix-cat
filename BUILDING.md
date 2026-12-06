@@ -23,7 +23,7 @@ other locations, copy `Dependencies.local.props.example` to
 
 | Library  | Put it at | Notes |
 |----------|-----------|-------|
-| Boost    | `third_party\boost\` (folder containing `boost\version.hpp`) | Felix needs compiled **Boost.Test, Filesystem, Regex and Container** for 32-bit (Container because Boost.JSON, compiled into Felix by `Felix\boost_json_impl.cpp`, links it). The easiest route is the prebuilt installer `boost_1_91_0-msvc-14.5-32.exe`, which creates `lib32-msvc-14.5\`. The 64-bit add-ins need 64-bit libs in `lib64-msvc-14.5\` (see section 6). |
+| Boost    | `third_party\boost\` (folder containing `boost\version.hpp`) | Felix needs compiled **Boost.Test, Filesystem, Regex, JSON and Container** for 32-bit (Felix's Boost.JSON headers ask the linker for the JSON and Container libraries). The easiest route is the prebuilt installer `boost_1_91_0-msvc-14.5-32.exe`, which creates `lib32-msvc-14.5\`. The 64-bit add-ins need 64-bit libs in `lib64-msvc-14.5\` (see section 6). |
 | WTL      | `third_party\wtl\Include\` | WTL 10 (SourceForge or the `wtl` NuGet package). |
 | cpptempl | `third_party\cpptempl\` | **Already included in the repo.** Felix's HTML template engine, from the `wide-string` branch of [ginstrom/cpptemplate](https://github.com/ginstrom/cpptemplate). See `third_party\cpptempl\SOURCE.txt`. |
 
