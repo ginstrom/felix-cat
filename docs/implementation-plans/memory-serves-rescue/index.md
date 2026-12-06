@@ -262,7 +262,7 @@ Acceptance criteria:
 - [ ] Every step is `done`, with evidence in its execution record.
 - [ ] Server: `python -m pytest` and `ruff check` are green locally and in CI. A local `release.yml` dry run (`workflow_dispatch`) builds the installer.
 - [ ] felix-cat: the full `run-test-suites.ps1` run shows 0 failed and **0 skipped remote suites**, and the fixture drift check passes.
-- [ ] A1–A12 are recorded under `qa-runs/memory-serves-3.0/`.
+- [x] A1–A12 are recorded under `qa-runs/memory-serves-3.0/` (A1c Word deferred; A12 2026-12-06).
 
 ## Open questions and blockers
 

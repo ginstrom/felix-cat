@@ -41,7 +41,7 @@ The Felix build is version 3.0.2 because `setup\FelixSetup.iss` has not been bum
 | A9 | Felix XML and TMX export open in Felix | PASS: .ftm loaded 5 records, .tmx loaded 6 (Japanese text not yet compared with the web UI) | `evidence/a9*` |
 | A10 | Golden scoring vectors pass in both suites | Evidence only, not yet linked | step 02 record (server) and step 10 record (`docs/implementation-plans/memory-serves-rescue/10-felix-contract-vendoring.md`) |
 | A11 | 0 skipped remote tests without Python | Evidence only | step 12 record: full run 315 suites, 2603 cases, 0 skipped (runlog #87, #100) |
-| A12 | Tag `v3.0.0` makes a draft release with the installer and `SHA256SUMS.txt` | NOT RUN: waits for the maintainer to create, push and tag `ginstrom/memory-serves` | |
+| A12 | Tag `v3.0.0` makes a draft release with the installer and `SHA256SUMS.txt` | PASS 2026-12-06: run 47588639503, draft release with installer (sha256 6a9d760a…6658, matches SHA256SUMS.txt) and attestation verified | `evidence/a12/` |
 
 Must-checks carried from earlier steps (results in the next section; the upgrade-path ones still wait for part 2): one uninstall entry after upgrade; uninstalling 3.0 and 2.1.3's `settings.cfg` (F3); Restart Manager closing a running tray app; the old desktop shortcut's icon (F2); system proxy; glossary export root `<memory>`; a record with a real LF in Felix; DST-off times in an Eastern zone; the 32-bit installer mode matching 2.1.3's location.
 
