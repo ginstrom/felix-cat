@@ -18,7 +18,7 @@
 ;   ISCC /DAppVersion=3.0.2 /DVcRedist=<folder> setup\FelixSetup.iss
 ; (tools\build-installer.ps1 and the GitHub Actions workflows do this.)
 #ifndef AppVersion
-  #define AppVersion "3.0.2"
+  #define AppVersion "3.0.3"
 #endif
 ; Repo root, which holds the built binaries.
 #ifndef SourceDir
