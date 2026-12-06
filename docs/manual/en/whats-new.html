@@ -66,6 +66,35 @@
             
   <div class="section" id="what-s-new-in-felix">
 <span id="whats-new"></span><h1>14. What&#8217;s New in Felix<a class="headerlink" href="#what-s-new-in-felix" title="Permalink to this headline">¶</a></h1>
+<p><strong>Version 3.0.3</strong></p>
+<ul class="simple">
+<li>Edit, Delete, Edit Mode, Replace, Trim Spaces and Strip Tags no longer change a locked memory. Save As on a locked memory makes you its creator.</li>
+<li>Correct Translation, Replace, Save Results and corrections from scripts no longer change record IDs.</li>
+<li>Trim Spaces and Undo no longer lose records. Edit Mode in Review Mode edits the record in review.</li>
+<li>The Edit Record dialog no longer carries formatting over from one record to the next.</li>
+<li>Find and Replace on the Replace page no longer skip matches, and Replace changes exactly the record shown.</li>
+<li>Import and export: tab-delimited import removes the byte order mark, TMX export keeps tabs, typed language names work in the export dialog, and empty files show a plain message.</li>
+<li>Scripting: <code>ActiveMemory</code> and <code>ActiveGlossary</code> return the loaded memory and glossary, and reading <code>Records</code> again inside a loop no longer breaks it.</li>
+<li>Word: Get no longer damages table cells when the selection crosses a cell boundary. PowerPoint: the Felix menu labels match their commands, in English and Japanese.</li>
+<li>See <a href="https://github.com/ginstrom/felix-cat/releases/tag/v3.0.3">Felix 3.0.3 release notes</a> for details and known issues.</li>
+</ul>
+<p><strong>Version 3.0.2</strong></p>
+<ul class="simple">
+<li>Open with Merge no longer saves over the wrong file. Replace rejects invalid values. Multiterm 5.5 import keeps each record&#8217;s notes on that record.</li>
+<li>Search and Replace: <code>tag:*</code> works, Regex Quick Search applies Minimum Reliability correctly, and errors in a search are reported instead of showing a blank page.</li>
+<li>Word and PowerPoint: Lookup and Get work when the selection includes the paragraph mark.</li>
+<li>Import and Save: skipped lines and empty files are reported, and a failed or cancelled save no longer renames a memory or closes its window.</li>
+<li>Felix and the Office add-ins no longer beep. Help &gt; About works, and Help &gt; FAQ opens the current manual.</li>
+<li>See <a href="https://github.com/ginstrom/felix-cat/releases/tag/v3.0.2">Felix 3.0.2 release notes</a> for details.</li>
+</ul>
+<p><strong>Version 3.0.1</strong></p>
+<ul class="simple">
+<li>The user manual is online again, and Help links, the FAQ link and the add-ins&#8217; help open it.</li>
+<li>Help &gt; Check Updates works again, and can check for new versions automatically.</li>
+<li>Office add-ins: Word and PowerPoint concordance searches work with a whole paragraph selected, Felix shortcuts no longer fire inside dialogs or fail when you type fast, and Excel&#8217;s formula bar shows the new text right away.</li>
+<li>&#8220;Load previous memories on startup&#8221; is remembered.</li>
+<li>See <a href="https://github.com/ginstrom/felix-cat/releases/tag/v3.0.1">Felix 3.0.1 release notes</a> for details.</li>
+</ul>
 <p><strong>Version 3.0</strong></p>
 <ul class="simple">
 <li>Installer for 64-bit Windows 10 and 11 with add-ins for 64-bit Word, Excel and PowerPoint.</li>
