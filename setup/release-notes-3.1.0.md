@@ -24,7 +24,15 @@ For what to do about Windows security warnings, and how to verify your download,
 ### Shared memories (Memory Serves)
 
 - **File > Connect works again.** In Felix 3.0 to 3.0.3, Connect did nothing useful, because the part of Felix that talked to Memory Serves wasn't installed. Now Felix connects to Memory Serves 3.0 itself. A memory or glossary on the server works like a local one: lookups, glossary lookups, concordance, and adding, editing and deleting records. You don't save it; the server saves each change.
+
+  <img src="https://raw.githubusercontent.com/ginstrom/felix-cat/v3.1.0/docs/images/releases/3.1.0/connect-dialog.png" alt="The Connect to Memory Server dialog with the connection string http://10.0.2.15:8765/api/v1/memories/1, Login required ticked, a user name and a masked password" width="376">
+
+  <img src="https://raw.githubusercontent.com/ginstrom/felix-cat/v3.1.0/docs/images/releases/3.1.0/remote-match.png" alt="The Felix memory window connected to the server memory R310 EN-JA, showing a 100% match: Open the shared memory file, translated into Japanese" width="640">
+
 - **The Search window searches memories on the server too**, with the limits listed under Known issues.
+
+  <img src="https://raw.githubusercontent.com/ginstrom/felix-cat/v3.1.0/docs/images/releases/3.1.0/search-window.png" alt="The Search Translation Memories window with the filter server, finding one record in the server memory R310 EN-JA" width="560">
+
 - **Saved connections keep working.** Felix accepts the connection strings Memory Serves 2.x showed (`http://<host>:8765/api/mems/<id>/`) as well as the new ones (`http://<host>:8765/api/v1/memories/<id>`), so memories in Felix's history reconnect once the server is upgraded. Felix still remembers your user name and password in Windows Credential Manager. If the server restarts, Felix logs in again with them.
 - **Clear messages when Connect fails.** Connecting to an older server shows "This server is Memory Serves 2.x or older. Felix 3 needs Memory Serves 3.0 or later." A wrong password shows "The user name or password is wrong.", and a user without access to that memory sees "This user can't read that memory."
 - **A failed lookup doesn't stop your work.** If the server can't be reached during a lookup, Felix writes the error to its log and shows no results from that memory. If saving a change fails, Felix tells you the change wasn't saved.
@@ -41,6 +49,7 @@ For what to do about Windows security warnings, and how to verify your download,
 - **The Search window finds less in memories on the server than in local ones.** It doesn't search the context field, a search with only tag or only regex terms finds nothing on the server, the server returns at most a fixed number of matches per field, and Replace changes only local memories.
 - **Undoing a delete in a memory on the server adds the record back with a new ID.**
 - **A memory, glossary or TMX file that contains characters outside the Basic Multilingual Plane, such as emoji and some rare kanji, can fail to load or be saved as invalid UTF-8** ([#160](https://github.com/ginstrom/felix-cat/issues/160)). Memories on Memory Serves aren't affected.
+- **When saving a change to a memory on the server fails, the message is unclear** ([#170](https://github.com/ginstrom/felix-cat/issues/170)). It says "Failed to edit record" even for a new record, suggests checking your user name and password even when the server can't be reached, and shows a technical WinHTTP error. The change isn't lost: the dialog stays open, so you can press OK again once the server is back.
 - **Felix's log gets a warning line every time Felix checks whether a memory on the server is locked**, which happens often. It does no harm.
 - **Undoing a delete gives the restored records new IDs** ([#124](https://github.com/ginstrom/felix-cat/issues/124)). A script that still uses the old ID won't find the record.
 - **After Trim Spaces, Strip Tags or Clear, or Undo of Trim Spaces or Strip Tags, a new record can get the ID of a record deleted earlier** ([#150](https://github.com/ginstrom/felix-cat/issues/150)). A script that still holds the deleted record's ID could then update the new record instead.
