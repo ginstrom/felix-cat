@@ -21,7 +21,7 @@ Purpose: fix five import, merge and save bugs found in QA sessions 6–9. Everyt
 
 ## Shared constraints (every step)
 - **Tests are Boost.Test, test first:** write the failing test, watch it fail, then implement. Tests compile into `Felix\Testing\Felix.exe` (configuration `Testing|Win32`). `Testing` defines `_DEBUG`, so `ATLASSERT` is live. A test that hits an assertion opens a dialog and blocks until `run-test-suites.ps1` kills it after `-TimeoutSec` (default 120). When a red test is expected to assert, run it alone with `-Only <Suite> -TimeoutSec 30` and record that it failed that way.
-- **Setup once per worktree:** copy `Dependencies.local.props` (git-ignored) from the main checkout `C:\Users\softw\Downloads\ginstrom-felix-0eb229b09823\ginstrom-felix-0eb229b09823\` to the worktree root. Without it the build can't find Boost.
+- **Setup once per worktree:** copy `Dependencies.local.props` (git-ignored) from the main checkout `C:\felix-cat\` to the worktree root. Without it the build can't find Boost.
 - **Build with MSBuild from PowerShell.** Git Bash mangles `/p:`. Commands, from the worktree root:
   ```powershell
   $ms = "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe"

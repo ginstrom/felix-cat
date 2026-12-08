@@ -85,3 +85,7 @@ signing.local.json
 
 # Local manual QA records (logs, findings and evidence): never commit
 /qa-runs/
+
+# Claude Code session worktrees (full checkouts with build output) and local settings
+.claude/worktrees/
+.claude/settings.local.json
