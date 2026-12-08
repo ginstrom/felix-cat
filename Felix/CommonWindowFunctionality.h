@@ -216,7 +216,8 @@ public:
 	bool user_feedback( const UINT id, int pane = 0) ;
 	bool user_feedback( const tstring &feedback, int pane = 0) ;
 	void remember_status_text( const CString &text, int pane ) ;
-	INT_PTR user_wants_to_save( const CString &f_name ) ;
+	// The "Save changes?" prompt (Yes/No/Cancel); virtual so tests can answer.
+	virtual INT_PTR user_wants_to_save( const CString &f_name ) ;
 	INT_PTR check_save() ;
 
 	virtual INT_PTR check_save_memory(mem_engine::memory_pointer mem) = 0;

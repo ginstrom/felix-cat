@@ -117,6 +117,11 @@ void FelixModelInterface::record_loaded_memories( std::vector<wstring> &local, s
 {
 	FOREACH(memory_pointer mem, get_memories()->get_memories())
 	{
+		// Never saved: there is no file to load later, only the "New" placeholder (#157)
+		if (mem->is_new())
+		{
+			continue ;
+		}
 		tstring location = (LPCTSTR)mem->get_fullpath();
 		if (! mem->is_local())
 		{

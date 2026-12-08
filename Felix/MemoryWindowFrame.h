@@ -429,12 +429,12 @@ public:
 	// ===================
 	LRESULT on_drop(WindowsMessage &message);
 
-	void load_new_preferences( const CString filename, const WORD old_language ) 
-	{
-		m_props->load_file(static_cast<LPCTSTR>(filename)) ;
-		this->reflect_loaded_preferences(old_language) ;
-		get_glossary_window()->load_history() ;
-	}
+	void load_new_preferences( const CString filename, const WORD old_language ) ;
+	// Loading preferences closes the memories and glossaries (#156). Asks about
+	// each one with unsaved changes first, as closing does. False if the user
+	// cancels. The new format reloads only the first glossary window; the old
+	// format also clears the other glossary windows.
+	bool check_save_before_loading_preferences( const bool every_glossary_window ) ;
 
 	//
 	// other helpers

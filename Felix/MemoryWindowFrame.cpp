@@ -4834,9 +4834,75 @@ void MemoryWindowFrame::set_module_library( WORD lang_id )
 	}
 }
 
+bool MemoryWindowFrame::check_save_before_loading_preferences( const bool every_glossary_window )
+{
+	// The windows whose memories/glossaries the load closes
+	std::vector<CCommonWindowFunctionality*> windows ;
+	windows.push_back(this) ;
+	if ( every_glossary_window )
+	{
+		for (gloss_window_pointer gloss : m_glossary_windows.m_glossary_windows)
+		{
+			windows.push_back(gloss.get()) ;
+		}
+	}
+	else if ( ! m_glossary_windows.empty() )
+	{
+		windows.push_back(m_glossary_windows.first().get()) ;
+	}
+
+	// "No" marks a memory saved. If a later Cancel stops the load, it stays
+	// open, so it gets its unsaved state back. A "Yes" really saved it.
+	memory_list answered_no ;
+	for (CCommonWindowFunctionality *window : windows)
+	{
+		memory_list memories_needing_saving ;
+		window->get_memory_model()->get_memories_needing_saving( memories_needing_saving ) ;
+
+		for (memory_pointer mem : memories_needing_saving)
+		{
+			const INT_PTR answer = window->check_save_memory(mem) ;
+			if ( answer == IDCANCEL )
+			{
+				for (memory_pointer discarded : answered_no)
+				{
+					discarded->set_saved_flag(false) ;
+				}
+				return false ;
+			}
+			if ( answer == IDNO )
+			{
+				answered_no.push_back(mem) ;
+			}
+		}
+	}
+	return true ;
+}
+
+void MemoryWindowFrame::load_new_preferences( const CString filename, const WORD old_language )
+{
+	// Ask before anything is loaded, so that Cancel leaves the settings as they are
+	if ( ! check_save_before_loading_preferences( false ) )
+	{
+		user_feedback( IDS_CANCELLED_ACTION ) ;
+		return ;
+	}
+
+	m_props->load_file(static_cast<LPCTSTR>(filename)) ;
+	this->reflect_loaded_preferences(old_language) ;
+	get_glossary_window()->load_history() ;
+}
+
 void MemoryWindowFrame::load_old_preferences( const CString filename )
 {
 	const WORD old_language = m_appstate.m_preferred_gui_lang ;
+
+	// clear_memory also clears every glossary window
+	if ( ! check_save_before_loading_preferences( true ) )
+	{
+		user_feedback( IDS_CANCELLED_ACTION ) ;
+		return ;
+	}
 
 	this->clear_memory() ;
 	m_model->clear() ;
