@@ -695,6 +695,15 @@
 #define IDS_MSG_UNKNOWN_LANGUAGE        33200
 #define IDS_REPLACE_NO_MORE_MATCHES     33250
 #define IDS_TRIM_SPACES_LEFT            33300
+#define IDS_MSG_ADD_REC_FAILED          33310
+#define IDS_REMOTE_ACT_ADD              33311
+#define IDS_REMOTE_ACT_SAVE             33312
+#define IDS_REMOTE_ACT_DELETE           33313
+#define IDS_REMOTE_UNREACHABLE          33314
+#define IDS_REMOTE_LOGIN_REFUSED        33315
+#define IDS_REMOTE_NO_PERMISSION        33316
+#define IDS_REMOTE_SERVER_ERROR         33317
+#define IDS_REMOTE_COMM_FAILED          33318
 #define IDC_SOURCE_LANG_STATIC          -1
 
 // Next default values for new objects

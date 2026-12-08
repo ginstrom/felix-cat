@@ -1027,7 +1027,7 @@ void CRegisterGlossDlg::add_gloss_entry()
 	}
 	catch(CException &e)
 	{
-		e.add_to_message(R2T(IDS_MSG_EDIT_REC_FAILED)) ;
+		add_save_failed_prefix(e, true) ;
 		logging::log_exception(e) ;
 		throw except::CException (e) ;
 	}

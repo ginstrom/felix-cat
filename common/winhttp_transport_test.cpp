@@ -222,6 +222,59 @@ BOOST_AUTO_TEST_SUITE( test_winhttp_transport )
 		BOOST_CHECK_THROW(transport.send(req), except::CException) ;
 	}
 
+	// #170: the UI tells "can't reach the server" from other failures by the
+	// WinHTTP code, so a transport failure carries it.
+	BOOST_AUTO_TEST_CASE( a_closed_port_throws_a_transport_error_with_the_winhttp_code )
+	{
+		http_request req ;
+		req.method = L"GET" ;
+		req.url = loopback_url(closed_port(), L"/api/v1/info") ;
+
+		winhttp_transport transport ;
+		try
+		{
+			transport.send(req) ;
+			BOOST_FAIL("expected an exception") ;
+		}
+		catch (transport_error &e)
+		{
+			BOOST_CHECK_MESSAGE(e.is_unreachable(), "code " << e.code()) ;
+			const std::string text(CW2A(static_cast<LPCWSTR>(e.what()), CP_UTF8)) ;
+			BOOST_CHECK_MESSAGE(text.find("failed (error " + std::to_string(e.code()) + ")") != std::string::npos, text) ;
+		}
+	}
+
+	BOOST_AUTO_TEST_CASE( a_bad_address_is_not_a_transport_error_with_a_code )
+	{
+		http_request req ;
+		req.method = L"GET" ;
+		req.url = L"https://localhost:8765/api/v1/info" ;
+
+		winhttp_transport transport ;
+		try
+		{
+			transport.send(req) ;
+			BOOST_FAIL("expected an exception") ;
+		}
+		catch (transport_error &)
+		{
+			BOOST_FAIL("HTTPS isn't a WinHTTP failure") ;
+		}
+		catch (except::CException &)
+		{
+		}
+	}
+
+	BOOST_AUTO_TEST_CASE( transport_error_unreachable_codes )
+	{
+		BOOST_CHECK(transport_error(12002, _T("")).is_unreachable()) ;	// timed out
+		BOOST_CHECK(transport_error(12007, _T("")).is_unreachable()) ;	// name not resolved
+		BOOST_CHECK(transport_error(12029, _T("")).is_unreachable()) ;	// cannot connect
+		BOOST_CHECK(transport_error(12030, _T("")).is_unreachable()) ;	// connection aborted
+		BOOST_CHECK(! transport_error(12152, _T("")).is_unreachable()) ;	// invalid server response
+		BOOST_CHECK(! transport_error(12175, _T("")).is_unreachable()) ;	// secure failure
+	}
+
 	BOOST_AUTO_TEST_CASE( sessions_never_use_a_proxy )
 	{
 		// Memory Serves is plain HTTP on the LAN: a system proxy would see the

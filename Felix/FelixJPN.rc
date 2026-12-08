@@ -1139,6 +1139,19 @@ END
 
 STRINGTABLE
 BEGIN
+    IDS_MSG_ADD_REC_FAILED  "エントリを追加できませんでした。"
+    IDS_REMOTE_ACT_ADD      "Memory Serves にこのエントリを追加できませんでした。"
+    IDS_REMOTE_ACT_SAVE     "Memory Serves のこのエントリへの変更を保存できませんでした。"
+    IDS_REMOTE_ACT_DELETE   "Memory Serves からこのエントリを削除できませんでした。"
+    IDS_REMOTE_UNREACHABLE  "%1 のサーバに接続できません。Memory Serves が起動していることを確認して、もう一度お試しください。"
+    IDS_REMOTE_LOGIN_REFUSED "サーバがユーザ名またはパスワードを受け付けませんでした。確認して、もう一度お試しください。"
+    IDS_REMOTE_NO_PERMISSION "このメモリを変更する権限がありません。メモリの所有者に書き込み権限を依頼してください。"
+    IDS_REMOTE_SERVER_ERROR "サーバがエラーを返しました：%1"
+    IDS_REMOTE_COMM_FAILED  "%1 のサーバとの通信中に問題が発生しました。詳細は felix.log に記録されています。"
+END
+
+STRINGTABLE
+BEGIN
     IDS_POPUP_ADD_TO_MEMORY "メモリに追加(&A)"
     IDS_SAVE_GLOSSARY       "現在の用語集を保存します\n現在の用語集を保存します"
     IDS_SAVE_MEMORY         "現在のメモリを保存します\n現在のメモリを保存します"

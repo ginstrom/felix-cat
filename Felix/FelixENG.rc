@@ -1099,6 +1099,19 @@ END
 
 STRINGTABLE
 BEGIN
+    IDS_MSG_ADD_REC_FAILED  "Failed to add record."
+    IDS_REMOTE_ACT_ADD      "Felix couldn't add this record to Memory Serves: "
+    IDS_REMOTE_ACT_SAVE     "Felix couldn't save your changes to this record in Memory Serves: "
+    IDS_REMOTE_ACT_DELETE   "Felix couldn't delete this record from Memory Serves: "
+    IDS_REMOTE_UNREACHABLE  "it can't reach the server at %1. Check that Memory Serves is running, then try again."
+    IDS_REMOTE_LOGIN_REFUSED "the server refused your user name or password. Check them, then try again."
+    IDS_REMOTE_NO_PERMISSION "you don't have permission to change this memory. Ask the memory's owner for write access."
+    IDS_REMOTE_SERVER_ERROR "the server reported an error: %1"
+    IDS_REMOTE_COMM_FAILED  "something went wrong while talking to the server at %1. The details are in felix.log."
+END
+
+STRINGTABLE
+BEGIN
     ID_APP_ABOUT            "Display program information, version number and copyright\nAbout"
     ID_APP_EXIT             "Quit the application; prompts to save documents\nExit"
     ID_HELP                 "View the help file\nHelp"
