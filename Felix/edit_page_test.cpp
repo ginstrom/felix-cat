@@ -3574,6 +3574,139 @@ BOOST_AUTO_TEST_SUITE( TestNewRecordPageNeedsSaving )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+// #163: the "Added New Entry" page after its memory was closed. Like the match, search
+// and review pages, it refuses Edit Mode, and drops edits made before the memory closed.
+BOOST_AUTO_TEST_SUITE( TestNewRecordPageClosedMemory )
+
+	using TestNewRecordPageNeedsSaving::new_record_fixture ;
+
+	// The new record is in the first memory. `other` is a second, open one.
+	struct closing_new_fixture : public new_record_fixture
+	{
+		memory_pointer other ;
+		record_pointer other_rec ;
+		closing_new_fixture() : other_rec(new record_local)
+		{
+			other = vso.model->add_memory() ;
+			other_rec->set_source(L"other source") ;
+			other_rec->set_trans(L"other trans") ;
+			other->add_record(other_rec) ;
+			other->set_saved_flag(true) ;
+		}
+		void close()
+		{
+			const size_t id = vso.mem->get_id() ;
+			vso.mem.reset() ;
+			BOOST_REQUIRE(vso.model->remove_memory_by_id(id)) ;
+		}
+		void check_other_untouched()
+		{
+			BOOST_CHECK_EQUAL(1u, other->size()) ;
+			BOOST_CHECK(other->is_saved()) ;
+			BOOST_CHECK_EQUAL("other trans", string2string(other_rec->get_trans_rich())) ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( refuses_edit_mode )
+	{
+		closing_new_fixture fix ;
+		fix.close() ;
+		fix.vso.listener.m_feedback_int.clear() ;
+		fix.state.handle_toggle_edit_mode() ;
+		BOOST_CHECK(! fix.view.m_is_edit_mode) ;
+		BOOST_REQUIRE_EQUAL(1u, fix.vso.listener.m_feedback_int.size()) ;
+		BOOST_CHECK_EQUAL(IDS_NO_MATCHES, fix.vso.listener.m_feedback_int[0]) ;
+		fix.check_other_untouched() ;
+	}
+	BOOST_AUTO_TEST_CASE( drops_edits_when_closed_during_edit_mode )
+	{
+		closing_new_fixture fix ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.close() ;
+		fix.leave() ;
+		BOOST_REQUIRE(! fix.vso.listener.m_feedback_int.empty()) ;
+		BOOST_CHECK_EQUAL(IDS_NO_MATCHES, fix.vso.listener.m_feedback_int.back()) ;
+		BOOST_CHECK_EQUAL("trans", string2string(fix.rec->get_trans_rich())) ;
+		fix.check_other_untouched() ;
+	}
+	// Another memory being closed isn't a reason to refuse
+	BOOST_AUTO_TEST_CASE( other_memory_closed )
+	{
+		closing_new_fixture fix ;
+		fix.vso.model->remove_memory_by_id(fix.other->get_id()) ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("typed", string2string(fix.rec->get_trans_rich())) ;
+		BOOST_CHECK_EQUAL(IDS_LEFT_EDIT_MODE, fix.vso.listener.m_feedback_int.back()) ;
+	}
+	// The glossary window's page has the same fix
+	struct closing_new_gloss_fixture
+	{
+		ViewStateNewGloss state ;
+		view_state_obj vso ;
+		TestNewRecordPageNeedsSaving::new_page_view_fake view ;
+		record_pointer rec ;
+		closing_new_gloss_fixture() : vso(&state), rec(new record_local)
+		{
+			state.set_view(&view) ;
+			rec->set_source(L"source") ;
+			rec->set_trans(L"trans") ;
+			vso.mem->add_record(rec) ;
+			vso.listener.set_new_record(rec) ;
+			vso.listener.set_new_record_memory_id(vso.mem->get_id()) ;
+			state.show_content() ;
+		}
+		void close()
+		{
+			const size_t id = vso.mem->get_id() ;
+			vso.mem.reset() ;
+			BOOST_REQUIRE(vso.model->remove_memory_by_id(id)) ;
+		}
+	} ;
+	BOOST_AUTO_TEST_CASE( gloss_refuses_edit_mode )
+	{
+		closing_new_gloss_fixture fix ;
+		fix.vso.model->add_memory() ;	// another glossary stays open
+		fix.close() ;
+		fix.vso.listener.m_feedback_int.clear() ;
+		fix.state.handle_toggle_edit_mode() ;
+		BOOST_CHECK(! fix.view.m_is_edit_mode) ;
+		BOOST_REQUIRE_EQUAL(1u, fix.vso.listener.m_feedback_int.size()) ;
+		BOOST_CHECK_EQUAL(IDS_NO_MATCHES, fix.vso.listener.m_feedback_int[0]) ;
+	}
+	BOOST_AUTO_TEST_CASE( gloss_drops_edits_when_closed_during_edit_mode )
+	{
+		closing_new_gloss_fixture fix ;
+		memory_pointer other = fix.vso.model->add_memory() ;
+		fix.state.handle_toggle_edit_mode() ;
+		BOOST_REQUIRE(fix.view.m_is_edit_mode) ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.close() ;
+		fix.state.handle_toggle_edit_mode() ;
+		BOOST_CHECK(! fix.view.m_is_edit_mode) ;
+		BOOST_CHECK_EQUAL(IDS_NO_MATCHES, fix.vso.listener.m_feedback_int.back()) ;
+		BOOST_CHECK_EQUAL("trans", string2string(fix.rec->get_trans_rich())) ;
+		BOOST_CHECK_EQUAL(0u, other->size()) ;
+	}
+	// An open memory still works: edit the record on the page and it is saved there
+	BOOST_AUTO_TEST_CASE( open_memory_saves_edit )
+	{
+		closing_new_fixture fix ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL(IDS_LEFT_EDIT_MODE, fix.vso.listener.m_feedback_int.back()) ;
+		BOOST_CHECK_EQUAL("typed", string2string(fix.rec->get_trans_rich())) ;
+		BOOST_REQUIRE_EQUAL(1u, fix.vso.mem->size()) ;
+		BOOST_CHECK(fix.vso.mem->get_record_at(0) == fix.rec) ;
+		BOOST_CHECK(! fix.vso.mem->is_saved()) ;
+		fix.check_other_untouched() ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 // The "Added New Entry" pages, in the memory and glossary windows (I1). A record's own
 // text can have elements with field IDs in it. It's shown in the source and translation
 // fields, and again in the hidden details, so those elements mustn't count as fields.
