@@ -505,7 +505,8 @@ public:
 
 	void set_tag_text( command_button_ptr &button, const _bstr_t &tag_text );
 	bool load_picture( command_button_ptr &button, int button_id );
-	void gui_to_language( int string_offset );
+	// Sets the text of the toolbar buttons, for the current mode, interface and language.
+	void set_toolbar_text();
 	void set_command_bar_text( command_button_ptr &button, int string_id );
 	void set_menu_text(  command_button_ptr &button, int string_id  );
 
@@ -513,10 +514,8 @@ public:
 	HRESULT advise_menu_items();
 	void persist_app_state();
 	void kill_old_menu( office_cmd_bar_ctls controls );
-	void gui_to_japanese();
 
 
-	void gui_to_english();
 
 	void setup_stuff() ;
 
