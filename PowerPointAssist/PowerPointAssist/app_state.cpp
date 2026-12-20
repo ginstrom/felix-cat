@@ -149,6 +149,11 @@ bool migrate_shared_properties( HKEY root, LPCTSTR from, LPCTSTR to )
 		return false ;
 	}
 	// PROPERTIES holds only values, no subkeys.
+	// The fixed buffers are big enough: the add-ins write short value names,
+	// and DWORDs or strings of at most 512 TCHARs (Word's MANUAL_URL; the
+	// segment end characters are 265), so at most about 1 KiB of data. A
+	// longer value fails with ERROR_MORE_DATA, and then the copy is deleted
+	// and the defaults are used.
 	for ( DWORD index = 0 ; ; ++index )
 	{
 		TCHAR name[256] ;
