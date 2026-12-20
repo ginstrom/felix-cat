@@ -1613,18 +1613,10 @@ bool CConnect::shows_current_mode()
 {
 	const bool translation_mode = m_interface.is_translation_mode() ;
 	const int lang = m_properties.get_preferred_gui_lang() ;
-	const bool japanese = gui_is_japanese( lang ) ;
 
 	CComBSTR expected_menu, expected_button ;
 	expected_menu.LoadString( mode_menu_text( mode_menu_switch_mode, translation_mode, lang ).caption_id ) ;
-	if ( translation_mode )
-	{
-		expected_button.LoadString( japanese ? IDS_GLOSS_N_J : IDB_GLOSS_N ) ;
-	}
-	else
-	{
-		expected_button.LoadString( japanese ? IDS_TO_TRANS_MODE_J : IDS_TO_TRANS_MODE_E ) ;
-	}
+	expected_button.LoadString( toolbar_text( toolbar_switch_mode, translation_mode, lang ) ) ;
 
 	const _bstr_t menu_caption = m_menu_switch->Caption ;
 	const _bstr_t button_tooltip = m_button_gloss_n->TooltipText ;

@@ -509,7 +509,7 @@ public:
 	bool load_picture( command_button_ptr &button, int button_id );
 	// Sets the text of the toolbar buttons, for the current mode, interface and language.
 	void set_toolbar_text();
-	void set_command_bar_text( command_button_ptr &button, int string_id );
+	static void set_command_bar_text( command_button_ptr &button, int string_id );
 	void set_menu_text(  command_button_ptr &button, int string_id  );
 
 	HRESULT unadvise_menu_items();

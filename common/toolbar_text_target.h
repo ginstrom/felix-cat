@@ -4,9 +4,9 @@
  * The Felix toolbar's buttons, and something that can show their text.
  *
  * Each add-in chooses the text for its mode and language in its own
- * toolbar_text.h, kept apart from Office so it can be tested. Its CConnect
- * implements toolbar_text_target with Office command bar buttons; the tests
- * use toolbar_text_target_fake.
+ * toolbar_text.h, kept apart from Office so it can be tested. A small adapter
+ * class in its Connect.cpp implements toolbar_text_target with Office command
+ * bar buttons; the tests use toolbar_text_target_fake.
  */
 
 //! The toolbar's buttons, in the order the add-ins add them.

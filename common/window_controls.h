@@ -22,8 +22,9 @@ public:
 	//! Disconnects our events from the controls in use.
 	virtual void disconnect_controls() = 0 ;
 	//! Finds the active window's copy of the toolbar and menu, and uses it
-	//! from now on. Doesn't connect our events. If it throws, the controls
-	//! in use are still the ones from before.
+	//! from now on. Doesn't connect our events. If it throws, the toolbar
+	//! and its buttons in use are still the ones from before. (PowerPoint
+	//! also finds its menu, whose items may then be partly replaced.)
 	virtual void find_controls() = 0 ;
 	//! Connects our events to the controls in use.
 	virtual void connect_controls() = 0 ;

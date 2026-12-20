@@ -303,24 +303,9 @@ void CConnect::connect_controls()
 */
 bool CConnect::shows_current_mode()
 {
-	int string_offset = 0 ;
-	if ( m_properties.get_preferred_gui_lang() == PREF_LANG_JAPANESE )
-	{
-		string_offset += JAPANESE_OFFSET ;
-	}
-
-	int string_id = IDS_MENU_TO_TRANS_MODE ;
-	if ( m_properties.get_classic_if() )
-	{
-		string_id = IDS_MENU_GLOSS_N + ( IDS_CLASSIC_MENU_ENGLISH_FIRST - IDS_MENU_ENGLISH_FIRST ) ;
-	}
-	else if ( m_controller->is_translation_mode() )
-	{
-		string_id = IDS_MENU_TO_REVIEW_MODE ;
-	}
-
+	const toolbar_mode mode = current_toolbar_mode( !! m_properties.get_classic_if(), m_controller->is_translation_mode() ) ;
 	CStringW expected ;
-	expected.LoadString( string_id + string_offset ) ;
+	expected.LoadString( toolbar_text( toolbar_switch_mode, mode, m_properties.get_preferred_gui_lang() ) ) ;
 	const _bstr_t caption = m_button_switch_modes->Caption ;
 	return CStringW( static_cast< LPCWSTR >( caption ) ) == expected ;
 }
@@ -1314,13 +1299,7 @@ namespace
 		}
 		void set_button_text( toolbar_button button, int string_id )
 		{
-			CStringW caption ;
-			ATLVERIFY( caption.LoadString( string_id ) ) ;
-			m_buttons[ button ]->Caption = (LPCWSTR)caption ;
-
-			CStringW tooltip ;
-			ATLVERIFY( tooltip.LoadString( string_id + 1 ) ) ;
-			m_buttons[ button ]->TooltipText = (LPCWSTR)tooltip ;
+			CConnect::set_command_bar_text( m_buttons[ button ], string_id ) ;
 		}
 	} ;
 }
