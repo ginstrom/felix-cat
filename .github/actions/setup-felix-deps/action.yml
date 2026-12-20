@@ -34,7 +34,7 @@ runs:
       with:
         path: C:\deps\boost_*
         # Bump the -bN suffix when the b2 command below changes.
-        key: boost-${{ inputs.boost-version }}-msvc-14.5-fs-test-regex-json-container-b1
+        key: boost-${{ inputs.boost-version }}-msvc-14.5-fs-test-regex-json-container-b2
 
     - name: Build Boost
       if: steps.cache-boost.outputs.cache-hit != 'true'
@@ -52,13 +52,17 @@ runs:
         Set-Location $env:FELIX_BOOST_DIR
         cmd /c "bootstrap.bat vc145"
         if ($LASTEXITCODE -ne 0) { throw 'bootstrap failed' }
-        # Static Boost libraries for the shared (DLL) runtime, as the Release
-        # configurations use (/MD), in the folders Dependencies.props expects.
+        # Static Boost libraries, in the folders Dependencies.props expects:
+        # release for the shared (DLL) runtime, as the Release configurations
+        # use (/MD); debug for both runtimes, for the unit tests (Felix's
+        # Testing build uses /MTd, the add-in tests /MDd).
+        $libs = '--with-filesystem', '--with-test', '--with-regex', '--with-json', '--with-container'
         foreach ($p in @(@{ am = 32; dir = 'lib32-msvc-14.5' }, @{ am = 64; dir = 'lib64-msvc-14.5' })) {
-          .\b2.exe -j4 toolset=msvc-14.5 address-model=$($p.am) link=static runtime-link=shared `
-            variant=release threading=multi --with-filesystem --with-test --with-regex --with-json --with-container `
-            "--build-dir=$env:RUNNER_TEMP\b2-$($p.am)" "--stagedir=stage$($p.am)" stage -d0
-          if ($LASTEXITCODE -ne 0) { throw "b2 failed (address-model=$($p.am))" }
+          foreach ($v in @(@('variant=release', 'runtime-link=shared'), @('variant=debug', 'runtime-link=shared,static'))) {
+            .\b2.exe -j4 toolset=msvc-14.5 address-model=$($p.am) link=static @v threading=multi @libs `
+              "--build-dir=$env:RUNNER_TEMP\b2-$($p.am)" "--stagedir=stage$($p.am)" stage -d0
+            if ($LASTEXITCODE -ne 0) { throw "b2 failed (address-model=$($p.am) $v)" }
+          }
           Move-Item "stage$($p.am)\lib" $p.dir
         }
         # Keep the cache small: headers and libraries only.
