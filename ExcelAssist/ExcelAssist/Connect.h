@@ -268,7 +268,9 @@ public:
 	void __stdcall OnWindowActivate(IDispatch * workbook, IDispatch * window);
 
 	// window_controls: the toolbar and menu of the active window (#103)
-	void find_active_window_controls() ;
+	void disconnect_controls() ;
+	void find_controls() ;
+	void connect_controls() ;
 	bool shows_current_mode() ;
 	void show_current_mode() ;
 	void toggle_mode() ;

@@ -946,17 +946,51 @@ void CConnect::find_toolbar( MSOffice::_CommandBarsPtr spCmdBars )
 	m_button_help->Tag = toolbar_tag( IDB_HELP ) ;
 }
 
-/*!
-* Finds the active window's copy of the toolbar, and connects our events to
-* it. The copy we had may belong to another window, or one that has closed
-* (#103). The menu needs no finding: show_current_mode makes it again in the
-* active window.
-*/
-void CConnect::find_active_window_controls()
+void CConnect::disconnect_controls()
 {
-	logging::log_debug("CConnect::find_active_window_controls") ;
 	unadvise_toolbar_methods() ;
-	find_toolbar( m_pApplication->GetCommandBars() ) ;
+}
+
+/*!
+* Finds the active window's copy of the toolbar. The copy we had may belong
+* to another window, or one that has closed (#103). The menu needs no
+* finding: show_current_mode makes it again in the active window.
+*/
+void CConnect::find_controls()
+{
+	logging::log_debug("CConnect::find_controls") ;
+
+	// find_toolbar replaces the toolbar and its buttons one at a time. If it
+	// fails, keep the ones in use, so that connect_controls connects them again.
+	const MSOffice::CommandBarPtr toolbar = m_toolbar ;
+	// Pointers to the members: their & gives the COM interface.
+	MSOffice::_CommandBarButtonPtr CConnect::* const buttons[] = { &CConnect::m_button_lookup, &CConnect::m_button_lookup_next,
+		&CConnect::m_button_get, &CConnect::m_button_get_and_next, &CConnect::m_button_set, &CConnect::m_button_set_and_next,
+		&CConnect::m_button_switch, &CConnect::m_button_help } ;
+	const size_t button_count = sizeof( buttons ) / sizeof( buttons[ 0 ] ) ;
+	MSOffice::_CommandBarButtonPtr in_use[ button_count ] ;
+	for ( size_t i = 0 ; i < button_count ; ++i )
+	{
+		in_use[ i ] = this->*buttons[ i ] ;
+	}
+
+	try
+	{
+		find_toolbar( m_pApplication->GetCommandBars() ) ;
+	}
+	catch ( ... )
+	{
+		m_toolbar = toolbar ;
+		for ( size_t i = 0 ; i < button_count ; ++i )
+		{
+			this->*buttons[ i ] = in_use[ i ] ;
+		}
+		throw ;
+	}
+}
+
+void CConnect::connect_controls()
+{
 	advise_toolbar_buttons() ;
 }
 

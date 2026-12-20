@@ -19,9 +19,14 @@ class window_controls
 public:
 	virtual ~window_controls() {}
 
+	//! Disconnects our events from the controls in use.
+	virtual void disconnect_controls() = 0 ;
 	//! Finds the active window's copy of the toolbar and menu, and uses it
-	//! from now on.
-	virtual void find_active_window_controls() = 0 ;
+	//! from now on. Doesn't connect our events. If it throws, the controls
+	//! in use are still the ones from before.
+	virtual void find_controls() = 0 ;
+	//! Connects our events to the controls in use.
+	virtual void connect_controls() = 0 ;
 	//! True if the controls already show the current mode and language.
 	virtual bool shows_current_mode() = 0 ;
 	//! Shows the current mode and language on the controls: icons and text.
@@ -29,6 +34,37 @@ public:
 	//! Switches between Translation Mode and Review Mode.
 	virtual void toggle_mode() = 0 ;
 } ;
+
+/*!
+ * Finds the active window's copy of the toolbar and menu, and moves our
+ * events to it.
+ *
+ * If the find fails, our events are connected again to the controls in use,
+ * and the error is passed on. Office sends a click to every connected button
+ * with the clicked button's Tag, so those controls keep the toolbar working
+ * in every window until a later find succeeds.
+ */
+inline void find_active_window_controls( window_controls &controls )
+{
+	controls.disconnect_controls() ;
+	try
+	{
+		controls.find_controls() ;
+	}
+	catch ( ... )
+	{
+		try
+		{
+			controls.connect_controls() ;
+		}
+		catch ( ... )
+		{
+			// The find error is the one to report.
+		}
+		throw ;
+	}
+	controls.connect_controls() ;
+}
 
 /*!
  * Switches between Translation Mode and Review Mode, and shows the new mode
@@ -40,7 +76,7 @@ public:
  */
 inline void switch_mode( window_controls &controls )
 {
-	controls.find_active_window_controls() ;
+	find_active_window_controls( controls ) ;
 	controls.toggle_mode() ;
 	try
 	{
@@ -67,7 +103,7 @@ inline void switch_mode( window_controls &controls )
  */
 inline void show_mode_in_active_window( window_controls &controls )
 {
-	controls.find_active_window_controls() ;
+	find_active_window_controls( controls ) ;
 	controls.show_current_mode() ;
 }
 
@@ -77,7 +113,7 @@ inline void show_mode_in_active_window( window_controls &controls )
  */
 inline void on_window_activated( window_controls &controls )
 {
-	controls.find_active_window_controls() ;
+	find_active_window_controls( controls ) ;
 	if ( ! controls.shows_current_mode() )
 	{
 		controls.show_current_mode() ;

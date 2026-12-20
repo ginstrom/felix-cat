@@ -248,17 +248,52 @@ void __stdcall CConnect::OnMenuSwitchMode( IDispatch *, VARIANT_BOOL * )
 	CATCH_ALL(_T("Switching menu modes")) ;
 }
 
-/*!
-* Finds the active window's copy of the Felix toolbar, and connects our
-* events to it. The copy we had may belong to a window that has closed
-* (#162). The menu needs no finding: show_current_mode makes it again in the
-* active window.
-*/
-void CConnect::find_active_window_controls()
+void CConnect::disconnect_controls()
 {
-	logging::log_debug("CConnect::find_active_window_controls") ;
 	unadvise_button_items() ;
-	load_toolbar( m_app->GetCommandBars() ) ;
+}
+
+/*!
+* Finds the active window's copy of the Felix toolbar. The copy we had may
+* belong to a window that has closed (#162). The menu needs no finding:
+* show_current_mode makes it again in the active window.
+*/
+void CConnect::find_controls()
+{
+	logging::log_debug("CConnect::find_controls") ;
+
+	// find_toolbar replaces the toolbar and its buttons one at a time. If it
+	// fails, keep the ones in use, so that connect_controls connects them again.
+	const CComPtr< MSOffice::CommandBar > toolbar = m_toolbar ;
+	// Pointers to the members: their & gives the COM interface.
+	command_button_ptr CConnect::* const buttons[] = { &CConnect::m_button_lookup, &CConnect::m_button_lookup_next,
+		&CConnect::m_button_get, &CConnect::m_button_get_and_next, &CConnect::m_button_set, &CConnect::m_button_set_and_next,
+		&CConnect::m_button_switch_modes, &CConnect::m_button_help } ;
+	const size_t button_count = sizeof( buttons ) / sizeof( buttons[ 0 ] ) ;
+	command_button_ptr in_use[ button_count ] ;
+	for ( size_t i = 0 ; i < button_count ; ++i )
+	{
+		in_use[ i ] = this->*buttons[ i ] ;
+	}
+
+	try
+	{
+		find_toolbar( m_app->GetCommandBars() ) ;
+	}
+	catch ( ... )
+	{
+		m_toolbar = toolbar ;
+		for ( size_t i = 0 ; i < button_count ; ++i )
+		{
+			this->*buttons[ i ] = in_use[ i ] ;
+		}
+		throw ;
+	}
+}
+
+void CConnect::connect_controls()
+{
+	advise_toolbar_events() ;
 }
 
 /*!
@@ -1306,8 +1341,7 @@ void CConnect::switch_to_classic_toolbar()
 {
 	logging::log_debug("switch_to_classic_toolbar") ;
 
-	this->unadvise_button_items() ;
-	load_toolbar(m_app->GetCommandBars( )) ;
+	find_active_window_controls( *this ) ;
 
 	set_button_image( m_button_lookup, IDB_LOOKUP ) ;
 	set_button_image( m_button_lookup_next, IDB_LOOKUP_NEXT ) ;
@@ -2508,6 +2542,16 @@ void CConnect::reflectSegType( int old_segmentation_type )
 
 void CConnect::load_toolbar( office_cmd_bars spCmdBars )
 {
+	find_toolbar( spCmdBars ) ;
+	advise_toolbar_events() ;
+}
+
+/*!
+* Finds the Felix toolbar in spCmdBars, adding it if it is missing, and puts
+* its buttons in m_button_*. Doesn't connect their events.
+*/
+void CConnect::find_toolbar( office_cmd_bars spCmdBars )
+{
 	// attach old created
 	_variant_t vName("Felix Interface");
 	CComPtr <MSOffice::CommandBar> toolbar ;
@@ -2523,7 +2567,6 @@ void CConnect::load_toolbar( office_cmd_bars spCmdBars )
 		m_toolbar = toolbar ;
 		set_buttons_from_toolbar();
 	}
-	advise_toolbar_events() ;
 }
 
 void CConnect::set_buttons_from_toolbar()

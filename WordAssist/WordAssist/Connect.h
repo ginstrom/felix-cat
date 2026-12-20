@@ -406,7 +406,9 @@ public:
 	void __stdcall OnWindowActivate( IDispatch *, IDispatch * );
 
 	// window_controls: the toolbar and menu of the active window (#162)
-	void find_active_window_controls() ;
+	void disconnect_controls() ;
+	void find_controls() ;
+	void connect_controls() ;
 	bool shows_current_mode() ;
 	void show_current_mode() ;
 	void toggle_mode() ;
@@ -532,6 +534,7 @@ private:
 
 	void advise_toolbar_events();
 	void load_toolbar( office_cmd_bars spCmdBars );
+	void find_toolbar( office_cmd_bars spCmdBars );
 
 	void set_buttons_from_toolbar();
 	void addCorrectMenu(office_cmd_bars& spCmdBars);

@@ -368,7 +368,7 @@ void CConnect::on_toggle_shortcuts(BOOL shortcuts_enabled)
 		m_properties.write_to_registry() ;
 		logging::log_debug("toggle shortcuts") ;
 
-		find_active_window_controls() ;
+		find_active_window_controls( *this ) ;
 		m_felix_menu->Caption = get_menu_caption().c_str() ;
 	}
 	catch (CException& e)
@@ -1468,45 +1468,66 @@ void __stdcall CConnect::OnWindowActivate( PowerPoint::_Presentation *, PowerPoi
 	}
 }
 
-/*!
-* Finds the active window's copy of the toolbar and menu, and connects our
-* events to it. The copies we had may belong to a window that has closed
-* (#79). If the window has no Felix menu, adds one.
-*/
-void CConnect::find_active_window_controls()
+void CConnect::disconnect_controls()
 {
-	logging::log_debug("CConnect::find_active_window_controls") ;
+	unadvise_toolbar_buttons() ;
+	unadvise_menu_items() ;
+}
+
+/*!
+* Finds the active window's copy of the toolbar and menu. The copies we had
+* may belong to a window that has closed (#79). If the window has no Felix
+* menu, adds one.
+*/
+void CConnect::find_controls()
+{
+	logging::log_debug("CConnect::find_controls") ;
 
 	Office::_CommandBarsPtr spCmdBars = m_pApplication->GetCommandBars() ;
 
-	unadvise_toolbar_buttons() ;
-	unadvise_menu_items() ;
+	// find_toolbar replaces the toolbar and its buttons one at a time. If it
+	// fails, keep the ones in use, so that connect_controls connects them again.
+	const Office::CommandBarPtr toolbar = m_toolbar ;
+	// Pointers to the members: their & gives the COM interface.
+	Office::_CommandBarButtonPtr CConnect::* const buttons[] = { &CConnect::m_button_lookup, &CConnect::m_button_lookup_next,
+		&CConnect::m_button_get, &CConnect::m_button_get_and_next, &CConnect::m_button_set, &CConnect::m_button_set_and_next,
+		&CConnect::m_button_gloss_n, &CConnect::m_button_help } ;
+	const size_t button_count = sizeof( buttons ) / sizeof( buttons[ 0 ] ) ;
+	Office::_CommandBarButtonPtr in_use[ button_count ] ;
+	for ( size_t i = 0 ; i < button_count ; ++i )
+	{
+		in_use[ i ] = this->*buttons[ i ] ;
+	}
 	try
 	{
 		find_toolbar( spCmdBars ) ;
-		if ( ! find_menu( spCmdBars ) )
-		{
-			logging::log_debug("No Felix menu in the active window; adding it") ;
-			killOldMenu() ;
-			add_menu( spCmdBars ) ;
-		}
 	}
 	catch ( ... )
 	{
-		// Keep the events of whatever controls we have connected.
-		try
+		m_toolbar = toolbar ;
+		for ( size_t i = 0 ; i < button_count ; ++i )
 		{
-			advise_toolbar_buttons() ;
+			this->*buttons[ i ] = in_use[ i ] ;
 		}
-		catch ( ... )
-		{
-			logging::log_error("Failed to connect toolbar events again") ;
-		}
-		advise_menu_items() ;
 		throw ;
 	}
-	advise_toolbar_buttons() ;
+
+	if ( ! find_menu( spCmdBars ) )
+	{
+		logging::log_debug("No Felix menu in the active window; adding it") ;
+		killOldMenu() ;
+		add_menu( spCmdBars ) ;
+	}
+}
+
+/*!
+* Connects the menu first: advise_menu_items only logs failures, while
+* advise_toolbar_buttons throws at the first.
+*/
+void CConnect::connect_controls()
+{
 	advise_menu_items() ;
+	advise_toolbar_buttons() ;
 }
 
 /*!
