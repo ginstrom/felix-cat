@@ -26,6 +26,39 @@ using namespace except ;
 _ATL_FUNC_INFO OnClickButtonInfo =
 {CC_STDCALL,VT_EMPTY,2,{VT_DISPATCH,VT_BYREF | VT_BOOL}};
 
+// EApplication::WindowActivate( Presentation, DocumentWindow )
+_ATL_FUNC_INFO WindowActivateInfo =
+{CC_STDCALL,VT_EMPTY,2,{VT_DISPATCH,VT_DISPATCH}};
+
+namespace
+{
+	const wchar_t FELIX_TOOLBAR_NAME[] = L"Felix Interface" ;
+	// The Felix menu's Tag, to find it in the active window.
+	const wchar_t FELIX_MENU_TAG[] = L"FelixPowerPointMenu" ;
+
+	// A toolbar button's Tag. It must never change: Office passes a click to
+	// our event sink for every button whose Tag matches the Tag of the button
+	// the sink was connected to, and that is how the copies of the toolbar in
+	// other windows work. Changing it on a mode switch left the other
+	// windows' buttons dead (#103).
+	CComBSTR toolbar_tag( int button_id )
+	{
+		CComBSTR tag( L"FelixPowerPointToolbar" ) ;
+		tag += CComBSTR( int2wstring( button_id ).c_str() ) ;
+		return tag ;
+	}
+
+	// Logs a failed DispEventUnadvise and goes on: the control may be gone.
+	void log_unadvise_result( HRESULT hr, const char *control )
+	{
+		if ( FAILED( hr ) )
+		{
+			logging::log_warn( string( "Failed to disconnect events of " ) + control ) ;
+		}
+	}
+}
+#define UNADVISE( impl, control ) log_unadvise_result( impl::DispEventUnadvise( (IUnknown*)control ), #control )
+
 #define CATCH_C_EXCEPTIONS(_msg) catch ( std::exception &e ) { handle_exception(e, _msg) ; }
 #define CATCH_COM_EXCEPTIONS(_msg) catch ( CComException &e ) { handle_exception(e, _msg) ; }
 #define CATCH_WIN_EXCEPTIONS(_msg) catch ( CWinException &e ) { handle_exception(e, _msg) ; }
@@ -61,6 +94,8 @@ STDMETHODIMP CConnect::OnConnection(IDispatch *pApplication, AddInDesignerObject
 
 		m_pAddInInstance = pAddInInst ;
 
+		// #82: move the preferences out of the Word add-in's key, once.
+		migrate_shared_properties( HKEY_CURRENT_USER, WORD_PROPERTIES_KEY, PPT_PROPERTIES_KEY ) ;
 		m_properties.read_from_registry() ;
 
 		// Back up clipboard info -- will restore on destruction
@@ -75,10 +110,18 @@ STDMETHODIMP CConnect::OnConnection(IDispatch *pApplication, AddInDesignerObject
 		ATLASSERT(spCmdBars);
 
 		// attach old created
-		init_toolbar(spCmdBars);
+		find_toolbar(spCmdBars);
 
 		logging::log_debug("adding menu") ;
 		add_menu( spCmdBars ) ;
+
+		advise_toolbar_buttons() ;
+		advise_menu_items() ;
+		if ( FAILED( AppWindowActivateEventImpl::DispEventAdvise( (IUnknown*)m_pApplication ) ) )
+		{
+			logging::log_error("Failed to connect to the window activation event") ;
+		}
+		show_current_mode() ;
 
 		init_properties();
 
@@ -114,42 +157,61 @@ void CConnect::init_properties()
 	}
 }
 
-void CConnect::init_toolbar( Office::_CommandBarsPtr spCmdBars )
+/*!
+* Finds the Felix toolbar in spCmdBars (the active window's command bars),
+* adding it or its buttons if they are missing, and puts its buttons in
+* m_button_*. Doesn't connect their events.
+*/
+void CConnect::find_toolbar( Office::_CommandBarsPtr spCmdBars )
 {
-	logging::log_debug("initializing toolbar") ;
+	logging::log_debug("finding toolbar") ;
 
-	const _variant_t vName("Felix Interface");
+	m_toolbar = nullptr ;
+	const _variant_t vName(FELIX_TOOLBAR_NAME);
 	HRESULT hr = spCmdBars->get_Item(vName, &m_toolbar);
 
 	if ( FAILED(hr) || ! m_toolbar)
 	{
 		add_toolbar( spCmdBars ) ;
 	}
+
+	Office::CommandBarControlsPtr controls = m_toolbar->Controls ;
+	if ( controls->Count != 8 )
+	{
+		logging::log_debug("Toolbar items missing or extra; adding them again") ;
+		while ( controls->Count > 0 )
+		{
+			controls->Item[1]->Delete() ;
+		}
+		add_toolbar_items( controls ) ;
+	}
+
+	// The order of add_toolbar_items.
 	int i = 0 ;
-	try
-	{
-		m_button_lookup		  = m_toolbar->Controls->Item[++i] ;
-	}
-	catch (_com_error &)
-	{
-		logging::log_debug("Failed to retrieve first toolbar item; adding") ;
-		add_toolbar_items(m_toolbar->Controls);
-		m_button_lookup = m_toolbar->Controls->Item[i] ;
-	}
-	m_button_lookup_next  = m_toolbar->Controls->Item[++i] ;
-	m_button_get		  = m_toolbar->Controls->Item[++i] ;
-	m_button_get_and_next = m_toolbar->Controls->Item[++i] ;
-	m_button_set		  = m_toolbar->Controls->Item[++i] ;
-	m_button_set_and_next = m_toolbar->Controls->Item[++i] ;
-	m_button_gloss_n	  = m_toolbar->Controls->Item[++i] ;
-	m_button_help		  = m_toolbar->Controls->Item[++i] ;
+	m_button_lookup		  = controls->Item[++i] ;
+	m_button_lookup_next  = controls->Item[++i] ;
+	m_button_get		  = controls->Item[++i] ;
+	m_button_get_and_next = controls->Item[++i] ;
+	m_button_set		  = controls->Item[++i] ;
+	m_button_set_and_next = controls->Item[++i] ;
+	m_button_gloss_n	  = controls->Item[++i] ;
+	m_button_help		  = controls->Item[++i] ;
 
+	// A toolbar kept from an older version can have Tags that changed with the mode.
+	m_button_lookup->put_Tag( toolbar_tag( IDB_LOOKUP ) ) ;
+	m_button_lookup_next->put_Tag( toolbar_tag( IDB_LOOKUP_NEXT ) ) ;
+	m_button_get->put_Tag( toolbar_tag( IDB_GET ) ) ;
+	m_button_get_and_next->put_Tag( toolbar_tag( IDB_GET_AND_NEXT ) ) ;
+	m_button_set->put_Tag( toolbar_tag( IDB_SET ) ) ;
+	m_button_set_and_next->put_Tag( toolbar_tag( IDB_SET_AND_NEXT ) ) ;
+	m_button_gloss_n->put_Tag( toolbar_tag( IDB_GLOSS_N ) ) ;
+	m_button_help->put_Tag( toolbar_tag( IDB_HELP ) ) ;
+}
 
+void CConnect::advise_toolbar_buttons()
+{
 	logging::log_debug("advising toolbar items") ;
 
-	// connect to event source in OnConnection
-	// m_spButton member variable is a smart pointer to _CommandBarButton
-	// that is used to cache the pointer to the first toolbar button.
 	COM_ENFORCE(ButtonLookupEventImpl::DispEventAdvise( (IUnknown*)m_button_lookup ),
 		"Failed to configure button (lookup)");
 	COM_ENFORCE(ButtonGetEventImpl::DispEventAdvise( (IUnknown*)m_button_get ),
@@ -166,12 +228,19 @@ void CConnect::init_toolbar( Office::_CommandBarsPtr spCmdBars )
 		"Failed to configure button (gloss)");
 	COM_ENFORCE(ButtonHelpEventImpl::DispEventAdvise ( (IUnknown*)m_button_help ),
 		"Failed to configure button (help)");
+}
 
-	switch_to_translation_toolbar() ;
-
-
-	logging::log_debug("Completed toolbar setup") ;
-
+// #174: these were never disconnected at shutdown.
+void CConnect::unadvise_toolbar_buttons()
+{
+	UNADVISE( ButtonLookupEventImpl, m_button_lookup ) ;
+	UNADVISE( ButtonGetEventImpl, m_button_get ) ;
+	UNADVISE( ButtonSetEventImpl, m_button_set ) ;
+	UNADVISE( ButtonGetAndNextEventImpl, m_button_get_and_next ) ;
+	UNADVISE( ButtonSetAndNextEventImpl, m_button_set_and_next ) ;
+	UNADVISE( ButtonLookupNextEventImpl, m_button_lookup_next ) ;
+	UNADVISE( ButtonGlossNEventImpl, m_button_gloss_n ) ;
+	UNADVISE( ButtonHelpEventImpl, m_button_help ) ;
 }
 
 STDMETHODIMP CConnect::OnDisconnection(AddInDesignerObjects::ext_DisconnectMode /*RemoveMode*/, SAFEARRAY ** /*custom*/ )
@@ -239,36 +308,9 @@ STDMETHODIMP CConnect::OnBeginShutdown (SAFEARRAY ** /*custom*/ )
 		// later shortcut runs synchronously, as before. Queued commands are dropped.
 		m_deferred_mapper.destroy() ;
 
-		MenuAutoTransFuzzyEventImpl	::DispEventUnadvise( (IUnknown*)m_menu_auto_trans_fuzzy ) ;
-		MenuGetEventImpl::DispEventUnadvise( (IUnknown*)m_menu_get );
-		MenuSetEventImpl::DispEventUnadvise( (IUnknown*)m_menu_set );
-		MenuGetAndNextEventImpl::DispEventUnadvise( (IUnknown*)m_menu_get_and_next );
-		MenuSetAndNextEventImpl::DispEventUnadvise( (IUnknown*)m_menu_set_and_next );
-		MenuLookupEventImpl::DispEventUnadvise( (IUnknown*)m_menu_lookup );
-		MenuLookupNextEventImpl::DispEventUnadvise( (IUnknown*)m_menu_lookup_next );
-		MenuExtendLookupEventImpl::DispEventUnadvise( (IUnknown*)m_menu_extend_lookup ) ;
-		MenuConcordanceEventImpl::DispEventUnadvise( (IUnknown*)m_menu_concordance ) ;
-		MenuRegisterGlossEventImpl::DispEventUnadvise( (IUnknown*)m_menu_register_gloss ) ;
-		MenuDeleteEventImpl::DispEventUnadvise( (IUnknown*)m_menu_delete ) ;
-		MenuNextEventImpl::DispEventUnadvise( (IUnknown*)m_menu_next ) ;
-		MenuPrevEventImpl::DispEventUnadvise( (IUnknown*)m_menu_prev ) ;
-		MenuEntry0EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_0 ) ;
-		MenuEntry1EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_1 ) ;
-		MenuEntry2EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_2 ) ;
-		MenuEntry3EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_3 ) ;
-		MenuEntry4EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_4 ) ;
-		MenuEntry5EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_5 ) ;
-		MenuEntry6EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_6 ) ;
-		MenuEntry7EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_7 ) ;
-		MenuEntry8EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_8 ) ;
-		MenuEntry9EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_9 ) ;
-		MenuGlossNEventImpl::DispEventUnadvise( (IUnknown*)m_menu_gloss_n );
-
-		MenuSaveEventImpl::DispEventUnadvise( (IUnknown*)m_menu_save );
-		MenuHelpEventImpl::DispEventUnadvise( (IUnknown*)m_menu_help );
-		MenuGuiEventImpl::DispEventUnadvise( (IUnknown*)m_menu_gui ) ;
-		MenuPreferencesEventImpl::DispEventUnadvise( (IUnknown*)m_menu_preferences ) ;
-		MenuSwitchModeEventImpl::DispEventUnadvise( (IUnknown*)m_menu_switch ) ;
+		log_unadvise_result( AppWindowActivateEventImpl::DispEventUnadvise( (IUnknown*)m_pApplication ), "the application" ) ;
+		unadvise_toolbar_buttons() ;
+		unadvise_menu_items() ;
 
 		logging::log_debug("PowerPoint Assist :: OnBeginShutdown complete") ;
 	}
@@ -325,6 +367,7 @@ void CConnect::on_toggle_shortcuts(BOOL shortcuts_enabled)
 		m_properties.write_to_registry() ;
 		logging::log_debug("toggle shortcuts") ;
 
+		find_active_window_controls() ;
 		m_felix_menu->Caption = get_menu_caption().c_str() ;
 	}
 	catch (CException& e)
@@ -354,7 +397,7 @@ void CConnect::killOldMenu(void)
 		Office::CommandBarControlsPtr controls = m_pApplication->GetCommandBars()->GetActiveMenuBar()->GetControls() ;
 
 		int menuCount = controls->Count ;
-		for ( int i = 1 ; i < menuCount ; ) 
+		for ( int i = 1 ; i <= menuCount ; ) 
 		{
 			Office::CommandBarControlPtr control = controls->Item[i] ;
 
@@ -406,6 +449,7 @@ HRESULT CConnect::add_menu(Office::_CommandBarsPtr &spCmdBars)
 			_variant_t(VARIANT_TRUE)) ;						// temporary
 
 		m_felix_menu->Caption = string2BSTR(get_menu_caption()) ;
+		m_felix_menu->Tag = FELIX_MENU_TAG ;
 
 		Office::CommandBarPopupPtr popup = m_felix_menu->Control ;
 		popup->Visible = VARIANT_TRUE ;
@@ -422,72 +466,59 @@ HRESULT CConnect::add_menu(Office::_CommandBarsPtr &spCmdBars)
 		caption = L"Translate to Fu&zzy (Alt + C)" ;
 		tooltip = L"Auto translate until a fuzzy match is reached" ;
 		m_menu_auto_trans_fuzzy = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
-		MenuAutoTransFuzzyEventImpl	::DispEventAdvise( (IUnknown*)m_menu_auto_trans_fuzzy ) ;
 
 		caption.LoadString( IDB_GET ) ;
 		tooltip.LoadString( IDB_GET ) ;
 		m_menu_get = add_menu_item( ta_menu_controls, IDB_GET, caption, tooltip ) ;
 		//	m_menu_get->put_BeginGroup( VARIANT_TRUE ) ;
-		MenuGetEventImpl::DispEventAdvise( (IUnknown*)m_menu_get );
 
 		caption.LoadString( IDB_GET_AND_NEXT ) ;
 		tooltip.LoadString( IDB_GET_AND_NEXT ) ;
 		m_menu_get_and_next= add_menu_item( ta_menu_controls, IDB_GET_AND_NEXT, caption, tooltip  ) ;
-		MenuGetAndNextEventImpl::DispEventAdvise( (IUnknown*)m_menu_get_and_next );
 
 		caption.LoadString( IDB_SET ) ;
 		tooltip.LoadString( IDB_SET ) ;
 		m_menu_set= add_menu_item( ta_menu_controls, IDB_SET, caption, tooltip  ) ;
 		m_menu_set->put_BeginGroup( VARIANT_TRUE ) ;
-		MenuSetEventImpl::DispEventAdvise( (IUnknown*)m_menu_set );
 
 		caption.LoadString( IDB_SET_AND_NEXT ) ;
 		tooltip.LoadString( IDB_SET_AND_NEXT ) ;
 		m_menu_set_and_next = add_menu_item( ta_menu_controls, IDB_SET_AND_NEXT, caption, tooltip  ) ;
-		MenuSetAndNextEventImpl::DispEventAdvise( (IUnknown*)m_menu_set_and_next );
 
 		caption.LoadString( IDB_LOOKUP ) ;
 		tooltip.LoadString( IDB_LOOKUP ) ;
 		m_menu_lookup = add_menu_item( ta_menu_controls, IDB_LOOKUP, caption, tooltip  ) ;
 		m_menu_lookup->put_BeginGroup( VARIANT_TRUE ) ;
-		MenuLookupEventImpl::DispEventAdvise( (IUnknown*)m_menu_lookup );
 
 		caption.LoadString( IDB_LOOKUP_NEXT ) ;
 		tooltip.LoadString( IDB_LOOKUP_NEXT ) ;
 		m_menu_lookup_next = add_menu_item( ta_menu_controls, IDB_LOOKUP_NEXT, caption, tooltip  ) ;
-		MenuLookupNextEventImpl::DispEventAdvise( (IUnknown*)m_menu_lookup_next );
 
 		caption.LoadString(IDS_EXTEND_LOOKUP)  ;
 		caption.LoadString(IDS_EXTEND_LOOKUP_TT)  ;
 		m_menu_extend_lookup = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
-		MenuExtendLookupEventImpl	::DispEventAdvise( (IUnknown*)m_menu_extend_lookup ) ;
 
 		caption = L"Find C&oncordance" ;
 		tooltip = L"Find concordance for the current selection in the memory" ;
 		m_menu_concordance = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
-		MenuConcordanceEventImpl	::DispEventAdvise( (IUnknown*)m_menu_concordance ) ;
 
 		caption = L"Add Glossary En&try" ;
 		tooltip = L"Add a glossary entry with the selection as the source" ;
 		m_menu_register_gloss = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
 		m_menu_register_gloss->put_BeginGroup( VARIANT_TRUE ) ;
-		MenuRegisterGlossEventImpl	::DispEventAdvise( (IUnknown*)m_menu_register_gloss ) ;
 
 
 		caption = L"&Delete Translation (Alt + D)" ;
 		tooltip = L"Delete the currently displayed translation" ;
 		m_menu_delete = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
-		MenuDeleteEventImpl			::DispEventAdvise( (IUnknown*)m_menu_delete ) ;
 
 		caption = L"&Next Translation (Alt + N)" ;
 		tooltip = L"Show the next translation in memory, if any" ;
 		m_menu_next = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
-		MenuNextEventImpl			::DispEventAdvise( (IUnknown*)m_menu_next ) ;
 
 		caption = L"&Previous Translation (Alt + P)" ;
 		tooltip = L"Show the previous translation in memory, if any" ;
 		m_menu_prev = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
-		MenuPrevEventImpl			::DispEventAdvise( (IUnknown*)m_menu_prev ) ;
 
 		COM_ENFORCE( ta_menu_controls->raw_Add(
 			CComVariant( Office::msoControlPopup ),
@@ -512,84 +543,68 @@ HRESULT CConnect::add_menu(Office::_CommandBarsPtr &spCmdBars)
 		caption = L"Entry &0 (Alt + 0)" ;
 		tooltip = L"Get entry 0" ;
 		m_menu_entry_0 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
-		MenuEntry0EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_0 ) ;
 
 		caption = L"Entry &1 (Alt + 1)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_1 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
-		MenuEntry1EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_1 ) ;
 
 		caption = L"Entry &2 (Alt + 2)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_2 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
-		MenuEntry2EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_2 ) ;
 
 		caption = L"Entry &3 (Alt + 3)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_3 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
-		MenuEntry3EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_3 ) ;
 
 		caption = L"Entry &4 (Alt + 4)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_4 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
-		MenuEntry4EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_4 ) ;
 
 		caption = L"Entry &5 (Alt + 5)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_5 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
-		MenuEntry5EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_5 ) ;
 
 		caption = L"Entry &6 (Alt + 6)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_6 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
-		MenuEntry6EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_6 ) ;
 
 		caption = L"Entry &7 (Alt + 7)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_7 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
-		MenuEntry7EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_7 ) ;
 
 		caption = L"Entry &8 (Alt + 8)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_8 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
-		MenuEntry8EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_8 ) ;
 
 		caption = L"Entry &9 (Alt + 9)" ;
 		tooltip = L"Get entry " ;
 		m_menu_entry_9 = add_menu_item( spGlossMenuControls, 0, caption, tooltip  ) ;
-		MenuEntry9EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_9 ) ;
 
 		caption.LoadString( IDB_GLOSS_N ) ;
 		tooltip.LoadString( IDB_GLOSS_N ) ;
 		m_menu_gloss_n = add_menu_item( spGlossMenuControls, IDB_GLOSS_N, caption, tooltip  ) ;
-		MenuGlossNEventImpl::DispEventAdvise( (IUnknown*)m_menu_gloss_n );
 
 
 		caption.LoadString( IDB_SAVE ) ;
 		tooltip.LoadString( IDB_SAVE ) ;
 		m_menu_save = add_menu_item( ta_menu_controls, IDB_SAVE, caption, tooltip  )	;
 		m_menu_save->put_BeginGroup( VARIANT_TRUE ) ;
-		MenuSaveEventImpl::DispEventAdvise( (IUnknown*)m_menu_save );
 
 		caption.LoadString( IDB_HELP ) ;
 		tooltip.LoadString( IDB_HELP ) ;
 		m_menu_help = add_menu_item( ta_menu_controls, IDB_HELP, caption, tooltip  )	;
-		MenuHelpEventImpl::DispEventAdvise( (IUnknown*)m_menu_help );
 
 		caption = L"S&witch Menu to Japanese" ;
 		tooltip = L"Show Japanese GUI" ;
 		m_menu_gui = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
-		MenuGuiEventImpl				::DispEventAdvise( (IUnknown*)m_menu_gui ) ;
 
 		caption.LoadString( IDS_TO_REVIEW_MODE_E ) ;
 		tooltip.LoadString( IDS_TO_REVIEW_MODE_E ) ;
 		m_menu_switch = add_menu_item( ta_menu_controls, IDB_SWITCH_TO_TRANS, caption, tooltip  ) ;
-		MenuSwitchModeEventImpl::DispEventAdvise( (IUnknown*)m_menu_switch ) ;
 
 		caption.LoadString( IDS_USER_PREFERENCES ) ;
 		tooltip.LoadString( IDS_USER_PREFERENCES ) ;
 		m_menu_preferences = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
-		MenuPreferencesEventImpl::DispEventAdvise( (IUnknown*)m_menu_preferences ) ;
 
 		set_mode_menu_text() ;
 	}
@@ -603,6 +618,164 @@ HRESULT CConnect::add_menu(Office::_CommandBarsPtr &spCmdBars)
 	return S_OK ;
 }
 
+
+/*!
+* Connects the events of the Felix menu items (made by add_menu or found by
+* find_menu).
+*/
+void CConnect::advise_menu_items()
+{
+	logging::log_debug("advising menu items") ;
+	if ( FAILED( MenuAutoTransFuzzyEventImpl::DispEventAdvise( (IUnknown*)m_menu_auto_trans_fuzzy ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_auto_trans_fuzzy" ) ;
+	}
+	if ( FAILED( MenuGetEventImpl::DispEventAdvise( (IUnknown*)m_menu_get ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_get" ) ;
+	}
+	if ( FAILED( MenuGetAndNextEventImpl::DispEventAdvise( (IUnknown*)m_menu_get_and_next ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_get_and_next" ) ;
+	}
+	if ( FAILED( MenuSetEventImpl::DispEventAdvise( (IUnknown*)m_menu_set ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_set" ) ;
+	}
+	if ( FAILED( MenuSetAndNextEventImpl::DispEventAdvise( (IUnknown*)m_menu_set_and_next ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_set_and_next" ) ;
+	}
+	if ( FAILED( MenuLookupEventImpl::DispEventAdvise( (IUnknown*)m_menu_lookup ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_lookup" ) ;
+	}
+	if ( FAILED( MenuLookupNextEventImpl::DispEventAdvise( (IUnknown*)m_menu_lookup_next ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_lookup_next" ) ;
+	}
+	if ( FAILED( MenuExtendLookupEventImpl::DispEventAdvise( (IUnknown*)m_menu_extend_lookup ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_extend_lookup" ) ;
+	}
+	if ( FAILED( MenuConcordanceEventImpl::DispEventAdvise( (IUnknown*)m_menu_concordance ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_concordance" ) ;
+	}
+	if ( FAILED( MenuRegisterGlossEventImpl::DispEventAdvise( (IUnknown*)m_menu_register_gloss ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_register_gloss" ) ;
+	}
+	if ( FAILED( MenuDeleteEventImpl::DispEventAdvise( (IUnknown*)m_menu_delete ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_delete" ) ;
+	}
+	if ( FAILED( MenuNextEventImpl::DispEventAdvise( (IUnknown*)m_menu_next ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_next" ) ;
+	}
+	if ( FAILED( MenuPrevEventImpl::DispEventAdvise( (IUnknown*)m_menu_prev ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_prev" ) ;
+	}
+	if ( FAILED( MenuEntry0EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_0 ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_entry_0" ) ;
+	}
+	if ( FAILED( MenuEntry1EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_1 ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_entry_1" ) ;
+	}
+	if ( FAILED( MenuEntry2EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_2 ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_entry_2" ) ;
+	}
+	if ( FAILED( MenuEntry3EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_3 ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_entry_3" ) ;
+	}
+	if ( FAILED( MenuEntry4EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_4 ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_entry_4" ) ;
+	}
+	if ( FAILED( MenuEntry5EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_5 ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_entry_5" ) ;
+	}
+	if ( FAILED( MenuEntry6EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_6 ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_entry_6" ) ;
+	}
+	if ( FAILED( MenuEntry7EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_7 ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_entry_7" ) ;
+	}
+	if ( FAILED( MenuEntry8EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_8 ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_entry_8" ) ;
+	}
+	if ( FAILED( MenuEntry9EventImpl::DispEventAdvise( (IUnknown*)m_menu_entry_9 ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_entry_9" ) ;
+	}
+	if ( FAILED( MenuGlossNEventImpl::DispEventAdvise( (IUnknown*)m_menu_gloss_n ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_gloss_n" ) ;
+	}
+	if ( FAILED( MenuSaveEventImpl::DispEventAdvise( (IUnknown*)m_menu_save ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_save" ) ;
+	}
+	if ( FAILED( MenuHelpEventImpl::DispEventAdvise( (IUnknown*)m_menu_help ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_help" ) ;
+	}
+	if ( FAILED( MenuGuiEventImpl::DispEventAdvise( (IUnknown*)m_menu_gui ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_gui" ) ;
+	}
+	if ( FAILED( MenuSwitchModeEventImpl::DispEventAdvise( (IUnknown*)m_menu_switch ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_switch" ) ;
+	}
+	if ( FAILED( MenuPreferencesEventImpl::DispEventAdvise( (IUnknown*)m_menu_preferences ) ) )
+	{
+		logging::log_error( "Failed to connect events of m_menu_preferences" ) ;
+	}
+}
+
+void CConnect::unadvise_menu_items()
+{
+	UNADVISE( MenuAutoTransFuzzyEventImpl, m_menu_auto_trans_fuzzy ) ;
+	UNADVISE( MenuGetEventImpl, m_menu_get ) ;
+	UNADVISE( MenuGetAndNextEventImpl, m_menu_get_and_next ) ;
+	UNADVISE( MenuSetEventImpl, m_menu_set ) ;
+	UNADVISE( MenuSetAndNextEventImpl, m_menu_set_and_next ) ;
+	UNADVISE( MenuLookupEventImpl, m_menu_lookup ) ;
+	UNADVISE( MenuLookupNextEventImpl, m_menu_lookup_next ) ;
+	UNADVISE( MenuExtendLookupEventImpl, m_menu_extend_lookup ) ;
+	UNADVISE( MenuConcordanceEventImpl, m_menu_concordance ) ;
+	UNADVISE( MenuRegisterGlossEventImpl, m_menu_register_gloss ) ;
+	UNADVISE( MenuDeleteEventImpl, m_menu_delete ) ;
+	UNADVISE( MenuNextEventImpl, m_menu_next ) ;
+	UNADVISE( MenuPrevEventImpl, m_menu_prev ) ;
+	UNADVISE( MenuEntry0EventImpl, m_menu_entry_0 ) ;
+	UNADVISE( MenuEntry1EventImpl, m_menu_entry_1 ) ;
+	UNADVISE( MenuEntry2EventImpl, m_menu_entry_2 ) ;
+	UNADVISE( MenuEntry3EventImpl, m_menu_entry_3 ) ;
+	UNADVISE( MenuEntry4EventImpl, m_menu_entry_4 ) ;
+	UNADVISE( MenuEntry5EventImpl, m_menu_entry_5 ) ;
+	UNADVISE( MenuEntry6EventImpl, m_menu_entry_6 ) ;
+	UNADVISE( MenuEntry7EventImpl, m_menu_entry_7 ) ;
+	UNADVISE( MenuEntry8EventImpl, m_menu_entry_8 ) ;
+	UNADVISE( MenuEntry9EventImpl, m_menu_entry_9 ) ;
+	UNADVISE( MenuGlossNEventImpl, m_menu_gloss_n ) ;
+	UNADVISE( MenuSaveEventImpl, m_menu_save ) ;
+	UNADVISE( MenuHelpEventImpl, m_menu_help ) ;
+	UNADVISE( MenuGuiEventImpl, m_menu_gui ) ;
+	UNADVISE( MenuSwitchModeEventImpl, m_menu_switch ) ;
+	UNADVISE( MenuPreferencesEventImpl, m_menu_preferences ) ;
+}
 
 // Function name	: CConnect::add_menu_item
 // Description	    : 
@@ -759,6 +932,7 @@ Office::_CommandBarButtonPtr CConnect::add_toolbar_item(Office::CommandBarContro
 	toolbarItem->Style = ( Office::msoButtonIcon );
 
 	set_toolbar_item_text(button_id, toolbarItem);
+	toolbarItem->put_Tag( toolbar_tag( button_id ) ) ;
 
 	toolbarItem->put_Enabled(VARIANT_TRUE);
 	toolbarItem->put_Visible(VARIANT_TRUE); 
@@ -773,11 +947,7 @@ void CConnect::set_toolbar_item_text(int button_id, Office::_CommandBarButtonPtr
 
 	toolbarItem->put_Caption( caption );
 	toolbarItem->put_TooltipText(caption); 
-
-	CComBSTR tag_name = caption ;
-	tag_name += L"toolbar" ;
-	toolbarItem->put_Tag(tag_name); 
-
+	// Not the Tag: see toolbar_tag.
 }
 
 void CConnect::pastePicture(int button_id, Office::_CommandBarButtonPtr& toolbarItem)
@@ -837,25 +1007,19 @@ void CConnect::gui_to_english()
 {
 	logging::log_debug("CConnect::gui_to_english") ;
 
-	set_english_trans_menu_text();
-	set_english_trans_toolbar_text();
-
 	m_properties.set_preferred_gui_lang(PREF_LANG_ENGLISH) ;
-	set_mode_menu_text() ;
 	m_properties.write_to_registry() ;
+	show_mode_in_active_window( *this ) ;
 }
 
 
 void CConnect::gui_to_japanese()
 {
 	logging::log_debug("CConnect::gui_to_japanese") ;
-	set_japanese_trans_toolbar_text();
-
-	set_japanese_trans_menu_text();
 
 	m_properties.set_preferred_gui_lang(PREF_LANG_JAPANESE) ;
-	set_mode_menu_text() ;
 	m_properties.write_to_registry() ;
+	show_mode_in_active_window( *this ) ;
 }
 
 void __stdcall CConnect::OnHelp( IDispatch *, VARIANT_BOOL * )
@@ -896,7 +1060,7 @@ void __stdcall CConnect::OnMenuPreferences( IDispatch *, VARIANT_BOOL * )
 		}
 
 		TRACE(m_properties.get_preferred_gui_lang()) ;
-		if ( m_properties.get_preferred_gui_lang() == PREF_LANG_ENGLISH )
+		if ( ! gui_is_japanese( m_properties.get_preferred_gui_lang() ) )
 		{
 			CPropertiesDlgE props_dlg(m_properties) ;
 			const INT_PTR result = props_dlg.DoModal( ) ;
@@ -939,13 +1103,13 @@ void __stdcall CConnect::OnMenuPreferences( IDispatch *, VARIANT_BOOL * )
 		}
 
 		TRACE(m_properties.get_preferred_gui_lang()) ;
-		if ( m_properties.get_preferred_gui_lang() == PREF_LANG_ENGLISH)
+		if ( gui_is_japanese( m_properties.get_preferred_gui_lang() ) )
 		{
-			gui_to_english() ;
+			gui_to_japanese() ;
 		}
 		else
 		{
-			gui_to_japanese() ;
+			gui_to_english() ;
 		}
 		m_properties.write_to_registry() ;
 
@@ -991,13 +1155,13 @@ void __stdcall CConnect::OnMenuGui( IDispatch *, VARIANT_BOOL * )
 	{
 		logging::log_debug("CConnect::OnMenuGui") ;
 		m_properties.read_from_registry() ;
-		if ( m_properties.get_preferred_gui_lang() == PREF_LANG_ENGLISH)
+		if ( gui_is_japanese( m_properties.get_preferred_gui_lang() ) )
 		{
-			gui_to_japanese() ;
+			gui_to_english() ;
 		}
 		else
 		{
-			gui_to_english() ;
+			gui_to_japanese() ;
 		}
 	}
 	CATCH_ALL( _T("Error switching GUI language") ) ;
@@ -1263,25 +1427,214 @@ void __stdcall CConnect::OnMenuSwitchMode( IDispatch *, VARIANT_BOOL * )
 	try
 	{
 		logging::log_debug("CConnect::OnMenuSwitchMode") ;
-		const CClipboardBackup backup ;
-
-		m_interface.OnSwitchModeAction() ;
-
-		if ( m_interface.is_translation_mode() ) 
-		{
-			switch_to_translation_toolbar() ;
-			switch_to_translation_menu() ;
-			m_menu_auto_trans_fuzzy->Enabled = VARIANT_TRUE ;
-		}
-		else 
-		{
-			switch_to_review_toolbar() ;
-			switch_to_review_menu() ;
-			m_menu_auto_trans_fuzzy->Enabled = VARIANT_FALSE ;
-		}
+		switch_mode( *this ) ;
 	}
 
 	CATCH_ALL(_T("Switching menu modes")) ;
+}
+
+/*!
+* PowerPoint activated a document window. Its toolbar and menu are its own
+* copies, which may still show the mode or language from before a switch made
+* in another window (#103).
+*/
+void __stdcall CConnect::OnWindowActivate( PowerPoint::_Presentation *, PowerPoint::DocumentWindow * )
+{
+	try
+	{
+		logging::log_debug("CConnect::OnWindowActivate") ;
+		on_window_activated( *this ) ;
+	}
+	// Logged, not shown: this runs every time a window is activated.
+	catch ( CException &e )
+	{
+		logging::log_error("Failed to update the Felix toolbar and menu of the activated window") ;
+		logging::log_exception(e) ;
+	}
+	catch ( _com_error &e )
+	{
+		logging::log_error("Failed to update the Felix toolbar and menu of the activated window (_com_error)") ;
+		logging::log_exception(e) ;
+	}
+	catch ( std::exception &e )
+	{
+		logging::log_error("Failed to update the Felix toolbar and menu of the activated window (std::exception)") ;
+		logging::log_error(e.what()) ;
+	}
+	catch ( ... )
+	{
+		logging::log_error("Failed to update the Felix toolbar and menu of the activated window (unknown error)") ;
+	}
+}
+
+/*!
+* Finds the active window's copy of the toolbar and menu, and connects our
+* events to it. The copies we had may belong to a window that has closed
+* (#79). If the window has no Felix menu, adds one.
+*/
+void CConnect::find_active_window_controls()
+{
+	logging::log_debug("CConnect::find_active_window_controls") ;
+
+	Office::_CommandBarsPtr spCmdBars = m_pApplication->GetCommandBars() ;
+
+	unadvise_toolbar_buttons() ;
+	unadvise_menu_items() ;
+	try
+	{
+		find_toolbar( spCmdBars ) ;
+		if ( ! find_menu( spCmdBars ) )
+		{
+			logging::log_debug("No Felix menu in the active window; adding it") ;
+			killOldMenu() ;
+			add_menu( spCmdBars ) ;
+		}
+	}
+	catch ( ... )
+	{
+		// Keep the events of whatever controls we have connected.
+		try
+		{
+			advise_toolbar_buttons() ;
+		}
+		catch ( ... )
+		{
+			logging::log_error("Failed to connect toolbar events again") ;
+		}
+		advise_menu_items() ;
+		throw ;
+	}
+	advise_toolbar_buttons() ;
+	advise_menu_items() ;
+}
+
+/*!
+* Finds the Felix menu in spCmdBars (the active window's command bars) and
+* puts its items in m_menu_*. False if it isn't there, or its items aren't
+* the ones add_menu adds.
+*/
+bool CConnect::find_menu( Office::_CommandBarsPtr spCmdBars )
+{
+	Office::CommandBarControlPtr menu = spCmdBars->ActiveMenuBar->FindControl(
+		vtMissing, vtMissing, _variant_t( FELIX_MENU_TAG ), vtMissing, vtMissing ) ;
+	if ( ! menu )
+	{
+		return false ;
+	}
+
+	try
+	{
+		Office::CommandBarPopupPtr popup = menu->Control ;
+		Office::CommandBarControlsPtr items = popup->Controls ;
+
+		// The order of add_menu.
+		int i = 0 ;
+		m_menu_auto_trans_fuzzy = items->Item[++i] ;
+		m_menu_get = items->Item[++i] ;
+		m_menu_get_and_next = items->Item[++i] ;
+		m_menu_set = items->Item[++i] ;
+		m_menu_set_and_next = items->Item[++i] ;
+		m_menu_lookup = items->Item[++i] ;
+		m_menu_lookup_next = items->Item[++i] ;
+		m_menu_extend_lookup = items->Item[++i] ;
+		m_menu_concordance = items->Item[++i] ;
+		m_menu_register_gloss = items->Item[++i] ;
+		m_menu_delete = items->Item[++i] ;
+		m_menu_next = items->Item[++i] ;
+		m_menu_prev = items->Item[++i] ;
+		m_gloss_menu_popup = items->Item[++i] ;
+		m_menu_save = items->Item[++i] ;
+		m_menu_help = items->Item[++i] ;
+		m_menu_gui = items->Item[++i] ;
+		m_menu_switch = items->Item[++i] ;
+		m_menu_preferences = items->Item[++i] ;
+		if ( i != items->Count )
+		{
+			return false ;
+		}
+
+		Office::CommandBarPopupPtr gloss_popup = m_gloss_menu_popup->Control ;
+		Office::CommandBarControlsPtr gloss_items = gloss_popup->Controls ;
+		i = 0 ;
+		m_menu_entry_0 = gloss_items->Item[++i] ;
+		m_menu_entry_1 = gloss_items->Item[++i] ;
+		m_menu_entry_2 = gloss_items->Item[++i] ;
+		m_menu_entry_3 = gloss_items->Item[++i] ;
+		m_menu_entry_4 = gloss_items->Item[++i] ;
+		m_menu_entry_5 = gloss_items->Item[++i] ;
+		m_menu_entry_6 = gloss_items->Item[++i] ;
+		m_menu_entry_7 = gloss_items->Item[++i] ;
+		m_menu_entry_8 = gloss_items->Item[++i] ;
+		m_menu_entry_9 = gloss_items->Item[++i] ;
+		m_menu_gloss_n = gloss_items->Item[++i] ;
+		if ( i != gloss_items->Count )
+		{
+			return false ;
+		}
+	}
+	catch ( _com_error &e )
+	{
+		logging::log_warn("The Felix menu's items are not the expected ones") ;
+		logging::log_exception(e) ;
+		return false ;
+	}
+
+	m_felix_menu = menu ;
+	return true ;
+}
+
+/*!
+* True if the toolbar and menu show the current mode and language. Checks
+* the items whose text depends on both: the mode item and the mode button.
+*/
+bool CConnect::shows_current_mode()
+{
+	const bool translation_mode = m_interface.is_translation_mode() ;
+	const int lang = m_properties.get_preferred_gui_lang() ;
+	const bool japanese = gui_is_japanese( lang ) ;
+
+	CComBSTR expected_menu, expected_button ;
+	expected_menu.LoadString( mode_menu_text( mode_menu_switch_mode, translation_mode, lang ).caption_id ) ;
+	if ( translation_mode )
+	{
+		expected_button.LoadString( japanese ? IDS_GLOSS_N_J : IDB_GLOSS_N ) ;
+	}
+	else
+	{
+		expected_button.LoadString( japanese ? IDS_TO_TRANS_MODE_J : IDS_TO_TRANS_MODE_E ) ;
+	}
+
+	const _bstr_t menu_caption = m_menu_switch->Caption ;
+	const _bstr_t button_tooltip = m_button_gloss_n->TooltipText ;
+	return menu_caption == _bstr_t( expected_menu ) && button_tooltip == _bstr_t( expected_button ) ;
+}
+
+/*!
+* Shows the current mode and language on the toolbar and menu: icons and text.
+*/
+void CConnect::show_current_mode()
+{
+	logging::log_debug("CConnect::show_current_mode") ;
+	const CClipboardBackup backup ;
+
+	m_felix_menu->Caption = get_menu_caption().c_str() ;
+	if ( m_interface.is_translation_mode() ) 
+	{
+		switch_to_translation_toolbar() ;
+		switch_to_translation_menu() ;
+		m_menu_auto_trans_fuzzy->Enabled = VARIANT_TRUE ;
+	}
+	else 
+	{
+		switch_to_review_toolbar() ;
+		switch_to_review_menu() ;
+		m_menu_auto_trans_fuzzy->Enabled = VARIANT_FALSE ;
+	}
+}
+
+void CConnect::toggle_mode()
+{
+	m_interface.OnSwitchModeAction() ;
 }
 void CConnect::switch_to_review_toolbar()
 {
@@ -1435,37 +1788,30 @@ void CConnect::set_english_trans_toolbar_text()
 	caption.LoadString( IDB_SET ) ;
 	tooltip.LoadString( IDB_SET ) ;
 	m_button_set->put_TooltipText( tooltip ) ;
-	m_button_set->put_Tag( caption ) ;
 
 	caption.LoadString( IDB_GET_AND_NEXT ) ;
 	tooltip.LoadString( IDB_GET_AND_NEXT ) ;
 	m_button_get_and_next->put_TooltipText( tooltip ) ;
-	m_button_get_and_next->put_Tag( caption ) ;
 
 	caption.LoadString( IDB_SET_AND_NEXT ) ;
 	tooltip.LoadString( IDB_SET_AND_NEXT ) ;
 	m_button_set_and_next->put_TooltipText( tooltip ) ;
-	m_button_set_and_next->put_Tag( caption ) ;
 
 	caption.LoadString( IDB_LOOKUP ) ;
 	tooltip.LoadString( IDB_LOOKUP ) ;
 	m_button_lookup->put_TooltipText( tooltip ) ;
-	m_button_lookup->put_Tag( caption ) ;
 
 	caption.LoadString( IDB_LOOKUP_NEXT ) ;
 	tooltip.LoadString( IDB_LOOKUP_NEXT ) ;
 	m_button_lookup_next->put_TooltipText( tooltip ) ;
-	m_button_lookup_next->put_Tag( caption ) ;
 
 	caption.LoadString( IDB_GLOSS_N ) ;
 	tooltip.LoadString( IDB_GLOSS_N ) ;
 	m_button_gloss_n->put_TooltipText( tooltip ) ;
-	m_button_gloss_n->put_Tag( caption ) ;
 
 	caption.LoadString( IDB_HELP ) ;
 	tooltip.LoadString( IDB_HELP ) ;
 	m_button_help->put_TooltipText( tooltip ) ;
-	m_button_help->put_Tag( caption ) ;
 }
 
 
@@ -1745,42 +2091,34 @@ void CConnect::set_japanese_trans_toolbar_text()
 	caption.LoadString( IDS_GET_J ) ;
 	tooltip.LoadString( IDS_GET_J ) ;
 	m_button_get->put_TooltipText( tooltip ) ;
-	m_button_get->put_Tag( caption ) ;
 
 	caption.LoadString( IDS_SET_J ) ;
 	tooltip.LoadString( IDS_SET_J ) ;
 	m_button_set->put_TooltipText( tooltip ) ;
-	m_button_set->put_Tag( caption ) ;
 
 	caption.LoadString( IDS_GET_AND_NEXT_J ) ;
 	tooltip.LoadString( IDS_GET_AND_NEXT_J ) ;
 	m_button_get_and_next->put_TooltipText( tooltip ) ;
-	m_button_get_and_next->put_Tag( caption ) ;
 
 	caption.LoadString( IDS_SET_AND_NEXT_J ) ;
 	tooltip.LoadString( IDS_SET_AND_NEXT_J ) ;
 	m_button_set_and_next->put_TooltipText( tooltip ) ;
-	m_button_set_and_next->put_Tag( caption ) ;
 
 	caption.LoadString( IDS_LOOKUP_J ) ;
 	tooltip.LoadString( IDS_LOOKUP_J ) ;
 	m_button_lookup->put_TooltipText( tooltip ) ;
-	m_button_lookup->put_Tag( caption ) ;
 
 	caption.LoadString( IDS_LOOKUP_NEXT_J ) ;
 	tooltip.LoadString( IDS_LOOKUP_NEXT_J ) ;
 	m_button_lookup_next->put_TooltipText( tooltip ) ;
-	m_button_lookup_next->put_Tag( caption ) ;
 
 	caption.LoadString( IDS_GLOSS_N_J ) ;
 	tooltip.LoadString( IDS_GLOSS_N_J ) ;
 	m_button_gloss_n->put_TooltipText( tooltip ) ;
-	m_button_gloss_n->put_Tag( caption ) ;
 
 	caption.LoadString( IDS_HELP_J ) ;
 	tooltip.LoadString( IDS_HELP_J ) ;
 	m_button_help->put_TooltipText( tooltip ) ;
-	m_button_help->put_Tag( caption ) ;
 }
 
 

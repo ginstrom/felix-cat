@@ -68,46 +68,60 @@ PowerPoint::SelectionPtr CPowerPointInterface::getSelection()
 
 
 // OnGetAction
-HRESULT CPowerPointInterface::OnGetAction(bool plaintext) 
+HRESULT CPowerPointInterface::OnGetAction(bool plaintext)
 {
 	try
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! app_is_active() )
 		{
 			return E_FAIL ;
 		}
 
 		if (! this->is_translation_mode())
 		{
-			return this->OnRestoreTransAction() ;
+			return this->OnRestoreTransAction( plaintext ) ;
 		}
 
-		PowerPoint::TextRangePtr selectionTextRange = getSelectionTextRange() ;
-		ATLASSERT( selectionTextRange ) ;
-
-		if ( ! selectionTextRange )
-		{
-			return E_FAIL ;
-		}
-
-		selectionTextRange = excludeBoundaryMarks( selectionTextRange ) ;
-
-		const wstring trans = BSTR2wstring( getAssistant()->Trans ) ;
-
-		if ( plaintext )
-		{
-			writePlainText(selectionTextRange, trans);
-		}
-		else
-		{
-			CPPTWriter writer( selectionTextRange ) ;
-			writer.write_html( trans ) ;
-		}
+		return write_translation( plaintext ) ;
 	}
 	ADDIN_CATCH( _T("Error processing OnGetAction command in PowerPoint Interface") )
-		
+
 	return S_OK ;
 
+}
+
+// app_is_active
+bool CPowerPointInterface::app_is_active()
+{
+	return m_app->Active == Office::msoTrue ;
+}
+
+// write_translation
+// Writes Felix's current translation over the selection.
+HRESULT CPowerPointInterface::write_translation( bool plaintext )
+{
+	PowerPoint::TextRangePtr selectionTextRange = getSelectionTextRange() ;
+	ATLASSERT( selectionTextRange ) ;
+
+	if ( ! selectionTextRange )
+	{
+		return E_FAIL ;
+	}
+
+	selectionTextRange = excludeBoundaryMarks( selectionTextRange ) ;
+
+	const wstring trans = BSTR2wstring( getAssistant()->Trans ) ;
+
+	if ( plaintext )
+	{
+		writePlainText(selectionTextRange, trans);
+	}
+	else
+	{
+		CPPTWriter writer( selectionTextRange ) ;
+		writer.write_html( trans ) ;
+	}
+	return S_OK ;
 }
 
 // writePlainText
@@ -191,8 +205,13 @@ HRESULT CPowerPointInterface::OnGetAndNextAction( bool plaintext )
 	BANNER( "CPowerPointInterface::OnGetAndNextAction" ) ;
 
 
-	try 
+	try
 	{
+		// In Review Mode this button and shortcut are Restore And Next (#81).
+		if ( ! this->is_translation_mode() )
+		{
+			return OnRestoreAndNextTransAction( plaintext ) ;
+		}
 		OnGetAction( plaintext ) ;
 		OnSetAndNextAction( plaintext ) ;
 	}
@@ -820,16 +839,35 @@ HRESULT CPowerPointInterface::OnCorrectAndNextTransAction ( bool)
 	return S_OK ;
 }
 // OnRestoreTransAction
-HRESULT CPowerPointInterface::OnRestoreTransAction ( bool) 
+// Writes the translation of Felix's current match back over the selection,
+// undoing edits to it, as in Word (#81).
+HRESULT CPowerPointInterface::OnRestoreTransAction ( bool plaintext )
 {
-	logging::log_warn("OnRestoreTransAction not supported") ;
-	return S_OK ;
+	BANNER( "CPowerPointInterface::OnRestoreTransAction" ) ;
+
+	try
+	{
+		if ( ! app_is_active() )
+		{
+			return E_FAIL ;
+		}
+		return write_translation( plaintext ) ;
+	}
+	ADDIN_CATCH( _T("Error processing OnRestoreTransAction command in PowerPoint Interface") )
+
+	return E_FAIL ;
 }
 // OnRestoreAndNextTransAction
-HRESULT CPowerPointInterface::OnRestoreAndNextTransAction ( bool) 
+// Restores the translation, then looks up the next translation (#81).
+HRESULT CPowerPointInterface::OnRestoreAndNextTransAction ( bool plaintext )
 {
-	logging::log_warn("OnRestoreAndNextTransAction not supported") ;
-	return S_OK ;
+	BANNER( "CPowerPointInterface::OnRestoreAndNextTransAction" ) ;
+
+	if ( FAILED( OnRestoreTransAction( plaintext ) ) )
+	{
+		return E_FAIL ;
+	}
+	return OnLookupNextTransAction( plaintext ) ;
 }
 
 // set_gloss_entry

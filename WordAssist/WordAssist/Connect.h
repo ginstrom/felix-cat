@@ -31,6 +31,7 @@ And Rebuild.
 #include "keyboard_shortcuts_word.h"
 #include "key_mapper_word.h"
 #include "deferred_key_mapper.h"
+#include "window_controls.h"
 
 // static const GUID DIID__CommandBarButtonEvents = {0x000C0351,0x0000,0x0000,{0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x46}};
 //static const GUID DIID_ApplicationEvents2 =
@@ -256,7 +257,9 @@ class ATL_NO_VTABLE CConnect :
 	public MenuPreferencesEventImpl,
 	public MenuSwitchEventImpl,
 
-	public MenuAnalyzeEventImpl
+	public MenuAnalyzeEventImpl,
+
+	public window_controls
 {
 
 	IDispatchPtr	m_pAddInInstance;
@@ -401,6 +404,12 @@ public:
 	// ===================
 
 	void __stdcall OnWindowActivate( IDispatch *, IDispatch * );
+
+	// window_controls: the toolbar and menu of the active window (#162)
+	void find_active_window_controls() ;
+	bool shows_current_mode() ;
+	void show_current_mode() ;
+	void toggle_mode() ;
 
 	void __stdcall OnWindowDeactivate( IDispatch *, IDispatch * );
 	void __stdcall OnDocumentChange();

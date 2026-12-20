@@ -25,7 +25,7 @@ CPropertiesDlgE::CPropertiesDlgE( const app_state &props ) :
 	AddPage(m_segmentation_page) ;
 	AddPage(m_page4) ;
 
-	m_properties.read_from_registry() ;
+	// Show the properties the caller passed: it has read and corrected them (#82).
 
 	m_page1.set_props( &m_properties ) ;
 	m_page2.set_props( &m_properties ) ;
@@ -56,7 +56,7 @@ CPropertiesDlgJ::CPropertiesDlgJ( const app_state &props ) :
 	AddPage(m_segmentation_page) ;
 	AddPage(m_page4) ;
 
-	m_properties.read_from_registry() ;
+	// Show the properties the caller passed: it has read and corrected them (#82).
 
 	m_page1.set_props( &m_properties ) ;
 	m_page2.set_props( &m_properties ) ;
