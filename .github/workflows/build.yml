@@ -111,6 +111,10 @@ jobs:
           # The add-ins #import Felix.tlb; the Testing build wrote one.
           $tlb = Join-Path (Get-Location) 'Felix\Testing'
           $failed = @()
+          # Test_WordAssist includes AddIn.h, which MIDL generates from
+          # WordAssist's AddIn.idl; it isn't in git.
+          msbuild WordAssist\WordAssist\WordAssist.vcxproj /t:Midl /p:Configuration=Debug /p:Platform=x64 /nologo /v:minimal
+          if ($LASTEXITCODE -ne 0) { "::error::WordAssist MIDL failed"; $failed += 'WordAssist MIDL' }
           foreach ($t in 'Test_WordAssist\Test_WordAssist\Test_WordAssist', 'Test_PPT\Test_PPT', 'Test_Excel\Test_Excel') {
             $name = Split-Path $t -Leaf
             "::group::$name"
