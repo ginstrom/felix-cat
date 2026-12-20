@@ -19,6 +19,7 @@
 #include "input_device_file.h"
 #include "output_device.h"
 #include "mode_menu_text.h"
+#include "toolbar_text.h"
 
 extern CAddInModule _AtlModule;
 using namespace except ;
@@ -1649,26 +1650,7 @@ void CConnect::switch_to_review_toolbar()
 	set_button_image( m_button_set_and_next, IDB_CORRECT_AND_NEXT ) ;
 	set_button_image( m_button_gloss_n, IDB_SWITCH_TO_TRANS ) ;
 
-	if (gui_is_japanese(m_properties.get_preferred_gui_lang()))
-	{
-		set_toolbar_item_text(IDS_LOOKUP_REVIEW_TB_J, m_button_lookup ) ;
-		set_toolbar_item_text(IDS_LOOKUP_NEXT_REVIEW_TB_J, m_button_lookup_next ) ;
-		set_toolbar_item_text(IDS_GET_REVIEW_TB_J, m_button_get ) ;
-		set_toolbar_item_text(IDS_GET_AND_NEXT_REVIEW_TB_J, m_button_get_and_next ) ;
-		set_toolbar_item_text(IDS_SET_REVIEW_TB_J, m_button_set ) ;
-		set_toolbar_item_text(IDS_SET_AND_NEXT_REVIEW_TB_J, m_button_set_and_next ) ;
-		set_toolbar_item_text(IDS_TO_TRANS_MODE_J, m_button_gloss_n ) ;
-	}
-	else
-	{
-		set_toolbar_item_text(IDS_LOOKUP_REVIEW_TB_E, m_button_lookup ) ;
-		set_toolbar_item_text(IDS_LOOKUP_NEXT_REVIEW_TB_E, m_button_lookup_next ) ;
-		set_toolbar_item_text(IDS_GET_REVIEW_TB_E, m_button_get ) ;
-		set_toolbar_item_text(IDS_GET_AND_NEXT_REVIEW_TB_E, m_button_get_and_next ) ;
-		set_toolbar_item_text(IDS_SET_REVIEW_TB_E, m_button_set ) ;
-		set_toolbar_item_text(IDS_SET_AND_NEXT_REVIEW_TB_E, m_button_set_and_next ) ;
-		set_toolbar_item_text(IDS_TO_TRANS_MODE_E, m_button_gloss_n ) ;
-	}
+	set_toolbar_text() ;
 }
 
 void CConnect::switch_to_review_menu()
@@ -1704,14 +1686,7 @@ void CConnect::switch_to_translation_toolbar()
 	set_button_image( m_button_set_and_next, IDB_SET_AND_NEXT ) ;
 	set_button_image( m_button_gloss_n, IDB_SWITCH_TO_REVIEW ) ;
 
-	if (gui_is_japanese(m_properties.get_preferred_gui_lang()))
-	{
-		set_japanese_trans_toolbar_text();
-	}
-	else
-	{
-		set_english_trans_toolbar_text();
-	}
+	set_toolbar_text() ;
 }
 
 void CConnect::switch_to_translation_menu()
@@ -1781,39 +1756,44 @@ void CConnect::set_mode_menu_text()
 	::set_mode_menu_text( buttons, m_interface.is_translation_mode(), m_properties.get_preferred_gui_lang() ) ;
 }
 
-void CConnect::set_english_trans_toolbar_text()
+namespace
 {
-	CComBSTR caption, tooltip ;
-
-	caption.LoadString( IDB_SET ) ;
-	tooltip.LoadString( IDB_SET ) ;
-	m_button_set->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDB_GET_AND_NEXT ) ;
-	tooltip.LoadString( IDB_GET_AND_NEXT ) ;
-	m_button_get_and_next->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDB_SET_AND_NEXT ) ;
-	tooltip.LoadString( IDB_SET_AND_NEXT ) ;
-	m_button_set_and_next->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDB_LOOKUP ) ;
-	tooltip.LoadString( IDB_LOOKUP ) ;
-	m_button_lookup->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDB_LOOKUP_NEXT ) ;
-	tooltip.LoadString( IDB_LOOKUP_NEXT ) ;
-	m_button_lookup_next->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDB_GLOSS_N ) ;
-	tooltip.LoadString( IDB_GLOSS_N ) ;
-	m_button_gloss_n->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDB_HELP ) ;
-	tooltip.LoadString( IDB_HELP ) ;
-	m_button_help->put_TooltipText( tooltip ) ;
+	// Puts the text that toolbar_text chooses on the Felix toolbar's buttons.
+	class toolbar_buttons : public toolbar_text_target
+	{
+		// Copies of the smart pointers: the same Office buttons.
+		Office::_CommandBarButtonPtr m_buttons[ toolbar_button_count ] ;
+	public:
+		toolbar_buttons( const Office::_CommandBarButtonPtr &lookup, const Office::_CommandBarButtonPtr &lookup_next,
+			const Office::_CommandBarButtonPtr &get, const Office::_CommandBarButtonPtr &get_and_next,
+			const Office::_CommandBarButtonPtr &set, const Office::_CommandBarButtonPtr &set_and_next,
+			const Office::_CommandBarButtonPtr &switch_mode, const Office::_CommandBarButtonPtr &help )
+		{
+			m_buttons[ toolbar_lookup ] = lookup ;
+			m_buttons[ toolbar_lookup_next ] = lookup_next ;
+			m_buttons[ toolbar_get ] = get ;
+			m_buttons[ toolbar_get_and_next ] = get_and_next ;
+			m_buttons[ toolbar_set ] = set ;
+			m_buttons[ toolbar_set_and_next ] = set_and_next ;
+			m_buttons[ toolbar_switch_mode ] = switch_mode ;
+			m_buttons[ toolbar_help ] = help ;
+		}
+		void set_button_text( toolbar_button button, int string_id )
+		{
+			CComBSTR text ;
+			text.LoadString( string_id ) ;
+			m_buttons[ button ]->put_Caption( text ) ;
+			m_buttons[ button ]->put_TooltipText( text ) ;
+		}
+	} ;
 }
 
+void CConnect::set_toolbar_text()
+{
+	toolbar_buttons buttons( m_button_lookup, m_button_lookup_next, m_button_get, m_button_get_and_next,
+		m_button_set, m_button_set_and_next, m_button_gloss_n, m_button_help ) ;
+	::set_toolbar_text( buttons, m_interface.is_translation_mode(), m_properties.get_preferred_gui_lang() ) ;
+}
 
 void CConnect::set_english_trans_menu_text()
 {
@@ -2082,43 +2062,6 @@ void CConnect::set_english_review_menu_text()
 	tooltip.LoadString( IDS_USER_PREFERENCES ) ;
 	m_menu_preferences->put_Caption( caption ) ;
 	m_menu_preferences->put_TooltipText( tooltip ) ;
-}
-
-
-void CConnect::set_japanese_trans_toolbar_text()
-{
-	CComBSTR caption, tooltip ;
-	caption.LoadString( IDS_GET_J ) ;
-	tooltip.LoadString( IDS_GET_J ) ;
-	m_button_get->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_SET_J ) ;
-	tooltip.LoadString( IDS_SET_J ) ;
-	m_button_set->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_GET_AND_NEXT_J ) ;
-	tooltip.LoadString( IDS_GET_AND_NEXT_J ) ;
-	m_button_get_and_next->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_SET_AND_NEXT_J ) ;
-	tooltip.LoadString( IDS_SET_AND_NEXT_J ) ;
-	m_button_set_and_next->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_LOOKUP_J ) ;
-	tooltip.LoadString( IDS_LOOKUP_J ) ;
-	m_button_lookup->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_LOOKUP_NEXT_J ) ;
-	tooltip.LoadString( IDS_LOOKUP_NEXT_J ) ;
-	m_button_lookup_next->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_GLOSS_N_J ) ;
-	tooltip.LoadString( IDS_GLOSS_N_J ) ;
-	m_button_gloss_n->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_HELP_J ) ;
-	tooltip.LoadString( IDS_HELP_J ) ;
-	m_button_help->put_TooltipText( tooltip ) ;
 }
 
 

@@ -207,7 +207,6 @@ public:
 	void gui_to_english();
 	void gui_to_japanese();
 
-	void set_japanese_trans_toolbar_text();
 	void __stdcall  OnAutoTrans( IDispatch *Ctrl, VARIANT_BOOL * CancelDefault );
 	void __stdcall  OnAutoTransFuzzy( IDispatch *Ctrl, VARIANT_BOOL * CancelDefault );
 	void __stdcall OnConcordance( IDispatch *Ctrl, VARIANT_BOOL * CancelDefault );
@@ -316,7 +315,8 @@ public:
 
 	void switch_to_translation_menu();
 	void switch_to_review_menu( );
-	void set_english_trans_toolbar_text();
+	// Sets the text of the toolbar buttons, for the current mode and language.
+	void set_toolbar_text();
 	void set_english_trans_menu_text();
 	void set_japanese_trans_menu_text();
 

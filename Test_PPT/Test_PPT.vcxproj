@@ -217,6 +217,7 @@
     <ClCompile Include="keyboard_shortcuts_ppt_test.cpp" />
     <ClCompile Include="keyboard_shortcuts_test.cpp" />
     <ClCompile Include="mode_menu_text_test.cpp" />
+    <ClCompile Include="toolbar_text_test.cpp" />
     <ClCompile Include="..\common\window_controls_test.cpp" />
     <ClCompile Include="..\PowerPointAssist\PowerPointAssist\KeyboardDriver.cpp" />
     <ClCompile Include="..\common\logging.cpp" />
@@ -264,9 +265,12 @@
     <ClInclude Include="..\common\key_mapper_fake.h" />
     <ClInclude Include="..\common\key_target_ppt_fake.h" />
     <ClInclude Include="mode_menu_target_fake.h" />
+    <ClInclude Include="..\common\toolbar_text_target.h" />
+    <ClInclude Include="..\common\toolbar_text_target_fake.h" />
     <ClInclude Include="..\common\window_controls.h" />
     <ClInclude Include="..\common\window_controls_fake.h" />
     <ClInclude Include="..\PowerPointAssist\PowerPointAssist\mode_menu_text.h" />
+    <ClInclude Include="..\PowerPointAssist\PowerPointAssist\toolbar_text.h" />
     <ClInclude Include="..\common\keyboard_shortcuts.h" />
     <ClInclude Include="..\PowerPointAssist\PowerPointAssist\keyboard_shortcuts_ppt.h" />
     <ClInclude Include="..\PowerPointAssist\PowerPointAssist\KeyboardDriver.h" />
