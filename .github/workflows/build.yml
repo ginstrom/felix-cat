@@ -70,6 +70,78 @@ jobs:
             setup/Output/release-notes.md
           if-no-files-found: error
 
+  # Builds and runs the unit tests: Felix in Testing|Win32 (each suite in its
+  # own process, through tools\run-test-suites.ps1) and the Word, PowerPoint
+  # and Excel tests in Debug|x64. Their post-build step runs the tests with
+  # --result_code=no, so it is skipped here and each exe is run for its real
+  # exit code. All four run even when one fails; the job fails if any did.
+  unit-tests:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-felix-deps
+
+      - uses: microsoft/setup-msbuild@v3
+
+      - name: Build Felix (Testing)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Testing copies the resource DLLs from Felix\Unicode_Debug\lang.
+          foreach ($b in @(@('Felix\EngResource\Felix English.vcxproj', 'Unicode_Debug'),
+                           @('Felix\JpnResource\Felix Japanese.vcxproj', 'Unicode_Debug'),
+                           @('Felix\Felix.vcxproj', 'Testing'))) {
+            msbuild $b[0] "/p:Configuration=$($b[1])" /p:Platform=Win32 /m /nologo /v:minimal
+            if ($LASTEXITCODE -ne 0) { throw "msbuild failed: $($b[0]) $($b[1])" }
+          }
+
+      - name: Felix tests
+        id: felix-tests
+        continue-on-error: true
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\run-test-suites.ps1
+
+      - name: Add-in tests
+        id: addin-tests
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          # The add-ins #import Felix.tlb; the Testing build wrote one.
+          $tlb = Join-Path (Get-Location) 'Felix\Testing'
+          $failed = @()
+          foreach ($t in 'Test_WordAssist\Test_WordAssist\Test_WordAssist', 'Test_PPT\Test_PPT', 'Test_Excel\Test_Excel') {
+            $name = Split-Path $t -Leaf
+            "::group::$name"
+            msbuild "$t.vcxproj" /p:Configuration=Debug /p:Platform=x64 /p:PostBuildEventUseInBuild=false `
+              "/p:FelixTlbDir=$tlb" /m /nologo /v:minimal
+            if ($LASTEXITCODE -ne 0) { "::error::$name failed to build"; $failed += $name; '::endgroup::'; continue }
+            # From the project folder, as the post-build step runs them.
+            Push-Location (Split-Path $t)
+            & ".\x64\Debug\$name.exe" --report_level=short --log_level=error
+            $code = $LASTEXITCODE
+            Pop-Location
+            if ($code -ne 0) { "::error::$name exited $code"; $failed += $name }
+            '::endgroup::'
+          }
+          if ($failed) { throw "Failed: $($failed -join ', ')" }
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: unit-test-results-${{ github.sha }}
+          path: Felix/Testing/test-results/
+          if-no-files-found: warn
+
+      - name: Result
+        if: always()
+        shell: pwsh
+        run: |
+          $r = @{ Felix = '${{ steps.felix-tests.outcome }}'; 'Add-ins' = '${{ steps.addin-tests.outcome }}' }
+          $r.GetEnumerator() | ForEach-Object { "$($_.Key): $($_.Value)" }
+          if ($r.Values -contains 'failure' -or $r.Values -contains 'skipped') { exit 1 }
+
   # Fails when TestData/memory_serves/v1 drifts from the server tag in
   # PINNED_VERSION.txt. Reads the tag from GitHub with git.
   memory-serves-fixtures:
