@@ -317,6 +317,9 @@
     <ClInclude Include="..\..\WordAssist\WordAssist\mode_display.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\WordAssist\WordAssist\mode_display_fake.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\WordAssist\WordAssist\mode_menus_fake.h">
       <Filter>Header Files</Filter>
     </ClInclude>

@@ -9,6 +9,8 @@
 
 #include <string>
 
+#include <boost/algorithm/string.hpp>
+
 #include "toolbar_text.h"
 
 //! The Felix menu's caption: "[*]" says that this is Review Mode, and "[-]"
@@ -53,4 +55,35 @@ inline void switch_to_mode_menu( mode_menus &menus, toolbar_mode mode )
 	{
 		menus.switch_to_translation_menu() ;
 	}
+}
+
+//! True if a menu with this caption is a Felix menu, in any mode and shortcut
+//! state, or one from when Felix was called TransAssist.
+inline bool is_felix_menu( std::wstring caption )
+{
+	boost::replace_all( caption, L"&", L"" ) ;
+	boost::to_lower( caption ) ;
+	return caption.find( L"felix" ) != std::wstring::npos
+		|| caption.find( L"transassist" ) != std::wstring::npos ;
+}
+
+//! The texts that together depend on the mode, the interface, the language
+//! and the shortcut state.
+class mode_display
+{
+public:
+	virtual ~mode_display() {}
+	//! The caption of the window's Felix menu; empty if it has none.
+	virtual std::wstring menu_caption() const = 0 ;
+	//! The caption of the toolbar's mode button.
+	virtual std::wstring mode_button_caption() const = 0 ;
+} ;
+
+//! True if the window shows the mode, the given mode button text, and the
+//! shortcut state, which is only in the menu's caption.
+inline bool shows_mode( const mode_display &window, toolbar_mode mode, const std::wstring &mode_button,
+	bool shortcuts_active )
+{
+	return window.menu_caption() == felix_menu_caption( mode, shortcuts_active )
+		&& window.mode_button_caption() == mode_button ;
 }
