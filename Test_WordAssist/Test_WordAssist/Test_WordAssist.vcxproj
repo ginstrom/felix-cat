@@ -261,6 +261,7 @@
     <ClInclude Include="..\..\common\html_parser.h" />
     <ClInclude Include="..\..\common\office_seg.h" />
     <ClInclude Include="..\..\common\office_seg_fake.h" />
+    <ClInclude Include="..\..\common\test_hkcu.h" />
     <ClInclude Include="..\..\common\toolbar_text_target.h" />
     <ClInclude Include="..\..\common\toolbar_text_target_fake.h" />
     <ClInclude Include="..\..\WordAssist\WordAssist\toolbar_text.h" />
