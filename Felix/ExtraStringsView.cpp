@@ -147,7 +147,9 @@ void CExtraStringsView::fill_user_strings( record_pointer &rec )
 
 void CExtraStringsView::eliminate_whitespace_and_punctuation(const std::wstring& setting, std::wstring& key) const
 {
-	// we will eliminate whitespace and punctuation
+	// We will eliminate whitespace and punctuation. Names from a TMX file, such as
+	// "x-QA-custom", can have some inside, and must stay the same (#21).
+	const wstring allowed_inside = L"-.:" ;
 	textstream_reader< wchar_t > reader ;
 	reader.set_buffer( setting.c_str() ) ;
 	key.erase() ;
@@ -156,7 +158,8 @@ void CExtraStringsView::eliminate_whitespace_and_punctuation(const std::wstring&
 	while ( reader.empty() == false )
 	{
 		// looking for whitespace and punct...
-		if ( ! reader.is_space() && ! reader.is_punct() ) 
+		const bool is_allowed_inside = ! key.empty() && allowed_inside.find(reader.peek()) != wstring::npos ;
+		if ( is_allowed_inside || ( ! reader.is_space() && ! reader.is_punct() ) )
 		{
 			reader.get( key ) ;
 		}

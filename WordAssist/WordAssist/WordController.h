@@ -44,7 +44,7 @@ public:
 	WordApplication			m_word_object ;
 
 public:
-	WordController(LPCWSTR history_server = L"FelixTransHistory.Word");
+	WordController(LPCWSTR history_server = WORD_TRANS_HISTORY_SERVER);
 
 	void load_abbreviations();
 	virtual ~WordController();

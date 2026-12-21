@@ -754,11 +754,16 @@ LRESULT MemoryWindowFrame::on_file_new( WindowsMessage &message  )
 {
 	message ;
 	SENSE("on_file_new") ;
+	const CString dropped_edits_reason = save_page_edits() ;
 	memory_pointer mem = m_model->create_memory() ;
 
 	add_memory( mem ) ;
 
 	user_feedback( IDS_NEW ) ;
+	if ( ! dropped_edits_reason.IsEmpty() )
+	{
+		user_feedback( dropped_edits_reason ) ;
+	}
 
 	return 0L ;
 }
@@ -2981,7 +2986,7 @@ LRESULT MemoryWindowFrame::on_user_view_min_end(WindowsMessage &)
 /** View -> Compact View.
 * Show the min view.
 */
-LRESULT MemoryWindowFrame::on_view_min_begin( WindowsMessage &message )
+LRESULT MemoryWindowFrame::on_view_min_begin( WindowsMessage & )
 {
 	const int DEFAULT_SIZE = 100 ;
 
@@ -2989,15 +2994,7 @@ LRESULT MemoryWindowFrame::on_view_min_begin( WindowsMessage &message )
 
 	// Save any edits first. Compact view can change the records, and leaving Edit Mode
 	// later would put the old text back.
-	if ( m_view_state->m_view->is_edit_mode() )
-	{
-		// Saving looks up the glossary again, which turns its Edit Mode off without
-		// saving, so save the glossary windows' edits before that (G7).
-		m_glossary_windows.leave_edit_mode() ;
-		on_view_edit_mode( message ) ;
-		// If a glossary window's edits couldn't be saved, the lookup replaced the reason
-		m_glossary_windows.show_dropped_edits_messages() ;
-	}
+	save_page_edits() ;
 
 #ifdef UNIT_TEST
 	DEFAULT_SIZE ;
@@ -3203,6 +3200,10 @@ LRESULT MemoryWindowFrame::on_startup_checks(WindowsMessage &)
 */
 void MemoryWindowFrame::add_memory(memory_pointer mem)
 {
+	// This clears the page, so save its edits first (#129). Do it before the memory is
+	// added, because that's then the first one, and could get the edits instead.
+	save_page_edits() ;
+
 	m_model->insert_memory( mem ) ;
 
 	m_view_interface.set_text( wstring() ) ;
@@ -3210,6 +3211,23 @@ void MemoryWindowFrame::add_memory(memory_pointer mem)
 	m_view_interface.set_scroll_pos(0) ;
 
 	set_window_title() ;
+}
+
+CString MemoryWindowFrame::save_page_edits()
+{
+	if ( ! m_view_state->m_view->is_edit_mode() )
+	{
+		return CString() ;
+	}
+	// Saving looks up the glossary again, which turns its Edit Mode off without
+	// saving, so save the glossary windows' edits before that (G7).
+	m_glossary_windows.leave_edit_mode() ;
+	m_status_text.Empty() ;
+	WindowsMessage message ;
+	on_view_edit_mode( message ) ;
+	// If a glossary window's edits couldn't be saved, the lookup replaced the reason
+	m_glossary_windows.show_dropped_edits_messages() ;
+	return get_dropped_edits_reason() ;
 }
 
 /** If we don't have a size saved, use the default.
@@ -4836,19 +4854,22 @@ void MemoryWindowFrame::set_module_library( WORD lang_id )
 
 bool MemoryWindowFrame::check_save_before_loading_preferences( const bool every_glossary_window )
 {
+	// The pages are cleared too, so save their edits first (#129). The memories they're
+	// saved in then need saving.
+	save_page_edits() ;
+
 	// The windows whose memories/glossaries the load closes
 	std::vector<CCommonWindowFunctionality*> windows ;
 	windows.push_back(this) ;
-	if ( every_glossary_window )
+	for (gloss_window_pointer gloss : m_glossary_windows.m_glossary_windows)
 	{
-		for (gloss_window_pointer gloss : m_glossary_windows.m_glossary_windows)
+		gloss->leave_edit_mode() ;
+		gloss->show_dropped_edits_message() ;
+		windows.push_back(gloss.get()) ;
+		if ( ! every_glossary_window )
 		{
-			windows.push_back(gloss.get()) ;
+			break ;
 		}
-	}
-	else if ( ! m_glossary_windows.empty() )
-	{
-		windows.push_back(m_glossary_windows.first().get()) ;
 	}
 
 	// "No" marks a memory saved. If a later Cancel stops the load, it stays

@@ -759,6 +759,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     </ClCompile>
     <ClCompile Include="TmxSymbolMapper_test.cpp" />
     <ClCompile Include="TMXWriter_test.cpp" />
+    <ClCompile Include="tmx_props_test.cpp" />
     <ClCompile Include="translation_match_query_test.cpp" />
     <ClCompile Include="UserStringDlg_test.cpp" />
     <ClCompile Include="view_interface_test.cpp" />
@@ -848,6 +849,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClCompile Include="TMXReader.cpp" />
     <ClCompile Include="TmxSymbolMapper.cpp" />
     <ClCompile Include="TMXWriter.cpp" />
+    <ClCompile Include="tmx_props.cpp" />
     <ClCompile Include="action_delete_entry.cpp" />
     <ClCompile Include="action_delete_matches.cpp" />
     <ClCompile Include="action_strip_tags.cpp" />
@@ -1207,6 +1209,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClInclude Include="TMXReader.h" />
     <ClInclude Include="TmxSymbolMapper.h" />
     <ClInclude Include="TMXWriter.h" />
+    <ClInclude Include="tmx_props.h" />
     <ClInclude Include="view_state.h" />
     <ClInclude Include="view_state_concordance.h" />
     <ClInclude Include="view_state_initial.h" />

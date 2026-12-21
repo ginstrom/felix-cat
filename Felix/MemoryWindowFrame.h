@@ -474,6 +474,9 @@ public:
 	void create_command_bar();
 	void set_up_default_initial_size();
 	void add_memory( memory_type mem );
+	//! If the page is in Edit Mode, saves its edits and leaves Edit Mode. Returns the
+	//! reason if they couldn't be saved.
+	CString save_page_edits() ;
 	void reflect_preferences();
 	WORD get_current_gui_language();
 	void SetUILanguage( WORD lang_id );

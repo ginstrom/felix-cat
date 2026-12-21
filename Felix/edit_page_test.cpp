@@ -4284,4 +4284,145 @@ BOOST_AUTO_TEST_SUITE( TestCompactView )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+// #129: adding a memory or glossary clears the page. If the user is editing it, those
+// edits must be saved first.
+BOOST_AUTO_TEST_SUITE( TestNewFileSavesPageEdits )
+
+	// What happened, in order
+	typedef std::vector<string> event_list ;
+
+	// Leaving Edit Mode saves the page. In the tests, the windows' View > Edit Mode only
+	// runs its checks, so this notes when that is, and how many memories are open then.
+	template<class STATE>
+	struct saving_state : public STATE
+	{
+		event_list *m_events ;
+		view_interface_fake *m_fake_view ;
+		string m_name ;
+		int m_error ;	// why the edits can't be saved, or 0
+		saving_state() : m_events(NULL), m_fake_view(NULL), m_error(0) {}
+		bool has_removed_record()
+		{
+			m_events->push_back(m_name + " saved with " + int2string(static_cast<int>(m_model->size()))) ;
+			m_fake_view->m_is_edit_mode = false ;
+			if (m_error)
+			{
+				m_window_listener->user_feedback(m_error) ;
+			}
+			return false ;
+		}
+	} ;
+
+	struct edit_fixture
+	{
+		event_list events ;
+		frame_ptr frame ;
+		gloss_window_pointer gloss ;
+		view_interface_fake view ;
+		view_interface_fake gloss_view ;
+		saving_state<ViewStateInitialMain> state ;
+		saving_state<ViewStateInitialGloss> gloss_state ;
+
+		edit_fixture(bool is_editing, bool is_editing_gloss) : frame(make_frame())
+		{
+			frame->m_glossary_windows.m_glossary_windows.clear() ;
+			gloss = frame->m_glossary_windows.add(app_props::get_props()) ;
+
+			frame->init_state(&state) ;
+			state.m_events = &events ;
+			state.m_fake_view = &view ;
+			state.m_name = "memory" ;
+			state.set_view(&view) ;
+			view.m_is_edit_mode = is_editing ;
+			frame->m_view_state = &state ;
+
+			gloss->init_state(&gloss_state) ;
+			gloss_state.m_events = &events ;
+			gloss_state.m_fake_view = &gloss_view ;
+			gloss_state.m_name = "glossary" ;
+			gloss_state.set_view(&gloss_view) ;
+			gloss_view.m_is_edit_mode = is_editing_gloss ;
+			gloss->m_view_state = &gloss_state ;
+
+			frame->get_model()->add_memory() ;
+			gloss->get_model()->add_memory() ;
+		}
+		~edit_fixture()
+		{
+			gloss->m_view_state = &gloss->m_view_state_initial ;
+			frame->m_view_state = &frame->m_view_state_initial ;
+			frame->m_glossary_windows.m_glossary_windows.clear() ;
+		}
+		void new_memory()
+		{
+			WindowsMessage message ;
+			frame->on_file_new(message) ;
+		}
+		string all_events() const
+		{
+			return boost::join(events, ", ") ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( new_memory_saves_first )
+	{
+		edit_fixture fix(true, false) ;
+		fix.new_memory() ;
+		BOOST_CHECK_EQUAL("memory saved with 1", fix.all_events()) ;
+		BOOST_CHECK_EQUAL(2u, fix.frame->get_model()->size()) ;
+	}
+	// Saving the memory page looks up the glossary, which drops its edits
+	BOOST_AUTO_TEST_CASE( new_memory_saves_glossary_page_before_that )
+	{
+		edit_fixture fix(true, true) ;
+		fix.new_memory() ;
+		BOOST_CHECK_EQUAL("glossary saved with 1, memory saved with 1", fix.all_events()) ;
+	}
+	BOOST_AUTO_TEST_CASE( new_memory_without_edits )
+	{
+		edit_fixture fix(false, true) ;
+		fix.new_memory() ;
+		BOOST_CHECK_EQUAL("", fix.all_events()) ;
+		BOOST_CHECK(fix.gloss_view.m_is_edit_mode) ;
+		BOOST_CHECK_EQUAL(2u, fix.frame->get_model()->size()) ;
+	}
+	// Opening a remote memory at startup, for example
+	BOOST_AUTO_TEST_CASE( added_memory_saves_first )
+	{
+		edit_fixture fix(true, false) ;
+		fix.frame->add_memory(fix.frame->get_model()->create_memory()) ;
+		BOOST_CHECK_EQUAL("memory saved with 1", fix.all_events()) ;
+	}
+	BOOST_AUTO_TEST_CASE( new_memory_says_why_edits_were_not_saved )
+	{
+		edit_fixture fix(true, false) ;
+		fix.state.m_error = IDS_MEMORY_LOCKED ;
+		fix.new_memory() ;
+		BOOST_CHECK(fix.frame->m_status_text == resource_string(IDS_MEMORY_LOCKED)) ;
+	}
+	BOOST_AUTO_TEST_CASE( new_memory_message_if_saved )
+	{
+		edit_fixture fix(true, false) ;
+		fix.new_memory() ;
+		BOOST_CHECK(fix.frame->m_status_text == resource_string(IDS_NEW)) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( new_glossary_saves_first )
+	{
+		edit_fixture fix(true, true) ;
+		fix.gloss->on_file_new() ;
+		BOOST_CHECK_EQUAL("glossary saved with 1", fix.all_events()) ;
+		BOOST_CHECK_EQUAL(2u, fix.gloss->get_model()->size()) ;
+		BOOST_CHECK(fix.view.m_is_edit_mode) ;
+	}
+	BOOST_AUTO_TEST_CASE( new_glossary_says_why_edits_were_not_saved )
+	{
+		edit_fixture fix(false, true) ;
+		fix.gloss_state.m_error = IDS_GLOSSARY_LOCKED ;
+		fix.gloss->on_file_new() ;
+		BOOST_CHECK(fix.gloss->m_status_text == resource_string(IDS_GLOSSARY_LOCKED)) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif

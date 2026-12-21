@@ -99,6 +99,17 @@ void CCommonWindowFunctionality::remember_status_text( const CString &text, int 
 	}
 }
 
+CString CCommonWindowFunctionality::get_dropped_edits_reason() const
+{
+	if ( m_status_text == resource_string( IDS_NO_MATCHES )
+		|| m_status_text == resource_string( IDS_GLOSSARY_LOCKED )
+		|| m_status_text == resource_string( IDS_MEMORY_LOCKED ) )
+	{
+		return m_status_text ;
+	}
+	return CString() ;
+}
+
 //! Display a feedback string in the status bar.
 bool CCommonWindowFunctionality::user_feedback( const CString &feedback, int pane )
 {
@@ -359,6 +370,14 @@ bool CCommonWindowFunctionality::init_edit_window(int show_command /* = SW_HIDE 
 #endif
 }
 
+HWND create_dialog_from_template(HINSTANCE instance, LPCDLGTEMPLATE dialog_template, HWND parent, DLGPROC dialog_proc)
+{
+	const LPARAM init_param = 1 ;
+	// The W version: an ANSI dialog turns text into the system locale's code page, and
+	// Japanese becomes "??" (#154)
+	return ::CreateDialogIndirectParamW(instance, dialog_template, parent, dialog_proc, init_param) ;
+}
+
 //! Create a dialog the hard way, because it was failing before.
 void CCommonWindowFunctionality::instantiate_dlg(int res_id, DLGPROC lpDialogProc)
 {
@@ -401,12 +420,11 @@ void CCommonWindowFunctionality::instantiate_dlg(int res_id, DLGPROC lpDialogPro
 		ATLASSERT(hResource) ;
 		if (hResource)
 		{
-			LPARAM dwInitParam = 1 ;
 			HWND hWnd = NULL ;
 			DLGTEMPLATE* pDlg = (DLGTEMPLATE*) LockResource(hResource);
 			LPCDLGTEMPLATE lpDialogTemplate;
 			lpDialogTemplate = _DialogSplitHelper::SplitDialogTemplate(pDlg, pInitData);
-			hWnd = ::CreateDialogIndirectParamA(hInstance, lpDialogTemplate, hWndParent, lpDialogProc, dwInitParam);
+			hWnd = create_dialog_from_template(hInstance, lpDialogTemplate, hWndParent, lpDialogProc);
 			if (lpDialogTemplate != pDlg)
 			{
 				GlobalFree(GlobalHandle(lpDialogTemplate));

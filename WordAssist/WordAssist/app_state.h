@@ -4,6 +4,7 @@
 #include "RegistryStuff.h"
 #include "resource.h"
 #include "abbreviations.h"
+#include "trans_history.h"
 enum
 {
 	SEG_TYPE_WORD_DOC = IDC_RADIO_WORD_DOC,
@@ -90,7 +91,8 @@ public:
 	int		get_segmentation_type() { return m_data.m_segmentation_type ; }
 	BOOL	get_select_spaces( ) { return m_data.m_select_spaces  ; }
 	BOOL	get_shortcuts_active() { return m_data.m_shortcuts_active ; }
-	BOOL	get_use_trans_hist() { return m_data.m_use_trans_hist ; }
+	//! The user's setting, or FALSE if translation history isn't installed (#94)
+	BOOL	get_use_trans_hist() { return m_data.m_use_trans_hist && is_trans_history_installed( WORD_TRANS_HISTORY_SERVER ) ; }
 	BOOL	get_raise_felix() { return m_data.m_raise_felix ; }
 
 	void set_toolbar_visible(BOOL setting ) { m_data.m_toolbar_visible  = setting ; }

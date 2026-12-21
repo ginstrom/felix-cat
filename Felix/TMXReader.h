@@ -158,6 +158,11 @@ public:
 	void load_utf7(const CString & file_name, input_device_ptr input);
 	// Load a translation unit
 	void load_tu(const wstring  tu_text);
+	//! Stores the props and notes in the header as the memory's extra strings
+	void load_head_props(const wstring &header_text) ;
+	//! Stores the props and notes in a TU, or before a TUV's segment, as the record's
+	//! extra strings
+	void load_record_props(const wstring &xml) ;
 	// load a seg tag
 	const wstring get_seg_text(const wstring& tuv_tag_text);
 	int get_record_count(std::set< tstring > &target_languages);

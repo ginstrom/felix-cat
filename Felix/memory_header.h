@@ -39,6 +39,8 @@ namespace mem_engine
 
 		wstring			m_modified_by ;
 		wstring			m_modified_on ;
+
+		std::map<wstring, wstring>	m_extra_strings ;
 	public:
 		memory_header(const memory_header &rhs);
 		memory_header();
@@ -129,6 +131,9 @@ namespace mem_engine
 		/// Sets the created-by value to the current user.
 		void set_creator_to_current_user();
 
+		std::map<wstring, wstring> get_extra_strings() const { return m_extra_strings ; }
+		void set_extra_strings(const std::map<wstring, wstring> &strings) ;
+
 		// read/write -- let's split this out of the class.
 		void read_header(LPCWSTR text) ;
 		void write_header(OutputDevice *out_file) ;
@@ -140,6 +145,9 @@ namespace mem_engine
 		void internal_copy( const memory_header &rhs );
 
 		void set_created_on_to_local_time();
+
+		void read_extra_strings(const wstring &text) ;
+		void write_extra_strings(OutputDevice *out_file) ;
 	};
 
 }

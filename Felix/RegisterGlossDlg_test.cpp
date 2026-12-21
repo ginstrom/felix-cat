@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "RegisterGlossDlg.h"
+#include "CommonWindowFunctionality.h"
 
 
 #include <boost/test/unit_test.hpp>
@@ -264,6 +265,37 @@ BOOST_AUTO_TEST_SUITE( TestAddGlossaryEntryLabels )
 	BOOST_AUTO_TEST_CASE( japanese_glossary_translation_label_unchanged )
 	{
 		BOOST_CHECK_EQUAL(control_text(L"JpnResource.dll", IDD_ADD_GLOSS, IDC_TRANS_GLOSS_STATIC), L"\x8A33\x8A9E") ;	// 訳語
+	}
+
+	// #154: Register to Glossary was created as an ANSI window, so if the system locale
+	// wasn't Japanese, Japanese text in it became "??"
+	BOOST_AUTO_TEST_CASE( register_dialog_keeps_japanese_in_any_locale )
+	{
+		wchar_t path[MAX_PATH] = {0} ;
+		::GetModuleFileNameW(NULL, path, MAX_PATH) ;
+		::PathRemoveFileSpecW(path) ;
+		::PathAppendW(path, L"lang\\JpnResource.dll") ;
+		HMODULE module = ::LoadLibraryExW(path, NULL, LOAD_LIBRARY_AS_DATAFILE) ;
+		BOOST_REQUIRE(module != NULL) ;
+		HRSRC res = ::FindResourceW(module, MAKEINTRESOURCEW(IDD_ADD_GLOSS), MAKEINTRESOURCEW(5)) ;	// RT_DIALOG
+		BOOST_REQUIRE(res != NULL) ;
+		LPCDLGTEMPLATE dialog_template = static_cast<LPCDLGTEMPLATE>(::LockResource(::LoadResource(module, res))) ;
+
+		HWND dialog = create_dialog_from_template(module, dialog_template, NULL, add_gloss_dialog_proc) ;
+		BOOST_REQUIRE(dialog != NULL) ;
+		// the same in every locale, so this fails on a Japanese system too
+		BOOST_CHECK(::IsWindowUnicode(dialog)) ;
+		HWND label = ::GetDlgItem(dialog, IDC_TRANS_GLOSS_STATIC) ;
+		wchar_t text[256] = {0} ;
+		::GetWindowTextW(label, text, 256) ;
+		BOOST_CHECK_EQUAL(wstring(text), wstring(L"\x8A33\x8A9E")) ;
+		// text set later, such as a term from the document
+		::SetWindowTextW(label, L"\x7FFB\x8A33") ;
+		::GetWindowTextW(label, text, 256) ;
+		BOOST_CHECK_EQUAL(wstring(text), wstring(L"\x7FFB\x8A33")) ;
+
+		::DestroyWindow(dialog) ;
+		::FreeLibrary(module) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -742,7 +742,7 @@ void CConnect::load_keyboard_shortcuts()
 }
 void __stdcall CConnect::OnWorkbookBeforeClose( IDispatch * workbook, VARIANT_BOOL * )
 {
-	if(m_properties.m_use_trans_hist)
+	if(m_properties.get_use_trans_hist())
 	{
 		try
 		{

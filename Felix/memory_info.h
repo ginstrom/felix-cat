@@ -50,6 +50,11 @@ public:
 	virtual void set_modified_now()= 0 ;
 	virtual void modified_by_current_user()= 0 ;
 
+	//! Extra information about the memory, such as the props and notes in a TMX file's
+	//! header (#21). The values are escaped text. Remote memories don't have any.
+	virtual std::map<wstring, wstring> get_extra_strings() const { return std::map<wstring, wstring>() ; }
+	virtual void set_extra_strings(const std::map<wstring, wstring> &) {}
+
 };
 
 //! Lets the save code update the header of a locked memory (#108).

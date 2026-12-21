@@ -14,6 +14,7 @@
 #include <functional>
 
 #ifdef UNIT_TEST
+#include "view_interface_fake.h"
 #include <boost/test/unit_test.hpp>
 
 #define MAKE_TEST_FRAME(frame) frame_ptr frame = make_frame()
@@ -2348,6 +2349,59 @@ BOOST_AUTO_TEST_SUITE( TestLoadPreferencesUnsavedChanges )
 		BOOST_CHECK_EQUAL(0u, f.num_prompts()) ;
 		BOOST_CHECK_EQUAL("Name From File", f.user_name()) ;
 		BOOST_CHECK(f.m_gloss->get_model()->empty()) ;
+	}
+
+	// #129: the page is closed too, so its edits are saved in the memory first, and
+	// then the memory needs saving. The windows' View > Edit Mode only runs its checks
+	// in the tests, so this does what saving the page would.
+	template<class STATE>
+	struct editing_state : public STATE
+	{
+		view_interface_fake m_fake_view ;
+		memory_pointer m_mem ;
+		editing_state(CCommonWindowFunctionality &window, memory_pointer mem) : m_mem(mem)
+		{
+			window.init_state(this) ;
+			this->set_view(&m_fake_view) ;
+			m_fake_view.m_is_edit_mode = true ;
+			window.m_view_state = this ;
+		}
+		bool has_removed_record()
+		{
+			m_fake_view.m_is_edit_mode = false ;
+			m_mem->set_saved_flag(false) ;
+			return false ;
+		}
+	} ;
+	BOOST_AUTO_TEST_CASE( fprefx_asks_about_page_edits )
+	{
+		load_prefs_fixture f ;
+		memory_pointer mem = f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		memory_pointer gloss = f.save(f.add_changed_glossary(_T("saved.fgloss"))) ;
+		editing_state<ViewStateInitialMain> mem_state(*f.m_frame, mem) ;
+		editing_state<ViewStateInitialGloss> gloss_state(*f.m_gloss, gloss) ;
+
+		f.load_fprefx() ;
+
+		// the answer was Cancel
+		BOOST_CHECK_EQUAL(1u, f.num_prompts()) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+		BOOST_CHECK(! gloss->is_saved()) ;
+		BOOST_CHECK_EQUAL("Name Before Load", f.user_name()) ;
+		f.m_gloss->m_view_state = &f.m_gloss->m_view_state_initial ;
+		f.m_frame->m_view_state = &f.m_frame->m_view_state_initial ;
+	}
+	BOOST_AUTO_TEST_CASE( reg_asks_about_glossary_page_edits )
+	{
+		load_prefs_fixture f ;
+		memory_pointer gloss = f.save(f.add_changed_glossary(_T("saved.fgloss"))) ;
+		editing_state<ViewStateInitialGloss> gloss_state(*f.m_gloss, gloss) ;
+
+		f.load_reg() ;
+
+		BOOST_CHECK_EQUAL(1u, f.num_prompts()) ;
+		BOOST_CHECK_EQUAL(1u, f.m_gloss->get_model()->size()) ;
+		f.m_gloss->m_view_state = &f.m_gloss->m_view_state_initial ;
 	}
 
 	// Review finding: No to one, then Cancel to the next. The load stops, so
