@@ -216,6 +216,7 @@
     <ClCompile Include="..\..\WordAssist\WordAssist\translation_commands_test.cpp" />
     <ClCompile Include="..\..\WordAssist\WordAssist\manual_urls_test.cpp" />
     <ClCompile Include="..\..\WordAssist\WordAssist\toolbar_text_test.cpp" />
+    <ClCompile Include="..\..\WordAssist\WordAssist\mode_display_test.cpp" />
     <ClCompile Include="..\..\common\input_device_file.cpp" />
     <ClCompile Include="keyboard_mapper_word_test.cpp" />
     <ClCompile Include="..\..\common\keyboard_shortcuts.cpp" />
@@ -265,6 +266,7 @@
     <ClInclude Include="..\..\common\toolbar_text_target.h" />
     <ClInclude Include="..\..\common\toolbar_text_target_fake.h" />
     <ClInclude Include="..\..\WordAssist\WordAssist\toolbar_text.h" />
+    <ClInclude Include="..\..\WordAssist\WordAssist\mode_display.h" />
     <ClInclude Include="..\..\WordAssist\WordAssist\AddGlossDialog.h" />
     <ClInclude Include="..\..\WordAssist\WordAssist\AddIn.h" />
     <ClInclude Include="..\..\WordAssist\WordAssist\app_state.h" />

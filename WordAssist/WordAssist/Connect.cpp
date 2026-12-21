@@ -2,6 +2,7 @@
 #include "AddIn.h"
 #include "Connect.h"
 #include "toolbar_text.h"
+#include "mode_display.h"
 
 extern CAddInModule _AtlModule;
 
@@ -590,13 +591,7 @@ HRESULT CConnect::add_menu( office_cmd_bars &spCmdBars )
 		) ;
 
 
-	wstring felix_caption = L"Feli&x" ;
-
-	if ( ! m_properties.get_shortcuts_active() ) 
-	{
-		felix_caption += L" [-]" ;
-	}
-
+	const wstring felix_caption = felix_menu_caption( toolbar_translation_mode, !! m_properties.get_shortcuts_active() ) ;
 	m_trans_assist_menu_popup->Caption = string2BSTR(felix_caption) ;
 
 	CComPtr< IDispatch > spDispatch ;
@@ -1424,7 +1419,8 @@ HRESULT CConnect::add_classic_menu( office_cmd_bars &spCmdBars )
 		&m_trans_assist_menu_popup ), 			// the control
 		_T("Failed to add popup menu") ) ;
 
-	_HR_RET( m_trans_assist_menu_popup->put_Caption( _bstr_t( L"Feli&x" ) ) ) ;
+	const wstring felix_caption = felix_menu_caption( toolbar_classic_mode, !! m_properties.get_shortcuts_active() ) ;
+	_HR_RET( m_trans_assist_menu_popup->put_Caption( string2BSTR( felix_caption ) ) ) ;
 
 	CComPtr< IDispatch > spDispatch ;
 	_HR_RET( m_trans_assist_menu_popup->get_Control( &spDispatch ) ) ;
@@ -1700,13 +1696,7 @@ HRESULT CConnect::add_menu_review(office_cmd_bars & spCmdBars)
 		_T("Failed to add popup menu") ) ;
 
 
-	wstring felix_caption = L"Feli&x [*]" ;
-
-	if ( ! m_properties.get_shortcuts_active() ) 
-	{
-		felix_caption += L" [-]" ;
-	}
-
+	const wstring felix_caption = felix_menu_caption( toolbar_review_mode, !! m_properties.get_shortcuts_active() ) ;
 	_HR_RET( m_trans_assist_menu_popup->put_Caption( string2BSTR( felix_caption ) ) ) ;
 
 	CComPtr< IDispatch > spDispatch ;
