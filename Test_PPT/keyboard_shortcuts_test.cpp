@@ -232,6 +232,43 @@ BOOST_AUTO_TEST_SUITE( KeyboardShortcutsMapperTest )
 		BOOST_CHECK_EQUAL(false, seen[0]) ;
 		BOOST_CHECK_EQUAL(true, seen[1]) ;
 	}
+	// Shortcuts saved as off: they must be off after a restart, as the menu
+	// caption says, and the first toggle must turn them on.
+	BOOST_AUTO_TEST_CASE(test_start_with_shortcuts_off)
+	{
+		KeyMapperFake mapper ;
+		KeyboardShortcuts keyboard_shortcuts(&mapper) ;
+		keyboard_shortcuts.add_shortcut(shortcut_ptr(new KeyboardShortcut(SHORTCUT_CTRL, L'M', 0, "FooBar"))) ;
+		keyboard_shortcuts.add_shortcut(shortcut_ptr(new KeyboardShortcut(SHORTCUT_CTRL, VK_F1, 0, "ToggleShortcuts"))) ;
+		std::vector<bool> seen ;
+		keyboard_shortcuts.m_on_toggle_shortcuts = [&seen](bool enabled) { seen.push_back(enabled) ; } ;
+
+		keyboard_shortcuts.set_shortcuts_enabled(false) ;
+
+		BOOST_CHECK(seen.empty()) ;
+		BOOST_CHECK(! keyboard_shortcuts.receive_keypress(true, false, L'M')) ;
+		BOOST_CHECK_EQUAL(0u, mapper.m_sensing_variable.size()) ;
+
+		BOOST_CHECK(keyboard_shortcuts.receive_keypress(true, false, VK_F1)) ;
+		BOOST_REQUIRE_EQUAL(1u, seen.size()) ;
+		BOOST_CHECK_EQUAL(true, seen[0]) ;
+		BOOST_CHECK(keyboard_shortcuts.receive_keypress(true, false, L'M')) ;
+		BOOST_CHECK_EQUAL(1u, mapper.m_sensing_variable.size()) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_start_with_shortcuts_on)
+	{
+		KeyMapperFake mapper ;
+		KeyboardShortcuts keyboard_shortcuts(&mapper) ;
+		keyboard_shortcuts.add_shortcut(shortcut_ptr(new KeyboardShortcut(SHORTCUT_CTRL, L'M', 0, "FooBar"))) ;
+		std::vector<bool> seen ;
+		keyboard_shortcuts.m_on_toggle_shortcuts = [&seen](bool enabled) { seen.push_back(enabled) ; } ;
+
+		keyboard_shortcuts.set_shortcuts_enabled(true) ;
+
+		BOOST_CHECK(seen.empty()) ;
+		BOOST_CHECK(keyboard_shortcuts.receive_keypress(true, false, L'M')) ;
+		BOOST_CHECK_EQUAL(1u, mapper.m_sensing_variable.size()) ;
+	}
 	BOOST_AUTO_TEST_CASE(test_ctrl_m_missed)
 	{
 		KeyMapperFake mapper ;

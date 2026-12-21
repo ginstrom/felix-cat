@@ -82,6 +82,10 @@ namespace shortcuts
 
 		result ;
 	}
+	void KeyboardShortcuts::set_shortcuts_enabled( bool enabled )
+	{
+		m_shortcuts_enabled = enabled ;
+	}
 	bool KeyboardShortcuts::receive_keypress( bool ctrl_pressed, bool alt_pressed, wchar_t key )
 	{
 		if (m_second_key)
