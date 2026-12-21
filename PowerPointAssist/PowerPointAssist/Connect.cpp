@@ -18,6 +18,7 @@
 #include "logging.h"
 #include "input_device_file.h"
 #include "output_device.h"
+#include "mode_display.h"
 #include "mode_menu_text.h"
 #include "toolbar_text.h"
 
@@ -351,13 +352,7 @@ STDMETHODIMP CConnect::OnBeginShutdown (SAFEARRAY ** /*custom*/ )
 }
 wstring CConnect::get_menu_caption()
 {
-	const wstring caption = L"Feli&x" ;
-
-	if (! m_properties.get_shortcuts_active())
-	{
-		return caption + L" [-]" ;
-	}
-	return caption ;
+	return felix_menu_caption( !! m_properties.get_shortcuts_active() ) ;
 }
 void CConnect::on_toggle_shortcuts(BOOL shortcuts_enabled)
 {
@@ -1605,22 +1600,50 @@ bool CConnect::find_menu( Office::_CommandBarsPtr spCmdBars )
 	return true ;
 }
 
+namespace
+{
+	// The text on the active window's Office controls.
+	class office_mode_display : public mode_display
+	{
+		// Copies of the smart pointers: the same Office controls.
+		Office::CommandBarControlPtr m_menu ;
+		Office::_CommandBarButtonPtr m_mode_item ;
+		Office::_CommandBarButtonPtr m_mode_button ;
+
+		static wstring to_wstring( const _bstr_t &text )
+		{
+			const wchar_t *chars = text ;
+			return chars ? wstring( chars ) : wstring() ;
+		}
+	public:
+		office_mode_display( const Office::CommandBarControlPtr &menu, const Office::_CommandBarButtonPtr &mode_item,
+			const Office::_CommandBarButtonPtr &mode_button ) :
+			m_menu( menu ), m_mode_item( mode_item ), m_mode_button( mode_button )
+		{
+		}
+		wstring menu_caption() const { return to_wstring( m_menu->Caption ) ; }
+		wstring mode_item_caption() const { return to_wstring( m_mode_item->Caption ) ; }
+		wstring mode_button_tooltip() const { return to_wstring( m_mode_button->TooltipText ) ; }
+	} ;
+}
+
 /*!
-* True if the toolbar and menu show the current mode and language. Checks
-* the items whose text depends on both: the mode item and the mode button.
+* True if the toolbar and menu show the current mode, language and shortcut
+* state. Checks the items whose text depends on the mode and language, the
+* mode item and the mode button, and the menu's caption.
 */
 bool CConnect::shows_current_mode()
 {
 	const bool translation_mode = m_interface.is_translation_mode() ;
 	const int lang = m_properties.get_preferred_gui_lang() ;
 
-	CComBSTR expected_menu, expected_button ;
+	CStringW expected_menu, expected_button ;
 	expected_menu.LoadString( mode_menu_text( mode_menu_switch_mode, translation_mode, lang ).caption_id ) ;
 	expected_button.LoadString( toolbar_text( toolbar_switch_mode, translation_mode, lang ) ) ;
 
-	const _bstr_t menu_caption = m_menu_switch->Caption ;
-	const _bstr_t button_tooltip = m_button_gloss_n->TooltipText ;
-	return menu_caption == _bstr_t( expected_menu ) && button_tooltip == _bstr_t( expected_button ) ;
+	const office_mode_display window( m_felix_menu, m_menu_switch, m_button_gloss_n ) ;
+	return shows_mode( window, static_cast< LPCWSTR >( expected_menu ), static_cast< LPCWSTR >( expected_button ),
+		!! m_properties.get_shortcuts_active() ) ;
 }
 
 /*!

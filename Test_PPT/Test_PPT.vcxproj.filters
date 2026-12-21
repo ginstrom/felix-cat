@@ -84,6 +84,9 @@
     <ClCompile Include="keyboard_shortcuts_test.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="mode_display_test.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="mode_menu_text_test.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -207,6 +210,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\common\key_target_ppt_fake.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\PowerPointAssist\PowerPointAssist\mode_display.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="mode_display_fake.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="mode_menu_target_fake.h">

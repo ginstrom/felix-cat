@@ -218,6 +218,7 @@
     <ClCompile Include="..\ExcelAssist\ExcelAssist\keyboard_shortcuts_excel.cpp" />
     <ClCompile Include="keyboard_shortcuts_excel_test.cpp" />
     <ClCompile Include="..\common\logging.cpp" />
+    <ClCompile Include="menu_text_test.cpp" />
     <ClCompile Include="..\common\pugxml\src\pugixml.cpp" />
     <ClCompile Include="..\common\pugxml\src\pugixpath.cpp" />
     <ClCompile Include="..\common\resource_string.cpp" />
@@ -254,6 +255,10 @@
     <ClInclude Include="..\common\keyboard_shortcuts.h" />
     <ClInclude Include="..\ExcelAssist\ExcelAssist\keyboard_shortcuts_excel.h" />
     <ClInclude Include="..\common\logging.h" />
+    <ClInclude Include="..\ExcelAssist\ExcelAssist\menu_text.h" />
+    <ClInclude Include="menu_text_target_fake.h" />
+    <ClInclude Include="..\common\window_controls.h" />
+    <ClInclude Include="..\common\window_controls_fake.h" />
     <ClInclude Include="..\common\output_device.h" />
     <ClInclude Include="..\common\pugxml\src\pugiconfig.hpp" />
     <ClInclude Include="..\common\pugxml\src\pugixml.hpp" />

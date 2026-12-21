@@ -299,6 +299,9 @@
     <ClInclude Include="..\..\common\office_seg_fake.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\common\test_hkcu.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\common\toolbar_text_target.h">
       <Filter>Header Files</Filter>
     </ClInclude>
