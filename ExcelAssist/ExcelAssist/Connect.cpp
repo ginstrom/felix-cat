@@ -232,6 +232,7 @@ STDMETHODIMP CConnect::OnConnection(IDispatch *pApplication,
 		m_mapper.m_target = &m_excelIF ;
 
 		m_deferred_mapper.create() ;
+		m_keyboard_shortcuts.set_shortcuts_enabled( !! m_properties.get_shortcuts_active() ) ;
 		installhook( &m_keyboard_shortcuts ) ;
 
 		m_keyboard_shortcuts.m_on_toggle_shortcuts = boost::bind(&CConnect::on_toggle_shortcuts, this, _1) ;
