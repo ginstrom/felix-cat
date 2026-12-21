@@ -87,6 +87,9 @@
     <ClCompile Include="mode_menu_text_test.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="toolbar_text_test.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\PowerPointAssist\PowerPointAssist\KeyboardDriver.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -209,7 +212,16 @@
     <ClInclude Include="mode_menu_target_fake.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\common\toolbar_text_target.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\common\toolbar_text_target_fake.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\PowerPointAssist\PowerPointAssist\mode_menu_text.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\PowerPointAssist\PowerPointAssist\toolbar_text.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\common\keyboard_shortcuts.h">

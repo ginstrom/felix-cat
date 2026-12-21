@@ -68,6 +68,9 @@ enum
 	MENU_ID_SWITCH,
 
 	MENU_ID_MENU_GUI,
+
+	// application events
+	APP_ID_WINDOW_ACTIVATE,
 };
 
 typedef Office::_CommandBarButtonEvents button_events ;
@@ -119,3 +122,7 @@ DISP_EVENT_IMPL(MENU_ID_ENTRY_9)  MenuEntry9EventImpl ;
 DISP_EVENT_IMPL(MENU_ID_MENU_GUI)  MenuGuiEventImpl ;
 DISP_EVENT_IMPL(MENU_ID_PREFERENCES)  MenuPreferencesEventImpl ;
 DISP_EVENT_IMPL(MENU_ID_SWITCH)  MenuSwitchModeEventImpl ;
+
+// application events
+extern _ATL_FUNC_INFO WindowActivateInfo ;
+typedef IDispEventSimpleImpl<APP_ID_WINDOW_ACTIVATE, CConnect, &__uuidof(PowerPoint::EApplication) > AppWindowActivateEventImpl ;

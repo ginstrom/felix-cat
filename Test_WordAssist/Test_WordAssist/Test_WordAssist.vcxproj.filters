@@ -48,6 +48,9 @@
     <ClCompile Include="..\..\WordAssist\WordAssist\manual_urls_test.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\WordAssist\WordAssist\toolbar_text_test.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\common\input_device_file.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -294,6 +297,15 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\common\office_seg_fake.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\common\toolbar_text_target.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\common\toolbar_text_target_fake.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\WordAssist\WordAssist\toolbar_text.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\common\FileOpHandler.h">

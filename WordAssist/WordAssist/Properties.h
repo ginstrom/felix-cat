@@ -14,6 +14,7 @@
 #include "StringConversions.h"	// convert to/from strings
 #include "DebugUtilities.h"	// extra debugging stuff
 #include "app_state.h"
+#include "abbreviations.h"	// edit_abbreviations
 #include "dispatchwrapper.h" // For COM dialogs
 #include "comdef.h"
 
@@ -273,14 +274,7 @@ public:
 	{
 		try
 		{
-			CDispatchWrapper wrapper(L"Felix.Preferences"); 
-			CComVariant language = L"English";
-			if (IDD == IDD_PROPPAGE_SEGMENTATION_J)
-			{
-				language = L"Japanese" ;
-			}
-			wrapper.method(L"EditAbbreviations", language) ;
-			wrapper.m_app = NULL ;
+			edit_abbreviations( GetParent() ) ;
 		}
 		catch (_com_error& err)
 		{

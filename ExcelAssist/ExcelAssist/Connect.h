@@ -18,17 +18,20 @@
 #include "keyboard_shortcuts_excel.h"
 #include "key_mapper_excel.h"
 #include "deferred_key_mapper.h"
+#include "window_controls.h"
 
 _bstr_t glossCap( _bstr_t txt, int num ) ;
 _bstr_t glossDesc( _bstr_t txt, int num ) ;
 
 extern _ATL_FUNC_INFO SheetActivationInfo ;
 extern _ATL_FUNC_INFO BeforeCloseInfo ;
+extern _ATL_FUNC_INFO WindowActivateInfo ;
 
 
 typedef IDispEventSimpleImpl<EXCEL_ACTIVATE_SHEET, CConnect, &__uuidof(Excel::AppEvents) >  ExcelSheetActivateImpl ;
 typedef IDispEventSimpleImpl<EXCEL_DEACTIVATE_SHEET, CConnect, &__uuidof(Excel::AppEvents) >  ExcelSheetDeactivateImpl ;
 typedef IDispEventSimpleImpl<EXCEL_WORKBOOK_BEFORE_CLOSE, CConnect, &__uuidof(Excel::AppEvents) >  ExcelWbBeforeCloseImpl ;
+typedef IDispEventSimpleImpl<EXCEL_WINDOW_ACTIVATE, CConnect, &__uuidof(Excel::AppEvents) >  ExcelWindowActivateImpl ;
 
 
 // CConnect
@@ -51,6 +54,7 @@ class ATL_NO_VTABLE CConnect :
 	public ExcelSheetActivateImpl,
 	public ExcelSheetDeactivateImpl,
 	public ExcelWbBeforeCloseImpl,
+	public ExcelWindowActivateImpl,
 
 	// button event impl's
 	public ButtonGetEventImpl ,       
@@ -90,7 +94,9 @@ class ATL_NO_VTABLE CConnect :
 	public MenuAutoTransSheetEventImpl,
 	public MenuAutoTransWorkbookEventImpl,
 
-	public MenuPreferencesEventImpl
+	public MenuPreferencesEventImpl,
+
+	public window_controls
 {
 
 	MSOffice::CommandBarPtr m_toolbar ;
@@ -259,11 +265,24 @@ public:
 		Excel::_WorksheetPtr sheet(sheet_dispatch) ;
 	}
 	void __stdcall OnWorkbookBeforeClose(IDispatch * workbook, VARIANT_BOOL *);
+	void __stdcall OnWindowActivate(IDispatch * workbook, IDispatch * window);
+
+	// window_controls: the toolbar and menu of the active window (#103)
+	void disconnect_controls() ;
+	void find_controls() ;
+	void connect_controls() ;
+	bool shows_current_mode() ;
+	void show_current_mode() ;
+	void toggle_mode() ;
+	void find_toolbar( MSOffice::_CommandBarsPtr spCmdBars ) ;
+	void advise_toolbar_buttons() ;
+	_bstr_t menu_state_tag() ;
 
 	BEGIN_SINK_MAP( CConnect )
 		SINK_ENTRY_INFO(EXCEL_ACTIVATE_SHEET,     __uuidof(Excel::AppEvents),/*dispid*/ 0x00000619, OnSheetActivate,&SheetActivationInfo)
 		SINK_ENTRY_INFO(EXCEL_DEACTIVATE_SHEET,   __uuidof(Excel::AppEvents),/*dispid*/ 0x0000061a, OnSheetDeactivate,&SheetActivationInfo)
 		SINK_ENTRY_INFO(EXCEL_WORKBOOK_BEFORE_CLOSE,   __uuidof(Excel::AppEvents),/*dispid*/ 0x00000622, OnWorkbookBeforeClose,&BeforeCloseInfo)
+		SINK_ENTRY_INFO(EXCEL_WINDOW_ACTIVATE,   __uuidof(Excel::AppEvents),/*dispid*/ 0x00000614, OnWindowActivate,&WindowActivateInfo)
 		// button events
 		SINK_ENTRY_INFO(BUTTON_ID_GET,			__uuidof(button_events), /*dispid*/ 0x01, OnGet,		&OnClickButtonInfo )
 		SINK_ENTRY_INFO(BUTTON_ID_SET,			__uuidof(button_events), /*dispid*/ 0x01, OnSet,		&OnClickButtonInfo )

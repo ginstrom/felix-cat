@@ -31,6 +31,7 @@ And Rebuild.
 #include "keyboard_shortcuts_word.h"
 #include "key_mapper_word.h"
 #include "deferred_key_mapper.h"
+#include "window_controls.h"
 
 // static const GUID DIID__CommandBarButtonEvents = {0x000C0351,0x0000,0x0000,{0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x46}};
 //static const GUID DIID_ApplicationEvents2 =
@@ -256,7 +257,9 @@ class ATL_NO_VTABLE CConnect :
 	public MenuPreferencesEventImpl,
 	public MenuSwitchEventImpl,
 
-	public MenuAnalyzeEventImpl
+	public MenuAnalyzeEventImpl,
+
+	public window_controls
 {
 
 	IDispatchPtr	m_pAddInInstance;
@@ -402,6 +405,14 @@ public:
 
 	void __stdcall OnWindowActivate( IDispatch *, IDispatch * );
 
+	// window_controls: the toolbar and menu of the active window (#162)
+	void disconnect_controls() ;
+	void find_controls() ;
+	void connect_controls() ;
+	bool shows_current_mode() ;
+	void show_current_mode() ;
+	void toggle_mode() ;
+
 	void __stdcall OnWindowDeactivate( IDispatch *, IDispatch * );
 	void __stdcall OnDocumentChange();
 	void __stdcall OnDocumentOpen( IDispatch * );
@@ -496,18 +507,17 @@ public:
 
 	void set_tag_text( command_button_ptr &button, const _bstr_t &tag_text );
 	bool load_picture( command_button_ptr &button, int button_id );
-	void gui_to_language( int string_offset );
-	void set_command_bar_text( command_button_ptr &button, int string_id );
+	// Sets the text of the toolbar buttons, for the current mode, interface and language.
+	void set_toolbar_text();
+	static void set_command_bar_text( command_button_ptr &button, int string_id );
 	void set_menu_text(  command_button_ptr &button, int string_id  );
 
 	HRESULT unadvise_menu_items();
 	HRESULT advise_menu_items();
 	void persist_app_state();
 	void kill_old_menu( office_cmd_bar_ctls controls );
-	void gui_to_japanese();
 
 
-	void gui_to_english();
 
 	void setup_stuff() ;
 
@@ -524,6 +534,7 @@ private:
 
 	void advise_toolbar_events();
 	void load_toolbar( office_cmd_bars spCmdBars );
+	void find_toolbar( office_cmd_bars spCmdBars );
 
 	void set_buttons_from_toolbar();
 	void addCorrectMenu(office_cmd_bars& spCmdBars);

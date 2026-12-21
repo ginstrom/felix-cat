@@ -40,6 +40,25 @@ extern CAddInModule _AtlModule;
 _ATL_FUNC_INFO SheetActivationInfo = 
 {CC_STDCALL,VT_EMPTY,1,{VT_DISPATCH | VT_BYREF}} ;
 
+// AppEvents::WindowActivate( Workbook, Window )
+_ATL_FUNC_INFO WindowActivateInfo = 
+{CC_STDCALL,VT_EMPTY,2,{VT_DISPATCH,VT_DISPATCH}} ;
+
+namespace
+{
+	const wchar_t FELIX_TOOLBAR_NAME[] = L"Felix Interface" ;
+
+	// A toolbar button's Tag. It must never change: Office passes a click to
+	// our event sink for every button whose Tag matches the Tag of the button
+	// the sink was connected to, and that is how the copies of the toolbar in
+	// other workbook windows work. Changing it on a mode switch left the
+	// other windows' buttons dead (#103).
+	_bstr_t toolbar_tag( int button_id )
+	{
+		return _bstr_t( ( L"FelixExcelToolbar" + int2wstring( button_id ) ).c_str() ) ;
+	}
+}
+
 _ATL_FUNC_INFO BeforeCloseInfo =
 {CC_STDCALL, VT_EMPTY, 2, {VT_DISPATCH | VT_BYREF, VT_BYREF | VT_BOOL}};
 
@@ -177,35 +196,7 @@ STDMETHODIMP CConnect::OnConnection(IDispatch *pApplication,
 		ATLASSERT(spCmdBars);
 
 		// attach old created
-		_variant_t vName("Felix Interface");
-		HRESULT hr = spCmdBars->get_Item(vName, &m_toolbar);
-
-		if ( FAILED(hr) || ! m_toolbar || m_toolbar->Controls->Count != 8)
-		{
-			if (m_toolbar)
-			{
-				m_toolbar->Delete() ;
-			}
-			add_toolbar( spCmdBars ) ;
-		}
-		int i = 0 ;
-		try
-		{
-			m_button_lookup = m_toolbar->Controls->Item[++i] ;
-		}
-		catch (_com_error &)
-		{
-			logging::log_warn("Toolbar items empty. Adding") ;
-			add_toolbar_items(m_toolbar->Controls);
-			m_button_lookup = m_toolbar->Controls->Item[i] ;
-		}
-		m_button_lookup_next  = m_toolbar->Controls->Item[++i] ;
-		m_button_get		  = m_toolbar->Controls->Item[++i] ;
-		m_button_get_and_next = m_toolbar->Controls->Item[++i] ;
-		m_button_set		  = m_toolbar->Controls->Item[++i] ;
-		m_button_set_and_next = m_toolbar->Controls->Item[++i] ;
-		m_button_switch		  = m_toolbar->Controls->Item[++i] ;
-		m_button_help		  = m_toolbar->Controls->Item[++i] ;
+		find_toolbar( spCmdBars ) ;
 
 		if (is_2007_version())
 		{
@@ -213,6 +204,7 @@ STDMETHODIMP CConnect::OnConnection(IDispatch *pApplication,
 		}
 
 		advise_button_events();
+		advise_toolbar_buttons() ;
 
 		try
 		{
@@ -330,6 +322,10 @@ STDMETHODIMP CConnect::OnBeginShutdown (SAFEARRAY ** /*custom*/ )
 	{
 		logging::log_debug("CConnect::OnBeginShutdown") ;
 
+		if ( FAILED( ExcelWindowActivateImpl::DispEventUnadvise( (IUnknown*)m_pApplication ) ) )
+		{
+			logging::log_warn("Failed to unhook window activation event") ;
+		}
 		unadvise_app_methods();
 		// toolbar buttons
 		unadvise_toolbar_methods();
@@ -382,7 +378,7 @@ void CConnect::on_toggle_shortcuts(BOOL shortcuts_enabled)
 		m_properties.write_to_registry() ;
 		logging::log_debug("toggle shortcuts") ;
 
-		m_menu->Caption = get_menu_caption().c_str() ;
+		show_mode_in_active_window( *this ) ;
 	}
 	catch (CException& e)
 	{
@@ -445,7 +441,7 @@ void CConnect::switchGuiLang(void)
 		}
 		m_properties.write_to_registry() ;
 
-		setMenuStrings( m_properties.get_preferred_gui_lang() ) ;
+		show_mode_in_active_window( *this ) ;
 	}
 	catch( _com_error &e ) 
 	{
@@ -484,7 +480,7 @@ void CConnect::killOldMenu(void)
 	wstring marked_for_death(L"felix") ;
 
 	int menuCount = controls->Count ;
-	for ( int i = 1 ; i < menuCount ; ) 
+	for ( int i = 1 ; i <= menuCount ; ) 
 	{
 		MSOffice::CommandBarControlPtr control = controls->Item[i] ;
 		wstring candidate_for_death = (LPCWSTR)control->Caption ;
@@ -579,6 +575,9 @@ void CConnect::setMenuStrings(int lang_id)
 		m_menuNextTrans->TooltipText = appStr.get_tt_string(L"next") ;
 		m_menuPrevTrans->TooltipText = appStr.get_tt_string(L"prev") ;
 		m_menuPreferences->TooltipText = appStr.get_properties_tt() ;
+
+		// What the menu shows, so shows_current_mode can check another window's copy.
+		m_menu->Tag = menu_state_tag() ;
 
 	}
 	catch( _com_error &e ) 
@@ -784,6 +783,8 @@ void CConnect::unadvise_menu_methods()
 	MenuGetEventImpl::DispEventUnadvise( (IUnknown*)m_menuGet );
 	MenuGetAndNextEventImpl::DispEventUnadvise( (IUnknown*)m_menuGetAndNext );
 	MenuSwitchLangEventImpl::DispEventUnadvise( (IUnknown*)m_menuSwitchLang );
+	// createMenu advises this too; leaving it advised makes the next createMenu throw.
+	MenuPreferencesEventImpl::DispEventUnadvise( (IUnknown*)m_menuPreferences );
 
 	MenuAutoTransSelEventImpl::DispEventUnadvise( (IUnknown*)m_menuAutoTransSel );
 	MenuAutoTransSheetEventImpl::DispEventUnadvise( (IUnknown*)m_menuAutoTransSheet );
@@ -834,7 +835,14 @@ void CConnect::advise_button_events()
 		"Failed to hook sheet deactivation event");
 	COM_ENFORCE(ExcelWbBeforeCloseImpl::DispEventAdvise( (IUnknown*)m_pApplication ),
 		"Failed to hook workbook close event");
-	
+	if ( FAILED( ExcelWindowActivateImpl::DispEventAdvise( (IUnknown*)m_pApplication ) ) )
+	{
+		logging::log_error("Failed to hook window activation event") ;
+	}
+}
+
+void CConnect::advise_toolbar_buttons()
+{
 	// connect to event source in OnConnection
 	// m_spButton member variable is a smart pointer to _CommandBarButton
 	// that is used to cache the pointer to the first toolbar button.
@@ -858,23 +866,175 @@ void CConnect::advise_button_events()
 
 void __stdcall CConnect::OnSwitchModes( IDispatch * /*Ctrl*/, VARIANT_BOOL * /*CancelDefault*/ )
 {
-	if (m_excelIF.is_trans_mode()) // go to review mode
+	try
 	{
-		m_excelIF.set_review_mode() ;
-		set_tb_img_and_text( m_button_lookup, IDB_LOOKUP_TRANS ) ;
-		set_tb_img_and_text( m_button_lookup_next, IDB_LOOKUP_NEXT_TRANS ) ;
-		set_tb_img_and_text( m_button_get, IDB_RESTORE ) ;
-		set_tb_img_and_text( m_button_get_and_next, IDB_RESTORE_AND_NEXT ) ;
-		set_tb_img_and_text( m_button_set, IDB_CORRECT ) ;
-		set_tb_img_and_text( m_button_set_and_next, IDB_CORRECT_AND_NEXT ) ;
-		set_tb_img_and_text( m_button_switch, IDB_SWITCH_TO_TRANS ) ;
-		set_tb_img_and_text( m_button_help, IDB_HELP ) ;
-		m_menu->Caption = get_menu_caption().c_str() ;
-		m_menuAutoTransSel->Enabled = VARIANT_FALSE ;
+		logging::log_debug("CConnect::OnSwitchModes") ;
+		switch_mode( *this ) ;
 	}
-	else // go to trans mode
+	CATCH_ALL(_T("Switching menu modes")) ;
+}
+
+/*!
+* Excel activated a workbook window. Its toolbar and menu are its own copies,
+* which may still show the mode from before a switch made in another window
+* (#103).
+*/
+void __stdcall CConnect::OnWindowActivate( IDispatch *, IDispatch * )
+{
+	try
 	{
-		m_excelIF.set_trans_mode() ;
+		logging::log_debug("CConnect::OnWindowActivate") ;
+		on_window_activated( *this ) ;
+	}
+	// Logged, not shown: this runs every time a window is activated.
+	catch ( CException &e )
+	{
+		logging::log_error("Failed to update the Felix toolbar and menu of the activated window") ;
+		logging::log_exception(e) ;
+	}
+	catch ( _com_error &e )
+	{
+		logging::log_error("Failed to update the Felix toolbar and menu of the activated window (_com_error)") ;
+		logging::log_exception(e) ;
+	}
+	catch ( ... )
+	{
+		logging::log_error("Failed to update the Felix toolbar and menu of the activated window (unknown error)") ;
+	}
+}
+
+/*!
+* Finds the Felix toolbar in spCmdBars (the active window's command bars),
+* adding it if it is missing or doesn't have our 8 buttons, and puts its
+* buttons in m_button_*. Doesn't connect their events.
+*/
+void CConnect::find_toolbar( MSOffice::_CommandBarsPtr spCmdBars )
+{
+	m_toolbar = nullptr ;
+	_variant_t vName(FELIX_TOOLBAR_NAME);
+	HRESULT hr = spCmdBars->get_Item(vName, &m_toolbar);
+
+	if ( FAILED(hr) || ! m_toolbar || m_toolbar->Controls->Count != 8)
+	{
+		if (m_toolbar)
+		{
+			m_toolbar->Delete() ;
+		}
+		add_toolbar( spCmdBars ) ;
+	}
+
+	// The order of add_toolbar_items.
+	MSOffice::CommandBarControlsPtr controls = m_toolbar->Controls ;
+	int i = 0 ;
+	m_button_lookup		  = controls->Item[++i] ;
+	m_button_lookup_next  = controls->Item[++i] ;
+	m_button_get		  = controls->Item[++i] ;
+	m_button_get_and_next = controls->Item[++i] ;
+	m_button_set		  = controls->Item[++i] ;
+	m_button_set_and_next = controls->Item[++i] ;
+	m_button_switch		  = controls->Item[++i] ;
+	m_button_help		  = controls->Item[++i] ;
+
+	// A toolbar kept from an older version can have Tags that changed with the mode.
+	m_button_lookup->Tag = toolbar_tag( IDB_LOOKUP ) ;
+	m_button_lookup_next->Tag = toolbar_tag( IDB_LOOKUP_NEXT ) ;
+	m_button_get->Tag = toolbar_tag( IDB_GET ) ;
+	m_button_get_and_next->Tag = toolbar_tag( IDB_GET_AND_NEXT ) ;
+	m_button_set->Tag = toolbar_tag( IDB_SET ) ;
+	m_button_set_and_next->Tag = toolbar_tag( IDB_SET_AND_NEXT ) ;
+	m_button_switch->Tag = toolbar_tag( IDB_SWITCH_TO_REVIEW ) ;
+	m_button_help->Tag = toolbar_tag( IDB_HELP ) ;
+}
+
+void CConnect::disconnect_controls()
+{
+	unadvise_toolbar_methods() ;
+}
+
+/*!
+* Finds the active window's copy of the toolbar. The copy we had may belong
+* to another window, or one that has closed (#103). The menu needs no
+* finding: show_current_mode makes it again in the active window.
+*/
+void CConnect::find_controls()
+{
+	logging::log_debug("CConnect::find_controls") ;
+
+	// find_toolbar replaces the toolbar and its buttons one at a time. If it
+	// fails, keep the ones in use, so that connect_controls connects them again.
+	const MSOffice::CommandBarPtr toolbar = m_toolbar ;
+	// Pointers to the members: their & gives the COM interface.
+	MSOffice::_CommandBarButtonPtr CConnect::* const buttons[] = { &CConnect::m_button_lookup, &CConnect::m_button_lookup_next,
+		&CConnect::m_button_get, &CConnect::m_button_get_and_next, &CConnect::m_button_set, &CConnect::m_button_set_and_next,
+		&CConnect::m_button_switch, &CConnect::m_button_help } ;
+	const size_t button_count = sizeof( buttons ) / sizeof( buttons[ 0 ] ) ;
+	MSOffice::_CommandBarButtonPtr in_use[ button_count ] ;
+	for ( size_t i = 0 ; i < button_count ; ++i )
+	{
+		in_use[ i ] = this->*buttons[ i ] ;
+	}
+
+	try
+	{
+		find_toolbar( m_pApplication->GetCommandBars() ) ;
+	}
+	catch ( ... )
+	{
+		m_toolbar = toolbar ;
+		for ( size_t i = 0 ; i < button_count ; ++i )
+		{
+			this->*buttons[ i ] = in_use[ i ] ;
+		}
+		throw ;
+	}
+}
+
+void CConnect::connect_controls()
+{
+	advise_toolbar_buttons() ;
+}
+
+/*!
+* The Tag of a menu that shows the current mode, language and shortcut state.
+*/
+_bstr_t CConnect::menu_state_tag()
+{
+	wstring tag = L"FelixExcelMenu" ;
+	tag += m_excelIF.is_trans_mode() ? L"-trans" : L"-review" ;
+	tag += m_properties.get_preferred_gui_lang() == PREF_LANG_JAPANESE ? L"-ja" : L"-en" ;
+	tag += m_properties.get_shortcuts_active() ? L"" : L"-noshortcuts" ;
+	return _bstr_t( tag.c_str() ) ;
+}
+
+/*!
+* True if the active window's toolbar and menu show the current mode,
+* language and shortcut state.
+*/
+bool CConnect::shows_current_mode()
+{
+	CComBSTR expected_button ;
+	expected_button.LoadString( m_excelIF.is_trans_mode() ? IDB_SWITCH_TO_REVIEW : IDB_SWITCH_TO_TRANS ) ;
+	if ( _bstr_t( m_button_switch->Caption ) != _bstr_t( expected_button ) )
+	{
+		return false ;
+	}
+
+	MSOffice::CommandBarControlPtr menu = m_pApplication->GetCommandBars()->GetActiveMenuBar()->FindControl(
+		vtMissing, vtMissing, _variant_t( menu_state_tag() ), vtMissing, vtMissing ) ;
+	return menu != nullptr ;
+}
+
+/*!
+* Shows the current mode and language on the toolbar, and makes the menu
+* again in the active window.
+*/
+void CConnect::show_current_mode()
+{
+	logging::log_debug("CConnect::show_current_mode") ;
+	CClipboardBackup backup ;
+
+	if (m_excelIF.is_trans_mode())
+	{
 		set_tb_img_and_text( m_button_lookup, IDB_LOOKUP ) ;
 		set_tb_img_and_text( m_button_lookup_next, IDB_LOOKUP_NEXT ) ;
 		set_tb_img_and_text( m_button_get, IDB_GET ) ;
@@ -883,11 +1043,39 @@ void __stdcall CConnect::OnSwitchModes( IDispatch * /*Ctrl*/, VARIANT_BOOL * /*C
 		set_tb_img_and_text( m_button_set_and_next, IDB_SET_AND_NEXT ) ;
 		set_tb_img_and_text( m_button_switch, IDB_SWITCH_TO_REVIEW ) ;
 		set_tb_img_and_text( m_button_help, IDB_HELP ) ;
-		m_menu->Caption = get_menu_caption().c_str() ;
-		m_menuAutoTransSel->Enabled = VARIANT_TRUE ;
 	}
-	setMenuStrings(m_properties.get_preferred_gui_lang()) ;
+	else
+	{
+		set_tb_img_and_text( m_button_lookup, IDB_LOOKUP_TRANS ) ;
+		set_tb_img_and_text( m_button_lookup_next, IDB_LOOKUP_NEXT_TRANS ) ;
+		set_tb_img_and_text( m_button_get, IDB_RESTORE ) ;
+		set_tb_img_and_text( m_button_get_and_next, IDB_RESTORE_AND_NEXT ) ;
+		set_tb_img_and_text( m_button_set, IDB_CORRECT ) ;
+		set_tb_img_and_text( m_button_set_and_next, IDB_CORRECT_AND_NEXT ) ;
+		set_tb_img_and_text( m_button_switch, IDB_SWITCH_TO_TRANS ) ;
+		set_tb_img_and_text( m_button_help, IDB_HELP ) ;
+	}
+
+	// The menu items we have may be another window's: make the menu again here.
+	unadvise_menu_methods() ;
+	killOldMenu() ;
+	createMenu() ;
+	setMenuStrings( m_properties.get_preferred_gui_lang() ) ;
+	m_menuAutoTransSel->Enabled = m_excelIF.is_trans_mode() ? VARIANT_TRUE : VARIANT_FALSE ;
 }
+
+void CConnect::toggle_mode()
+{
+	if (m_excelIF.is_trans_mode())
+	{
+		m_excelIF.set_review_mode() ;
+	}
+	else
+	{
+		m_excelIF.set_trans_mode() ;
+	}
+}
+
 void CConnect::set_tb_img_and_text( MSOffice::_CommandBarButtonPtr toolbarItem, int button_id )
 {
 	if ( ! load_picture( toolbarItem, button_id ) ) 
@@ -1233,6 +1421,7 @@ MSOffice::_CommandBarButtonPtr CConnect::add_toolbar_item( MSOffice::CommandBarC
 	toolbarItem->Style = ( MSOffice::msoButtonIcon );
 
 	set_tb_img_and_text(toolbarItem, button_id);
+	toolbarItem->Tag = toolbar_tag( button_id ) ;
 
 	toolbarItem->put_Enabled(VARIANT_TRUE);
 	toolbarItem->put_Visible(VARIANT_TRUE); 
@@ -1275,10 +1464,7 @@ void CConnect::set_toolbar_item_text( int button_id, MSOffice::_CommandBarButton
 
 	toolbarItem->put_Caption( caption );
 	toolbarItem->put_TooltipText(caption); 
-
-	CComBSTR tag_name = caption ;
-	tag_name += L"toolbar" ;
-	toolbarItem->put_Tag(tag_name);
+	// Not the Tag: see toolbar_tag.
 }
 
 void CConnect::pastePicture( int button_id, MSOffice::_CommandBarButtonPtr& toolbarItem )
@@ -1406,12 +1592,12 @@ void __stdcall CConnect::OnPreferences( IDispatch *, VARIANT_BOOL * )
 			m_properties = props_dlg.get_properties() ;
 		}
 
+		m_properties.write_to_registry() ;
+
 		if ( old_preferred_lang != m_properties.get_preferred_gui_lang() ) 
 		{
-			setMenuStrings( m_properties.get_preferred_gui_lang() ) ;
+			show_mode_in_active_window( *this ) ;
 		}
-
-		m_properties.write_to_registry() ;
 	}
 	CATCH_ALL(_T("OnPreferences")) ;
 

@@ -73,10 +73,10 @@ public:
 	HRESULT OnPrevAction ( ) ;
 	HRESULT OnEntryAction ( int n, bool plaintext = false ) ;
 	HRESULT OnLookupTransAction ( bool plaintext = false ) ;
-	HRESULT OnLookupNextTransAction ( bool plaintext = false ) ;
+	virtual HRESULT OnLookupNextTransAction ( bool plaintext = false ) ;
 	HRESULT OnTransConcordanceAction ( bool plaintext = false ) ;
 	HRESULT OnExtendTransLookupAction ( bool plaintext = false )	;
-	HRESULT OnCorrectTransAction ( bool plaintext = false ) ;
+	virtual HRESULT OnCorrectTransAction ( bool plaintext = false ) ;
 	HRESULT OnCorrectAndNextTransAction ( bool plaintext = false ) ;
 	HRESULT OnRestoreTransAction ( bool plaintext = false ) ;
 	HRESULT OnRestoreAndNextTransAction ( bool plaintext = false ) ;
@@ -94,12 +94,17 @@ public:
 	HRESULT OnGetAction( bool plaintext = false ) ;
 	HRESULT OnSetAction( bool plaintext = false ) ;
 	HRESULT OnGetAndNextAction( bool plaintext = false ) ;
-	HRESULT OnSetAndNextAction( bool plaintext = false ) ;
+	virtual HRESULT OnSetAndNextAction( bool plaintext = false ) ;
 	HRESULT OnLookupAction( bool plaintext = false ) ;
 	HRESULT OnLookupNextAction( bool plaintext = false ) ;
 	HRESULT OnGlossNAction( ) ;
 
 	bool has_grouped_shapes( PowerPoint::_SlidePtr slide ) ;
+
+	// Steps that touch PowerPoint or Felix; tests override them.
+	virtual bool app_is_active() ;
+	// Writes Felix's current translation over the selection.
+	virtual HRESULT write_translation( bool plaintext ) ;
 	void OnSaveAction()
 	{
 		getAssistant()->Save() ;

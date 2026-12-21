@@ -71,6 +71,7 @@ enum
 	EXCEL_ACTIVATE_SHEET,
 	EXCEL_DEACTIVATE_SHEET,
 	EXCEL_WORKBOOK_BEFORE_CLOSE,
+	EXCEL_WINDOW_ACTIVATE,
 };
 
 typedef IDispEventSimpleImpl<BUTTON_ID_GET,			CConnect, &__uuidof(button_events) >  ButtonGetEventImpl ;

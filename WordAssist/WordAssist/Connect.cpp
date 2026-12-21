@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "AddIn.h"
 #include "Connect.h"
+#include "toolbar_text.h"
 
 extern CAddInModule _AtlModule;
 
@@ -122,6 +123,20 @@ using namespace except ;
 _ATL_FUNC_INFO OnClickButtonInfo =
 {CC_STDCALL, VT_EMPTY, 2, {VT_DISPATCH, VT_BYREF | VT_BOOL}};
 
+namespace
+{
+	// Logs a failed DispEventUnadvise and goes on: the control may belong to
+	// a window that has closed (#162).
+	void log_unadvise_result( HRESULT hr, const char *control )
+	{
+		if ( FAILED( hr ) )
+		{
+			logging::log_warn( string( "Failed to disconnect events of " ) + control ) ;
+		}
+	}
+}
+#define UNADVISE( impl, control ) log_unadvise_result( impl::DispEventUnadvise( (IUnknown*)control ), #control )
+
 _ATL_FUNC_INFO WindowActivateInfo = 
 {CC_STDCALL, VT_EMPTY, 2, {VT_DISPATCH | VT_BYREF, VT_DISPATCH | VT_BYREF }};
 _ATL_FUNC_INFO WindowDeactivateInfo = 
@@ -227,25 +242,104 @@ void __stdcall CConnect::OnMenuSwitchMode( IDispatch *, VARIANT_BOOL * )
 	try
 	{
 		logging::log_debug("CConnect::OnMenuSwitchMode") ;
-		CClipboardBackup cbb ;
-
-		m_controller->OnSwitchModeAction() ;
-
-		if ( m_controller->is_translation_mode() ) 
-		{
-			switch_to_translation_toolbar() ;
-			switch_to_translation_menu() ;
-			m_menu_auto_trans->Enabled = VARIANT_TRUE ;
-		}
-		else 
-		{
-			switch_to_review_toolbar() ;
-			switch_to_review_menu() ;
-			m_menu_auto_trans->Enabled = VARIANT_FALSE ;
-		}
+		switch_mode( *this ) ;
 	}
 
 	CATCH_ALL(_T("Switching menu modes")) ;
+}
+
+void CConnect::disconnect_controls()
+{
+	unadvise_button_items() ;
+}
+
+/*!
+* Finds the active window's copy of the Felix toolbar. The copy we had may
+* belong to a window that has closed (#162). The menu needs no finding:
+* show_current_mode makes it again in the active window.
+*/
+void CConnect::find_controls()
+{
+	logging::log_debug("CConnect::find_controls") ;
+
+	// find_toolbar replaces the toolbar and its buttons one at a time. If it
+	// fails, keep the ones in use, so that connect_controls connects them again.
+	const CComPtr< MSOffice::CommandBar > toolbar = m_toolbar ;
+	// Pointers to the members: their & gives the COM interface.
+	command_button_ptr CConnect::* const buttons[] = { &CConnect::m_button_lookup, &CConnect::m_button_lookup_next,
+		&CConnect::m_button_get, &CConnect::m_button_get_and_next, &CConnect::m_button_set, &CConnect::m_button_set_and_next,
+		&CConnect::m_button_switch_modes, &CConnect::m_button_help } ;
+	const size_t button_count = sizeof( buttons ) / sizeof( buttons[ 0 ] ) ;
+	command_button_ptr in_use[ button_count ] ;
+	for ( size_t i = 0 ; i < button_count ; ++i )
+	{
+		in_use[ i ] = this->*buttons[ i ] ;
+	}
+
+	try
+	{
+		find_toolbar( m_app->GetCommandBars() ) ;
+	}
+	catch ( ... )
+	{
+		m_toolbar = toolbar ;
+		for ( size_t i = 0 ; i < button_count ; ++i )
+		{
+			this->*buttons[ i ] = in_use[ i ] ;
+		}
+		throw ;
+	}
+}
+
+void CConnect::connect_controls()
+{
+	advise_toolbar_events() ;
+}
+
+/*!
+* True if the toolbar shows the current mode and language: checks the mode
+* button, whose text depends on both. The menu is always made again along
+* with the toolbar, so it shows the same.
+*/
+bool CConnect::shows_current_mode()
+{
+	const toolbar_mode mode = current_toolbar_mode( !! m_properties.get_classic_if(), m_controller->is_translation_mode() ) ;
+	CStringW expected ;
+	expected.LoadString( toolbar_text( toolbar_switch_mode, mode, m_properties.get_preferred_gui_lang() ) ) ;
+	const _bstr_t caption = m_button_switch_modes->Caption ;
+	return CStringW( static_cast< LPCWSTR >( caption ) ) == expected ;
+}
+
+/*!
+* Shows the current mode and language on the toolbar and menu: icons and text.
+*/
+void CConnect::show_current_mode()
+{
+	logging::log_debug("CConnect::show_current_mode") ;
+	CClipboardBackup cbb ;
+
+	if ( m_properties.get_classic_if() )
+	{
+		switch_to_classic_menu() ;
+		switch_to_classic_toolbar() ;
+	}
+	else if ( m_controller->is_translation_mode() ) 
+	{
+		switch_to_translation_toolbar() ;
+		switch_to_translation_menu() ;
+		m_menu_auto_trans->Enabled = VARIANT_TRUE ;
+	}
+	else 
+	{
+		switch_to_review_toolbar() ;
+		switch_to_review_menu() ;
+		m_menu_auto_trans->Enabled = VARIANT_FALSE ;
+	}
+}
+
+void CConnect::toggle_mode()
+{
+	m_controller->OnSwitchModeAction() ;
 }
 
 /*!
@@ -798,26 +892,6 @@ command_button_ptr CConnect::add_toolbar_item(office_cmd_bar_ctls &controls, int
 }
 
 /*!
-* \brief
-* Sets the GUI language to English.
-*/
-void CConnect::gui_to_english()
-{
-	logging::log_debug("gui_to_english") ;
-	gui_to_language( 0 ) ;
-}
-
-/*!
-* \brief
-* Sets the GUI language to Japanese.
-*/
-void CConnect::gui_to_japanese()
-{
-	logging::log_debug("gui_to_japanese") ;
-	gui_to_language( JAPANESE_OFFSET ) ;
-}
-
-/*!
 * Removes the old Felix menu.
 */
 void CConnect::kill_old_menu(office_cmd_bar_ctls controls)
@@ -866,13 +940,22 @@ void CConnect::persist_app_state()
 	m_properties.read_from_registry() ;
 
 	// toolbar state
-	if ( m_toolbar->Visible )
+	try
 	{
-		m_properties.set_toolbar_visible( FALSE ) ;
+		if ( m_toolbar->Visible )
+		{
+			m_properties.set_toolbar_visible( FALSE ) ;
+		}
+		else
+		{
+			m_properties.set_toolbar_visible( TRUE ) ;
+		}
 	}
-	else
+	catch ( _com_error &e )
 	{
-		m_properties.set_toolbar_visible( TRUE ) ;
+		// The toolbar can belong to a window that has closed (#162).
+		logging::log_warn("Could not read whether the Felix toolbar is visible") ;
+		logging::log_exception(e) ;
 	}
 	m_properties.set_is_not_fresh_install() ;
 
@@ -940,53 +1023,53 @@ HRESULT CConnect::unadvise_menu_items()
 	{
 		return S_OK ;
 	}
-	_HR_RET( MenuAutoTransEventImpl::DispEventUnadvise( (IUnknown*)m_menu_auto_trans  ) ) ;
-	_HR_RET( MenuAutoTransFuzzyEventImpl::DispEventUnadvise( (IUnknown*)m_menu_auto_trans_fuzzy  ) ) ;
+	UNADVISE( MenuAutoTransEventImpl, m_menu_auto_trans ) ;
+	UNADVISE( MenuAutoTransFuzzyEventImpl, m_menu_auto_trans_fuzzy ) ;
 
-	_HR_RET( MenuGetEventImpl::DispEventUnadvise( (IUnknown*)m_menu_get  ) ) ;         
-	_HR_RET( MenuGetAndNextEventImpl::DispEventUnadvise( (IUnknown*)m_menu_get_and_next  ) ) ;  
-	_HR_RET( MenuSetEventImpl::DispEventUnadvise( (IUnknown*)m_menu_set  ) ) ;         
-	_HR_RET( MenuSetAndNextEventImpl::DispEventUnadvise( (IUnknown*)m_menu_set_and_next  ) ) ;  
-	_HR_RET( MenuLookupEventImpl::DispEventUnadvise( (IUnknown*)m_menu_lookup  ) ) ;
-	_HR_RET( MenuLookupNextEventImpl::DispEventUnadvise( (IUnknown*)m_menu_lookup_next  ) ) ;
+	UNADVISE( MenuGetEventImpl, m_menu_get ) ;         
+	UNADVISE( MenuGetAndNextEventImpl, m_menu_get_and_next ) ;  
+	UNADVISE( MenuSetEventImpl, m_menu_set ) ;         
+	UNADVISE( MenuSetAndNextEventImpl, m_menu_set_and_next ) ;  
+	UNADVISE( MenuLookupEventImpl, m_menu_lookup ) ;
+	UNADVISE( MenuLookupNextEventImpl, m_menu_lookup_next ) ;
 
-	_HR_RET( MenuConcordanceEventImpl::DispEventUnadvise( (IUnknown*)m_menu_concordance  ) ) ;
-	_HR_RET( MenuRegisterGlossEventImpl::DispEventUnadvise( (IUnknown*)m_menu_register_gloss  ) ) ;
-	_HR_RET( MenuNextEventImpl::DispEventUnadvise( (IUnknown*)m_menu_next  ) ) ;
-	_HR_RET( MenuPrevEventImpl::DispEventUnadvise( (IUnknown*)m_menu_prev  ) ) ;
-	_HR_RET( MenuExtendLookupEventImpl::DispEventUnadvise( (IUnknown*)m_menu_extend_lookup  ) ) ;
-	_HR_RET( MenuDeleteEventImpl::DispEventUnadvise( (IUnknown*)m_menu_delete  ) ) ;
+	UNADVISE( MenuConcordanceEventImpl, m_menu_concordance ) ;
+	UNADVISE( MenuRegisterGlossEventImpl, m_menu_register_gloss ) ;
+	UNADVISE( MenuNextEventImpl, m_menu_next ) ;
+	UNADVISE( MenuPrevEventImpl, m_menu_prev ) ;
+	UNADVISE( MenuExtendLookupEventImpl, m_menu_extend_lookup ) ;
+	UNADVISE( MenuDeleteEventImpl, m_menu_delete ) ;
 
-	_HR_RET( MenuEntry0EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_0  ) ) ;
-	_HR_RET( MenuEntry1EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_1  ) ) ;
-	_HR_RET( MenuEntry2EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_2  ) ) ;
-	_HR_RET( MenuEntry3EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_3  ) ) ;
-	_HR_RET( MenuEntry4EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_4  ) ) ;
-	_HR_RET( MenuEntry5EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_5  ) ) ;
-	_HR_RET( MenuEntry6EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_6  ) ) ;
-	_HR_RET( MenuEntry7EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_7  ) ) ;
-	_HR_RET( MenuEntry8EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_8  ) ) ;
-	_HR_RET( MenuEntry9EventImpl::DispEventUnadvise( (IUnknown*)m_menu_entry_9  ) ) ;
-	_HR_RET( MenuGlossNEventImpl::DispEventUnadvise( (IUnknown*)m_menu_gloss_n  ) ) ;
+	UNADVISE( MenuEntry0EventImpl, m_menu_entry_0 ) ;
+	UNADVISE( MenuEntry1EventImpl, m_menu_entry_1 ) ;
+	UNADVISE( MenuEntry2EventImpl, m_menu_entry_2 ) ;
+	UNADVISE( MenuEntry3EventImpl, m_menu_entry_3 ) ;
+	UNADVISE( MenuEntry4EventImpl, m_menu_entry_4 ) ;
+	UNADVISE( MenuEntry5EventImpl, m_menu_entry_5 ) ;
+	UNADVISE( MenuEntry6EventImpl, m_menu_entry_6 ) ;
+	UNADVISE( MenuEntry7EventImpl, m_menu_entry_7 ) ;
+	UNADVISE( MenuEntry8EventImpl, m_menu_entry_8 ) ;
+	UNADVISE( MenuEntry9EventImpl, m_menu_entry_9 ) ;
+	UNADVISE( MenuGlossNEventImpl, m_menu_gloss_n ) ;
 
 	if ( m_menu_lookup_trans ) 
 	{
-		_HR_RET( MenuLookupTransEventImpl::DispEventUnadvise( (IUnknown*)m_menu_lookup_trans ) ) ;
-		_HR_RET( MenuLookupNextTransEventImpl::DispEventUnadvise( (IUnknown*)m_menu_lookup_next_trans ) ) ;
-		_HR_RET( MenuTransConcordanceEventImpl::DispEventUnadvise( (IUnknown*)m_menu_trans_concordance ) ) ;
-		_HR_RET( MenuCorrectTransEventImpl::DispEventUnadvise( (IUnknown*)m_menu_correct_trans ) ) ;
-		_HR_RET( MenuExtendTransLookupEventImpl::DispEventUnadvise( (IUnknown*)m_menu_extend_trans_lookup ) ) ;
+		UNADVISE( MenuLookupTransEventImpl, m_menu_lookup_trans ) ;
+		UNADVISE( MenuLookupNextTransEventImpl, m_menu_lookup_next_trans ) ;
+		UNADVISE( MenuTransConcordanceEventImpl, m_menu_trans_concordance ) ;
+		UNADVISE( MenuCorrectTransEventImpl, m_menu_correct_trans ) ;
+		UNADVISE( MenuExtendTransLookupEventImpl, m_menu_extend_trans_lookup ) ;
 	}
 
-	_HR_RET( MenuSaveEventImpl::DispEventUnadvise( (IUnknown*)m_menu_save ) ) ;
-	_HR_RET( MenuPreferencesEventImpl::DispEventUnadvise( (IUnknown*)m_menu_preferences ) ) ;
+	UNADVISE( MenuSaveEventImpl, m_menu_save ) ;
+	UNADVISE( MenuPreferencesEventImpl, m_menu_preferences ) ;
 
 	if ( m_menu_switch ) 
 	{
-		_HR_RET( MenuSwitchEventImpl::DispEventUnadvise( (IUnknown*)m_menu_switch ) ) ;
+		UNADVISE( MenuSwitchEventImpl, m_menu_switch ) ;
 	}
 
-	//_HR_RET( MenuAnalyzeEventImpl::DispEventUnadvise( (IUnknown*)m_MenuAnalyze ) ) ;
+	//UNADVISE( MenuAnalyzeEventImpl, m_MenuAnalyze ) ;
 
 	// set them to null
 	m_menu_get = NULL ;
@@ -1064,172 +1147,6 @@ void CConnect::set_command_bar_text(command_button_ptr &button, int string_id)
 	button->TooltipText = (LPCWSTR)tooltip_text ;
 
 }
-
-void CConnect::gui_to_language(int lang_offset)
-{
-	int string_offset = lang_offset ;
-
-	if ( m_properties.get_classic_if() ) 
-	{
-		string_offset += ( IDS_CLASSIC_MENU_ENGLISH_FIRST - IDS_MENU_ENGLISH_FIRST ) ;
-	}
-
-	ATLASSERT( R2TS( IDS_MENU_HELP +1 ) == R2TS( IDS_MENU_HELP_TT) ) ;
-	ATLASSERT( R2TS( IDS_MENU_HELP_J +1 ) == R2TS( IDS_MENU_HELP_TT_J) ) ;
-
-	int string_id = IDS_MENU_HELP + string_offset ;
-	set_command_bar_text( m_button_help, string_id ) ;
-
-	if ( m_controller->is_translation_mode() ) 
-	{
-		string_id = IDS_MENU_AUTO_TRANS_SEL + string_offset ;
-		set_menu_text( m_menu_auto_trans, string_id ) ;
-
-		string_id = IDS_MENU_AUTO_TRANS_FUZZY + string_offset ;
-		set_menu_text( m_menu_auto_trans_fuzzy, string_id ) ;
-	}
-	else
-	{
-		string_id = IDS_MENU_MEMORY_TO_TRANS + string_offset ;
-		set_menu_text( m_menu_auto_trans, string_id ) ;
-
-		string_id = IDS_MENU_TRANS_TO_MEMORY + string_offset ;
-		set_menu_text( m_menu_auto_trans_fuzzy, string_id ) ;
-	}
-
-	string_id = IDS_MENU_GET + string_offset ;
-	set_menu_text( m_menu_get, string_id ) ;
-	set_command_bar_text( m_button_get, string_id ) ;
-
-	ATLASSERT( R2TS( IDS_MENU_GET_AND_NEXT +1 ) == R2TS( IDS_MENU_GET_AND_NEXT_TT) ) ;
-	ATLASSERT( R2TS( IDS_MENU_GET_AND_NEXT_J +1 ) == R2TS( IDS_MENU_GET_AND_NEXT_TT_J) ) ;
-
-	string_id = IDS_MENU_GET_AND_NEXT + string_offset ;
-	set_menu_text( m_menu_get_and_next, string_id ) ;
-	set_command_bar_text( m_button_get_and_next, string_id ) ;
-
-	string_id = IDS_MENU_REGISTER + string_offset ;
-	set_menu_text( m_menu_set, string_id ) ;
-	set_command_bar_text( m_button_set, string_id ) ;
-
-	string_id = IDS_MENU_SET_AND_NEXT + string_offset ;
-	set_menu_text( m_menu_set_and_next, string_id ) ;
-	set_command_bar_text( m_button_set_and_next, string_id ) ;
-
-	string_id = IDS_MENU_LOOKUP + string_offset ;
-	set_menu_text( m_menu_lookup, string_id ) ;
-	set_command_bar_text( m_button_lookup, string_id ) ;
-
-	string_id = IDS_MENU_LOOKUP_NEXT + string_offset ;
-	set_menu_text( m_menu_lookup_next, string_id ) ;
-	set_command_bar_text( m_button_lookup_next, string_id ) ;
-
-	string_id = IDS_MENU_EXTEND + string_offset ;
-	set_menu_text( m_menu_extend_lookup, string_id ) ;
-
-	string_id = IDS_MENU_CONCORDANCE + string_offset ;
-	set_menu_text( m_menu_concordance, string_id ) ;
-
-	string_id = IDS_MENU_REGISTER_GLOSS + string_offset ;
-	set_menu_text( m_menu_register_gloss, string_id ) ;
-
-	string_id = IDS_MENU_DELETE + string_offset ;
-	set_menu_text( m_menu_delete, string_id ) ;
-
-	string_id = IDS_MENU_NEXT + string_offset ;
-	set_menu_text( m_menu_next, string_id ) ;
-
-	string_id = IDS_MENU_PREV + string_offset ;
-	set_menu_text( m_menu_prev, string_id ) ;
-
-	CStringW caption ; caption.LoadString( IDS_MENU_GET_GLOSS + string_offset ) ;
-	CStringW tooltip ; tooltip.LoadString( IDS_MENU_GET_GLOSS_TT + string_offset ) ;
-	m_gloss_menu_popup->Caption = (LPCWSTR)caption ;
-	m_gloss_menu_popup->DescriptionText = (LPCWSTR)tooltip ;
-
-	string_id = IDS_MENU_ENTRY_0 + string_offset ;
-	set_menu_text( m_menu_entry_0, string_id ) ;
-
-	string_id = IDS_MENU_ENTRY_1 + string_offset ;
-	set_menu_text( m_menu_entry_1, string_id ) ;
-
-	string_id = IDS_MENU_ENTRY_2 + string_offset ;
-	set_menu_text( m_menu_entry_2, string_id ) ;
-
-	ATLASSERT( R2TS( IDS_MENU_ENTRY_3 +1 ) == R2TS( IDS_MENU_ENTRY_3_TT) ) ;
-	ATLASSERT( R2TS( IDS_MENU_ENTRY_3_J +1 ) == R2TS( IDS_MENU_ENTRY_3_TT_J) ) ;
-
-	string_id = IDS_MENU_ENTRY_3 + string_offset ;
-	set_menu_text( m_menu_entry_3, string_id ) ;
-
-	string_id = IDS_MENU_ENTRY_4 + string_offset ;
-	set_menu_text( m_menu_entry_4, string_id ) ;
-
-	string_id = IDS_MENU_ENTRY_5 + string_offset ;
-	set_menu_text( m_menu_entry_5, string_id ) ;
-
-	string_id = IDS_MENU_ENTRY_6 + string_offset ;
-	set_menu_text( m_menu_entry_6, string_id ) ;
-
-	string_id = IDS_MENU_ENTRY_7 + string_offset ;
-	set_menu_text( m_menu_entry_7, string_id ) ;
-
-	string_id = IDS_MENU_ENTRY_8 + string_offset ;
-	set_menu_text( m_menu_entry_8, string_id ) ;
-
-	string_id = IDS_MENU_ENTRY_9 + string_offset ;
-	set_menu_text( m_menu_entry_9, string_id ) ;
-
-	string_id = IDS_MENU_GLOSS_N + string_offset ;
-	set_menu_text( m_menu_gloss_n, string_id ) ;
-
-	if ( m_properties.get_classic_if() ) 
-	{
-		set_command_bar_text( m_button_switch_modes, string_id ) ;
-	}
-	else
-	{
-		set_command_bar_text( m_button_switch_modes, IDS_MENU_TO_REVIEW_MODE + lang_offset ) ;
-	}
-
-	if ( m_menu_lookup_trans && m_properties.get_classic_if() ) 
-	{
-		string_id = IDS_MENU_LOOKUP_TRANS + string_offset ;
-		set_menu_text( m_menu_lookup_trans, string_id ) ;
-
-		string_id = IDS_MENU_LOOKUP_NEXT_TRANS + string_offset ;
-		set_menu_text( m_menu_lookup_next_trans, string_id ) ;
-
-		string_id = IDS_MENU_CONCORDANCE_TRANS + string_offset ;
-		set_menu_text( m_menu_trans_concordance, string_id ) ;
-
-		string_id = IDS_MENU_CORRECT_TRANS + string_offset ;
-		set_menu_text( m_menu_correct_trans, string_id ) ;
-
-		string_id = IDS_MENU_EXTEND_TRANS + string_offset ;
-		set_menu_text( m_menu_extend_trans_lookup, string_id ) ;
-	}
-
-	string_id = IDS_MENU_SAVE + string_offset ;
-	set_menu_text( m_menu_save, string_id ) ;
-
-	string_id = IDS_MENU_PREFERENCES + string_offset ;
-	set_menu_text( m_menu_preferences, string_id ) ;
-
-	if ( m_menu_switch && ! m_properties.get_classic_if() ) 
-	{
-		if ( m_controller->is_translation_mode() ) 
-		{
-			string_id = IDS_MENU_TO_REVIEW_MODE + string_offset ;
-		}
-		else
-		{
-			string_id = IDS_MENU_TO_TRANS_MODE + string_offset ;
-		}
-		set_menu_text( m_menu_switch, string_id ) ;
-	}
-}
-
 
 /*!
 * \brief
@@ -1357,110 +1274,92 @@ bool CConnect::set_button_image(command_button_ptr &button, const int image_id)
 	return ( ! FAILED( hr ) ) ;
 }
 
+namespace
+{
+	// Puts the text that toolbar_text chooses on the Felix toolbar's buttons:
+	// the string as the caption, and the string after it as the tooltip.
+	class toolbar_buttons : public toolbar_text_target
+	{
+		// Copies of the smart pointers: the same Office buttons.
+		command_button_ptr m_buttons[ toolbar_button_count ] ;
+	public:
+		toolbar_buttons( const command_button_ptr &lookup, const command_button_ptr &lookup_next,
+			const command_button_ptr &get, const command_button_ptr &get_and_next,
+			const command_button_ptr &set, const command_button_ptr &set_and_next,
+			const command_button_ptr &switch_mode, const command_button_ptr &help )
+		{
+			m_buttons[ toolbar_lookup ] = lookup ;
+			m_buttons[ toolbar_lookup_next ] = lookup_next ;
+			m_buttons[ toolbar_get ] = get ;
+			m_buttons[ toolbar_get_and_next ] = get_and_next ;
+			m_buttons[ toolbar_set ] = set ;
+			m_buttons[ toolbar_set_and_next ] = set_and_next ;
+			m_buttons[ toolbar_switch_mode ] = switch_mode ;
+			m_buttons[ toolbar_help ] = help ;
+		}
+		void set_button_text( toolbar_button button, int string_id )
+		{
+			CConnect::set_command_bar_text( m_buttons[ button ], string_id ) ;
+		}
+	} ;
+}
+
+/*!
+* Sets the text of the toolbar buttons, for the current mode, interface and
+* language.
+*/
+void CConnect::set_toolbar_text()
+{
+	toolbar_buttons buttons( m_button_lookup, m_button_lookup_next, m_button_get, m_button_get_and_next,
+		m_button_set, m_button_set_and_next, m_button_switch_modes, m_button_help ) ;
+	const toolbar_mode mode = current_toolbar_mode( !! m_properties.get_classic_if(), m_controller->is_translation_mode() ) ;
+	::set_toolbar_text( buttons, mode, m_properties.get_preferred_gui_lang() ) ;
+}
+
 void CConnect::switch_to_classic_toolbar()
 {
 	logging::log_debug("switch_to_classic_toolbar") ;
-	int string_offset = IDS_CLASSIC_MENU_ENGLISH_FIRST - IDS_MENU_ENGLISH_FIRST ;
 
-	if ( m_properties.get_preferred_gui_lang() == PREF_LANG_JAPANESE )
-	{
-		string_offset += JAPANESE_OFFSET ;
-	}
+	find_active_window_controls( *this ) ;
 
-	this->unadvise_button_items() ;
-	load_toolbar(m_app->GetCommandBars( )) ;
-
-	// add buttons
 	set_button_image( m_button_lookup, IDB_LOOKUP ) ;
-	set_command_bar_text( m_button_lookup, IDS_MENU_LOOKUP + string_offset ) ;
-
 	set_button_image( m_button_lookup_next, IDB_LOOKUP_NEXT ) ;
-	set_command_bar_text( m_button_lookup_next, IDS_MENU_LOOKUP_NEXT + string_offset ) ;
-
 	set_button_image( m_button_get, IDB_GET ) ;
-	set_command_bar_text( m_button_get, IDS_MENU_GET + string_offset ) ;
-
 	set_button_image( m_button_get_and_next, IDB_GET_AND_NEXT ) ;
-	set_command_bar_text( m_button_get_and_next, IDS_MENU_GET_AND_NEXT + string_offset ) ;
-
 	set_button_image( m_button_set, IDB_SET ) ;
-	set_command_bar_text( m_button_set, IDS_MENU_REGISTER + string_offset ) ;
-
 	set_button_image( m_button_set_and_next, IDB_SET_AND_NEXT ) ;
-	set_command_bar_text( m_button_set_and_next, IDS_MENU_SET_AND_NEXT + string_offset ) ;
-
 	set_button_image( m_button_switch_modes, IDB_GLOSS_N ) ;
-	set_command_bar_text( m_button_switch_modes, IDS_MENU_GLOSS_N + string_offset ) ;
-
+	set_toolbar_text() ;
 }
 
 
 void CConnect::switch_to_translation_toolbar()
 {
 	logging::log_debug("switch_to_translation_toolbar") ;
-	int string_offset = 0 ;
 
-	if ( m_properties.get_preferred_gui_lang() == PREF_LANG_JAPANESE )
-	{
-		string_offset += JAPANESE_OFFSET ;
-	}
-
-	// add buttons
 	set_button_image( m_button_lookup, IDB_LOOKUP ) ;
-	set_command_bar_text( m_button_lookup, IDS_MENU_LOOKUP + string_offset ) ;
-
 	set_button_image( m_button_lookup_next, IDB_LOOKUP_NEXT ) ;
-	set_command_bar_text( m_button_lookup_next, IDS_MENU_LOOKUP_NEXT + string_offset ) ;
-
 	set_button_image( m_button_get, IDB_GET ) ;
-	set_command_bar_text( m_button_get, IDS_MENU_GET + string_offset ) ;
-
 	set_button_image( m_button_get_and_next, IDB_GET_AND_NEXT ) ;
-	set_command_bar_text( m_button_get_and_next, IDS_MENU_GET_AND_NEXT + string_offset ) ;
-
 	set_button_image( m_button_set, IDB_SET ) ;
-	set_command_bar_text( m_button_set, IDS_MENU_REGISTER + string_offset ) ;
-
 	set_button_image( m_button_set_and_next, IDB_SET_AND_NEXT ) ;
-	set_command_bar_text( m_button_set_and_next, IDS_MENU_SET_AND_NEXT + string_offset ) ;
-
 	set_button_image( m_button_switch_modes, IDB_SWITCH_TO_REVIEW ) ;
-	set_command_bar_text( m_button_switch_modes, IDS_MENU_TO_REVIEW_MODE + string_offset ) ;
+	set_toolbar_text() ;
 }
 
 
 void CConnect::switch_to_review_toolbar( )
 {
 	logging::log_debug("switch_to_review_toolbar") ;
-	int string_offset = 0 ;
 
-	if ( m_properties.get_preferred_gui_lang() == PREF_LANG_JAPANESE )
-	{
-		string_offset = IDS_MENU_JAPANESE_FIRST - IDS_MENU_ENGLISH_FIRST ;
-	}
-
-
-	// add buttons
 	set_button_image( m_button_lookup, IDB_LOOKUP_TRANS ) ;
-	set_command_bar_text( m_button_lookup, IDS_MENU_LOOKUP_TRANS + string_offset ) ;
-
 	set_button_image( m_button_lookup_next, IDB_LOOKUP_NEXT_TRANS ) ;
-	set_command_bar_text( m_button_lookup_next, IDS_MENU_LOOKUP_NEXT_TRANS + string_offset ) ;
-
 	set_button_image( m_button_get, IDB_RESTORE ) ;
-	set_command_bar_text( m_button_get, IDS_MENU_RESTORE + string_offset ) ;
-
 	set_button_image( m_button_get_and_next, IDB_RESTORE_AND_NEXT ) ;
-	set_command_bar_text( m_button_get_and_next, IDS_MENU_RESTORE_AND_NEXT + string_offset ) ;
-
 	set_button_image( m_button_set, IDB_CORRECT ) ;
-	set_command_bar_text( m_button_set, IDS_MENU_CORRECT_TRANS + string_offset ) ;
-
 	set_button_image( m_button_set_and_next, IDB_CORRECT_AND_NEXT ) ;
-	set_command_bar_text( m_button_set_and_next, IDS_MENU_CORRECT_AND_NEXT + string_offset ) ;
-
 	set_button_image( m_button_switch_modes, IDB_SWITCH_TO_TRANS ) ;
-	set_command_bar_text( m_button_switch_modes, IDS_MENU_TO_TRANS_MODE + string_offset ) ;
+	set_toolbar_text() ;
 }
 
 
@@ -1723,22 +1622,14 @@ void CConnect::unadvise_document_events()
 void CConnect::unadvise_button_items()
 {
 	// disconnect buttons
-	HRESULT hr = ButtonGetEventImpl::DispEventUnadvise( (IUnknown*)m_button_get  ) ;       
-	ASSERT_HRESULT( hr ) ;
-	hr = ButtonSetEventImpl::DispEventUnadvise( (IUnknown*)m_button_set  ) ;       
-	ASSERT_HRESULT( hr ) ;
-	hr = ButtonGetAndNextEventImpl::DispEventUnadvise( (IUnknown*)m_button_get_and_next  ) ;
-	ASSERT_HRESULT( hr ) ;
-	hr = ButtonSetAndNextEventImpl::DispEventUnadvise( (IUnknown*)m_button_set_and_next  ) ;
-	ASSERT_HRESULT( hr ) ;
-	hr = ButtonLookupEventImpl::DispEventUnadvise( (IUnknown*)m_button_lookup  ) ;
-	ASSERT_HRESULT( hr ) ;
-	hr = ButtonLookupNextEventImpl::DispEventUnadvise( (IUnknown*)m_button_lookup_next  ) ;
-	ASSERT_HRESULT( hr ) ;
-	hr = ButtonGlossNEventImpl::DispEventUnadvise( (IUnknown*)m_button_switch_modes  ) ;
-	ASSERT_HRESULT( hr ) ;
-	hr = ButtonHelpEventImpl::DispEventUnadvise( (IUnknown*)m_button_help  ) ;
-	ASSERT_HRESULT( hr ) ;
+	UNADVISE( ButtonGetEventImpl, m_button_get ) ;
+	UNADVISE( ButtonSetEventImpl, m_button_set ) ;
+	UNADVISE( ButtonGetAndNextEventImpl, m_button_get_and_next ) ;
+	UNADVISE( ButtonSetAndNextEventImpl, m_button_set_and_next ) ;
+	UNADVISE( ButtonLookupEventImpl, m_button_lookup ) ;
+	UNADVISE( ButtonLookupNextEventImpl, m_button_lookup_next ) ;
+	UNADVISE( ButtonGlossNEventImpl, m_button_switch_modes ) ;
+	UNADVISE( ButtonHelpEventImpl, m_button_help ) ;
 }
 
 
@@ -1983,6 +1874,8 @@ void __stdcall CConnect::OnMenuPreferences ( IDispatch *, VARIANT_BOOL *  )
 		int old_preferred_gui = m_properties.get_preferred_gui_lang() ;
 		int old_segmentation_type = m_properties.get_segmentation_type() ;
 
+		// #82: PowerPoint used to write its own language values to this key.
+		m_properties.set_preferred_gui_lang( known_gui_lang( m_properties.get_preferred_gui_lang() ) ) ;
 		if ( m_properties.get_preferred_gui_lang() == PREF_LANG_ENGLISH )
 		{
 			CPropertiesDlgE props_dlg(m_properties) ;
@@ -2443,6 +2336,28 @@ void __stdcall CConnect::OnWindowActivate( IDispatch *, IDispatch * )
 		m_controller->OnWindowActivate() ;
 	}
 	CATCH_ALL(_T("OnWindowActivate")) ;
+
+	// The window's toolbar and menu are its own copies, which may still show
+	// the mode from before a switch made in another window (#103, #162).
+	// Logged, not shown: this runs every time a window is activated.
+	try
+	{
+		on_window_activated( *this ) ;
+	}
+	catch ( CException &e )
+	{
+		logging::log_error("Failed to update the Felix toolbar and menu of the activated window") ;
+		logging::log_exception(e) ;
+	}
+	catch ( _com_error &e )
+	{
+		logging::log_error("Failed to update the Felix toolbar and menu of the activated window (_com_error)") ;
+		logging::log_exception(e) ;
+	}
+	catch ( ... )
+	{
+		logging::log_error("Failed to update the Felix toolbar and menu of the activated window (unknown error)") ;
+	}
 }
 
 void __stdcall CConnect::OnWindowDeactivate( IDispatch *, IDispatch * )
@@ -2562,19 +2477,13 @@ void CConnect::reflectClassicPref( BOOL old_classic_if )
 				// No review mode in classic!
 				m_controller->OnSwitchModeAction() ;
 			}
-			switch_to_classic_menu() ;
-			switch_to_classic_toolbar() ;
 		}
 		// Or new
 		else
 		{
-			// So switch to new
-
 			ATLASSERT( m_controller->is_translation_mode() ) ;
-
-			switch_to_new_menu() ;
-			switch_to_translation_toolbar() ;
 		}
+		show_mode_in_active_window( *this ) ;
 	}
 }
 
@@ -2582,14 +2491,7 @@ void CConnect::reflectPreferredLang( int old_preferred_gui )
 {
 	if ( old_preferred_gui != m_properties.get_preferred_gui_lang() ) 
 	{
-		if ( m_properties.get_preferred_gui_lang() == PREF_LANG_ENGLISH )
-		{
-			gui_to_english() ;
-		}
-		else
-		{
-			gui_to_japanese() ;
-		}
+		show_mode_in_active_window( *this ) ;
 	}
 }
 
@@ -2619,6 +2521,16 @@ void CConnect::reflectSegType( int old_segmentation_type )
 
 void CConnect::load_toolbar( office_cmd_bars spCmdBars )
 {
+	find_toolbar( spCmdBars ) ;
+	advise_toolbar_events() ;
+}
+
+/*!
+* Finds the Felix toolbar in spCmdBars, adding it if it is missing, and puts
+* its buttons in m_button_*. Doesn't connect their events.
+*/
+void CConnect::find_toolbar( office_cmd_bars spCmdBars )
+{
 	// attach old created
 	_variant_t vName("Felix Interface");
 	CComPtr <MSOffice::CommandBar> toolbar ;
@@ -2634,7 +2546,6 @@ void CConnect::load_toolbar( office_cmd_bars spCmdBars )
 		m_toolbar = toolbar ;
 		set_buttons_from_toolbar();
 	}
-	advise_toolbar_events() ;
 }
 
 void CConnect::set_buttons_from_toolbar()

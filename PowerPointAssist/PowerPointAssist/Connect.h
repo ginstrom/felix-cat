@@ -15,6 +15,7 @@
 #include "keyboard_shortcuts_ppt.h"
 #include "key_mapper_ppt.h"
 #include "deferred_key_mapper.h"
+#include "window_controls.h"
 
 // CConnect
 class ATL_NO_VTABLE CConnect : 
@@ -66,7 +67,12 @@ class ATL_NO_VTABLE CConnect :
 
 	public MenuGuiEventImpl,
 	public MenuPreferencesEventImpl,
-	public MenuSwitchModeEventImpl
+	public MenuSwitchModeEventImpl,
+
+	// application events
+	public AppWindowActivateEventImpl,
+
+	public window_controls
 {
 
 	Office::CommandBarControlPtr m_gloss_menu_popup ;
@@ -174,7 +180,20 @@ public:
 	// _IDTExtensibility2
 	// =======================
 
-	void init_toolbar( Office::_CommandBarsPtr spCmdBars );
+	// window_controls: the toolbar and menu of the active window (#79, #103)
+	void disconnect_controls() ;
+	void find_controls() ;
+	void connect_controls() ;
+	bool shows_current_mode() ;
+	void show_current_mode() ;
+	void toggle_mode() ;
+
+	void find_toolbar( Office::_CommandBarsPtr spCmdBars );
+	bool find_menu( Office::_CommandBarsPtr spCmdBars );
+	void advise_toolbar_buttons() ;
+	void unadvise_toolbar_buttons() ;
+	void advise_menu_items() ;
+	void unadvise_menu_items() ;
 
 	void init_properties();
 
@@ -190,7 +209,6 @@ public:
 	void gui_to_english();
 	void gui_to_japanese();
 
-	void set_japanese_trans_toolbar_text();
 	void __stdcall  OnAutoTrans( IDispatch *Ctrl, VARIANT_BOOL * CancelDefault );
 	void __stdcall  OnAutoTransFuzzy( IDispatch *Ctrl, VARIANT_BOOL * CancelDefault );
 	void __stdcall OnConcordance( IDispatch *Ctrl, VARIANT_BOOL * CancelDefault );
@@ -230,6 +248,7 @@ public:
 	void __stdcall OnHelp		( IDispatch *Ctrl, VARIANT_BOOL * CancelDefault );
 	void __stdcall OnMenuSwitchMode( IDispatch *, VARIANT_BOOL * );
 	void __stdcall OnMenuPreferences ( IDispatch *, VARIANT_BOOL *  );
+	void __stdcall OnWindowActivate( PowerPoint::_Presentation *, PowerPoint::DocumentWindow * );
 	BEGIN_SINK_MAP(CConnect)
 		// button events
 		SINK_ENTRY_INFO(BUTTON_ID_GET,			__uuidof(button_events), /*dispid*/ 0x01, OnGet,		&OnClickButtonInfo )
@@ -272,6 +291,8 @@ public:
 		SINK_ENTRY_INFO(MENU_ID_MENU_GUI,			__uuidof(button_events),     /*dispid*/ 0x01, OnMenuGui,			&OnClickButtonInfo )
 		SINK_ENTRY_INFO(MENU_ID_PREFERENCES,			__uuidof(button_events),     /*dispid*/ 0x01, OnMenuPreferences,			&OnClickButtonInfo )
 		SINK_ENTRY_INFO(MENU_ID_SWITCH,			__uuidof(button_events),     /*dispid*/ 0x01, OnMenuSwitchMode,			&OnClickButtonInfo )
+		// application events
+		SINK_ENTRY_INFO(APP_ID_WINDOW_ACTIVATE,	__uuidof(PowerPoint::EApplication), /*dispid*/ 0x7D9, OnWindowActivate, &WindowActivateInfo )
 
 	END_SINK_MAP()
 
@@ -296,7 +317,8 @@ public:
 
 	void switch_to_translation_menu();
 	void switch_to_review_menu( );
-	void set_english_trans_toolbar_text();
+	// Sets the text of the toolbar buttons, for the current mode and language.
+	void set_toolbar_text();
 	void set_english_trans_menu_text();
 	void set_japanese_trans_menu_text();
 
