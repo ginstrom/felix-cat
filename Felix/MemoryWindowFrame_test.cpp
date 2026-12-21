@@ -2359,7 +2359,10 @@ BOOST_AUTO_TEST_SUITE( TestLoadPreferencesUnsavedChanges )
 	{
 		view_interface_fake m_fake_view ;
 		memory_pointer m_mem ;
-		editing_state(CCommonWindowFunctionality &window, memory_pointer mem) : m_mem(mem)
+		int m_error ;	// why the edits can't be saved, or 0
+		editing_state(CCommonWindowFunctionality &window, memory_pointer mem, int error = 0) :
+			m_mem(mem),
+			m_error(error)
 		{
 			window.init_state(this) ;
 			this->set_view(&m_fake_view) ;
@@ -2369,6 +2372,11 @@ BOOST_AUTO_TEST_SUITE( TestLoadPreferencesUnsavedChanges )
 		bool has_removed_record()
 		{
 			m_fake_view.m_is_edit_mode = false ;
+			if (m_error)
+			{
+				this->m_window_listener->user_feedback(m_error) ;
+				return false ;
+			}
 			m_mem->set_saved_flag(false) ;
 			return false ;
 		}
@@ -2402,6 +2410,113 @@ BOOST_AUTO_TEST_SUITE( TestLoadPreferencesUnsavedChanges )
 		BOOST_CHECK_EQUAL(1u, f.num_prompts()) ;
 		BOOST_CHECK_EQUAL(1u, f.m_gloss->get_model()->size()) ;
 		f.m_gloss->m_view_state = &f.m_gloss->m_view_state_initial ;
+	}
+
+	// If the page's edits can't be saved, the reason is the last thing shown, not
+	// "Cancelled" or "Preferences loaded" (#129)
+	int times_shown(MemoryWindowFrame &frame, UINT id)
+	{
+		const string text = resource_string_a(id) ;
+		return static_cast<int>(std::count(frame.m_sensing_variable.begin(), frame.m_sensing_variable.end(), text)) ;
+	}
+	BOOST_AUTO_TEST_CASE( fprefx_cancel_says_why_page_edits_were_not_saved )
+	{
+		load_prefs_fixture f ;
+		memory_pointer locked = f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		f.add_unsaved_memory() ;
+		f.m_prompt.m_answer = IDCANCEL ;
+		editing_state<ViewStateInitialMain> mem_state(*f.m_frame, locked, IDS_MEMORY_LOCKED) ;
+
+		f.load_fprefx() ;
+
+		BOOST_CHECK_EQUAL(1u, f.num_prompts()) ;
+		BOOST_CHECK_EQUAL(1, times_shown(*f.m_frame, IDS_CANCELLED_ACTION)) ;
+		BOOST_CHECK_EQUAL(as_text(resource_string(IDS_MEMORY_LOCKED)), as_text(f.m_frame->m_status_text)) ;
+		f.m_frame->m_view_state = &f.m_frame->m_view_state_initial ;
+	}
+	BOOST_AUTO_TEST_CASE( reg_cancel_says_why_page_edits_were_not_saved )
+	{
+		load_prefs_fixture f ;
+		memory_pointer locked = f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		f.add_unsaved_memory() ;
+		f.m_prompt.m_answer = IDCANCEL ;
+		editing_state<ViewStateInitialMain> mem_state(*f.m_frame, locked, IDS_MEMORY_LOCKED) ;
+
+		f.load_reg() ;
+
+		BOOST_CHECK_EQUAL(as_text(resource_string(IDS_MEMORY_LOCKED)), as_text(f.m_frame->m_status_text)) ;
+		f.m_frame->m_view_state = &f.m_frame->m_view_state_initial ;
+	}
+	// With no window, the tests don't get the "Preferences loaded" message that hides
+	// the reason, so this checks that the reason is shown again after the load.
+	BOOST_AUTO_TEST_CASE( fprefx_load_says_again_why_page_edits_were_not_saved )
+	{
+		load_prefs_fixture f ;
+		memory_pointer locked = f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		editing_state<ViewStateInitialMain> mem_state(*f.m_frame, locked, IDS_MEMORY_LOCKED) ;
+
+		f.load_fprefx() ;
+
+		BOOST_CHECK_EQUAL("Name From File", f.user_name()) ;
+		BOOST_CHECK_EQUAL(2, times_shown(*f.m_frame, IDS_MEMORY_LOCKED)) ;
+		BOOST_CHECK_EQUAL(as_text(resource_string(IDS_MEMORY_LOCKED)), as_text(f.m_frame->m_status_text)) ;
+		f.m_frame->m_view_state = &f.m_frame->m_view_state_initial ;
+	}
+	BOOST_AUTO_TEST_CASE( reg_load_says_again_why_page_edits_were_not_saved )
+	{
+		load_prefs_fixture f ;
+		memory_pointer locked = f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		editing_state<ViewStateInitialMain> mem_state(*f.m_frame, locked, IDS_MEMORY_LOCKED) ;
+
+		f.load_reg() ;
+
+		BOOST_CHECK_EQUAL(2, times_shown(*f.m_frame, IDS_MEMORY_LOCKED)) ;
+		BOOST_CHECK_EQUAL(as_text(resource_string(IDS_MEMORY_LOCKED)), as_text(f.m_frame->m_status_text)) ;
+		f.m_frame->m_view_state = &f.m_frame->m_view_state_initial ;
+	}
+	// A New Glossary that is cancelled closes the page's Edit Mode too
+	BOOST_AUTO_TEST_CASE( cancelled_new_glossary_says_why_page_edits_were_not_saved )
+	{
+		load_prefs_fixture f ;
+		memory_pointer gloss = f.add_unsaved_glossary() ;
+		f.m_prompt.m_answer = IDCANCEL ;
+		editing_state<ViewStateInitialGloss> gloss_state(*f.m_gloss, gloss, IDS_GLOSSARY_LOCKED) ;
+
+		f.m_gloss->on_file_new() ;
+
+		BOOST_CHECK_EQUAL(1u, f.num_prompts()) ;
+		BOOST_CHECK_EQUAL(1u, f.m_gloss->get_model()->size()) ;
+		BOOST_CHECK(f.m_gloss->m_dropped_edits_message.IsEmpty()) ;
+		BOOST_CHECK_EQUAL(as_text(resource_string(IDS_GLOSSARY_LOCKED)), as_text(f.m_gloss->m_status_text)) ;
+		f.m_gloss->m_view_state = &f.m_gloss->m_view_state_initial ;
+	}
+
+	// #157: 3.1.0 and earlier listed a never-saved memory as "New" in the preferences and
+	// the start-up history. It isn't a file, so skip it and load the others.
+	BOOST_AUTO_TEST_CASE( history_skips_new_entry_from_older_felix )
+	{
+		load_prefs_fixture f ;
+		memory_pointer mem = f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		const CString path = mem->get_location() ;
+		std::vector<wstring> &history = f.m_props->m_history_props.m_loaded_mems ;
+		history.clear() ;
+		history.push_back(static_cast<LPCWSTR>(path)) ;
+		history.push_back(L"New") ;	// loaded first: the list is read from the end
+
+		BOOST_CHECK_NO_THROW(f.m_frame->load_history()) ;
+
+		BOOST_REQUIRE_EQUAL(1u, f.m_frame->m_model->size()) ;
+		BOOST_CHECK_EQUAL(as_text(path), as_text(f.m_frame->m_model->get_first_memory()->get_location())) ;
+	}
+	// A file that has been moved or deleted is still reported
+	BOOST_AUTO_TEST_CASE( history_reports_missing_file )
+	{
+		load_prefs_fixture f ;
+		std::vector<wstring> &history = f.m_props->m_history_props.m_loaded_mems ;
+		history.clear() ;
+		history.push_back(static_cast<LPCWSTR>(f.m_temp.path(_T("gone.ftm")))) ;
+
+		BOOST_CHECK_THROW(f.m_frame->load_history(), except::CException) ;
 	}
 
 	// Review finding: No to one, then Cancel to the next. The load stops, so

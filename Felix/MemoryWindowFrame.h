@@ -433,8 +433,9 @@ public:
 	// Loading preferences closes the memories and glossaries (#156). Asks about
 	// each one with unsaved changes first, as closing does. False if the user
 	// cancels. The new format reloads only the first glossary window; the old
-	// format also clears the other glossary windows.
-	bool check_save_before_loading_preferences( const bool every_glossary_window ) ;
+	// format also clears the other glossary windows. The edits on the pages are
+	// saved first; dropped_edits_reason says why, if they couldn't be.
+	bool check_save_before_loading_preferences( const bool every_glossary_window, CString &dropped_edits_reason ) ;
 
 	//
 	// other helpers
@@ -447,6 +448,7 @@ public:
 	void feedback_loaded_mem( memory_type mem );
 
 private: 
+VISIBLE_TO_TESTS
 	void check_load_history() ;
 
 	void load_history();

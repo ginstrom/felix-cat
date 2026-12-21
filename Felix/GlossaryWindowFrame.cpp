@@ -345,6 +345,7 @@ LRESULT GlossaryWindowFrame::on_file_new( )
 
 	if ( check_save() == IDCANCEL)
 	{
+		show_dropped_edits_message() ;
 		return 0 ;
 	}
 	

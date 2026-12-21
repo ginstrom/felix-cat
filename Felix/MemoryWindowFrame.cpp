@@ -4468,6 +4468,12 @@ void MemoryWindowFrame::load_history()
 
 	FOREACH(wstring filename, items)
 	{
+		// Felix 3.1.0 and earlier listed a never-saved memory as "New" (#157)
+		if ( ::PathIsRelative( filename.c_str() ) )
+		{
+			logging::log_warn(string("Skipped a history entry that isn't a file path: ") + string2string(filename)) ;
+			continue ;
+		}
 		LOG_VERBOSE(string("Loading from history: ") + string2string(filename)) ;
 		load( filename.c_str(), false) ;
 	}
@@ -4852,11 +4858,11 @@ void MemoryWindowFrame::set_module_library( WORD lang_id )
 	}
 }
 
-bool MemoryWindowFrame::check_save_before_loading_preferences( const bool every_glossary_window )
+bool MemoryWindowFrame::check_save_before_loading_preferences( const bool every_glossary_window, CString &dropped_edits_reason )
 {
 	// The pages are cleared too, so save their edits first (#129). The memories they're
 	// saved in then need saving.
-	save_page_edits() ;
+	dropped_edits_reason = save_page_edits() ;
 
 	// The windows whose memories/glossaries the load closes
 	std::vector<CCommonWindowFunctionality*> windows ;
@@ -4903,15 +4909,24 @@ bool MemoryWindowFrame::check_save_before_loading_preferences( const bool every_
 void MemoryWindowFrame::load_new_preferences( const CString filename, const WORD old_language )
 {
 	// Ask before anything is loaded, so that Cancel leaves the settings as they are
-	if ( ! check_save_before_loading_preferences( false ) )
+	CString dropped_edits_reason ;
+	if ( ! check_save_before_loading_preferences( false, dropped_edits_reason ) )
 	{
 		user_feedback( IDS_CANCELLED_ACTION ) ;
+		if ( ! dropped_edits_reason.IsEmpty() )
+		{
+			user_feedback( dropped_edits_reason ) ;
+		}
 		return ;
 	}
 
 	m_props->load_file(static_cast<LPCTSTR>(filename)) ;
 	this->reflect_loaded_preferences(old_language) ;
 	get_glossary_window()->load_history() ;
+	if ( ! dropped_edits_reason.IsEmpty() )
+	{
+		user_feedback( dropped_edits_reason ) ;
+	}
 }
 
 void MemoryWindowFrame::load_old_preferences( const CString filename )
@@ -4919,9 +4934,14 @@ void MemoryWindowFrame::load_old_preferences( const CString filename )
 	const WORD old_language = m_appstate.m_preferred_gui_lang ;
 
 	// clear_memory also clears every glossary window
-	if ( ! check_save_before_loading_preferences( true ) )
+	CString dropped_edits_reason ;
+	if ( ! check_save_before_loading_preferences( true, dropped_edits_reason ) )
 	{
 		user_feedback( IDS_CANCELLED_ACTION ) ;
+		if ( ! dropped_edits_reason.IsEmpty() )
+		{
+			user_feedback( dropped_edits_reason ) ;
+		}
 		return ;
 	}
 
@@ -4943,7 +4963,10 @@ void MemoryWindowFrame::load_old_preferences( const CString filename )
 	m_props->read_from_registry() ;
 
 	reflect_loaded_preferences(old_language);
-
+	if ( ! dropped_edits_reason.IsEmpty() )
+	{
+		user_feedback( dropped_edits_reason ) ;
+	}
 }
 
 LRESULT MemoryWindowFrame::on_new_search( WindowsMessage &)
