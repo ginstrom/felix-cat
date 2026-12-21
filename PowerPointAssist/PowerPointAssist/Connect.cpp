@@ -491,8 +491,8 @@ HRESULT CConnect::add_menu(Office::_CommandBarsPtr &spCmdBars)
 		tooltip.LoadString( IDB_LOOKUP_NEXT ) ;
 		m_menu_lookup_next = add_menu_item( ta_menu_controls, IDB_LOOKUP_NEXT, caption, tooltip  ) ;
 
-		caption.LoadString(IDS_EXTEND_LOOKUP)  ;
-		caption.LoadString(IDS_EXTEND_LOOKUP_TT)  ;
+		caption.LoadString( IDS_EXTEND_LOOKUP ) ;
+		tooltip.LoadString( IDS_EXTEND_LOOKUP_TT ) ;
 		m_menu_extend_lookup = add_menu_item( ta_menu_controls, 0, caption, tooltip  ) ;
 
 		caption = L"Find C&oncordance" ;
@@ -1768,12 +1768,13 @@ namespace
 	public:
 		mode_menu_buttons( const Office::_CommandBarButtonPtr &get, const Office::_CommandBarButtonPtr &get_and_next,
 			const Office::_CommandBarButtonPtr &set, const Office::_CommandBarButtonPtr &set_and_next,
-			const Office::_CommandBarButtonPtr &switch_mode )
+			const Office::_CommandBarButtonPtr &extend_lookup, const Office::_CommandBarButtonPtr &switch_mode )
 		{
 			m_items[ mode_menu_get ] = get ;
 			m_items[ mode_menu_get_and_next ] = get_and_next ;
 			m_items[ mode_menu_set ] = set ;
 			m_items[ mode_menu_set_and_next ] = set_and_next ;
+			m_items[ mode_menu_extend_lookup ] = extend_lookup ;
 			m_items[ mode_menu_switch_mode ] = switch_mode ;
 		}
 		void set_item_text( mode_menu_item item, const menu_item_text &text )
@@ -1789,7 +1790,8 @@ namespace
 
 void CConnect::set_mode_menu_text()
 {
-	mode_menu_buttons buttons( m_menu_get, m_menu_get_and_next, m_menu_set, m_menu_set_and_next, m_menu_switch ) ;
+	mode_menu_buttons buttons( m_menu_get, m_menu_get_and_next, m_menu_set, m_menu_set_and_next,
+		m_menu_extend_lookup, m_menu_switch ) ;
 	::set_mode_menu_text( buttons, m_interface.is_translation_mode(), m_properties.get_preferred_gui_lang() ) ;
 }
 
@@ -1841,7 +1843,7 @@ void CConnect::set_english_trans_menu_text()
 	m_menu_auto_trans_fuzzy->put_Caption( caption ) ;
 	m_menu_auto_trans_fuzzy->put_TooltipText( tooltip ) ;
 
-	// Get, Get and Next, Set and Set and Next: see set_mode_menu_text.
+	// Get, Get and Next, Set, Set and Next and Extend Lookup: see set_mode_menu_text.
 
 	caption.LoadString( IDB_LOOKUP ) ;
 	tooltip.LoadString( IDB_LOOKUP ) ;
@@ -1852,11 +1854,6 @@ void CConnect::set_english_trans_menu_text()
 	tooltip.LoadString( IDB_LOOKUP_NEXT ) ;
 	m_menu_lookup_next->put_Caption( caption ) ;
 	m_menu_lookup_next->put_TooltipText( tooltip ) ;
-
-	caption.LoadString(IDS_EXTEND_LOOKUP)  ;
-	caption.LoadString(IDS_EXTEND_LOOKUP_TT)  ;
-	m_menu_extend_lookup->put_Caption( caption ) ;
-	m_menu_extend_lookup->put_TooltipText( tooltip ) ;
 
 	caption = L"Find C&oncordance" ;
 	tooltip = L"Find concordance for the current selection in the memory" ;
@@ -1954,11 +1951,6 @@ void CConnect::set_english_trans_menu_text()
 	tooltip = L"Show Japanese GUI" ;
 	m_menu_gui->put_Caption( caption ) ;
 	m_menu_gui->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDB_GET ) ;
-	tooltip.LoadString( IDB_GET ) ;
-	m_button_get->put_Caption( caption ) ;
-	m_button_get->put_TooltipText( tooltip ) ;
 
 	caption.LoadString( IDS_USER_PREFERENCES ) ;
 	tooltip.LoadString( IDS_USER_PREFERENCES ) ;
@@ -1976,7 +1968,7 @@ void CConnect::set_english_review_menu_text()
 	m_menu_auto_trans_fuzzy->put_Caption( caption ) ;
 	m_menu_auto_trans_fuzzy->put_TooltipText( tooltip ) ;
 
-	// Get, Get and Next, Set and Set and Next: see set_mode_menu_text.
+	// Get, Get and Next, Set, Set and Next and Extend Lookup: see set_mode_menu_text.
 
 	caption.LoadString( IDB_LOOKUP ) ;
 	tooltip.LoadString( IDB_LOOKUP ) ;
@@ -1987,11 +1979,6 @@ void CConnect::set_english_review_menu_text()
 	tooltip.LoadString( IDB_LOOKUP_NEXT ) ;
 	m_menu_lookup_next->put_Caption( caption ) ;
 	m_menu_lookup_next->put_TooltipText( tooltip ) ;
-
-	caption = L"&Extend Lookup Sentence (CTL + R ARR)" ;
-	tooltip = L"Extend the current translation lookup" ;
-	m_menu_extend_lookup->put_Caption( caption ) ;
-	m_menu_extend_lookup->put_TooltipText( tooltip ) ;
 
 	caption = L"Find C&oncordance" ;
 	tooltip = L"Find concordance for the current selection in the memory" ;
@@ -2090,11 +2077,6 @@ void CConnect::set_english_review_menu_text()
 	m_menu_gui->put_Caption( caption ) ;
 	m_menu_gui->put_TooltipText( tooltip ) ;
 
-	caption.LoadString( IDB_GET ) ;
-	tooltip.LoadString( IDB_GET ) ;
-	m_button_get->put_Caption( caption ) ;
-	m_button_get->put_TooltipText( tooltip ) ;
-
 	caption.LoadString( IDS_USER_PREFERENCES ) ;
 	tooltip.LoadString( IDS_USER_PREFERENCES ) ;
 	m_menu_preferences->put_Caption( caption ) ;
@@ -2111,7 +2093,7 @@ void CConnect::set_japanese_trans_menu_text()
 	m_menu_auto_trans_fuzzy->put_Caption( caption ) ;
 	m_menu_auto_trans_fuzzy->put_TooltipText( tooltip ) ;
 
-	// Get, Get and Next, Set and Set and Next: see set_mode_menu_text.
+	// Get, Get and Next, Set, Set and Next and Extend Lookup: see set_mode_menu_text.
 
 	caption.LoadString( IDS_LOOKUP_J ) ;
 	tooltip.LoadString( IDS_LOOKUP_J ) ;
@@ -2122,11 +2104,6 @@ void CConnect::set_japanese_trans_menu_text()
 	tooltip.LoadString( IDS_LOOKUP_NEXT_J ) ;
 	m_menu_lookup_next->put_Caption( caption ) ;
 	m_menu_lookup_next->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_EXTEND_LOOKUP_J ) ;
-	tooltip.LoadString( IDS_EXTEND_LOOKUP_J ) ;
-	m_menu_extend_lookup->put_Caption( caption ) ;
-	m_menu_extend_lookup->put_TooltipText( tooltip ) ;
 
 	caption.LoadString( IDS_CONCORDANCE_J ) ;
 	tooltip.LoadString( IDS_CONCORDANCE_J ) ;
@@ -2242,7 +2219,7 @@ void CConnect::set_japanese_review_menu_text()
 	m_menu_auto_trans_fuzzy->put_Caption( caption ) ;
 	m_menu_auto_trans_fuzzy->put_TooltipText( tooltip ) ;
 
-	// Get, Get and Next, Set and Set and Next: see set_mode_menu_text.
+	// Get, Get and Next, Set, Set and Next and Extend Lookup: see set_mode_menu_text.
 
 	caption.LoadString( IDS_LOOKUP_J ) ;
 	tooltip.LoadString( IDS_LOOKUP_J ) ;
@@ -2253,11 +2230,6 @@ void CConnect::set_japanese_review_menu_text()
 	tooltip.LoadString( IDS_LOOKUP_NEXT_J ) ;
 	m_menu_lookup_next->put_Caption( caption ) ;
 	m_menu_lookup_next->put_TooltipText( tooltip ) ;
-
-	caption.LoadString( IDS_EXTEND_LOOKUP_J ) ;
-	tooltip.LoadString( IDS_EXTEND_LOOKUP_J ) ;
-	m_menu_extend_lookup->put_Caption( caption ) ;
-	m_menu_extend_lookup->put_TooltipText( tooltip ) ;
 
 	caption.LoadString( IDS_CONCORDANCE_J ) ;
 	tooltip.LoadString( IDS_CONCORDANCE_J ) ;

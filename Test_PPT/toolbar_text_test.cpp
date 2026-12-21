@@ -58,7 +58,7 @@ BOOST_AUTO_TEST_SUITE( toolbar_text_test )
 		}
 	}
 
-	// The labels the toolbar had before this table.
+	// #196: in Translation Mode the mode button was labelled as the glossary command.
 	BOOST_AUTO_TEST_CASE( english_translation_mode_labels )
 	{
 		check_button( TRANSLATION, PREF_LANG_ENGLISH, toolbar_lookup, IDB_LOOKUP ) ;
@@ -67,7 +67,7 @@ BOOST_AUTO_TEST_SUITE( toolbar_text_test )
 		check_button( TRANSLATION, PREF_LANG_ENGLISH, toolbar_get_and_next, IDB_GET_AND_NEXT ) ;
 		check_button( TRANSLATION, PREF_LANG_ENGLISH, toolbar_set, IDB_SET ) ;
 		check_button( TRANSLATION, PREF_LANG_ENGLISH, toolbar_set_and_next, IDB_SET_AND_NEXT ) ;
-		check_button( TRANSLATION, PREF_LANG_ENGLISH, toolbar_switch_mode, IDB_GLOSS_N ) ;
+		check_button( TRANSLATION, PREF_LANG_ENGLISH, toolbar_switch_mode, IDS_TO_REVIEW_MODE_E ) ;
 	}
 	BOOST_AUTO_TEST_CASE( japanese_translation_mode_labels )
 	{
@@ -77,7 +77,7 @@ BOOST_AUTO_TEST_SUITE( toolbar_text_test )
 		check_button( TRANSLATION, PREF_LANG_JAPANESE, toolbar_get_and_next, IDS_GET_AND_NEXT_J ) ;
 		check_button( TRANSLATION, PREF_LANG_JAPANESE, toolbar_set, IDS_SET_J ) ;
 		check_button( TRANSLATION, PREF_LANG_JAPANESE, toolbar_set_and_next, IDS_SET_AND_NEXT_J ) ;
-		check_button( TRANSLATION, PREF_LANG_JAPANESE, toolbar_switch_mode, IDS_GLOSS_N_J ) ;
+		check_button( TRANSLATION, PREF_LANG_JAPANESE, toolbar_switch_mode, IDS_TO_REVIEW_MODE_J ) ;
 	}
 	BOOST_AUTO_TEST_CASE( english_review_mode_labels )
 	{
