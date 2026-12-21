@@ -37,6 +37,6 @@ public:
 	// Extract the current selection from the combo box and set the trans to that
 	void set_trans(CComboBox & combo);
 	void set_trans( const tstring &trans );
-	// Extract the current selection from the combo box and return it as a tstring
+	// Return the selected or typed language as it's spelled in the list; throws if it isn't there
 	const tstring combo_sel_as_str(CComboBox & combo) const;
 };

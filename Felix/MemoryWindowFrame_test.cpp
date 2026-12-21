@@ -1877,6 +1877,15 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameForeignSaveCancel )
 			}
 			return m_export_answer ;
 		}
+		// Picks these languages in the import dialog and presses OK
+		tstring m_import_source ;
+		tstring m_import_target ;
+		INT_PTR show_import_dialog(CImportDialog &dialog)
+		{
+			dialog.set_source(m_import_source) ;
+			dialog.set_trans(m_import_target) ;
+			return IDOK ;
+		}
 	} ;
 	typedef std::shared_ptr<ForeignSaveFrame> foreign_frame_ptr ;
 
@@ -2000,6 +2009,60 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameForeignSaveCancel )
 		const string text = read_whole_file(path) ;
 		BOOST_CHECK(text.find("<Seg L=JA>") != string::npos) ;
 		BOOST_CHECK(text.find("<Seg L=EN>") != string::npos) ;
+	}
+
+	// issue #77: exporting a copy doesn't rename the open memory
+	BOOST_AUTO_TEST_CASE( trados_export_keeps_memory_name )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_export_answer = IDOK ;
+		frame->m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("English"), _T("French")) ; } ;
+		const CString memory_path = temp.path(_T("m21.ftm")) ;
+		const CString export_path = temp.path(_T("m21-enfr.txt")) ;
+		memory_pointer mem = add_foreign_memory(*frame, memory_path) ;
+
+		BOOST_CHECK(frame->export_trados(export_path, mem)) ;
+
+		BOOST_CHECK_EQUAL(location_text(memory_path), location_text(mem->get_location())) ;
+		BOOST_CHECK(file::CPath(export_path).FileExists()) ;
+	}
+	BOOST_AUTO_TEST_CASE( trados_export_keeps_new_memory_new )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_export_answer = IDOK ;
+		frame->m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("English"), _T("French")) ; } ;
+		memory_pointer mem = add_foreign_memory(*frame, CString()) ;
+		BOOST_REQUIRE(mem->is_new()) ;
+
+		BOOST_CHECK(frame->export_trados(temp.path(_T("copy.txt")), mem)) ;
+
+		BOOST_CHECK(mem->is_new()) ;
+	}
+	// issue #77: File > Open on Felix's own Trados export loads every record
+	BOOST_AUTO_TEST_CASE( trados_export_opens_in_felix )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_export_answer = IDOK ;
+		frame->m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("English (United States)"), _T("French")) ; } ;
+		frame->m_import_source = _T("EN-US") ;
+		frame->m_import_target = _T("FR") ;
+		memory_pointer mem = add_foreign_memory(*frame, temp.path(_T("m21.ftm"))) ;
+		record_pointer rec(new record_local()) ;
+		rec->set_source(L"source 2") ;
+		rec->set_trans(L"trans 2") ;
+		mem->add_record(rec) ;
+		const CString export_path = temp.path(_T("m21-enfr.txt")) ;
+		BOOST_REQUIRE(frame->export_trados(export_path, mem)) ;
+
+		BOOST_CHECK(frame->import_trados(export_path)) ;
+
+		memory_pointer imported = frame->m_model->get_first_memory() ;
+		BOOST_REQUIRE(imported != mem) ;
+		BOOST_CHECK_EQUAL(location_text(export_path), location_text(imported->get_location())) ;
+		BOOST_CHECK_EQUAL(2u, imported->size()) ;
 	}
 
 	BOOST_AUTO_TEST_CASE( tmx_save_in_felix_format_closes )

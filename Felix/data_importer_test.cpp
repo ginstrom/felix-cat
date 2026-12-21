@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "data_importer.h"
+#include "data_exporter.h"
 #include "memory_local.h"
 #include "ProgressListener.h"
 #include "MockListener.h"
@@ -133,6 +134,85 @@ BOOST_AUTO_TEST_SUITE( test_trados_data_importer )
 		string actual = string2string(rec->get_creator()).c_str() ;
 
 		BOOST_CHECK_EQUAL("TANAKA", actual) ;
+	}
+
+	// issue #77: a memory exported as Trados text must import back whole
+	namespace
+	{
+		struct TradosRoundTrip
+		{
+			CMockListener m_listener ;
+			TestTempDir m_temp ;
+			std::set< wstring > m_fonts ;
+
+			memory_pointer make_memory(const std::vector<std::pair<wstring, wstring>> &pairs)
+			{
+				memory_pointer mem = FelixFactory().make_memory() ;
+				for (const auto &pair : pairs)
+				{
+					record_pointer rec(new record_local()) ;
+					rec->set_source(pair.first) ;
+					rec->set_trans(pair.second) ;
+					mem->add_record(rec) ;
+				}
+				return mem ;
+			}
+			CString export_memory(memory_pointer mem, LPCTSTR source, LPCTSTR target)
+			{
+				const CString path = m_temp.path(_T("round_trip.txt")) ;
+				TradosDataExporter exporter(m_fonts, &m_listener, app_props::get_props()) ;
+				exporter.open_destination(path) ;
+				exporter.set_source(source) ;
+				exporter.set_target(target) ;
+				exporter.export_trados(mem) ;
+				return path ;
+			}
+			memory_pointer import_memory(const CString &path, LPCTSTR source, LPCTSTR target)
+			{
+				trados_data_importer importer(&m_listener) ;
+				importer.open_data_source(path) ;
+				// as MemoryWindowFrame::import_trados does before it shows the languages
+				trados_data_importer::language_code_set languages ;
+				while (importer.get_language_code(languages)) {}
+				BOOST_CHECK_EQUAL(1u, languages.count(source)) ;
+				BOOST_CHECK_EQUAL(1u, languages.count(target)) ;
+				importer.set_source_language(source) ;
+				importer.set_target_language(target) ;
+				memory_pointer mem = FelixFactory().make_memory() ;
+				BOOST_CHECK(importer.load(path, mem)) ;
+				return mem ;
+			}
+			std::set<string> texts(memory_pointer mem)
+			{
+				std::set<string> out ;
+				for (const auto &item : mem->get_records())
+				{
+					out.insert(string2string(item.second->get_source_rich()) + " | " + string2string(item.second->get_trans_rich())) ;
+				}
+				return out ;
+			}
+			void check(const std::vector<std::pair<wstring, wstring>> &pairs, LPCTSTR source, LPCTSTR target)
+			{
+				memory_pointer before = make_memory(pairs) ;
+				memory_pointer after = import_memory(export_memory(before, source, target), source, target) ;
+				BOOST_CHECK_EQUAL(pairs.size(), after->size()) ;
+				const std::set<string> expected = texts(before) ;
+				const std::set<string> actual = texts(after) ;
+				BOOST_CHECK_EQUAL_COLLECTIONS(expected.begin(), expected.end(), actual.begin(), actual.end()) ;
+			}
+		} ;
+	}
+	BOOST_AUTO_TEST_CASE( round_trip_english_french )
+	{
+		TradosRoundTrip().check({{L"source 1", L"trans 1"}, {L"source 2", L"trans 2"}}, _T("EN-US"), _T("FR-FR")) ;
+	}
+	BOOST_AUTO_TEST_CASE( round_trip_english_french_plain_code )
+	{
+		TradosRoundTrip().check({{L"source 1", L"trans 1"}, {L"source 2", L"trans 2"}}, _T("EN-US"), _T("FR")) ;
+	}
+	BOOST_AUTO_TEST_CASE( round_trip_japanese )
+	{
+		TradosRoundTrip().check({{L"\x65E5\x672C\x8A9E", L"Japanese"}, {L"\x8868\x793A", L"display"}}, _T("JA"), _T("EN-US")) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

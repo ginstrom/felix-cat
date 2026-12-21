@@ -70,7 +70,7 @@ TradosDataExporter::TradosDataExporter( std::set< wstring > &fonts,
 
 		rtf::font_table table ;
 
-		table.readFontInfo(font, font_table_buffer) ;
+		table.readFontInfo(font, font_table_buffer, rtf::DEFAULT_FONT_TABLE_CODEPAGE) ;
 
 		font.lookup_font() ;
 
@@ -125,7 +125,7 @@ void TradosDataExporter::export_trados( memory_pointer mem )
 {
 	m_memory = mem ;
 
-	m_listener->OnProgressInit( m_memory->get_location(), 0, m_memory->size() ) ;
+	m_listener->OnProgressInit( m_destination, 0, m_memory->size() ) ;
 
 	if ( ! write_preamble() )
 	{
@@ -189,6 +189,7 @@ void TradosDataExporter::set_target( tstring target )
 
 bool TradosDataExporter::open_destination( const CString &destination )
 {
+	m_destination = destination ;
 	m_file->open( destination ) ;
 	return true ;
 }

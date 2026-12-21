@@ -349,6 +349,11 @@ INT_PTR MemoryWindowFrame::show_export_dialog( CExportDialog &dialog )
 	return dialog.DoModal() ;
 }
 
+INT_PTR MemoryWindowFrame::show_import_dialog( CImportDialog &dialog )
+{
+	return dialog.DoModal() ;
+}
+
 //! Export the top memory as a TMX memory.
 bool MemoryWindowFrame::export_tmx( const CString &file_name, mem_engine::memory_pointer mem )
 {
@@ -396,8 +401,7 @@ bool MemoryWindowFrame::export_trados( const CString &file_name, mem_engine::mem
 	path.RemoveExtension() ;
 	path.AddExtension( _T(".txt" ) ) ;
 
-	mem->set_location( path.Path() ) ;
-	// create the exporter
+	// This writes a copy: the memory keeps its own name and location (#77)
 	TradosDataExporter exporter( tabulator.get_font_set( ), 
 								static_cast< CProgressListener* >( this ),
 								this->m_props) ;
@@ -2491,7 +2495,7 @@ bool MemoryWindowFrame::import_trados(const CString &trados_file_name)
 
 	CImportDialog import_dialog ;
 	import_dialog.set_languages( languages ) ;
-	if ( import_dialog.DoModal() == IDCANCEL )
+	if ( show_import_dialog( import_dialog ) == IDCANCEL )
 	{
 		user_feedback( IDS_IMPORT_ABORTED ) ;
 		return false ;

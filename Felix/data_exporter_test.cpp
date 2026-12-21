@@ -66,6 +66,31 @@ BOOST_AUTO_TEST_SUITE( test_TestTradosDataExporter )
 		BOOST_CHECK_EQUAL(string("write_string"), device->m_sensing_variable[1]) ;
 		BOOST_CHECK_EQUAL(string("write_string"), device->m_sensing_variable[2]) ;
 	}
+	// issue #77: UTF-8 bytes of a wrongly decoded name, such as \'e2\'80\'9a
+	BOOST_FIXTURE_TEST_CASE( preamble_has_no_garbled_font_names, CTradosDataExporterFixture )
+	{
+		const string table = exporter.m_fonts.get_table() ;
+		BOOST_CHECK_MESSAGE(table.find("\\'e2\\'80") == string::npos, table) ;
+	}
+	// issue #77: the status bar names the exported file, not the open memory
+	BOOST_AUTO_TEST_CASE( progress_names_exported_file )
+	{
+		struct NameListener : public CMockListener
+		{
+			CString m_file_name ;
+			void OnProgressInit( const CString &file_name, size_t, size_t ) { m_file_name = file_name ; }
+		} listener ;
+		std::set< wstring > fonts ;
+		TradosDataExporter exporter(fonts, &listener, get_props()) ;
+		exporter.m_file = output_device_ptr(new OutputDeviceFake) ;
+		memory_pointer mem = FelixFactory().make_memory() ;
+		mem->set_location(_T("C:\\memories\\m21.ftm")) ;
+
+		exporter.open_destination(_T("C:\\exports\\m21-enfr.txt")) ;
+		exporter.export_trados(mem) ;
+
+		BOOST_CHECK(listener.m_file_name == _T("C:\\exports\\m21-enfr.txt")) ;
+	}
 	BOOST_FIXTURE_TEST_CASE( create_unicode_escape, CTradosDataExporterFixture )
 	{
 

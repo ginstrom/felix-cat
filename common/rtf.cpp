@@ -66,6 +66,71 @@ namespace rtf
 	}
 
 
+	namespace
+	{
+		// The code page of a font name's escaped bytes. Names with other charsets were
+		// written in the system's code page, whatever the charset says.
+		UINT font_name_codepage( BYTE charset, UINT other_codepage )
+		{
+			switch ( charset )
+			{
+			case SHIFTJIS_CHARSET:
+			case HANGUL_CHARSET:
+			case JOHAB_CHARSET:
+			case GB2312_CHARSET:
+			case CHINESEBIG5_CHARSET:
+				return getCodepageFromCharset( charset ) ;
+			default:
+				return other_codepage ;
+			}
+		}
+
+		wstring decode_font_name( const string &bytes, UINT codepage )
+		{
+			return wstring( CA2W( bytes.c_str(), codepage ) ) ;
+		}
+
+		// False if the code page can't hold the name
+		bool encode_font_name( const wstring &name, UINT codepage, string &bytes )
+		{
+			bytes = CW2A( name.c_str(), codepage ) ;
+			return decode_font_name( bytes, codepage ) == name ;
+		}
+
+		string escape_font_name( const wstring &name, BYTE charset )
+		{
+			string bytes ;
+			UINT codepage = font_name_codepage( charset, CP_ACP ) ;
+			// The default table has Japanese names with Western charsets
+			if ( ! encode_font_name( name, codepage, bytes ) &&
+				encode_font_name( name, DEFAULT_FONT_TABLE_CODEPAGE, bytes ) )
+			{
+				codepage = DEFAULT_FONT_TABLE_CODEPAGE ;
+			}
+			else
+			{
+				encode_font_name( name, codepage, bytes ) ; // the closest we can get
+			}
+
+			// Escape both bytes of a double-byte character, as Trados does: \'82\'6c
+			string out ;
+			for ( size_t i = 0 ; i < bytes.size() ; ++i )
+			{
+				if ( ::IsDBCSLeadByteEx( codepage, static_cast<BYTE>(bytes[i]) ) && i + 1 < bytes.size() )
+				{
+					out += escape_char( static_cast<BYTE>(bytes[i]) ) ;
+					++i ;
+					out += escape_char( static_cast<BYTE>(bytes[i]) ) ;
+				}
+				else
+				{
+					out += escape_string( string( 1, bytes[i] ) ) ;
+				}
+			}
+			return out ;
+		}
+	}
+
 	void advance_to_next_font(textstream_reader< char > &reader)
 	{
 		// eat the }
@@ -795,7 +860,7 @@ namespace rtf
 				<< CT2A( m_fonts[i].m_family.c_str() )  
 				<< CT2A( m_fonts[i].m_pitch.c_str() )  
 				<< CT2A( m_fonts[i].m_charset.c_str() )  
-				<< escape_string( m_fonts[i].m_name ) 
+				<< escape_font_name( m_fonts[i].m_name, m_fonts[i].m_font.get_charset() )
 				<< ";}" ;
 			boost::replace_all( line, string("  "), string(" ") ) ;
 			table << line ;
@@ -812,7 +877,7 @@ namespace rtf
 		return font.get_charset() ;
 	}
 
-	void font_table::parse_fonttbl( c_reader &reader )
+	void font_table::parse_fonttbl( c_reader &reader, UINT other_codepage )
 	{
 		if ( reader.find( "{\\fonttbl", true ) == false ) // some Trados files have no font table
 		{
@@ -839,7 +904,7 @@ namespace rtf
 			entry.m_code = string2wstring( code ) ;
 
 			rtf::my_font font ;				// the font
-			readFontInfo( font, reader );
+			readFontInfo( font, reader, other_codepage );
 
 			font.lookup_font() ;
 			entry = font ;
@@ -854,10 +919,10 @@ namespace rtf
 	{
 		c_reader tmp_reader ;
 		set_default_font_table(tmp_reader) ;
-		parse_fonttbl(tmp_reader) ;
+		parse_fonttbl(tmp_reader, DEFAULT_FONT_TABLE_CODEPAGE) ;
 	}
 
-	void font_table::readFontInfo( my_font &font, c_reader &reader )
+	void font_table::readFontInfo( my_font &font, c_reader &reader, UINT other_codepage )
 	{
 		while ( ! reader.current_is( '}' ) )
 		{
@@ -893,7 +958,7 @@ namespace rtf
 				}
 				reader.advance() ;
 				tag = reader.getline(';', true ) ;
-				font.set_name( CA2T( unescape_string( tag ).c_str() ) ) ;
+				font.set_name( decode_font_name( unescape_string( tag ), font_name_codepage( font.get_charset(), other_codepage ) ).c_str() ) ;
 			}
 
 			if( reader.current_is( '{' ) )
