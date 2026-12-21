@@ -39,7 +39,7 @@ BOOST_AUTO_TEST_CASE( initial_values_manual_url )
 	BOOST_CHECK_EQUAL( expected, actual) ;
 }
 
-// #82: PowerPoint wrote its own language values (0xCA, 0xCB) to Word's key,
+// #82: PowerPoint wrote its own language values (0xCA English, 0xCE Japanese) to Word's key,
 // and Word's Preferences then opened in Japanese with no language selected.
 BOOST_AUTO_TEST_CASE( known_gui_lang_keeps_english )
 {
@@ -52,7 +52,7 @@ BOOST_AUTO_TEST_CASE( known_gui_lang_keeps_japanese )
 BOOST_AUTO_TEST_CASE( known_gui_lang_makes_an_unknown_value_english )
 {
 	BOOST_CHECK_EQUAL( known_gui_lang( 0xCA ), (int)PREF_LANG_ENGLISH ) ;
-	BOOST_CHECK_EQUAL( known_gui_lang( 0xCB ), (int)PREF_LANG_ENGLISH ) ;
+	BOOST_CHECK_EQUAL( known_gui_lang( 0xCE ), (int)PREF_LANG_ENGLISH ) ;
 	BOOST_CHECK_EQUAL( known_gui_lang( -1 ), (int)PREF_LANG_ENGLISH ) ;
 }
 BOOST_AUTO_TEST_SUITE_END()
