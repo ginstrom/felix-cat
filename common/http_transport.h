@@ -27,8 +27,8 @@ struct http_response
 	std::string body ;
 } ;
 
-//! A transport failure that has a WinHTTP error code: the request never got
-//! an HTTP answer. what() is the technical text ("WinHttpSendRequest failed
+//! A transport failure that has a WinHTTP error code: Felix got no HTTP
+//! answer. After a timeout, the server may still have handled the request. what() is the technical text ("WinHttpSendRequest failed
 //! (error 12029)"), for the log; the UI says it in plain words.
 class transport_error : public except::CException
 {
@@ -40,7 +40,7 @@ public:
 	{
 	}
 	unsigned long code() const { return m_code ; }
-	//! True if the server couldn't be reached at all: timed out (12002), name
+	//! True if there was no contact with the server: timed out (12002), name
 	//! not resolved (12007), cannot connect (12029), or the connection was
 	//! reset or aborted (12030).
 	bool is_unreachable() const

@@ -16,7 +16,7 @@ namespace mem_engine
 	public:
 		enum kind_type
 		{
-			unreachable,	//!< no HTTP answer: can't connect, name not found, timed out
+			unreachable,	//!< no HTTP answer: can't connect, name not found, timed out (the server may still have saved it)
 			login_refused,	//!< 401, after the client's one new login
 			no_permission,	//!< 403
 			server_error,	//!< another HTTP error, with the server's message

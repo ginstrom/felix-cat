@@ -1089,8 +1089,8 @@ BOOST_AUTO_TEST_SUITE( test_memory_remote )
 		const char *SAVE = "save your changes to this record in Memory Serves" ;
 		const char *DELETE_ = "delete this record from Memory Serves" ;
 
-		const std::string REFUSED = ": the server refused your user name or password. Check them, then try again." ;
-		const std::string FORBIDDEN = ": you don't have permission to change this memory. Ask the memory's owner for write access." ;
+		const std::string REFUSED = ": the server refused your user name or password. Connect again with File > Connect, then make the change there." ;
+		const std::string FORBIDDEN = ": you don't have permission to change this memory. If you didn't log in, connect again with File > Connect and a user name. Otherwise, ask the memory's owner for write access." ;
 
 		record_pointer record_with_id(size_t id)
 		{
