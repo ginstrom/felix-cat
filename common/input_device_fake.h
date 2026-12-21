@@ -60,7 +60,7 @@ public:
 	void set_view(string text)
 	{
 		m_view_char = boost::shared_array<char>(new char[text.size()+1]) ;
-		strcpy_s(m_view_char.get(), text.size()+1, text.c_str()) ;
+		memcpy(m_view_char.get(), text.c_str(), text.size()+1) ;	// keeps embedded NULs
 		m_size = text.size() ;
 	}
 	void set_view(wstring text)

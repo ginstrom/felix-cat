@@ -102,6 +102,12 @@ void CTabbedTextImporter::load_file( const CString filename, input_device_ptr in
 	{
 		add_records(without_leading_bom(wstring(reinterpret_cast<wchar_t*>(raw_text), fsize/2))) ;
 	}
+	else if (encoding == CP_UTF8)
+	{
+		// also recovers the characters that Felix 3.1.0 and earlier exported as
+		// surrogate halves (#160). c_str() ends the text at a NUL, as below.
+		add_records(without_leading_bom(wstring(utf8_to_wstring(raw_text, fsize).c_str()))) ;
+	}
 	else
 	{
 		CStringW wide_buffer ;

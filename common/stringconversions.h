@@ -3,8 +3,8 @@
 #include "StringEx.h"	// std::string extensions
 #include "winnls.h" // unicode-multibyte conversion
 #include "errno.h"
+#include <stdexcept>
 #include "textstream_reader.h"
-#include <codecvt>
 
 static const size_t ONEK = 1024 ;
 static const size_t ONEM = (ONEK*ONEK) ;
@@ -20,10 +20,211 @@ std::wstring string2wstring( const std::wstring &str) ;
 // std::string conversion routines                                       /
 //////////////////////////////////////////////////////////////////////////
 
+/* A std::wstring holds UTF-16: characters outside the BMP (emoji, CJK
+   Extension B and later) are surrogate pairs. These UTF-8 conversions keep
+   them (#160). Malformed input (a lone surrogate, invalid UTF-8) becomes
+   U+FFFD and is logged as a warning; it doesn't throw.
+ */
+
+// Logs that malformed text was replaced with U+FFFD. Defined in logging.cpp,
+// which every program that uses these conversions links.
+void log_unicode_replacement( const char *what ) ;
+
+namespace utf8_detail
+{
+	// Felix 3.1.0 and earlier wrote a character outside the BMP as its two
+	// surrogate halves, each as its own three-byte sequence (CESU-8 style):
+	// ED A0..AF xx (high half) followed by ED B0..BF xx (low half).
+	inline bool is_surrogate_half_pair( const unsigned char *p, size_t remaining )
+	{
+		return remaining >= 6
+			&& p[0] == 0xED && p[1] >= 0xA0 && p[1] <= 0xAF && ( p[2] & 0xC0 ) == 0x80
+			&& p[3] == 0xED && p[4] >= 0xB0 && p[4] <= 0xBF && ( p[5] & 0xC0 ) == 0x80 ;
+	}
+
+	inline wchar_t surrogate_half( const unsigned char *p )
+	{
+		return static_cast<wchar_t>( 0xD000 | ( ( p[1] & 0x3F ) << 6 ) | ( p[2] & 0x3F ) ) ;
+	}
+
+	// Index of the next surrogate-half pair at or after from, or len.
+	inline size_t next_surrogate_half_pair( const unsigned char *bytes, size_t len, size_t from )
+	{
+		for ( size_t i = from ; i < len ; ++i )
+		{
+			if ( bytes[i] == 0xED && is_surrogate_half_pair(bytes + i, len - i) )
+			{
+				return i ;
+			}
+		}
+		return len ;
+	}
+}
+
+//! UTF-16 length of well-formed UTF-8, or 0 if it's malformed (or empty).
+inline size_t strict_utf8_length( const char *bytes, size_t len )
+{
+	if ( len == 0 )
+	{
+		return 0 ;
+	}
+	const int needed = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes, static_cast<int>(len), NULL, 0) ;
+	return needed > 0 ? static_cast<size_t>(needed) : 0 ;
+}
+
+/*! For UTF-8 that strict_utf8_length rejected: the UTF-16 length after
+	utf8_lenient_decode. replaced is set if anything will become U+FFFD
+	(the surrogate-half pairs older Felix versions wrote are recovered, not
+	replaced).
+ */
+inline size_t utf8_lenient_length( const char *bytes, size_t len, bool &replaced )
+{
+	const unsigned char *ubytes = reinterpret_cast<const unsigned char*>(bytes) ;
+	size_t total = 0 ;
+	size_t start = 0 ;
+	while ( start < len )
+	{
+		const size_t pair = utf8_detail::next_surrogate_half_pair(ubytes, len, start) ;
+		if ( pair > start )
+		{
+			size_t run = strict_utf8_length(bytes + start, pair - start) ;
+			if ( run == 0 )
+			{
+				replaced = true ;
+				const int lenient = ::MultiByteToWideChar(CP_UTF8, 0, bytes + start, static_cast<int>(pair - start), NULL, 0) ;
+				run = lenient > 0 ? static_cast<size_t>(lenient) : 0 ;
+			}
+			total += run ;
+		}
+		if ( pair < len )
+		{
+			total += 2 ;
+		}
+		start = pair + 6 ;
+	}
+	return total ;
+}
+
+/*! Decodes UTF-8 that may be malformed into dest, which holds capacity
+	characters (utf8_lenient_length of the same bytes). Recovers the
+	surrogate-half pairs that Felix 3.1.0 and earlier wrote; anything else
+	malformed becomes U+FFFD. Returns the number of characters written.
+	Doesn't null-terminate.
+ */
+inline size_t utf8_lenient_decode( const char *bytes, size_t len, wchar_t *dest, size_t capacity )
+{
+	const unsigned char *ubytes = reinterpret_cast<const unsigned char*>(bytes) ;
+	size_t written = 0 ;
+	size_t start = 0 ;
+	while ( start < len )
+	{
+		const size_t pair = utf8_detail::next_surrogate_half_pair(ubytes, len, start) ;
+		if ( pair > start && written < capacity )
+		{
+			// lenient conversion: valid runs come out the same as strict
+			const int run = ::MultiByteToWideChar(CP_UTF8, 0, bytes + start, static_cast<int>(pair - start),
+				dest + written, static_cast<int>(capacity - written)) ;
+			written += run > 0 ? static_cast<size_t>(run) : 0 ;
+		}
+		if ( pair < len && written + 2 <= capacity )
+		{
+			dest[written++] = utf8_detail::surrogate_half(ubytes + pair) ;
+			dest[written++] = utf8_detail::surrogate_half(ubytes + pair + 3) ;
+		}
+		start = pair + 6 ;
+	}
+	return written ;
+}
+
+/*! UTF-8 -> UTF-16. Recovers the surrogate-half pairs that Felix 3.1.0 and
+	earlier wrote; anything else malformed becomes U+FFFD and is logged.
+ */
+inline std::wstring utf8_to_wstring( const char *bytes, size_t len )
+{
+	std::wstring out ;
+	if ( len == 0 )
+	{
+		return out ;
+	}
+	const size_t strict = strict_utf8_length(bytes, len) ;
+	if ( strict > 0 )
+	{
+		out.resize(strict) ;
+		::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes, static_cast<int>(len), &out[0], static_cast<int>(strict)) ;
+		return out ;
+	}
+
+	bool replaced = false ;
+	const size_t needed = utf8_lenient_length(bytes, len, replaced) ;
+	if ( needed > 0 )
+	{
+		out.resize(needed) ;
+		out.resize(utf8_lenient_decode(bytes, len, &out[0], needed)) ;
+	}
+	if ( replaced )
+	{
+		log_unicode_replacement("malformed UTF-8") ;
+	}
+	return out ;
+}
+
+/*! For importing files that should be UTF-8. Like utf8_to_wstring, but refuses
+	malformed text: it's probably in another encoding, and saving it after an
+	import with U+FFFD in it would lose the characters for good. Throws a
+	std::range_error, as codecvt did. An unpaired surrogate half doesn't count:
+	Felix 3.1.0 and earlier could write one, and could read it back.
+ */
+inline std::wstring utf8_to_wstring_or_throw( const char *bytes, size_t len )
+{
+	if ( len > 0 && strict_utf8_length(bytes, len) == 0 )
+	{
+		// With the surrogate halves swapped for U+FFFD, is the rest valid?
+		std::string rest(bytes, len) ;
+		for ( size_t i = 0 ; i + 2 < len ; ++i )
+		{
+			if ( rest[i] == '\xED' && ( rest[i+1] & 0xE0 ) == 0xA0 && ( rest[i+2] & 0xC0 ) == 0x80 )
+			{
+				rest.replace(i, 3, "\xEF\xBF\xBD") ;
+				i += 2 ;
+			}
+		}
+		if ( strict_utf8_length(rest.data(), rest.size()) == 0 )
+		{
+			throw std::range_error("The text isn't valid UTF-8. Save the file as UTF-8, then import it again.") ;
+		}
+	}
+	return utf8_to_wstring(bytes, len) ;
+}
+
+inline std::wstring utf8_to_wstring_or_throw( const std::string &str )
+{
+	return utf8_to_wstring_or_throw(str.data(), str.size()) ;
+}
+
+//! UTF-16 -> UTF-8. A lone surrogate becomes U+FFFD (EF BF BD) and is logged.
 inline std::string string2string(const std::wstring &str)
 {
-	static std::wstring_convert<std::codecvt_utf8<wchar_t>> w2utf8_conv;
-	return w2utf8_conv.to_bytes(str);
+	if ( str.empty() )
+	{
+		return std::string() ;
+	}
+	const int in_len = static_cast<int>(str.size()) ;
+	DWORD flags = WC_ERR_INVALID_CHARS ;
+	int needed = ::WideCharToMultiByte(CP_UTF8, flags, str.data(), in_len, NULL, 0, NULL, NULL) ;
+	if ( needed <= 0 )
+	{
+		log_unicode_replacement("lone UTF-16 surrogate") ;
+		flags = 0 ;
+		needed = ::WideCharToMultiByte(CP_UTF8, flags, str.data(), in_len, NULL, 0, NULL, NULL) ;
+		if ( needed <= 0 )
+		{
+			return std::string() ;
+		}
+	}
+	std::string out(static_cast<size_t>(needed), '\0') ;
+	const int written = ::WideCharToMultiByte(CP_UTF8, flags, str.data(), in_len, &out[0], needed, NULL, NULL) ;
+	out.resize(static_cast<size_t>(written > 0 ? written : 0)) ;
+	return out ;
 }
 
 
@@ -36,11 +237,9 @@ inline std::wstring string2wstring(const std::wstring &str)
 
  inline std::wstring string2wstring( const std::string &str, const UINT code_page = CP_UTF8 )
 {
-	static std::wstring_convert<std::codecvt_utf8<wchar_t>> wchar_conv;
-	
 	if (code_page == CP_UTF8)
 	{
-		return wchar_conv.from_bytes(str);
+		return utf8_to_wstring(str.data(), str.size()) ;
 	}
 
 	if ( str.empty() ) 

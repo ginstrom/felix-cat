@@ -10,6 +10,7 @@
 #include "mem_tests.h"
 #include "test_paths.h"
 #include "test_data_files.h"
+#include <fstream>
 
 
 BOOST_AUTO_TEST_SUITE( TestMemoryMapRecords )
@@ -2018,6 +2019,150 @@ using namespace except ;
 
 		BOOST_CHECK_EQUAL(expected, actual) ;
 	}
+BOOST_AUTO_TEST_SUITE_END()
+
+
+//////////////////////////////////////////////////////////////////////////
+// Issue #160: characters outside the BMP (U+1F600, U+20B9F) survive a save
+// and reopen of a native memory or glossary.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( test_memory_supplementary_chars )
+
+	using namespace mem_engine ;
+
+	// U+1F600 GRINNING FACE and U+20B9F (CJK Extension B), as surrogate pairs
+	const wstring GRIN = L"\xD83D\xDE00" ;
+	const wstring KANJI = L"\xD842\xDF9F" ;
+
+	string units(const wstring &w)
+	{
+		string out ;
+		for ( const wchar_t c : w )
+		{
+			char buf[6] = {0} ;
+			sprintf_s(buf, "%04X ", static_cast<unsigned int>(c)) ;
+			out += buf ;
+		}
+		return out ;
+	}
+
+	string file_bytes(const CString &path)
+	{
+		std::ifstream in(static_cast<LPCWSTR>(path), std::ios::binary) ;
+		return string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>()) ;
+	}
+
+	CString save_with_supplementary_chars(const TestTempDir &temp, LPCTSTR name, bool is_memory)
+	{
+		memory_pointer mem(new memory_local(app_props::get_props())) ;
+		mem->set_is_memory(is_memory) ;
+		mem->get_memory_info()->set_field(L"field " + GRIN) ;
+		mem->get_memory_info()->set_client(L"client " + KANJI) ;
+		record_pointer rec(new record_local()) ;
+		rec->set_source(L"src " + GRIN + L" " + KANJI + L" end") ;
+		rec->set_trans(L"trn " + KANJI + GRIN + L" end") ;
+		rec->set_context(L"ctx " + GRIN) ;
+		mem->add_record(rec) ;
+		const CString path = temp.path(name) ;
+		mem->set_location(path) ;
+		mem->save_memory() ;
+		return path ;
+	}
+
+	void check_reopened(const CString &path, bool is_memory)
+	{
+		memory_pointer mem(new memory_local(app_props::get_props())) ;
+		mem->set_is_memory(is_memory) ;
+		mem->load(path) ;
+		BOOST_REQUIRE_EQUAL(1u, mem->size()) ;
+		record_pointer rec = mem->get_record_at(0) ;
+		BOOST_CHECK_EQUAL(units(L"src " + GRIN + L" " + KANJI + L" end"), units(rec->get_source_rich())) ;
+		BOOST_CHECK_EQUAL(units(L"trn " + KANJI + GRIN + L" end"), units(rec->get_trans_rich())) ;
+		BOOST_CHECK_EQUAL(units(L"ctx " + GRIN), units(rec->get_context_rich())) ;
+		BOOST_CHECK_EQUAL(units(L"field " + GRIN), units(mem->get_memory_info()->get_field())) ;
+		BOOST_CHECK_EQUAL(units(L"client " + KANJI), units(mem->get_memory_info()->get_client())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( memory_saves_four_byte_utf8 )
+	{
+		TestTempDir temp ;
+		const string bytes = file_bytes(save_with_supplementary_chars(temp, _T("emoji.ftm"), true)) ;
+		BOOST_CHECK(bytes.find("<![CDATA[src \xF0\x9F\x98\x80 \xF0\xA0\xAE\x9F end]]>") != string::npos) ;
+		BOOST_CHECK(bytes.find("<![CDATA[ctx \xF0\x9F\x98\x80]]>") != string::npos) ;
+		// no surrogate halves encoded on their own (ED A0..BF xx)
+		BOOST_CHECK(bytes.find("\xED\xA0") == string::npos) ;
+		BOOST_CHECK(bytes.find("\xED\xA1") == string::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( memory_round_trips_supplementary_chars )
+	{
+		TestTempDir temp ;
+		check_reopened(save_with_supplementary_chars(temp, _T("emoji.ftm"), true), true) ;
+	}
+	BOOST_AUTO_TEST_CASE( glossary_round_trips_supplementary_chars )
+	{
+		TestTempDir temp ;
+		check_reopened(save_with_supplementary_chars(temp, _T("emoji.fgloss"), false), false) ;
+	}
+	// The bytes Felix 3.1.0 wrote for such a record: each surrogate half as
+	// its own three-byte sequence. They now reopen as the real characters.
+	BOOST_AUTO_TEST_CASE( memory_saved_by_felix_3_1_0_reopens_with_the_characters )
+	{
+		const char xml[] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n"
+			"<!-- Created by Felix v 3.1.0 -->\r\n"
+			"<memory>\r\n<head>\r\n<creator>tester</creator>\r\n"
+			"<num_records>1</num_records>\r\n<locked>false</locked>\r\n"
+			"<is_memory>true</is_memory>\r\n</head>\r\n\r\n"
+			"<records>\r\n<record>\n"
+			"  <id>1</id>\n"
+			"  <source><![CDATA[b160 src \xED\xA0\xBD\xED\xB8\x80 \xED\xA1\x82\xED\xBE\x9F end]]></source>\n"
+			"  <trans><![CDATA[b160 trn \xED\xA1\x82\xED\xBE\x9F\xED\xA0\xBD\xED\xB8\x80 end]]></trans>\n"
+			"  <context><![CDATA[ctx \xED\xA0\xBD\xED\xB8\x80]]></context>\n"
+			"  <reliability>0</reliability>\n"
+			"  <validated>false</validated>\n"
+			"  <ref_count>0</ref_count>\n"
+			"  <date_created>2026/12/08 16:29:23</date_created>\n"
+			"  <last_modified>2026/12/08 16:29:23</last_modified>\n"
+			"</record>\n</records>\r\n</memory>" ;
+		TestTempDir temp ;
+		const CString path = temp.write_file(_T("b160.ftm"), xml, sizeof(xml) - 1) ;
+		memory_pointer mem(new memory_local(app_props::get_props())) ;
+		mem->load(path) ;
+		BOOST_REQUIRE_EQUAL(1u, mem->size()) ;
+		record_pointer rec = mem->get_record_at(0) ;
+		BOOST_CHECK_EQUAL(units(L"b160 src " + GRIN + L" " + KANJI + L" end"), units(rec->get_source_rich())) ;
+		BOOST_CHECK_EQUAL(units(L"b160 trn " + KANJI + GRIN + L" end"), units(rec->get_trans_rich())) ;
+		BOOST_CHECK_EQUAL(units(L"ctx " + GRIN), units(rec->get_context_rich())) ;
+	}
+
+	// A 3.1.0 memory that also has a malformed byte: the characters are
+	// recovered and the bad byte becomes U+FFFD.
+	BOOST_AUTO_TEST_CASE( memory_with_surrogate_halves_and_a_bad_byte_reopens )
+	{
+		const char xml[] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n"
+			"<memory>\r\n<head>\r\n<num_records>1</num_records>\r\n"
+			"<is_memory>true</is_memory>\r\n</head>\r\n"
+			"<records>\r\n<record>\n"
+			"  <source><![CDATA[src \xED\xA0\xBD\xED\xB8\x80 \xFF end]]></source>\n"
+			"  <trans><![CDATA[trn \xED\xA1\x82\xED\xBE\x9F]]></trans>\n"
+			"</record>\n</records>\r\n</memory>" ;
+		TestTempDir temp ;
+		const CString path = temp.write_file(_T("bad_byte.ftm"), xml, sizeof(xml) - 1) ;
+		memory_pointer mem(new memory_local(app_props::get_props())) ;
+		mem->load(path) ;
+		BOOST_REQUIRE_EQUAL(1u, mem->size()) ;
+		record_pointer rec = mem->get_record_at(0) ;
+		const wstring source = rec->get_source_rich() ;
+		const wstring before = L"src " + GRIN + L" " ;
+		const wstring after = L" end" ;
+		BOOST_TEST_MESSAGE(units(source)) ;
+		BOOST_REQUIRE(source.size() > before.size() + after.size()) ;
+		BOOST_CHECK_EQUAL(units(before), units(source.substr(0, before.size()))) ;
+		BOOST_CHECK_EQUAL(units(after), units(source.substr(source.size() - after.size()))) ;
+		const wstring middle = source.substr(before.size(), source.size() - before.size() - after.size()) ;
+		BOOST_CHECK_EQUAL(units(wstring(middle.size(), L'\xFFFD')), units(middle)) ;
+		BOOST_CHECK_EQUAL(units(L"trn " + KANJI), units(rec->get_trans_rich())) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 

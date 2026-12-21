@@ -12,6 +12,8 @@
 #include "TMXReader.h"
 #include "memory_local.h"
 #include "input_device_fake.h"
+#include "input_device_file.h"
+#include "test_temp_dir.h"
 
 #include <boost/test/unit_test.hpp>
 #ifdef UNIT_TEST
@@ -341,6 +343,139 @@ BOOST_AUTO_TEST_SUITE( CTmxWriterTestCaseSegments )
 		wstring expected = L"This is &lt; &amp; &gt; not cool...<bpt i=\"1\" x=\"1\">&lt;div style=\"float:left;\"&gt;</bpt><bpt i=\"2\" x=\"2\">&lt;span style=\"color:blue;\"&gt;</bpt>foo<ept i=\"2\">&lt;/span&gt;</ept><ept i=\"1\">&lt;/div&gt;</ept>" ;
 		BOOST_CHECK_EQUAL( outStr, expected) ;
 	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// Issue #160: characters outside the BMP (U+1F600, U+20B9F) in TMX export and import
+BOOST_AUTO_TEST_SUITE( test_tmx_supplementary_chars )
+
+	using namespace app_props ;
+
+	const wstring GRIN = L"\xD83D\xDE00" ;
+	const wstring KANJI = L"\xD842\xDF9F" ;
+
+	string units(const wstring &w)
+	{
+		string out ;
+		for ( const wchar_t c : w )
+		{
+			char buf[6] = {0} ;
+			sprintf_s(buf, "%04X ", static_cast<unsigned int>(c)) ;
+			out += buf ;
+		}
+		return out ;
+	}
+
+	mem_engine::memory_pointer import_tmx(const CString &path)
+	{
+		CMockListener dummy ;
+		mem_engine::memory_pointer mem(new mem_engine::memory_local(get_props())) ;
+		CTMXReader reader(mem, static_cast< CProgressListener* >(&dummy)) ;
+		input_device_ptr input(new InputDeviceFile) ;
+		reader.load_tmx_memory(path, input) ;
+		return mem ;
+	}
+
+	// Exports through the real TMX writer to a file, then imports that file
+	// through the real TMX reader.
+	BOOST_AUTO_TEST_CASE( tmx_export_then_import_keeps_supplementary_chars )
+	{
+		TestTempDir temp ;
+		mem_engine::memory_pointer mem(new mem_engine::memory_local(get_props())) ;
+		mem_engine::record_pointer rec(new mem_engine::record_local()) ;
+		rec->set_source(L"src " + GRIN + L" " + KANJI + L" end") ;
+		rec->set_trans(L"trn " + KANJI + GRIN + L" end") ;
+		mem->add_record(rec) ;
+		const CString path = temp.path(_T("emoji.tmx")) ;
+		mem->set_location(path) ;
+
+		CMockListener dummy ;
+		CTMXWriter writer(static_cast< CProgressListener* >(&dummy), get_props(), L"tester") ;
+		writer.set_src_lang(L"EN-US") ;
+		writer.set_target_lang(L"JA") ;
+		writer.write_memory(mem) ;
+
+		mem_engine::memory_pointer imported = import_tmx(path) ;
+		BOOST_REQUIRE_EQUAL(1u, imported->size()) ;
+		BOOST_CHECK_EQUAL(units(L"src " + GRIN + L" " + KANJI + L" end"), units(imported->get_record_at(0)->get_source_plain())) ;
+		BOOST_CHECK_EQUAL(units(L"trn " + KANJI + GRIN + L" end"), units(imported->get_record_at(0)->get_trans_plain())) ;
+	}
+
+	// A UTF-8 TMX file, as other tools write it
+	const char UTF8_TMX[] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<tmx version=\"1.4\">\n"
+		"<header creationtool=\"test\" creationtoolversion=\"1\" segtype=\"sentence\""
+		" o-tmf=\"test\" adminlang=\"EN-US\" srclang=\"EN-US\" datatype=\"plaintext\"></header>\n"
+		"<body>\n"
+		"<tu><tuv xml:lang=\"EN-US\"><seg>src \xF0\x9F\x98\x80 \xF0\xA0\xAE\x9F end</seg></tuv>"
+		"<tuv xml:lang=\"JA\"><seg>trn \xF0\xA0\xAE\x9F\xF0\x9F\x98\x80 end</seg></tuv></tu>\n"
+		"</body>\n"
+		"</tmx>\n" ;
+
+	void check_utf8_import(const CString &path)
+	{
+		mem_engine::memory_pointer imported = import_tmx(path) ;
+		BOOST_REQUIRE_EQUAL(1u, imported->size()) ;
+		BOOST_CHECK_EQUAL(units(L"src " + GRIN + L" " + KANJI + L" end"), units(imported->get_record_at(0)->get_source_plain())) ;
+		BOOST_CHECK_EQUAL(units(L"trn " + KANJI + GRIN + L" end"), units(imported->get_record_at(0)->get_trans_plain())) ;
+	}
+	BOOST_AUTO_TEST_CASE( utf8_tmx_import_keeps_supplementary_chars )
+	{
+		TestTempDir temp ;
+		check_utf8_import(temp.write_file(_T("utf8.tmx"), UTF8_TMX, sizeof(UTF8_TMX) - 1)) ;
+	}
+	BOOST_AUTO_TEST_CASE( utf8_tmx_with_bom_import_keeps_supplementary_chars )
+	{
+		TestTempDir temp ;
+		const string bytes = string("\xEF\xBB\xBF") + UTF8_TMX ;
+		check_utf8_import(temp.write_file(_T("utf8bom.tmx"), bytes.data(), bytes.size())) ;
+	}
+
+	// Felix reads a TMX file with no byte order mark as UTF-8, whatever encoding it
+	// declares. One in another encoding is refused: loading it would lose characters,
+	// and saving it would then lose them in the file too.
+	void import_tmx_with_source(const string &source)
+	{
+		const string bytes = string("<?xml version=\"1.0\" encoding=\"windows-1252\"?>\n"
+			"<tmx version=\"1.4\">\n"
+			"<header creationtool=\"test\" creationtoolversion=\"1\" segtype=\"sentence\""
+			" o-tmf=\"test\" adminlang=\"EN-US\" srclang=\"EN-US\" datatype=\"plaintext\"></header>\n"
+			"<body>\n<tu><tuv xml:lang=\"EN-US\"><seg>") + source + "</seg></tuv>"
+			"<tuv xml:lang=\"JA\"><seg>trans</seg></tuv></tu>\n</body>\n</tmx>\n" ;
+		TestTempDir temp ;
+		const CString path = temp.write_file(_T("text.tmx"), bytes.data(), bytes.size()) ;
+		CMockListener dummy ;
+		mem_engine::memory_pointer mem(new mem_engine::memory_local(get_props())) ;
+		CTMXReader reader(mem, static_cast< CProgressListener* >(&dummy)) ;
+		input_device_ptr input(new InputDeviceFile) ;
+		reader.load_tmx_memory(path, input) ;
+		BOOST_CHECK_EQUAL(1u, mem->size()) ;
+	}
+	BOOST_AUTO_TEST_CASE( windows_1252_tmx_is_refused )
+	{
+		BOOST_CHECK_THROW(import_tmx_with_source("caf\xE9 au lait"), std::range_error) ;
+	}
+	BOOST_AUTO_TEST_CASE( shift_jis_tmx_is_refused )
+	{
+		BOOST_CHECK_THROW(import_tmx_with_source("\x93\xFA\x96\x7B\x8C\xEA"), std::range_error) ;
+	}
+	// Felix 3.1.0 and earlier could export half of a character. One lost character
+	// mustn't make the whole file unreadable.
+	BOOST_AUTO_TEST_CASE( tmx_with_an_unpaired_surrogate_half_is_not_refused )
+	{
+		import_tmx_with_source("src \xED\xA0\xBD end") ;
+		import_tmx_with_source("src \xED\xB8\x80 end") ;
+	}
+	BOOST_AUTO_TEST_CASE( tmx_with_an_unpaired_surrogate_half_and_a_bad_byte_is_refused )
+	{
+		BOOST_CHECK_THROW(import_tmx_with_source("src \xED\xA0\xBD \xFF end"), std::range_error) ;
+	}
+	// surrogate halves are recovered, so they don't count as another encoding
+	BOOST_AUTO_TEST_CASE( tmx_with_surrogate_halves_is_not_refused )
+	{
+		import_tmx_with_source("src \xED\xA0\xBD\xED\xB8\x80") ;
+	}
+
 
 BOOST_AUTO_TEST_SUITE_END()
 

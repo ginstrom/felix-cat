@@ -998,6 +998,25 @@ namespace mem_engine
 
 	}
 
+	// UTF-8 that isn't well formed: recovers the characters outside the BMP
+	// that Felix 3.1.0 and earlier saved as surrogate halves (#160), and
+	// replaces anything else malformed with U+FFFD. Decodes straight into
+	// the buffer, so a large memory isn't held twice.
+	static void loadMalformedUtf8(const char* raw_text, int file_len, CStringW& wide_buffer)
+	{
+		const size_t len = static_cast< size_t >( file_len ) ;
+		bool replaced = false ;
+		const size_t needed = utf8_lenient_length( raw_text, len, replaced ) ;
+		LPWSTR dest = wide_buffer.GetBufferSetLength( static_cast< int >( needed + 1 ) ) ;
+		const size_t written = utf8_lenient_decode( raw_text, len, dest, needed ) ;
+		dest[written] = 0 ;
+		wide_buffer.ReleaseBuffer( static_cast< int >( written ) ) ;
+		if ( replaced )
+		{
+			log_unicode_replacement( "malformed UTF-8" ) ;
+		}
+	}
+
 	void memory_local::loadWideBuffer(const char* raw_text, int file_len, CStringW& wide_buffer)
 	{
 		ATLASSERT( raw_text != NULL ) ;
@@ -1026,7 +1045,20 @@ namespace mem_engine
 
 		// convert to Unicode (from code_page)
 		CLEAR_WINERRORS ;
-		const UINT len_needed = ::MultiByteToWideChar( code_page, NULL, raw_text, file_len, NULL, 0 ) ;
+		UINT len_needed = 0 ;
+		if ( code_page == CP_UTF8 )
+		{
+			len_needed = static_cast< UINT >( strict_utf8_length( raw_text, static_cast< size_t >( file_len ) ) ) ;
+			if ( len_needed == 0 && file_len > 0 )
+			{
+				loadMalformedUtf8( raw_text, file_len, wide_buffer ) ;
+				return ;
+			}
+		}
+		else
+		{
+			len_needed = ::MultiByteToWideChar( code_page, NULL, raw_text, file_len, NULL, 0 ) ;
+		}
 		ATLASSERT( ERROR_SUCCESS == GetLastError() ) ;
 
 		// we need to create a new buffer here, because we may be loading

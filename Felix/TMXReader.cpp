@@ -561,8 +561,7 @@ void CTMXReader::load_utf8(const CString & file_name, input_device_ptr input)
 	raw_text+= bom_size ;
 	const int file_size = input->get_size(file_name) - bom_size ;
 
-	const string text(raw_text, file_size) ;
-	m_text = string2wstring(text) ;
+	m_text = utf8_to_wstring_or_throw( raw_text, static_cast< size_t >( file_size ) ) ;
 
 	m_reader.set_buffer( m_text.c_str() ) ;
 }
