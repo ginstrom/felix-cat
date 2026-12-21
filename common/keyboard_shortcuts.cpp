@@ -82,8 +82,42 @@ namespace shortcuts
 
 		result ;
 	}
+	namespace
+	{
+		bool has_toggle_command( const KeyboardShortcuts::shortcut_map &shortcuts )
+		{
+			for (const auto &entry : shortcuts)
+			{
+				if (entry.second->m_command == "ToggleShortcuts")
+				{
+					return true ;
+				}
+			}
+			return false ;
+		}
+	}
+	void KeyboardShortcuts::set_shortcuts_enabled( bool enabled )
+	{
+		m_shortcuts_enabled = enabled ;
+	}
+	void KeyboardShortcuts::toggle_shortcuts()
+	{
+		m_second_key = 0 ;
+		m_shortcuts_enabled = ! m_shortcuts_enabled ;
+		if (m_on_toggle_shortcuts)
+		{
+			m_on_toggle_shortcuts(!! m_shortcuts_enabled) ;
+		}
+	}
 	bool KeyboardShortcuts::receive_keypress( bool ctrl_pressed, bool alt_pressed, wchar_t key )
 	{
+		// Works whatever the shortcuts file says, so that the shortcuts can
+		// always be turned on again.
+		if (ctrl_pressed && alt_pressed && key == VK_F9)
+		{
+			toggle_shortcuts() ;
+			return true ;
+		}
 		if (m_second_key)
 		{
 			if (m_second_keys->find(key) != m_second_keys->end())
@@ -92,11 +126,7 @@ namespace shortcuts
 				m_second_command = (*m_second_keys)[key]->m_command ;
 				if (m_second_command == "ToggleShortcuts")
 				{
-					m_shortcuts_enabled = ! m_shortcuts_enabled ;
-					if (m_on_toggle_shortcuts)
-					{
-						m_on_toggle_shortcuts(!! m_shortcuts_enabled) ;
-					}
+					toggle_shortcuts() ;
 					return true;
 				}
 				else
@@ -105,7 +135,10 @@ namespace shortcuts
 					// second key belongs to us even when the command declines
 					// (e.g. concordance on an empty selection); passing it on
 					// would type it into the document.
-					m_mapper->map_command(m_second_command) ;
+					if (m_shortcuts_enabled)
+					{
+						m_mapper->map_command(m_second_command) ;
+					}
 					return true ;
 				}
 			}
@@ -135,6 +168,10 @@ namespace shortcuts
 		// There are keys for this letter, and 0 (no second key) isn't one of them
 		if (! keys_for_letter->empty() && keys_for_letter->find(0) == keys_for_letter->end())
 		{
+			if (! m_shortcuts_enabled && ! has_toggle_command(*keys_for_letter))
+			{
+				return false ;
+			}
 			m_second_key = key ;
 			m_second_keys = keys_for_letter ;
 			return true;
@@ -152,11 +189,7 @@ namespace shortcuts
 		// special case
 		if (cut->m_command == "ToggleShortcuts")
 		{
-			m_shortcuts_enabled = ! m_shortcuts_enabled ;
-			if (m_on_toggle_shortcuts)
-			{
-				m_on_toggle_shortcuts(!! m_shortcuts_enabled) ;
-			}
+			toggle_shortcuts() ;
 			return true;
 		}
 

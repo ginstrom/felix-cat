@@ -7,6 +7,30 @@
 #include <boost/test/unit_test.hpp>
 #include "input_device_fake.h"
 #include "output_device_fake.h"
+#include "hooker.h"
+
+bool new_keyboard_proc( WPARAM wParam, WORD wKeystrokeMsg ) ;
+
+namespace
+{
+	// While alive, GetKeyState on this thread says Ctrl is down.
+	struct ctrl_down
+	{
+		BYTE m_previous[256] ;
+		ctrl_down()
+		{
+			::GetKeyState( VK_CONTROL ) ;
+			::GetKeyboardState( m_previous ) ;
+			BYTE keys[256] = { 0 } ;
+			keys[VK_CONTROL] = 0x80 ;
+			::SetKeyboardState( keys ) ;
+		}
+		~ctrl_down()
+		{
+			::SetKeyboardState( m_previous ) ;
+		}
+	};
+}
 
 BOOST_AUTO_TEST_SUITE( KeyboardShortcutsWordTest )
 
@@ -53,6 +77,26 @@ BOOST_AUTO_TEST_SUITE( KeyboardShortcutsWordTest )
 		string expected = get_default_file_text() ;
 
 		BOOST_CHECK_EQUAL(actual, expected) ;
+	}
+	// The keyboard hook has no on/off state of its own: Ctrl+Alt+F9 changes the
+	// one that is saved and shown in the menu caption.
+	BOOST_AUTO_TEST_CASE(test_hook_ctrl_alt_f9_toggles_the_saved_state)
+	{
+		KeyboardShortcuts keys(NULL) ;
+		std::vector<bool> seen ;
+		keys.m_on_toggle_shortcuts = [&seen](bool enabled) { seen.push_back(enabled) ; } ;
+		keys.set_shortcuts_enabled(false) ;
+		set_listener(&keys) ;
+		{
+			ctrl_down ctrl ;
+			BOOST_CHECK(new_keyboard_proc(VK_F9, KF_ALTDOWN)) ;
+			BOOST_CHECK(new_keyboard_proc(VK_F9, KF_ALTDOWN)) ;
+		}
+		set_listener(NULL) ;
+
+		BOOST_REQUIRE_EQUAL(2u, seen.size()) ;
+		BOOST_CHECK_EQUAL(true, seen[0]) ;
+		BOOST_CHECK_EQUAL(false, seen[1]) ;
 	}
 BOOST_AUTO_TEST_SUITE_END()
 

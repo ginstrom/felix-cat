@@ -2,6 +2,7 @@
 #include "AddIn.h"
 #include "Connect.h"
 #include "toolbar_text.h"
+#include "mode_display.h"
 
 extern CAddInModule _AtlModule;
 
@@ -213,6 +214,7 @@ STDMETHODIMP CConnect::OnConnection(IDispatch *pApplication,
 		load_keyboard_shortcuts() ;
 		m_mapper.m_target = m_controller ;
 		m_deferred_mapper.create() ;
+		m_keyboard_shortcuts.set_shortcuts_enabled( !! m_properties.get_shortcuts_active() ) ;
 		installhook( &m_keyboard_shortcuts ) ;
 		m_keyboard_shortcuts.m_on_toggle_shortcuts = boost::bind(&CConnect::on_toggle_shortcuts, this, _1) ;
 
@@ -296,18 +298,61 @@ void CConnect::connect_controls()
 	advise_toolbar_events() ;
 }
 
+namespace
+{
+	// The text on the active window's Office controls.
+	class office_mode_display : public mode_display
+	{
+		office_cmd_bars m_cmd_bars ;
+		// Copy of the smart pointer: the same Office button.
+		command_button_ptr m_mode_button ;
+	public:
+		office_mode_display( const office_cmd_bars &cmd_bars, const command_button_ptr &mode_button ) :
+			m_cmd_bars( cmd_bars ), m_mode_button( mode_button )
+		{
+		}
+		// Looks in the active window's menu bar: m_trans_assist_menu_popup is
+		// the last menu we made, which may be another window's.
+		wstring menu_caption() const
+		{
+			const MSOffice::CommandBarPtr menu_bar = m_cmd_bars->GetActiveMenuBar() ;
+			const office_cmd_bar_ctls controls = menu_bar->GetControls() ;
+			const int count = controls->GetCount() ;
+			// 1-based index for COM
+			for ( int i = 1 ; i <= count ; ++i )
+			{
+				const office_cmd_bar_ctl control = controls->Item[ i ] ;
+				const _bstr_t caption = control->Caption ;
+				const wstring text = BSTR2wstring( caption ) ;
+				if ( is_felix_menu( text ) )
+				{
+					return text ;
+				}
+			}
+			return wstring() ;
+		}
+		wstring mode_button_caption() const
+		{
+			const _bstr_t caption = m_mode_button->Caption ;
+			return BSTR2wstring( caption ) ;
+		}
+	} ;
+}
+
 /*!
-* True if the toolbar shows the current mode and language: checks the mode
-* button, whose text depends on both. The menu is always made again along
-* with the toolbar, so it shows the same.
+* True if the active window's toolbar and menu show the current mode,
+* interface, language and shortcut state. Checks the mode button, whose text
+* depends on the first three, and the menu's caption, which alone shows the
+* shortcut state.
 */
 bool CConnect::shows_current_mode()
 {
 	const toolbar_mode mode = current_toolbar_mode( !! m_properties.get_classic_if(), m_controller->is_translation_mode() ) ;
 	CStringW expected ;
 	expected.LoadString( toolbar_text( toolbar_switch_mode, mode, m_properties.get_preferred_gui_lang() ) ) ;
-	const _bstr_t caption = m_button_switch_modes->Caption ;
-	return CStringW( static_cast< LPCWSTR >( caption ) ) == expected ;
+
+	const office_mode_display window( m_app->GetCommandBars(), m_button_switch_modes ) ;
+	return shows_mode( window, mode, static_cast< LPCWSTR >( expected ), !! m_properties.get_shortcuts_active() ) ;
 }
 
 /*!
@@ -590,13 +635,7 @@ HRESULT CConnect::add_menu( office_cmd_bars &spCmdBars )
 		) ;
 
 
-	wstring felix_caption = L"Feli&x" ;
-
-	if ( ! m_properties.get_shortcuts_active() ) 
-	{
-		felix_caption += L" [-]" ;
-	}
-
+	const wstring felix_caption = felix_menu_caption( toolbar_translation_mode, !! m_properties.get_shortcuts_active() ) ;
 	m_trans_assist_menu_popup->Caption = string2BSTR(felix_caption) ;
 
 	CComPtr< IDispatch > spDispatch ;
@@ -910,11 +949,7 @@ void CConnect::kill_old_menu(office_cmd_bar_ctls controls)
 
 		TRACE( caption ) ;
 
-		wstring candidate_for_death = BSTR2wstring( caption ) ;
-		boost::replace_all( candidate_for_death, L"&", L"" ) ;
-		boost::to_lower(candidate_for_death) ;
-		if ( candidate_for_death.find( L"felix" ) != wstring::npos ||
-			candidate_for_death.find( L"transassist" ) != wstring::npos  )
+		if ( is_felix_menu( BSTR2wstring( caption ) ) )
 		{
 			ATLTRACE( "YEEHAW!!\n" ) ;
 			current_command_bar->Delete() ;
@@ -1424,7 +1459,8 @@ HRESULT CConnect::add_classic_menu( office_cmd_bars &spCmdBars )
 		&m_trans_assist_menu_popup ), 			// the control
 		_T("Failed to add popup menu") ) ;
 
-	_HR_RET( m_trans_assist_menu_popup->put_Caption( _bstr_t( L"Feli&x" ) ) ) ;
+	const wstring felix_caption = felix_menu_caption( toolbar_classic_mode, !! m_properties.get_shortcuts_active() ) ;
+	_HR_RET( m_trans_assist_menu_popup->put_Caption( string2BSTR( felix_caption ) ) ) ;
 
 	CComPtr< IDispatch > spDispatch ;
 	_HR_RET( m_trans_assist_menu_popup->get_Control( &spDispatch ) ) ;
@@ -1653,14 +1689,8 @@ void CConnect::on_toggle_shortcuts(BOOL shortcuts_enabled)
 		m_properties.write_to_registry() ;
 		logging::log_debug("toggle shortcuts") ;
 
-		if ( m_controller->is_translation_mode() ) 
-		{
-			this->switch_to_translation_menu() ;
-		}
-		else
-		{
-			this->switch_to_review_menu() ;
-		}
+		switch_to_mode_menu( *this,
+			current_toolbar_mode( !! m_properties.get_classic_if(), m_controller->is_translation_mode() ) ) ;
 	}
 	catch (CException& e)
 	{
@@ -1700,13 +1730,7 @@ HRESULT CConnect::add_menu_review(office_cmd_bars & spCmdBars)
 		_T("Failed to add popup menu") ) ;
 
 
-	wstring felix_caption = L"Feli&x [*]" ;
-
-	if ( ! m_properties.get_shortcuts_active() ) 
-	{
-		felix_caption += L" [-]" ;
-	}
-
+	const wstring felix_caption = felix_menu_caption( toolbar_review_mode, !! m_properties.get_shortcuts_active() ) ;
 	_HR_RET( m_trans_assist_menu_popup->put_Caption( string2BSTR( felix_caption ) ) ) ;
 
 	CComPtr< IDispatch > spDispatch ;
