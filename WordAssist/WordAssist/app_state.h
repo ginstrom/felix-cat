@@ -23,7 +23,8 @@ enum
 };
 
 //! The saved GUI language, or English if the value is neither language.
-//! PowerPoint used to save its own values (0xCA, 0xCB) in Word's key (#82).
+//! PowerPoint used to save its own values in Word's key (#82): 0xCA
+//! (IDC_LANG_ENG) and 0xCE (IDC_LANG_JAPANESE) in its resource.h.
 inline int known_gui_lang( int preferred_gui_lang )
 {
 	return preferred_gui_lang == PREF_LANG_JAPANESE ? PREF_LANG_JAPANESE : PREF_LANG_ENGLISH ;

@@ -2,6 +2,7 @@
 #include "app_state.h"
 #include "Properties.h"
 #include "trans_history.h"
+#include "test_hkcu.h"
 
 
 #include <boost/test/unit_test.hpp>
@@ -40,7 +41,7 @@ BOOST_AUTO_TEST_CASE( initial_values_manual_url )
 	BOOST_CHECK_EQUAL( expected, actual) ;
 }
 
-// #82: PowerPoint wrote its own language values (0xCA, 0xCB) to Word's key,
+// #82: PowerPoint wrote its own language values (0xCA English, 0xCE Japanese) to Word's key,
 // and Word's Preferences then opened in Japanese with no language selected.
 BOOST_AUTO_TEST_CASE( known_gui_lang_keeps_english )
 {
@@ -53,7 +54,7 @@ BOOST_AUTO_TEST_CASE( known_gui_lang_keeps_japanese )
 BOOST_AUTO_TEST_CASE( known_gui_lang_makes_an_unknown_value_english )
 {
 	BOOST_CHECK_EQUAL( known_gui_lang( 0xCA ), (int)PREF_LANG_ENGLISH ) ;
-	BOOST_CHECK_EQUAL( known_gui_lang( 0xCB ), (int)PREF_LANG_ENGLISH ) ;
+	BOOST_CHECK_EQUAL( known_gui_lang( 0xCE ), (int)PREF_LANG_ENGLISH ) ;
 	BOOST_CHECK_EQUAL( known_gui_lang( -1 ), (int)PREF_LANG_ENGLISH ) ;
 }
 BOOST_AUTO_TEST_SUITE_END()
@@ -61,17 +62,35 @@ BOOST_AUTO_TEST_SUITE_END()
 // #82: OnMenuPreferences corrects the language before opening the dialog.
 // The dialog used to read the registry again, so the dialog showed the
 // uncorrected value (0xCA: neither language button selected).
-// Only fails before the fix where FelixWordInterface\PROPERTIES exists.
 BOOST_AUTO_TEST_SUITE( preferences_dialog_test )
 
-	BOOST_AUTO_TEST_CASE( english_dialog_shows_the_given_properties )
+	// A registry of our own where Word's key holds 0xCA. Without it, the
+	// tests would pass whatever the dialog does on a machine with no such key.
+	struct saved_powerpoint_language
+	{
+		TestHkcu hkcu ;
+
+		saved_powerpoint_language()
+		{
+			app_state saved ;
+			saved.set_preferred_gui_lang( 0xCA ) ;
+			BOOST_REQUIRE( saved.write_to_registry() ) ;
+
+			// Reading it back must work, or the dialog tests prove nothing.
+			app_state read ;
+			BOOST_REQUIRE( read.read_from_registry() ) ;
+			BOOST_REQUIRE_EQUAL( read.get_preferred_gui_lang(), 0xCA ) ;
+		}
+	} ;
+
+	BOOST_FIXTURE_TEST_CASE( english_dialog_shows_the_given_properties, saved_powerpoint_language )
 	{
 		app_state props ;
 		props.set_preferred_gui_lang( 12345 ) ;
 		CPropertiesDlgE dlg( props ) ;
 		BOOST_CHECK_EQUAL( dlg.get_properties().get_preferred_gui_lang(), 12345 ) ;
 	}
-	BOOST_AUTO_TEST_CASE( japanese_dialog_shows_the_given_properties )
+	BOOST_FIXTURE_TEST_CASE( japanese_dialog_shows_the_given_properties, saved_powerpoint_language )
 	{
 		app_state props ;
 		props.set_preferred_gui_lang( 12345 ) ;
