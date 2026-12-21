@@ -3,6 +3,7 @@
 #include "Connect.h"
 #include "toolbar_text.h"
 #include "mode_display.h"
+#include "felix_menu.h"
 
 extern CAddInModule _AtlModule;
 
@@ -337,7 +338,73 @@ namespace
 			return BSTR2wstring( caption ) ;
 		}
 	} ;
+
+	// Office's controls in the menu bar, a menu or a submenu.
+	class office_menu_controls : public menu_controls
+	{
+		office_cmd_bar_ctls m_controls ;
+	public:
+		explicit office_menu_controls( const office_cmd_bar_ctls &controls ) : m_controls( controls )
+		{
+		}
+		office_cmd_bar_ctl item( int position )
+		{
+			return m_controls->Item[ position ] ;
+		}
+		int count()
+		{
+			return m_controls->GetCount() ;
+		}
+		wstring caption( int position )
+		{
+			const _bstr_t text = item( position )->Caption ;
+			return BSTR2wstring( text ) ;
+		}
+		bool is_menu( int position )
+		{
+			return item( position )->GetType() == MSOffice::msoControlPopup ;
+		}
+		void remove( int position )
+		{
+			item( position )->Delete() ;
+		}
+		void add_menu()
+		{
+			m_controls->Add( _variant_t( MSOffice::msoControlPopup ), vtMissing, vtMissing, vtMissing,
+				_variant_t( VARIANT_FALSE ) ) ;	// temporary
+		}
+		void add_button( int position )
+		{
+			m_controls->Add( _variant_t( MSOffice::msoControlButton ), vtMissing, vtMissing,
+				position > count() ? vtMissing : _variant_t( long( position ) ),	// before
+				_variant_t( VARIANT_FALSE ) ) ;	// temporary
+		}
+	} ;
 }
+
+// The items of an Office menu, used again in order.
+class CConnect::office_menu_filler
+{
+	office_menu_controls m_controls ;
+	menu_filler m_filler ;
+public:
+	explicit office_menu_filler( const office_cmd_bar_ctls &controls ) :
+		m_controls( controls ), m_filler( m_controls )
+	{
+	}
+	office_cmd_bar_ctl next_button()
+	{
+		return m_controls.item( m_filler.next_button() ) ;
+	}
+	office_cmd_bar_ctl next_menu()
+	{
+		return m_controls.item( m_filler.next_menu() ) ;
+	}
+	void finish()
+	{
+		m_filler.finish() ;
+	}
+} ;
 
 /*!
 * True if the active window's toolbar and menu show the current mode,
@@ -613,27 +680,15 @@ HRESULT CConnect::add_menu( office_cmd_bars &spCmdBars )
 
 	try
 	{
-		kill_old_menu( spCmdBarCtrls ) ;
+		m_trans_assist_menu_popup = find_menu( spCmdBarCtrls ) ;
 	}
 	catch (CException& e)
 	{
-		logging::log_error("Failed to remove old menu") ;
-		CString message(_T("Failed to remove old menu")) ;
+		logging::log_error("Failed to find the Felix menu") ;
+		CString message(_T("Failed to find the Felix menu")) ;
 		e.add_to_description(message) ;
 		throw CException(e) ;
 	}
-
-	_variant_t vType( MSOffice::msoControlPopup ) ;
-	_variant_t vTemp(VARIANT_FALSE) ; // menu is temporary        
-
-	m_trans_assist_menu_popup = spCmdBarCtrls->Add(
-		vType,					// type
-		vtMissing,				// id
-		vtMissing, 				// parameter
-		vtMissing, 				// before
-		vTemp					// temporary
-		) ;
-
 
 	const wstring felix_caption = felix_menu_caption( toolbar_translation_mode, !! m_properties.get_shortcuts_active() ) ;
 	m_trans_assist_menu_popup->Caption = string2BSTR(felix_caption) ;
@@ -647,6 +702,7 @@ HRESULT CConnect::add_menu( office_cmd_bars &spCmdBars )
 
 	office_cmd_bar_ctls spMenuControls;
 	COM_ENFORCE( spCmdBarPopup->get_Controls(&spMenuControls), _T("Failed to get menu bar controls") ) ;
+	office_menu_filler menu_items( spMenuControls ) ;
 
 	int string_offset = 0 ;
 
@@ -660,62 +716,53 @@ HRESULT CConnect::add_menu( office_cmd_bars &spCmdBars )
 		string_offset += ( IDS_CLASSIC_MENU_ENGLISH_FIRST - IDS_MENU_ENGLISH_FIRST ) ;
 	}
 
-	m_menu_auto_trans = add_menu_item( spMenuControls, 0, IDS_MENU_AUTO_TRANS_SEL + string_offset) ;
+	m_menu_auto_trans = add_menu_item( menu_items, 0, IDS_MENU_AUTO_TRANS_SEL + string_offset) ;
 	ATLASSERT( m_menu_auto_trans ) ;
 
-	m_menu_auto_trans_fuzzy = add_menu_item( spMenuControls, 0, IDS_MENU_AUTO_TRANS_FUZZY + string_offset) ;
+	m_menu_auto_trans_fuzzy = add_menu_item( menu_items, 0, IDS_MENU_AUTO_TRANS_FUZZY + string_offset) ;
 	ATLASSERT( m_menu_auto_trans_fuzzy ) ;
 
-	m_menu_get = add_menu_item( spMenuControls, IDB_GET, IDS_MENU_GET + string_offset) ;
+	m_menu_get = add_menu_item( menu_items, IDB_GET, IDS_MENU_GET + string_offset) ;
 	ATLASSERT( m_menu_get ) ;
 	m_menu_get->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_get_and_next = add_menu_item( spMenuControls, IDB_GET_AND_NEXT, IDS_MENU_GET_AND_NEXT + string_offset) ;
+	m_menu_get_and_next = add_menu_item( menu_items, IDB_GET_AND_NEXT, IDS_MENU_GET_AND_NEXT + string_offset) ;
 	ATLASSERT( m_menu_get_and_next ) ;
 
-	m_menu_set = add_menu_item( spMenuControls, IDB_SET, IDS_MENU_REGISTER + string_offset) ;
+	m_menu_set = add_menu_item( menu_items, IDB_SET, IDS_MENU_REGISTER + string_offset) ;
 	ATLASSERT( m_menu_set ) ;
 	m_menu_set->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_set_and_next = add_menu_item( spMenuControls, IDB_SET_AND_NEXT, IDS_MENU_SET_AND_NEXT + string_offset) ;
+	m_menu_set_and_next = add_menu_item( menu_items, IDB_SET_AND_NEXT, IDS_MENU_SET_AND_NEXT + string_offset) ;
 	ATLASSERT( m_menu_set_and_next ) ;
 
-	m_menu_lookup = add_menu_item( spMenuControls, IDB_LOOKUP, IDS_MENU_LOOKUP + string_offset ) ;
+	m_menu_lookup = add_menu_item( menu_items, IDB_LOOKUP, IDS_MENU_LOOKUP + string_offset ) ;
 	ATLASSERT( m_menu_lookup ) ;
 	m_menu_lookup->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_lookup_next = add_menu_item( spMenuControls, IDB_LOOKUP_NEXT, IDS_MENU_LOOKUP_NEXT + string_offset ) ;
+	m_menu_lookup_next = add_menu_item( menu_items, IDB_LOOKUP_NEXT, IDS_MENU_LOOKUP_NEXT + string_offset ) ;
 	ATLASSERT( m_menu_lookup_next ) ;
 
-	m_menu_extend_lookup = add_menu_item( spMenuControls, 0, IDS_MENU_EXTEND + string_offset ) ;
+	m_menu_extend_lookup = add_menu_item( menu_items, 0, IDS_MENU_EXTEND + string_offset ) ;
 	ATLASSERT( m_menu_extend_lookup ) ;
 
-	m_menu_concordance = add_menu_item( spMenuControls, 0, IDS_MENU_CONCORDANCE + string_offset ) ;
+	m_menu_concordance = add_menu_item( menu_items, 0, IDS_MENU_CONCORDANCE + string_offset ) ;
 	ATLASSERT( m_menu_concordance ) ;
 
-	m_menu_register_gloss = add_menu_item( spMenuControls, 0, IDS_MENU_REGISTER_GLOSS + string_offset ) ;
+	m_menu_register_gloss = add_menu_item( menu_items, 0, IDS_MENU_REGISTER_GLOSS + string_offset ) ;
 	ATLASSERT( m_menu_register_gloss ) ;
 	m_menu_register_gloss->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_delete = add_menu_item( spMenuControls, IDB_DELETE, IDS_MENU_DELETE + string_offset ) ;
+	m_menu_delete = add_menu_item( menu_items, IDB_DELETE, IDS_MENU_DELETE + string_offset ) ;
 	ATLASSERT( m_menu_delete ) ;
 
-	m_menu_next = add_menu_item( spMenuControls, 0, IDS_MENU_NEXT + string_offset ) ;
+	m_menu_next = add_menu_item( menu_items, 0, IDS_MENU_NEXT + string_offset ) ;
 	ATLASSERT( m_menu_next ) ;
 
-	m_menu_prev = add_menu_item( spMenuControls, 0, IDS_MENU_PREV + string_offset ) ;
+	m_menu_prev = add_menu_item( menu_items, 0, IDS_MENU_PREV + string_offset ) ;
 	ATLASSERT( m_menu_prev ) ;
 
-	COM_ENFORCE( spMenuControls->raw_Add(
-		vType,
-		vtMissing,
-		vtMissing,
-		vtMissing,
-		vTemp,
-		&m_gloss_menu_popup
-		),
-		_T("Failed to get controls for menu item") 
-		) ;
+	m_gloss_menu_popup = menu_items.next_menu() ;
 
 	m_gloss_menu_popup->Caption = R2W(IDS_MENU_GET_GLOSS + string_offset) ;
 	m_gloss_menu_popup->DescriptionText = R2W(IDS_MENU_GET_GLOSS_TT + string_offset) ; 
@@ -729,53 +776,56 @@ HRESULT CConnect::add_menu( office_cmd_bars &spCmdBars )
 
 	office_cmd_bar_ctls spGlossMenuControls;
 	COM_ENFORCE( spGlossPopup->get_Controls(&spGlossMenuControls), _T("Failed to get menu bar controls") ) ;
+	office_menu_filler gloss_items( spGlossMenuControls ) ;
 
-	m_menu_entry_0 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_0 + string_offset ) ;
+	m_menu_entry_0 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_0 + string_offset ) ;
 	ATLASSERT( m_menu_entry_0 ) ;
 
-	m_menu_entry_1 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_1 + string_offset ) ;
+	m_menu_entry_1 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_1 + string_offset ) ;
 	ATLASSERT( m_menu_entry_1 ) ;
 
-	m_menu_entry_2 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_2 + string_offset ) ;
+	m_menu_entry_2 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_2 + string_offset ) ;
 	ATLASSERT( m_menu_entry_2 ) ;
 
-	m_menu_entry_3 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_3 + string_offset ) ;
+	m_menu_entry_3 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_3 + string_offset ) ;
 	ATLASSERT( m_menu_entry_3 ) ;
 
-	m_menu_entry_4 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_4 + string_offset ) ;
+	m_menu_entry_4 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_4 + string_offset ) ;
 	ATLASSERT( m_menu_entry_4 ) ;
 
-	m_menu_entry_5 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_5 + string_offset ) ;
+	m_menu_entry_5 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_5 + string_offset ) ;
 	ATLASSERT( m_menu_entry_5 ) ;
 
-	m_menu_entry_6 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_6 + string_offset ) ;
+	m_menu_entry_6 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_6 + string_offset ) ;
 	ATLASSERT( m_menu_entry_6 ) ;
 
-	m_menu_entry_7 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_7 + string_offset ) ;
+	m_menu_entry_7 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_7 + string_offset ) ;
 	ATLASSERT( m_menu_entry_7 ) ;
 
-	m_menu_entry_8 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_8 + string_offset ) ;
+	m_menu_entry_8 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_8 + string_offset ) ;
 	ATLASSERT( m_menu_entry_8 ) ;
 
-	m_menu_entry_9 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_9 + string_offset ) ;
+	m_menu_entry_9 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_9 + string_offset ) ;
 	ATLASSERT( m_menu_entry_9 ) ;
 
-	m_menu_gloss_n = add_menu_item( spGlossMenuControls, IDB_GLOSS_N, IDS_MENU_GLOSS_N + string_offset ) ;
+	m_menu_gloss_n = add_menu_item( gloss_items, IDB_GLOSS_N, IDS_MENU_GLOSS_N + string_offset ) ;
 	ATLASSERT( m_menu_gloss_n ) ;
+	gloss_items.finish() ;
 
-	m_menu_save = add_menu_item( spMenuControls, IDB_SAVE, IDS_MENU_SAVE + string_offset )	;
+	m_menu_save = add_menu_item( menu_items, IDB_SAVE, IDS_MENU_SAVE + string_offset )	;
 	ATLASSERT( m_menu_save ) ;
 	m_menu_save->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_switch = add_menu_item( spMenuControls, IDB_SWITCH_TO_REVIEW, IDS_MENU_TO_REVIEW_MODE + string_offset ) ;
+	m_menu_switch = add_menu_item( menu_items, IDB_SWITCH_TO_REVIEW, IDS_MENU_TO_REVIEW_MODE + string_offset ) ;
 	ATLASSERT( m_menu_switch ) ;
 
-	m_menu_preferences = add_menu_item( spMenuControls, IDB_PROPERTIES, IDS_MENU_PREFERENCES + string_offset ) ;
+	m_menu_preferences = add_menu_item( menu_items, IDB_PROPERTIES, IDS_MENU_PREFERENCES + string_offset ) ;
 	ATLASSERT( m_menu_preferences ) ;
 
-	//m_MenuAnalyze = add_menu_item( spMenuControls, 0, IDS_MENU_ANALYZE ) ;
+	//m_MenuAnalyze = add_menu_item( menu_items, 0, IDS_MENU_ANALYZE ) ;
 	//ATLASSERT( m_MenuAnalyze ) ;
 
+	menu_items.finish() ;
 	advise_menu_items() ;
 
 	return S_OK ;
@@ -784,22 +834,14 @@ HRESULT CConnect::add_menu( office_cmd_bars &spCmdBars )
 
 /*!
 * \brief
-* Adds a specific menu item.
+* Sets up the menu's next item.
 */
-command_button_ptr CConnect::add_menu_item(office_cmd_bar_ctls &controls, int button_id, int string_id )
+command_button_ptr CConnect::add_menu_item(office_menu_filler &items, int button_id, int string_id )
 {
-	office_cmd_bar_ctl spMenuItemCtrl ;
-	_variant_t vTemp(VARIANT_FALSE); // menu is not temporary        
-	COM_ENFORCE( controls->raw_Add(
-		_variant_t( MSOffice::msoControlButton ),
-		vtMissing,
-		vtMissing,
-		vtMissing,
-		vTemp,
-		&spMenuItemCtrl
-		),
-		_T("Failed to get controls for menu item") 
-		) ;
+	const office_cmd_bar_ctl spMenuItemCtrl = items.next_button() ;
+	// It may have been another item before.
+	spMenuItemCtrl->BeginGroup = VARIANT_FALSE ;
+	spMenuItemCtrl->Enabled = VARIANT_TRUE ;
 
 	CComPtr< IDispatch > spDispatch ;
 	_HR_NULL( spMenuItemCtrl->get_Control( &spDispatch ) ) ;
@@ -931,39 +973,17 @@ command_button_ptr CConnect::add_toolbar_item(office_cmd_bar_ctls &controls, int
 }
 
 /*!
-* Removes the old Felix menu.
+* Returns the Felix menu in the menu bar, adding it if it isn't there, with
+* our events disconnected from its items. See felix_menu.h for why it isn't
+* deleted and made again.
 */
-void CConnect::kill_old_menu(office_cmd_bar_ctls controls)
+office_cmd_bar_ctl CConnect::find_menu( office_cmd_bar_ctls menu_bar )
 {
-	logging::log_debug("kill_old_menu") ;
-	int menu_count = 0 ;
-	_HR( controls->get_Count( &menu_count ) ) ;
-
-	// 1-based index for COM
-	int i = 1 ;
-	while ( i <= menu_count )
-	{
-		office_cmd_bar_ctl current_command_bar = controls->Item[ i ] ;
-
-		_bstr_t caption = current_command_bar->Caption ;
-
-		TRACE( caption ) ;
-
-		if ( is_felix_menu( BSTR2wstring( caption ) ) )
-		{
-			ATLTRACE( "YEEHAW!!\n" ) ;
-			current_command_bar->Delete() ;
-			--menu_count ;
-		}
-		else
-		{
-			++i ;
-		}
-
-		caption = L"" ;
-	}
+	logging::log_debug("find_menu") ;
 
 	unadvise_menu_items() ;
+	office_menu_controls controls( menu_bar ) ;
+	return controls.item( find_felix_menu( controls ) ) ;
 }
 
 /*!
@@ -1446,18 +1466,7 @@ HRESULT CConnect::add_classic_menu( office_cmd_bars &spCmdBars )
 	office_cmd_bar_ctls spCmdBarCtrls;
 	COM_ENFORCE( spActiveMenuBar->get_Controls(&spCmdBarCtrls), _T("Failed to get menu bar controls") ) ;
 
-	kill_old_menu( spCmdBarCtrls ) ;
-
-	_variant_t vType( MSOffice::msoControlPopup ) ;
-	_variant_t vTemp(VARIANT_FALSE) ; // menu is temporary        
-	COM_ENFORCE( spCmdBarCtrls->raw_Add( 
-		vType,									// type
-		vtMissing,								// id
-		vtMissing, 								// parameter
-		vtMissing, 								// before
-		vTemp, 			// temporary
-		&m_trans_assist_menu_popup ), 			// the control
-		_T("Failed to add popup menu") ) ;
+	m_trans_assist_menu_popup = find_menu( spCmdBarCtrls ) ;
 
 	const wstring felix_caption = felix_menu_caption( toolbar_classic_mode, !! m_properties.get_shortcuts_active() ) ;
 	_HR_RET( m_trans_assist_menu_popup->put_Caption( string2BSTR( felix_caption ) ) ) ;
@@ -1471,6 +1480,7 @@ HRESULT CConnect::add_classic_menu( office_cmd_bars &spCmdBars )
 
 	office_cmd_bar_ctls spMenuControls;
 	COM_ENFORCE( spCmdBarPopup->get_Controls(&spMenuControls), _T("Failed to get menu bar controls") ) ;
+	office_menu_filler menu_items( spMenuControls ) ;
 
 	int string_offset = 0 ;
 
@@ -1484,62 +1494,53 @@ HRESULT CConnect::add_classic_menu( office_cmd_bars &spCmdBars )
 		string_offset += ( IDS_CLASSIC_MENU_ENGLISH_FIRST - IDS_MENU_ENGLISH_FIRST ) ;
 	}
 
-	m_menu_auto_trans = add_menu_item( spMenuControls, 0, IDS_MENU_AUTO_TRANS_SEL + string_offset) ;
+	m_menu_auto_trans = add_menu_item( menu_items, 0, IDS_MENU_AUTO_TRANS_SEL + string_offset) ;
 	ATLASSERT( m_menu_auto_trans ) ;
 
-	m_menu_auto_trans_fuzzy = add_menu_item( spMenuControls, 0, IDS_MENU_AUTO_TRANS_FUZZY + string_offset) ;
+	m_menu_auto_trans_fuzzy = add_menu_item( menu_items, 0, IDS_MENU_AUTO_TRANS_FUZZY + string_offset) ;
 	ATLASSERT( m_menu_auto_trans_fuzzy ) ;
 
-	m_menu_get = add_menu_item( spMenuControls, IDB_GET, IDS_MENU_GET + string_offset) ;
+	m_menu_get = add_menu_item( menu_items, IDB_GET, IDS_MENU_GET + string_offset) ;
 	ATLASSERT( m_menu_get ) ;
 	m_menu_get->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_get_and_next = add_menu_item( spMenuControls, IDB_GET_AND_NEXT, IDS_MENU_GET_AND_NEXT + string_offset) ;
+	m_menu_get_and_next = add_menu_item( menu_items, IDB_GET_AND_NEXT, IDS_MENU_GET_AND_NEXT + string_offset) ;
 	ATLASSERT( m_menu_get_and_next ) ;
 
-	m_menu_set = add_menu_item( spMenuControls, IDB_SET, IDS_MENU_REGISTER + string_offset) ;
+	m_menu_set = add_menu_item( menu_items, IDB_SET, IDS_MENU_REGISTER + string_offset) ;
 	ATLASSERT( m_menu_set ) ;
 	m_menu_set->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_set_and_next = add_menu_item( spMenuControls, IDB_SET_AND_NEXT, IDS_MENU_SET_AND_NEXT + string_offset) ;
+	m_menu_set_and_next = add_menu_item( menu_items, IDB_SET_AND_NEXT, IDS_MENU_SET_AND_NEXT + string_offset) ;
 	ATLASSERT( m_menu_set_and_next ) ;
 
-	m_menu_lookup = add_menu_item( spMenuControls, IDB_LOOKUP, IDS_MENU_LOOKUP + string_offset ) ;
+	m_menu_lookup = add_menu_item( menu_items, IDB_LOOKUP, IDS_MENU_LOOKUP + string_offset ) ;
 	ATLASSERT( m_menu_lookup ) ;
 	m_menu_lookup->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_lookup_next = add_menu_item( spMenuControls, IDB_LOOKUP_NEXT, IDS_MENU_LOOKUP_NEXT + string_offset ) ;
+	m_menu_lookup_next = add_menu_item( menu_items, IDB_LOOKUP_NEXT, IDS_MENU_LOOKUP_NEXT + string_offset ) ;
 	ATLASSERT( m_menu_lookup_next ) ;
 
-	m_menu_extend_lookup = add_menu_item( spMenuControls, 0, IDS_MENU_EXTEND + string_offset ) ;
+	m_menu_extend_lookup = add_menu_item( menu_items, 0, IDS_MENU_EXTEND + string_offset ) ;
 	ATLASSERT( m_menu_extend_lookup ) ;
 
-	m_menu_concordance = add_menu_item( spMenuControls, 0, IDS_MENU_CONCORDANCE + string_offset ) ;
+	m_menu_concordance = add_menu_item( menu_items, 0, IDS_MENU_CONCORDANCE + string_offset ) ;
 	ATLASSERT( m_menu_concordance ) ;
 
-	m_menu_register_gloss = add_menu_item( spMenuControls, 0, IDS_MENU_REGISTER_GLOSS + string_offset ) ;
+	m_menu_register_gloss = add_menu_item( menu_items, 0, IDS_MENU_REGISTER_GLOSS + string_offset ) ;
 	ATLASSERT( m_menu_register_gloss ) ;
 	m_menu_register_gloss->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_delete = add_menu_item( spMenuControls, IDB_DELETE, IDS_MENU_DELETE + string_offset ) ;
+	m_menu_delete = add_menu_item( menu_items, IDB_DELETE, IDS_MENU_DELETE + string_offset ) ;
 	ATLASSERT( m_menu_delete ) ;
 
-	m_menu_next = add_menu_item( spMenuControls, 0, IDS_MENU_NEXT + string_offset ) ;
+	m_menu_next = add_menu_item( menu_items, 0, IDS_MENU_NEXT + string_offset ) ;
 	ATLASSERT( m_menu_next ) ;
 
-	m_menu_prev = add_menu_item( spMenuControls, 0, IDS_MENU_PREV + string_offset ) ;
+	m_menu_prev = add_menu_item( menu_items, 0, IDS_MENU_PREV + string_offset ) ;
 	ATLASSERT( m_menu_prev ) ;
 
-	COM_ENFORCE( spMenuControls->raw_Add(
-		vType,
-		vtMissing,
-		vtMissing,
-		vtMissing,
-		vTemp,
-		&m_gloss_menu_popup
-		),
-		_T("Failed to get controls for menu item") 
-		) ;
+	m_gloss_menu_popup = menu_items.next_menu() ;
 
 	CStringW caption ; caption.LoadString( IDS_MENU_GET_GLOSS + string_offset ) ;
 	CStringW tooltip ; tooltip.LoadString( IDS_MENU_GET_GLOSS_TT + string_offset ) ;
@@ -1555,63 +1556,66 @@ HRESULT CConnect::add_classic_menu( office_cmd_bars &spCmdBars )
 
 	office_cmd_bar_ctls spGlossMenuControls;
 	COM_ENFORCE( spGlossPopup->get_Controls(&spGlossMenuControls), _T("Failed to get menu bar controls") ) ;
+	office_menu_filler gloss_items( spGlossMenuControls ) ;
 
-	m_menu_entry_0 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_0 + string_offset ) ;
+	m_menu_entry_0 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_0 + string_offset ) ;
 	ATLASSERT( m_menu_entry_0 ) ;
 
-	m_menu_entry_1 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_1 + string_offset ) ;
+	m_menu_entry_1 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_1 + string_offset ) ;
 	ATLASSERT( m_menu_entry_1 ) ;
 
-	m_menu_entry_2 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_2 + string_offset ) ;
+	m_menu_entry_2 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_2 + string_offset ) ;
 	ATLASSERT( m_menu_entry_2 ) ;
 
-	m_menu_entry_3 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_3 + string_offset ) ;
+	m_menu_entry_3 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_3 + string_offset ) ;
 	ATLASSERT( m_menu_entry_3 ) ;
 
-	m_menu_entry_4 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_4 + string_offset ) ;
+	m_menu_entry_4 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_4 + string_offset ) ;
 	ATLASSERT( m_menu_entry_4 ) ;
 
-	m_menu_entry_5 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_5 + string_offset ) ;
+	m_menu_entry_5 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_5 + string_offset ) ;
 	ATLASSERT( m_menu_entry_5 ) ;
 
-	m_menu_entry_6 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_6 + string_offset ) ;
+	m_menu_entry_6 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_6 + string_offset ) ;
 	ATLASSERT( m_menu_entry_6 ) ;
 
-	m_menu_entry_7 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_7 + string_offset ) ;
+	m_menu_entry_7 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_7 + string_offset ) ;
 	ATLASSERT( m_menu_entry_7 ) ;
 
-	m_menu_entry_8 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_8 + string_offset ) ;
+	m_menu_entry_8 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_8 + string_offset ) ;
 	ATLASSERT( m_menu_entry_8 ) ;
 
-	m_menu_entry_9 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_9 + string_offset ) ;
+	m_menu_entry_9 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_9 + string_offset ) ;
 	ATLASSERT( m_menu_entry_9 ) ;
 
-	m_menu_gloss_n = add_menu_item( spGlossMenuControls, IDB_GLOSS_N, IDS_MENU_GLOSS_N + string_offset ) ;
+	m_menu_gloss_n = add_menu_item( gloss_items, IDB_GLOSS_N, IDS_MENU_GLOSS_N + string_offset ) ;
 	ATLASSERT( m_menu_gloss_n ) ;
+	gloss_items.finish() ;
 
-	m_menu_lookup_trans = add_menu_item( spMenuControls, IDB_LOOKUP_TRANS, IDS_MENU_LOOKUP_TRANS + string_offset ) ;
+	m_menu_lookup_trans = add_menu_item( menu_items, IDB_LOOKUP_TRANS, IDS_MENU_LOOKUP_TRANS + string_offset ) ;
 	ATLASSERT( m_menu_lookup_trans ) ;
 	m_menu_lookup_trans->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_lookup_next_trans = add_menu_item( spMenuControls, IDB_LOOKUP_NEXT_TRANS, IDS_MENU_LOOKUP_NEXT_TRANS + string_offset ) ;
+	m_menu_lookup_next_trans = add_menu_item( menu_items, IDB_LOOKUP_NEXT_TRANS, IDS_MENU_LOOKUP_NEXT_TRANS + string_offset ) ;
 	ATLASSERT( m_menu_lookup_next_trans ) ;
 
-	m_menu_trans_concordance = add_menu_item( spMenuControls, 0, IDS_MENU_CONCORDANCE_TRANS + string_offset ) ;
+	m_menu_trans_concordance = add_menu_item( menu_items, 0, IDS_MENU_CONCORDANCE_TRANS + string_offset ) ;
 	ATLASSERT( m_menu_trans_concordance ) ;
 
-	m_menu_correct_trans = add_menu_item( spMenuControls, IDB_CORRECT, IDS_MENU_CORRECT_TRANS + string_offset ) ;
+	m_menu_correct_trans = add_menu_item( menu_items, IDB_CORRECT, IDS_MENU_CORRECT_TRANS + string_offset ) ;
 	ATLASSERT( m_menu_correct_trans ) ;
 
-	m_menu_extend_trans_lookup = add_menu_item( spMenuControls, 0, IDS_MENU_EXTEND_TRANS + string_offset ) ;
+	m_menu_extend_trans_lookup = add_menu_item( menu_items, 0, IDS_MENU_EXTEND_TRANS + string_offset ) ;
 	ATLASSERT( m_menu_extend_trans_lookup ) ;
 
-	m_menu_save = add_menu_item( spMenuControls, IDB_SAVE, IDS_MENU_SAVE + string_offset )	;
+	m_menu_save = add_menu_item( menu_items, IDB_SAVE, IDS_MENU_SAVE + string_offset )	;
 	ATLASSERT( m_menu_save ) ;
 	m_menu_save->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_preferences = add_menu_item( spMenuControls, IDB_PROPERTIES, IDS_MENU_PREFERENCES + string_offset ) ;
+	m_menu_preferences = add_menu_item( menu_items, IDB_PROPERTIES, IDS_MENU_PREFERENCES + string_offset ) ;
 	ATLASSERT( m_menu_preferences ) ;
 
+	menu_items.finish() ;
 	advise_menu_items() ;
 
 	return S_OK ;
@@ -1716,18 +1720,7 @@ HRESULT CConnect::add_menu_review(office_cmd_bars & spCmdBars)
 	office_cmd_bar_ctls spCmdBarCtrls;
 	COM_ENFORCE( spActiveMenuBar->get_Controls(&spCmdBarCtrls), _T("Failed to get menu bar controls") ) ;
 
-	kill_old_menu( spCmdBarCtrls ) ;
-
-	_variant_t vType( MSOffice::msoControlPopup ) ;
-	_variant_t vTemp(VARIANT_FALSE) ; // menu is temporary        
-	COM_ENFORCE( spCmdBarCtrls->raw_Add( 
-		vType,									// type
-		vtMissing,								// id
-		vtMissing, 								// parameter
-		vtMissing, 								// before
-		vTemp, 			// temporary
-		&m_trans_assist_menu_popup ), 			// the control
-		_T("Failed to add popup menu") ) ;
+	m_trans_assist_menu_popup = find_menu( spCmdBarCtrls ) ;
 
 
 	const wstring felix_caption = felix_menu_caption( toolbar_review_mode, !! m_properties.get_shortcuts_active() ) ;
@@ -1742,6 +1735,7 @@ HRESULT CConnect::add_menu_review(office_cmd_bars & spCmdBars)
 
 	office_cmd_bar_ctls spMenuControls;
 	COM_ENFORCE( spCmdBarPopup->get_Controls(&spMenuControls), _T("Failed to get menu bar controls") ) ;
+	office_menu_filler menu_items( spMenuControls ) ;
 
 	int string_offset = 0 ;
 
@@ -1755,63 +1749,54 @@ HRESULT CConnect::add_menu_review(office_cmd_bars & spCmdBars)
 		string_offset += ( IDS_CLASSIC_MENU_ENGLISH_FIRST - IDS_MENU_ENGLISH_FIRST ) ;
 	}
 
-	m_menu_auto_trans = add_menu_item( spMenuControls, 0, IDS_MENU_MEMORY_TO_TRANS + string_offset) ;
+	m_menu_auto_trans = add_menu_item( menu_items, 0, IDS_MENU_MEMORY_TO_TRANS + string_offset) ;
 	ATLASSERT( m_menu_auto_trans ) ;
 
-	m_menu_auto_trans_fuzzy = add_menu_item( spMenuControls, 0, IDS_MENU_TRANS_TO_MEMORY + string_offset) ;
+	m_menu_auto_trans_fuzzy = add_menu_item( menu_items, 0, IDS_MENU_TRANS_TO_MEMORY + string_offset) ;
 	ATLASSERT( m_menu_auto_trans_fuzzy ) ;
 
-	m_menu_get = add_menu_item( spMenuControls, IDB_RESTORE, IDS_MENU_RESTORE + string_offset) ;
+	m_menu_get = add_menu_item( menu_items, IDB_RESTORE, IDS_MENU_RESTORE + string_offset) ;
 	ATLASSERT( m_menu_get ) ;
 	m_menu_get->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_get_and_next = add_menu_item( spMenuControls, IDB_RESTORE_AND_NEXT, IDS_MENU_RESTORE_AND_NEXT + string_offset) ;
+	m_menu_get_and_next = add_menu_item( menu_items, IDB_RESTORE_AND_NEXT, IDS_MENU_RESTORE_AND_NEXT + string_offset) ;
 	ATLASSERT( m_menu_get_and_next ) ;
 
-	m_menu_set = add_menu_item( spMenuControls, IDB_CORRECT, IDS_MENU_CORRECT_TRANS + string_offset) ;
+	m_menu_set = add_menu_item( menu_items, IDB_CORRECT, IDS_MENU_CORRECT_TRANS + string_offset) ;
 	ATLASSERT( m_menu_set ) ;
 	m_menu_set->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_set_and_next = add_menu_item( spMenuControls, IDB_CORRECT_AND_NEXT, IDS_MENU_CORRECT_AND_NEXT + string_offset) ;
+	m_menu_set_and_next = add_menu_item( menu_items, IDB_CORRECT_AND_NEXT, IDS_MENU_CORRECT_AND_NEXT + string_offset) ;
 	ATLASSERT( m_menu_set_and_next ) ;
 
-	m_menu_lookup = add_menu_item( spMenuControls, IDB_LOOKUP_TRANS, IDS_MENU_LOOKUP_TRANS + string_offset ) ;
+	m_menu_lookup = add_menu_item( menu_items, IDB_LOOKUP_TRANS, IDS_MENU_LOOKUP_TRANS + string_offset ) ;
 	ATLASSERT( m_menu_lookup ) ;
 	m_menu_lookup->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_lookup_next = add_menu_item( spMenuControls, IDB_LOOKUP_NEXT_TRANS, IDS_MENU_LOOKUP_NEXT_TRANS + string_offset ) ;
+	m_menu_lookup_next = add_menu_item( menu_items, IDB_LOOKUP_NEXT_TRANS, IDS_MENU_LOOKUP_NEXT_TRANS + string_offset ) ;
 	ATLASSERT( m_menu_lookup_next ) ;
 
-	m_menu_extend_lookup = add_menu_item( spMenuControls, 0, IDS_MENU_EXTEND + string_offset ) ;
+	m_menu_extend_lookup = add_menu_item( menu_items, 0, IDS_MENU_EXTEND + string_offset ) ;
 	ATLASSERT( m_menu_extend_lookup ) ;
 
-	m_menu_concordance = add_menu_item( spMenuControls, 0, IDS_MENU_CONCORDANCE + string_offset ) ;
+	m_menu_concordance = add_menu_item( menu_items, 0, IDS_MENU_CONCORDANCE + string_offset ) ;
 	ATLASSERT( m_menu_concordance ) ;
 
-	m_menu_register_gloss = add_menu_item( spMenuControls, 0, IDS_MENU_REGISTER_GLOSS + string_offset ) ;
+	m_menu_register_gloss = add_menu_item( menu_items, 0, IDS_MENU_REGISTER_GLOSS + string_offset ) ;
 	ATLASSERT( m_menu_register_gloss ) ;
 
 	m_menu_register_gloss->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_delete = add_menu_item( spMenuControls, IDB_DELETE, IDS_MENU_DELETE + string_offset ) ;
+	m_menu_delete = add_menu_item( menu_items, IDB_DELETE, IDS_MENU_DELETE + string_offset ) ;
 	ATLASSERT( m_menu_delete ) ;
 
-	m_menu_next = add_menu_item( spMenuControls, 0, IDS_MENU_NEXT + string_offset ) ;
+	m_menu_next = add_menu_item( menu_items, 0, IDS_MENU_NEXT + string_offset ) ;
 	ATLASSERT( m_menu_next ) ;
 
-	m_menu_prev = add_menu_item( spMenuControls, 0, IDS_MENU_PREV + string_offset ) ;
+	m_menu_prev = add_menu_item( menu_items, 0, IDS_MENU_PREV + string_offset ) ;
 	ATLASSERT( m_menu_prev ) ;
 
-	COM_ENFORCE( spMenuControls->raw_Add(
-		vType,
-		vtMissing,
-		vtMissing,
-		vtMissing,
-		vTemp,
-		&m_gloss_menu_popup
-		),
-		_T("Failed to get controls for menu item") 
-		) ;
+	m_gloss_menu_popup = menu_items.next_menu() ;
 
 	CStringW caption ; caption.LoadString( IDS_MENU_GET_GLOSS + string_offset ) ;
 	CStringW tooltip ; tooltip.LoadString( IDS_MENU_GET_GLOSS_TT + string_offset ) ;
@@ -1827,50 +1812,53 @@ HRESULT CConnect::add_menu_review(office_cmd_bars & spCmdBars)
 
 	office_cmd_bar_ctls spGlossMenuControls;
 	COM_ENFORCE( spGlossPopup->get_Controls(&spGlossMenuControls), _T("Failed to get menu bar controls") ) ;
+	office_menu_filler gloss_items( spGlossMenuControls ) ;
 
-	m_menu_entry_0 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_0 + string_offset ) ;
+	m_menu_entry_0 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_0 + string_offset ) ;
 	ATLASSERT( m_menu_entry_0 ) ;
 
-	m_menu_entry_1 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_1 + string_offset ) ;
+	m_menu_entry_1 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_1 + string_offset ) ;
 	ATLASSERT( m_menu_entry_1 ) ;
 
-	m_menu_entry_2 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_2 + string_offset ) ;
+	m_menu_entry_2 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_2 + string_offset ) ;
 	ATLASSERT( m_menu_entry_2 ) ;
 
-	m_menu_entry_3 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_3 + string_offset ) ;
+	m_menu_entry_3 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_3 + string_offset ) ;
 	ATLASSERT( m_menu_entry_3 ) ;
 
-	m_menu_entry_4 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_4 + string_offset ) ;
+	m_menu_entry_4 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_4 + string_offset ) ;
 	ATLASSERT( m_menu_entry_4 ) ;
 
-	m_menu_entry_5 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_5 + string_offset ) ;
+	m_menu_entry_5 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_5 + string_offset ) ;
 	ATLASSERT( m_menu_entry_5 ) ;
 
-	m_menu_entry_6 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_6 + string_offset ) ;
+	m_menu_entry_6 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_6 + string_offset ) ;
 	ATLASSERT( m_menu_entry_6 ) ;
 
-	m_menu_entry_7 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_7 + string_offset ) ;
+	m_menu_entry_7 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_7 + string_offset ) ;
 	ATLASSERT( m_menu_entry_7 ) ;
 
-	m_menu_entry_8 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_8 + string_offset ) ;
+	m_menu_entry_8 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_8 + string_offset ) ;
 	ATLASSERT( m_menu_entry_8 ) ;
 
-	m_menu_entry_9 = add_menu_item( spGlossMenuControls, 0, IDS_MENU_ENTRY_9 + string_offset ) ;
+	m_menu_entry_9 = add_menu_item( gloss_items, 0, IDS_MENU_ENTRY_9 + string_offset ) ;
 	ATLASSERT( m_menu_entry_9 ) ;
 
-	m_menu_gloss_n = add_menu_item( spGlossMenuControls, IDB_GLOSS_N, IDS_MENU_GLOSS_N + string_offset ) ;
+	m_menu_gloss_n = add_menu_item( gloss_items, IDB_GLOSS_N, IDS_MENU_GLOSS_N + string_offset ) ;
 	ATLASSERT( m_menu_gloss_n ) ;
+	gloss_items.finish() ;
 
-	m_menu_save = add_menu_item( spMenuControls, IDB_SAVE, IDS_MENU_SAVE + string_offset )	;
+	m_menu_save = add_menu_item( menu_items, IDB_SAVE, IDS_MENU_SAVE + string_offset )	;
 	ATLASSERT( m_menu_save ) ;
 	m_menu_save->put_BeginGroup( VARIANT_TRUE ) ;
 
-	m_menu_switch = add_menu_item( spMenuControls, IDB_SWITCH_TO_TRANS, IDS_MENU_TO_TRANS_MODE + string_offset ) ;
+	m_menu_switch = add_menu_item( menu_items, IDB_SWITCH_TO_TRANS, IDS_MENU_TO_TRANS_MODE + string_offset ) ;
 	ATLASSERT( m_menu_switch ) ;
 
-	m_menu_preferences = add_menu_item( spMenuControls, IDB_PROPERTIES, IDS_MENU_PREFERENCES + string_offset ) ;
+	m_menu_preferences = add_menu_item( menu_items, IDB_PROPERTIES, IDS_MENU_PREFERENCES + string_offset ) ;
 	ATLASSERT( m_menu_preferences ) ;
 
+	menu_items.finish() ;
 	advise_menu_items() ;
 
 	return S_OK ;

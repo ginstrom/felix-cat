@@ -492,7 +492,8 @@ public:
 	HRESULT add_classic_menu( office_cmd_bars &spCmdBars ) ;
 
 	command_button_ptr add_toolbar_item( office_cmd_bar_ctls &controls, int button_id, int string_id );
-	command_button_ptr add_menu_item( office_cmd_bar_ctls &controls, int button_id, int string_id) ;
+	class office_menu_filler ;
+	command_button_ptr add_menu_item( office_menu_filler &items, int button_id, int string_id) ;
 
 	void unadvise_button_items();
 	void unadvise_document_events();
@@ -519,7 +520,7 @@ public:
 	HRESULT unadvise_menu_items();
 	HRESULT advise_menu_items();
 	void persist_app_state();
-	void kill_old_menu( office_cmd_bar_ctls controls );
+	office_cmd_bar_ctl find_menu( office_cmd_bar_ctls menu_bar );
 
 
 

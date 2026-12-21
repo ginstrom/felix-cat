@@ -271,6 +271,9 @@
     <ClInclude Include="ClipboardBackup.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="felix_menu.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\common\config_file.h">
       <Filter>Header Files</Filter>
     </ClInclude>
