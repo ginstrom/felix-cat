@@ -32,6 +32,7 @@ And Rebuild.
 #include "key_mapper_word.h"
 #include "deferred_key_mapper.h"
 #include "window_controls.h"
+#include "mode_display.h"
 
 // static const GUID DIID__CommandBarButtonEvents = {0x000C0351,0x0000,0x0000,{0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x46}};
 //static const GUID DIID_ApplicationEvents2 =
@@ -259,7 +260,8 @@ class ATL_NO_VTABLE CConnect :
 
 	public MenuAnalyzeEventImpl,
 
-	public window_controls
+	public window_controls,
+	public mode_menus
 {
 
 	IDispatchPtr	m_pAddInInstance;
@@ -495,10 +497,12 @@ public:
 	void unadvise_button_items();
 	void unadvise_document_events();
 	void advise_document_events();
+	// mode_menus: makes the Felix menu again in the active window
 	void switch_to_review_menu();
 	void switch_to_translation_menu();
-	void switch_to_new_menu();
 	void switch_to_classic_menu();
+
+	void switch_to_new_menu();
 	void switch_to_classic_toolbar();
 	bool set_button_image( command_button_ptr &button, const int image_id );
 

@@ -1649,14 +1649,8 @@ void CConnect::on_toggle_shortcuts(BOOL shortcuts_enabled)
 		m_properties.write_to_registry() ;
 		logging::log_debug("toggle shortcuts") ;
 
-		if ( m_controller->is_translation_mode() ) 
-		{
-			this->switch_to_translation_menu() ;
-		}
-		else
-		{
-			this->switch_to_review_menu() ;
-		}
+		switch_to_mode_menu( *this,
+			current_toolbar_mode( !! m_properties.get_classic_if(), m_controller->is_translation_mode() ) ) ;
 	}
 	catch (CException& e)
 	{
