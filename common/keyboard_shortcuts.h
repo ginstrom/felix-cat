@@ -159,6 +159,9 @@ namespace shortcuts
 		// that is for the user's own toggles, and saves the state again.
 		void set_shortcuts_enabled(bool enabled);
 
+		// Turns the shortcuts on or off for the user: calls m_on_toggle_shortcuts.
+		void toggle_shortcuts();
+
 		void add_shortcut( shortcut_ptr shortcut );
 		bool receive_keypress(bool ctrl_pressed, bool alt_pressed, wchar_t key);
 

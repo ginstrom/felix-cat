@@ -12,7 +12,6 @@ using namespace except ;
 
 HHOOK	hkb ;
 shortcuts::KeyboardShortcuts *hook_keys ;
-static bool shortcuts_enabled = true ;
 
 /*!
  * Get the Excel interface.
@@ -58,31 +57,14 @@ LRESULT __declspec(dllexport)__stdcall  CALLBACK KeyboardProc(int nCode,
 	const bool control_key_pressed = control_key_is_pressed() ;
 	const bool alt_key_pressed = alt_key_is_pressed(wKeystrokeMsg) ;
 
-	if (control_key_pressed && alt_key_pressed && wParam == VK_F9)
-	{
-		logging::log_debug("Excel hook: Ctrl+Alt+F9 toggled keyboard shortcuts") ;
-		shortcuts_enabled = ! shortcuts_enabled ;
-		return 1 ;
-	}
-	else if (! shortcuts_enabled)
-	{
-		shortcuts::log_hook_pass_on( "shortcuts off", wParam, wKeystrokeMsg ) ;
-		return CallNextHookEx(hkb, nCode, wParam, lParam); 
-	}
-
 	if (hook_keys->receive_keypress(control_key_pressed, alt_key_pressed, static_cast<wchar_t>(wParam)))
 	{
 		return 1 ;
 	}
-	shortcuts::log_hook_pass_on( "not mapped or declined", wParam, wKeystrokeMsg ) ;
+	shortcuts::log_hook_pass_on( hook_keys->m_shortcuts_enabled ? "not mapped or declined" : "shortcuts off", wParam, wKeystrokeMsg ) ;
 	return CallNextHookEx(hkb, nCode, wParam, lParam); 
 
 	/*
-	if (! shortcuts_enabled)
-	{
-		return CallNextHookEx(hkb, nCode, wParam, lParam); 
-	}
-
 #ifdef _DEBUG
 	if ( control_key_pressed && wParam == VK_F2 )
 	{
