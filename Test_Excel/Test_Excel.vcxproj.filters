@@ -84,6 +84,9 @@
     <ClCompile Include="..\common\DispatchWrapper.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="menu_text_test.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="excel_scan_bounds_test.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -168,6 +171,18 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\ExcelAssist\ExcelAssist\excel_application.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ExcelAssist\ExcelAssist\menu_text.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="menu_text_target_fake.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\common\window_controls.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\common\window_controls_fake.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\ExcelAssist\ExcelAssist\excel_scan_bounds.h">

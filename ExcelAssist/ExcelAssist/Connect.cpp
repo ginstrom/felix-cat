@@ -14,6 +14,7 @@
 #include "logging.h"
 #include "input_device_file.h"
 #include "manual_urls.h"
+#include "menu_text.h"
 #include "output_device.h"
 
 #define CATCH_C_EXCEPTIONS(_msg) catch ( std::exception &e ) { handle_exception(e, _msg) ; }
@@ -225,7 +226,7 @@ STDMETHODIMP CConnect::OnConnection(IDispatch *pApplication,
 				_T("The Excel interface may not function properly.\r\nOnConnection"), _T("Initialization Error"), MB_OK ) ;
 		}
 
-		setMenuStrings( m_properties.get_preferred_gui_lang() ) ;
+		setMenuStringsAtStartup() ;
 
 		load_keyboard_shortcuts() ;
 		m_mapper.m_target = &m_excelIF ;
@@ -392,6 +393,18 @@ void CConnect::on_toggle_shortcuts(BOOL shortcuts_enabled)
 		logging::log_exception(e) ;
 		ATLASSERT("Failed to handle toggle shortcut" && FALSE) ;
 	}
+	// This is called from the keyboard hook: no error may leave it.
+	catch (std::exception& e)
+	{
+		logging::log_error("Failed to handle toggle-shortcut command (std::exception)") ;
+		logging::log_error(e.what()) ;
+		ATLASSERT("Failed to handle toggle shortcut" && FALSE) ;
+	}
+	catch ( ... )
+	{
+		logging::log_error("Failed to handle toggle-shortcut command (unknown error)") ;
+		ATLASSERT("Failed to handle toggle shortcut" && FALSE) ;
+	}
 }
 /*!
 * Puts up an error box if the HRESULT is failure.
@@ -499,86 +512,135 @@ void CConnect::killOldMenu(void)
 	}	
 }
 
+namespace
+{
+	// Puts the menu's text on the Office menu.
+	class office_menu : public menu_text_target
+	{
+		CAppStrings &m_strings ;
+		MSOffice::CommandBarControl *m_menu ;
+		const _bstr_t m_state_tag ;
+
+		office_menu( const office_menu & ) ;
+		office_menu &operator=( const office_menu & ) ;
+
+		static void set_text( MSOffice::CommandBarControl *control, const _bstr_t &caption, const _bstr_t &tooltip )
+		{
+			control->Caption = caption ;
+			control->TooltipText = tooltip ;
+		}
+		// The caption and tooltip under the same key in the string file.
+		void set_text( MSOffice::CommandBarControl *control, const wchar_t *key )
+		{
+			set_text( control, m_strings.get_string( key ), m_strings.get_tt_string( key ) ) ;
+		}
+	public:
+		// CConnect's menu items, which must outlive this object.
+		MSOffice::CommandBarControl *m_items[ menu_text_item_count ] ;
+
+		office_menu( CAppStrings &strings, MSOffice::CommandBarControl *menu, const _bstr_t &state_tag ) :
+			m_strings( strings ), m_menu( menu ), m_state_tag( state_tag ), m_items()
+		{
+		}
+
+		void set_item_text( menu_text_item item )
+		{
+			MSOffice::CommandBarControl *control = m_items[ item ] ;
+			if ( control == NULL )
+			{
+				_com_issue_error( E_POINTER ) ;
+			}
+
+			switch ( item )
+			{
+			case menu_add_gloss:			set_text( control, L"add_gloss" ) ; break ;
+			case menu_add_memory:			set_text( control, L"add_memory" ) ; break ;
+			case menu_lookup:				set_text( control, L"lookup" ) ; break ;
+			case menu_lookup_next:			set_text( control, L"lookup_next" ) ; break ;
+			case menu_set:					set_text( control, L"set" ) ; break ;
+			case menu_set_and_next:			set_text( control, L"set_and_next" ) ; break ;
+			case menu_get:					set_text( control, L"get" ) ; break ;
+			case menu_get_and_next:			set_text( control, L"get_and_next" ) ; break ;
+			case menu_next:					set_text( control, L"next" ) ; break ;
+			case menu_prev:					set_text( control, L"prev" ) ; break ;
+			case menu_auto_trans_sel:		set_text( control, L"auto_trans_sel" ) ; break ;
+			case menu_auto_trans_sheet:		set_text( control, L"auto_trans_sheet" ) ; break ;
+			case menu_auto_trans_workbook:	set_text( control, L"auto_trans_all" ) ; break ;
+			case menu_switch_lang:			set_text( control, L"switch_lang" ) ; break ;
+			case menu_preferences:			set_text( control, L"properties" ) ; break ;
+			// The submenus have no tooltip.
+			case menu_gloss_popup:			control->Caption = m_strings.get_string( L"gloss" ) ; break ;
+			case menu_auto_popup:			control->Caption = m_strings.get_string( L"auto_trans" ) ; break ;
+			default:
+				{
+					const int entry = item - menu_gloss_entry_1 + 1 ;
+					ATLASSERT( entry >= 1 && entry <= 10 ) ;
+					const _bstr_t seed_text = m_strings.get_string( L"entry" ) ;
+					set_text( control, glossCap( seed_text, entry ), glossDesc( seed_text, entry ) ) ;
+				}
+			}
+		}
+		void set_state_tag()
+		{
+			m_menu->Tag = m_state_tag ;
+		}
+	} ;
+}
+
 /*!
-* Sets the menu strings (for localization).
+* Sets the menu strings (for localization). Throws if the menu can't be changed.
 */
 void CConnect::setMenuStrings(int lang_id)
 {
+	CAppStrings& appStr = app_str::get( ) ;
+	appStr.set_trans_mode(m_excelIF.is_trans_mode()) ;
+	appStr.load( lang_id == PREF_LANG_JAPANESE ? LANG_JAPANESE : LANG_ENGLISH) ;
+
+	if ( ! m_menu )
+	{
+		_com_issue_error( E_POINTER ) ;
+	}
+	office_menu menu( appStr, m_menu, menu_state_tag() ) ;
+	menu.m_items[ menu_add_gloss ] = m_menuAutoAddGloss ;
+	menu.m_items[ menu_add_memory ] = m_menuAutoAddMem ;
+	menu.m_items[ menu_lookup ] = m_menuLookup ;
+	menu.m_items[ menu_lookup_next ] = m_menuLookupNext ;
+	menu.m_items[ menu_set ] = m_menuSet ;
+	menu.m_items[ menu_set_and_next ] = m_menuSetAndNext ;
+	menu.m_items[ menu_get ] = m_menuGet ;
+	menu.m_items[ menu_get_and_next ] = m_menuGetAndNext ;
+	menu.m_items[ menu_next ] = m_menuNextTrans ;
+	menu.m_items[ menu_prev ] = m_menuPrevTrans ;
+	menu.m_items[ menu_gloss_popup ] = m_menuGloss ;
+	menu.m_items[ menu_gloss_entry_1 ] = m_menuGloss1 ;
+	menu.m_items[ menu_gloss_entry_1 + 1 ] = m_menuGloss2 ;
+	menu.m_items[ menu_gloss_entry_1 + 2 ] = m_menuGloss3 ;
+	menu.m_items[ menu_gloss_entry_1 + 3 ] = m_menuGloss4 ;
+	menu.m_items[ menu_gloss_entry_1 + 4 ] = m_menuGloss5 ;
+	menu.m_items[ menu_gloss_entry_1 + 5 ] = m_menuGloss6 ;
+	menu.m_items[ menu_gloss_entry_1 + 6 ] = m_menuGloss7 ;
+	menu.m_items[ menu_gloss_entry_1 + 7 ] = m_menuGloss8 ;
+	menu.m_items[ menu_gloss_entry_1 + 8 ] = m_menuGloss9 ;
+	menu.m_items[ menu_gloss_entry_1 + 9 ] = m_menuGloss10 ;
+	menu.m_items[ menu_auto_popup ] = m_menuAuto ;
+	menu.m_items[ menu_auto_trans_sel ] = m_menuAutoTransSel ;
+	menu.m_items[ menu_auto_trans_sheet ] = m_menuAutoTransSheet ;
+	menu.m_items[ menu_auto_trans_workbook ] = m_menuAutoTransWorkbook ;
+	menu.m_items[ menu_switch_lang ] = m_menuSwitchLang ;
+	menu.m_items[ menu_preferences ] = m_menuPreferences ;
+
+	set_menu_text( menu ) ;
+}
+
+/*!
+* Sets the menu strings at start-up. A failure is shown to the user but not
+* passed on, so that the rest of the add-in is still set up.
+*/
+void CConnect::setMenuStringsAtStartup()
+{
 	try
 	{
-		CAppStrings& appStr = app_str::get( ) ;
-		appStr.set_trans_mode(m_excelIF.is_trans_mode()) ;
-		appStr.load( lang_id == PREF_LANG_JAPANESE ? LANG_JAPANESE : LANG_ENGLISH) ;
-
-		// captions
-		m_menuAutoAddGloss->Caption =  appStr.get_add_gloss() ;
-		m_menuAutoAddMem->Caption =  appStr.get_add_memory() ;
-		m_menuLookup->Caption =  appStr.get_lookup() ;
-		m_menuLookupNext->Caption =  appStr.get_lookup_next() ;
-		m_menuSet->Caption =  appStr.get_set() ;
-		m_menuSetAndNext->Caption =  appStr.get_set_and_next() ;
-		m_menuGet->Caption =  appStr.get_get() ;
-		m_menuGetAndNext->Caption =  appStr.get_get_and_next() ;
-		m_menuSwitchLang->Caption =  appStr.get_switch_lang() ;
-
-		m_menuAuto->Caption = appStr.get_string(L"auto_trans") ;
-
-		m_menuAutoTransSel->Caption =  appStr.get_auto_trans_sel() ;
-		m_menuAutoTransSheet->Caption =  appStr.get_auto_sheet() ;
-		m_menuAutoTransWorkbook->Caption =  appStr.get_auto_workbook() ;
-
-		m_menuGloss->Caption = appStr.get_string(L"gloss") ;
-
-		_bstr_t seedText = appStr.get_string(L"entry") ;
-		m_menuGloss1->Caption = glossCap( seedText, 1) ;
-		m_menuGloss2->Caption = glossCap( seedText, 2)  ;
-		m_menuGloss3->Caption = glossCap( seedText, 3) ;
-		m_menuGloss4->Caption = glossCap( seedText, 4) ;
-		m_menuGloss5->Caption = glossCap( seedText, 5) ;
-		m_menuGloss6->Caption = glossCap( seedText, 6) ;
-		m_menuGloss7->Caption = glossCap( seedText, 7) ;
-		m_menuGloss8->Caption = glossCap( seedText, 8) ;
-		m_menuGloss9->Caption = glossCap( seedText, 9) ;
-		m_menuGloss10->Caption = glossCap( seedText, 10) ;
-
-		m_menuNextTrans->Caption = appStr.get_string(L"next") ;
-		m_menuPrevTrans->Caption = appStr.get_string(L"prev") ;
-		m_menuPreferences->Caption = appStr.get_properties() ;
-
-		// tooltips
-		m_menuAutoAddGloss->TooltipText =  appStr.get_add_gloss_tt() ;
-		m_menuAutoAddMem->TooltipText =  appStr.get_add_memory_tt() ;
-		m_menuLookup->TooltipText =  appStr.get_lookup_tt() ;
-		m_menuLookupNext->TooltipText =  appStr.get_lookup_next_tt() ;
-		m_menuSet->TooltipText =  appStr.get_set_tt() ;
-		m_menuSetAndNext->TooltipText =  appStr.get_set_and_next_tt() ;
-		m_menuGet->TooltipText =  appStr.get_get_tt() ;
-		m_menuGetAndNext->TooltipText =  appStr.get_get_and_next_tt() ;
-		m_menuSwitchLang->TooltipText =  appStr.get_switch_lang_tt() ;
-
-		m_menuAutoTransSel->TooltipText =  appStr.get_auto_trans_sel_tt() ;
-		m_menuAutoTransSheet->TooltipText =  appStr.get_auto_sheet_tt() ;
-		m_menuAutoTransWorkbook->TooltipText =  appStr.get_auto_workbook_tt() ;
-
-		seedText = appStr.get_string(L"entry") ;
-		m_menuGloss1->TooltipText = glossDesc( seedText, 1) ;
-		m_menuGloss2->TooltipText = glossDesc( seedText, 2)  ;
-		m_menuGloss3->TooltipText = glossDesc( seedText, 3) ;
-		m_menuGloss4->TooltipText = glossDesc( seedText, 4) ;
-		m_menuGloss5->TooltipText = glossDesc( seedText, 5) ;
-		m_menuGloss6->TooltipText = glossDesc( seedText, 6) ;
-		m_menuGloss7->TooltipText = glossDesc( seedText, 7) ;
-		m_menuGloss8->TooltipText = glossDesc( seedText, 8) ;
-		m_menuGloss9->TooltipText = glossDesc( seedText, 9) ;
-		m_menuGloss10->TooltipText = glossDesc( seedText, 10) ;
-
-		m_menuNextTrans->TooltipText = appStr.get_tt_string(L"next") ;
-		m_menuPrevTrans->TooltipText = appStr.get_tt_string(L"prev") ;
-		m_menuPreferences->TooltipText = appStr.get_properties_tt() ;
-
-		// What the menu shows, so shows_current_mode can check another window's copy.
-		m_menu->Tag = menu_state_tag() ;
-
+		setMenuStrings( m_properties.get_preferred_gui_lang() ) ;
 	}
 	catch( _com_error &e ) 
 	{
@@ -896,6 +958,11 @@ void __stdcall CConnect::OnWindowActivate( IDispatch *, IDispatch * )
 	{
 		logging::log_error("Failed to update the Felix toolbar and menu of the activated window (_com_error)") ;
 		logging::log_exception(e) ;
+	}
+	catch ( std::exception &e )
+	{
+		logging::log_error("Failed to update the Felix toolbar and menu of the activated window (std::exception)") ;
+		logging::log_error(e.what()) ;
 	}
 	catch ( ... )
 	{

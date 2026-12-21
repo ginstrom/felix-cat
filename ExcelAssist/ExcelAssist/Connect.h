@@ -331,6 +331,7 @@ public:
 	void switchGuiLang(void);
 	void killOldMenu(void);
 	void setMenuStrings(int lang_id);
+	void setMenuStringsAtStartup();
 	void createMenu() ;
 
 	void load_keyboard_shortcuts();
