@@ -38,6 +38,14 @@ BOOST_AUTO_TEST_SUITE( TestCConnectionDlg )
 		BOOST_CHECK_EQUAL(1, lResult) ;
 	}
 
+	// #170: shown for errors that aren't about the login, such as an HTTPS
+	// address or a server that can't be reached
+	BOOST_AUTO_TEST_CASE( connection_hint_does_not_mention_the_login )
+	{
+		const string hint = string2string(static_cast<LPCWSTR>(resource_string(IDS_CHECK_LOGIN))) ;
+		BOOST_CHECK_EQUAL("Check the connection string.", hint) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif

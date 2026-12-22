@@ -1047,7 +1047,7 @@ BEGIN
     IDC_DELETE_TARGET       "deletetarget"
     IDS_ADD_TO_GLOSS_DEAD   "<span title=""Specify a source and translation in order to add an entry to the glossary"">Add to Glossary</span>"
     IDS_CORRUPT_FILE        "The file is empty or corrupt"
-    IDS_CHECK_LOGIN         "Check the connection string, and login permissions."
+    IDS_CHECK_LOGIN         "Check the connection string."
     IDC_NAV                 "nav"
     IDC_PREV                "prev"
     IDC_NEXT                "next"
@@ -1095,6 +1095,19 @@ END
 STRINGTABLE
 BEGIN
     IDS_TRIM_SPACES_LEFT "Records left as they were, because the source or translation is empty or would be empty after trimming: %1"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MSG_ADD_REC_FAILED  "Failed to add record."
+    IDS_REMOTE_ACT_ADD      "Felix couldn't add this record to Memory Serves: "
+    IDS_REMOTE_ACT_SAVE     "Felix couldn't save your changes to this record in Memory Serves: "
+    IDS_REMOTE_ACT_DELETE   "Felix couldn't delete this record from Memory Serves: "
+    IDS_REMOTE_UNREACHABLE  "it can't reach the server at %1. Check that Memory Serves is running, then try again."
+    IDS_REMOTE_LOGIN_REFUSED "the server refused your user name or password. Connect again with File > Connect, then make the change there."
+    IDS_REMOTE_NO_PERMISSION "you don't have permission to change this memory. If you didn't log in, connect again with File > Connect and a user name. Otherwise, ask the memory's owner for write access."
+    IDS_REMOTE_SERVER_ERROR "the server reported an error: %1"
+    IDS_REMOTE_COMM_FAILED  "something went wrong while talking to the server at %1. The details are in felix.log."
 END
 
 STRINGTABLE

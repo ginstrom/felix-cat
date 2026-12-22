@@ -3,6 +3,7 @@
 
 #include "record.h"				// record_pointer
 #include "record_local.h"
+#include "remote_errors.h"
 #include "MessageMapDefines.h"	// message handling enhancements
 
 #include "WindowExceptionHandler.h"
@@ -32,6 +33,19 @@ inline UINT empty_entry_message( const wstring &source, const wstring &trans, bo
 		return is_glossary ? IDS_MSG_NO_EMPTY_T_GLOSS : IDS_MSG_NO_EMPTY_T ;
 	}
 	return 0 ;
+}
+
+/** Puts the "failed to add/edit record" line over the message of an exception
+* thrown while saving an entry. A remote memory's write error already says
+* what it couldn't do, so it gets no line.
+*/
+inline void add_save_failed_prefix( except::CException &e, bool is_add )
+{
+	if ( dynamic_cast< mem_engine::remote_write_error* >( &e ) )
+	{
+		return ;
+	}
+	e.add_to_message( R2T( is_add ? IDS_MSG_ADD_REC_FAILED : IDS_MSG_EDIT_REC_FAILED ) ) ;
 }
 
 /** Tell the user an entry can't be saved, keeping the edit dialog open. */

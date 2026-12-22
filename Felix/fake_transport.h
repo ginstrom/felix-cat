@@ -126,6 +126,17 @@ public:
 		m_queue.push_back(item) ;
 	}
 
+	//! Queues a WinHTTP failure with its error code, as winhttp_transport
+	//! throws it: that send throws a transport_error.
+	void fail_next_winhttp(unsigned long code, std::wstring message)
+	{
+		queued item ;
+		item.fail = true ;
+		item.message = message ;
+		item.winhttp_code = code ;
+		m_queue.push_back(item) ;
+	}
+
 	//! The fixture exchange with this name (throws std::out_of_range if none).
 	const exchange &fixture(const std::string &name) const
 	{
@@ -161,6 +172,10 @@ public:
 			m_queue.pop_front() ;
 			if (item.fail)
 			{
+				if (item.winhttp_code)
+				{
+					throw transport_error(item.winhttp_code, CString(item.message.c_str())) ;
+				}
 				throw except::CException(CString(item.message.c_str())) ;
 			}
 			return item.response ;
@@ -189,7 +204,9 @@ public:
 private:
 	struct queued
 	{
+		queued() : fail(false), winhttp_code(0) {}
 		bool fail ;
+		unsigned long winhttp_code ;
 		std::wstring message ;
 		http_response response ;
 	} ;

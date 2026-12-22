@@ -618,6 +618,68 @@ BOOST_AUTO_TEST_SUITE( test_memory_remote )
 		BOOST_CHECK(fake->requests.empty()) ;
 	}
 
+	// ---------------------------------------------------------------- only a refused login is a login error (#170)
+
+	namespace
+	{
+		//! True if f throws a remote_login_error: the only error for which
+		//! File > Connect says "check your user name and password".
+		template <class F>
+		bool throws_login_error(F f)
+		{
+			try
+			{
+				f() ;
+			}
+			catch (remote_login_error &)
+			{
+				return true ;
+			}
+			catch (CException &)
+			{
+			}
+			return false ;
+		}
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_wrong_password_on_connect_is_a_login_error, remote_fixture )
+	{
+		BOOST_CHECK(throws_login_error([&] { mem.connect(CONN_V1, USER, L"wrong-pass") ; })) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( an_anonymous_connect_the_server_refuses_is_a_login_error, remote_fixture )
+	{
+		fake->script(fake->fixture("info").response) ;
+		fake->script(fake->fixture("unauthenticated-bad-token").response) ;
+		BOOST_CHECK(throws_login_error([&] { mem.connect(CONN_V1) ; })) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_wrong_password_on_login_is_a_login_error, connected_fixture )
+	{
+		BOOST_CHECK(throws_login_error([&] { mem.login(USER, L"wrong-pass") ; })) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( other_connect_errors_are_not_login_errors, remote_fixture )
+	{
+		fake->fail_next(L"WinHTTP: cannot connect") ;
+		BOOST_CHECK(! throws_login_error([&] { mem.connect(CONN_V1, USER, PASS) ; })) ;	// unreachable
+
+		BOOST_CHECK(! throws_login_error([&] { mem.connect(L"https://localhost:8765/api/v1/memories/1", USER, PASS) ; })) ;	// HTTPS
+
+		http_response old_server ;
+		old_server.status = 200 ;
+		old_server.body = "<html><body>Memory Serves 2.1.3</body></html>" ;
+		fake->script(old_server) ;
+		BOOST_CHECK(! throws_login_error([&] { mem.connect(CONN_2X) ; })) ;	// not v1
+
+		fake->script(fake->fixture("info").response) ;
+		fake->script(fake->fixture("login-ok").response) ;
+		fake->script(error_response(403, "forbidden", "Not authorized for privilege mem_read.")) ;
+		BOOST_CHECK(! throws_login_error([&] { mem.connect(CONN_V1, USER, PASS) ; })) ;	// can't read
+
+		BOOST_CHECK(! throws_login_error([&] { mem.connect(L"http://localhost:8765/api/v1/memories/99", USER, PASS) ; })) ;	// no memory
+	}
+
 	// ---------------------------------------------------------------- user switches (no stale identity)
 
 	BOOST_FIXTURE_TEST_CASE( a_failed_reconnect_as_another_user_drops_the_old_token, connected_fixture )
@@ -982,12 +1044,247 @@ BOOST_AUTO_TEST_SUITE( test_memory_remote )
 		BOOST_CHECK_THROW(mem.add_record(make_record(L"spam", L"eggs")), CException) ;
 	}
 
-	BOOST_FIXTURE_TEST_CASE( a_failed_add_says_the_record_wasnt_added, connected_fixture )
+	// ---------------------------------------------------------------- a failed write says why (#170)
+
+	namespace
 	{
-		fake->fail_next(L"WinHTTP: timed out") ;
-		const std::string message = error_of([&] { mem.add_record(make_record(L"spam", L"eggs")) ; }) ;
-		BOOST_CHECK(message.find("WinHTTP: timed out") != std::string::npos) ;
-		BOOST_CHECK(message.find("Error adding record to remote memory") != std::string::npos) ;
+		const char *SERVER = "http://localhost:8765" ;
+
+		struct write_failure
+		{
+			bool is_write_error = false ;
+			remote_write_error::kind_type kind = remote_write_error::failed ;
+			std::string text = "no error" ;
+		} ;
+
+		//! What the UI would show for the exception f throws.
+		template <class F>
+		write_failure failure_of(F f)
+		{
+			write_failure result ;
+			try
+			{
+				f() ;
+			}
+			catch (remote_write_error &e)
+			{
+				result.is_write_error = true ;
+				result.kind = e.kind() ;
+				result.text = std::string(CW2A(static_cast<LPCWSTR>(e.what()), CP_UTF8)) ;
+			}
+			catch (CException &e)
+			{
+				result.text = std::string(CW2A(static_cast<LPCWSTR>(e.what()), CP_UTF8)) ;
+			}
+			return result ;
+		}
+
+		std::string unreachable_text(const char *did)
+		{
+			return std::string("Felix couldn't ") + did + ": it can't reach the server at " + SERVER +
+				". Check that Memory Serves is running, then try again." ;
+		}
+
+		const char *ADD = "add this record to Memory Serves" ;
+		const char *SAVE = "save your changes to this record in Memory Serves" ;
+		const char *DELETE_ = "delete this record from Memory Serves" ;
+
+		const std::string REFUSED = ": the server refused your user name or password. Connect again with File > Connect, then make the change there." ;
+		const std::string FORBIDDEN = ": you don't have permission to change this memory. If you didn't log in, connect again with File > Connect and a user name. Otherwise, ask the memory's owner for write access." ;
+
+		record_pointer record_with_id(size_t id)
+		{
+			record_pointer rec = make_record(L"spam", L"eggs") ;
+			rec->set_id(id) ;
+			return rec ;
+		}
+
+		//! A 401 for the write, then a refusal of the new login.
+		void script_login_refused(FakeTransport &fake)
+		{
+			fake.script(fake.fixture("unauthenticated-bad-token").response) ;
+			fake.script(fake.fixture("login-bad").response) ;
+		}
+	}
+
+	BOOST_FIXTURE_TEST_CASE( add_to_an_unreachable_server_says_so, connected_fixture )
+	{
+		StringLoggerTester log ;
+		fake->fail_next_winhttp(12029, L"WinHttpSendRequest failed (error 12029)") ;
+		const write_failure failure = failure_of([&] { mem.add_record(make_record(L"spam", L"eggs")) ; }) ;
+		BOOST_CHECK(failure.is_write_error) ;
+		BOOST_CHECK(failure.kind == remote_write_error::unreachable) ;
+		BOOST_CHECK_EQUAL(failure.text, unreachable_text(ADD)) ;
+		BOOST_CHECK(failure.text.find("password") == std::string::npos) ;
+		BOOST_CHECK(failure.text.find("12029") == std::string::npos) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( the_technical_detail_of_an_unreachable_server_goes_to_the_log, connected_fixture )
+	{
+		StringLoggerTester log ;
+		fake->fail_next_winhttp(12029, L"WinHttpSendRequest failed (error 12029)") ;
+		BOOST_CHECK_THROW(mem.add_record(make_record(L"spam", L"eggs")), CException) ;
+		BOOST_CHECK(log.has_text("ERROR")) ;
+		BOOST_CHECK(log.has_text("WinHttpSendRequest failed (error 12029)")) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( every_winhttp_code_for_no_answer_is_unreachable, connected_fixture )
+	{
+		const unsigned long codes[] = { 12002, 12007, 12029, 12030 } ;	// timeout, name, connect, aborted
+		for (size_t i = 0 ; i < sizeof(codes) / sizeof(codes[0]) ; ++i)
+		{
+			fake->fail_next_winhttp(codes[i], L"WinHttpSendRequest failed") ;
+			const write_failure failure = failure_of([&] { mem.add_record(make_record(L"spam", L"eggs")) ; }) ;
+			BOOST_CHECK_MESSAGE(failure.kind == remote_write_error::unreachable, "code " << codes[i]) ;
+			BOOST_CHECK_MESSAGE(failure.text == unreachable_text(ADD), "code " << codes[i] << ": " << failure.text) ;
+		}
+	}
+
+	BOOST_FIXTURE_TEST_CASE( update_on_an_unreachable_server_says_so, connected_fixture )
+	{
+		fake->fail_next_winhttp(12029, L"WinHttpSendRequest failed (error 12029)") ;
+		record_pointer rec = record_with_id(16) ;
+		const write_failure failure = failure_of([&] { mem.replace(rec, rec) ; }) ;
+		BOOST_CHECK(failure.kind == remote_write_error::unreachable) ;
+		BOOST_CHECK_EQUAL(failure.text, unreachable_text(SAVE)) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( correct_translation_on_an_unreachable_server_says_so, connected_fixture )
+	{
+		fake->fail_next_winhttp(12029, L"WinHttpSendRequest failed (error 12029)") ;
+		record_pointer rec = record_with_id(16) ;
+		const write_failure failure = failure_of([&] { mem.update_record(rec, L"spam", L"ham") ; }) ;
+		BOOST_CHECK(failure.kind == remote_write_error::unreachable) ;
+		BOOST_CHECK_EQUAL(failure.text, unreachable_text(SAVE)) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( delete_on_an_unreachable_server_says_so, connected_fixture )
+	{
+		fake->fail_next_winhttp(12029, L"WinHttpSendRequest failed (error 12029)") ;
+		const write_failure failure = failure_of([&] { mem.erase(record_with_id(16)) ; }) ;
+		BOOST_CHECK(failure.kind == remote_write_error::unreachable) ;
+		BOOST_CHECK_EQUAL(failure.text, unreachable_text(DELETE_)) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( add_with_a_refused_login_says_the_login_was_refused, connected_fixture )
+	{
+		StringLoggerTester log ;
+		script_login_refused(*fake) ;
+		const write_failure failure = failure_of([&] { mem.add_record(make_record(L"spam", L"eggs")) ; }) ;
+		BOOST_CHECK(failure.kind == remote_write_error::login_refused) ;
+		BOOST_CHECK_EQUAL(failure.text, std::string("Felix couldn't ") + ADD + REFUSED) ;
+		BOOST_CHECK(log.has_text("401")) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( update_with_a_refused_login_says_the_login_was_refused, connected_fixture )
+	{
+		script_login_refused(*fake) ;
+		record_pointer rec = record_with_id(16) ;
+		const write_failure failure = failure_of([&] { mem.replace(rec, rec) ; }) ;
+		BOOST_CHECK(failure.kind == remote_write_error::login_refused) ;
+		BOOST_CHECK_EQUAL(failure.text, std::string("Felix couldn't ") + SAVE + REFUSED) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( delete_with_a_refused_login_says_the_login_was_refused, connected_fixture )
+	{
+		script_login_refused(*fake) ;
+		const write_failure failure = failure_of([&] { mem.erase(record_with_id(16)) ; }) ;
+		BOOST_CHECK(failure.kind == remote_write_error::login_refused) ;
+		BOOST_CHECK_EQUAL(failure.text, std::string("Felix couldn't ") + DELETE_ + REFUSED) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( add_without_write_permission_says_so, connected_fixture )
+	{
+		StringLoggerTester log ;
+		fake->script(error_response(403, "forbidden", "This user can't write to memory 1.")) ;
+		const write_failure failure = failure_of([&] { mem.add_record(make_record(L"spam", L"eggs")) ; }) ;
+		BOOST_CHECK(failure.kind == remote_write_error::no_permission) ;
+		BOOST_CHECK_EQUAL(failure.text, std::string("Felix couldn't ") + ADD + FORBIDDEN) ;
+		BOOST_CHECK(log.has_text("403")) ;
+		BOOST_CHECK(log.has_text("This user can't write to memory 1.")) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( update_without_write_permission_says_so, connected_fixture )
+	{
+		fake->script(error_response(403, "forbidden", "This user can't write to memory 1.")) ;
+		record_pointer rec = record_with_id(16) ;
+		const write_failure failure = failure_of([&] { mem.replace(rec, rec) ; }) ;
+		BOOST_CHECK(failure.kind == remote_write_error::no_permission) ;
+		BOOST_CHECK_EQUAL(failure.text, std::string("Felix couldn't ") + SAVE + FORBIDDEN) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( delete_without_write_permission_says_so, connected_fixture )
+	{
+		fake->script(fake->fixture("forbidden-delete-anon").response) ;
+		const write_failure failure = failure_of([&] { mem.erase(record_with_id(1)) ; }) ;
+		BOOST_CHECK(failure.kind == remote_write_error::no_permission) ;
+		BOOST_CHECK_EQUAL(failure.text, std::string("Felix couldn't ") + DELETE_ + FORBIDDEN) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( another_server_error_gives_the_servers_message, connected_fixture )
+	{
+		StringLoggerTester log ;
+		fake->script(error_response(500, "internal", "The database is locked.")) ;
+		const write_failure failure = failure_of([&] { mem.add_record(make_record(L"spam", L"eggs")) ; }) ;
+		BOOST_CHECK(failure.kind == remote_write_error::server_error) ;
+		BOOST_CHECK_EQUAL(failure.text,
+			std::string("Felix couldn't ") + ADD + ": the server reported an error: The database is locked.") ;
+		BOOST_CHECK(log.has_text("500")) ;
+		BOOST_CHECK(log.has_text("internal")) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( an_answer_that_isnt_memory_serves_json_points_to_the_log, connected_fixture )
+	{
+		StringLoggerTester log ;
+		http_response proxy_error ;
+		proxy_error.status = 502 ;
+		proxy_error.body = "<html><body>Bad Gateway</body></html>" ;
+		fake->script(proxy_error) ;
+		const write_failure failure = failure_of([&] { mem.add_record(make_record(L"spam", L"eggs")) ; }) ;
+		BOOST_CHECK(failure.kind == remote_write_error::failed) ;
+		BOOST_CHECK_EQUAL(failure.text, std::string("Felix couldn't ") + ADD +
+			": something went wrong while talking to the server at " + SERVER + ". The details are in felix.log.") ;
+		BOOST_CHECK(log.has_text("502")) ;
+		BOOST_CHECK(log.has_text("bad_response")) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( an_unknown_winhttp_failure_points_to_the_log, connected_fixture )
+	{
+		StringLoggerTester log ;
+		fake->fail_next_winhttp(12152, L"WinHttpReceiveResponse failed (error 12152)") ;
+		const write_failure failure = failure_of([&] { mem.add_record(make_record(L"spam", L"eggs")) ; }) ;
+		BOOST_CHECK(failure.kind == remote_write_error::failed) ;
+		BOOST_CHECK_EQUAL(failure.text, std::string("Felix couldn't ") + ADD +
+			": something went wrong while talking to the server at " + SERVER + ". The details are in felix.log.") ;
+		BOOST_CHECK(log.has_text("WinHttpReceiveResponse failed (error 12152)")) ;
+	}
+
+	BOOST_FIXTURE_TEST_CASE( a_failure_without_a_winhttp_code_points_to_the_log, connected_fixture )
+	{
+		StringLoggerTester log ;
+		fake->fail_next(L"The server's response is too large.") ;
+		const write_failure failure = failure_of([&] { mem.erase(record_with_id(16)) ; }) ;
+		BOOST_CHECK(failure.kind == remote_write_error::failed) ;
+		BOOST_CHECK_EQUAL(failure.text, std::string("Felix couldn't ") + DELETE_ +
+			": something went wrong while talking to the server at " + SERVER + ". The details are in felix.log.") ;
+		BOOST_CHECK(log.has_text("The server's response is too large.")) ;
+	}
+
+	// The dialogs keep the entered text because the exception comes out of
+	// the write; nothing is saved, and the same record can be sent again.
+	BOOST_FIXTURE_TEST_CASE( a_failed_add_leaves_the_record_unsaved_and_it_can_be_added_again, connected_fixture )
+	{
+		record_pointer rec = make_record(L"spam", L"eggs") ;
+		fake->fail_next_winhttp(12029, L"WinHttpSendRequest failed (error 12029)") ;
+		BOOST_CHECK_THROW(mem.add_record(rec), remote_write_error) ;
+		BOOST_CHECK_EQUAL(rec->get_id(), 0u) ;
+		BOOST_CHECK_EQUAL(count_requests(*fake, "POST /api/v1/memories/1/records"), 1u) ;
+
+		// the server is back
+		fake->script(json_response(201, record_json(31, L"spam", L"eggs"))) ;
+		BOOST_CHECK(mem.add_record(rec)) ;
+		BOOST_CHECK_EQUAL(rec->get_id(), 31u) ;
+		BOOST_CHECK_EQUAL(count_requests(*fake, "POST /api/v1/memories/1/records"), 2u) ;
 	}
 
 	BOOST_FIXTURE_TEST_CASE( a_failed_replace_throws, connected_fixture )

@@ -1617,6 +1617,9 @@
     <ClInclude Include="memory_remote.h">
       <Filter>Header Files\mem_engine</Filter>
     </ClInclude>
+    <ClInclude Include="remote_errors.h">
+      <Filter>Header Files\mem_engine</Filter>
+    </ClInclude>
     <ClInclude Include="fake_transport.h">
       <Filter>Header Files\mem_engine</Filter>
     </ClInclude>

@@ -4,7 +4,6 @@
 #include "Exceptions.h"
 
 using winhttp::internet_handle ;
-using winhttp::last_error ;
 
 namespace
 {
@@ -21,6 +20,16 @@ namespace
 	__declspec(noreturn) void fail(const std::string &message)
 	{
 		throw except::CException(CString(message.c_str())) ;
+	}
+
+	//! Throws a transport_error: "<step> failed (error <code>)", with the
+	//! WinHTTP code from GetLastError. Call it straight after the failing call.
+	__declspec(noreturn) void fail_winhttp(const char *step)
+	{
+		const DWORD code = ::GetLastError() ;	// before anything can overwrite it
+		std::ostringstream out ;
+		out << step << " failed (error " << code << ")" ;
+		throw transport_error(code, CString(out.str().c_str())) ;
 	}
 
 	std::wstring header_block(const http_request &req)
@@ -59,7 +68,7 @@ http_response winhttp_transport::send(const http_request &req)
 	parts.dwExtraInfoLength = (DWORD)-1 ;
 	if (! ::WinHttpCrackUrl(req.url.c_str(), static_cast<DWORD>(req.url.size()), 0, &parts))
 	{
-		fail(last_error("WinHttpCrackUrl")) ;
+		fail_winhttp("WinHttpCrackUrl") ;
 	}
 	if (parts.nScheme != INTERNET_SCHEME_HTTP)
 	{
@@ -76,17 +85,17 @@ http_response winhttp_transport::send(const http_request &req)
 	internet_handle session(open_session()) ;
 	if (! session)
 	{
-		fail(last_error("WinHttpOpen")) ;
+		fail_winhttp("WinHttpOpen") ;
 	}
 	if (! ::WinHttpSetTimeouts(session, RESOLVE_TIMEOUT, CONNECT_TIMEOUT, SEND_TIMEOUT, RECEIVE_TIMEOUT))
 	{
-		fail(last_error("WinHttpSetTimeouts")) ;
+		fail_winhttp("WinHttpSetTimeouts") ;
 	}
 
 	internet_handle connection(::WinHttpConnect(session, host.c_str(), parts.nPort, 0)) ;
 	if (! connection)
 	{
-		fail(last_error("WinHttpConnect")) ;
+		fail_winhttp("WinHttpConnect") ;
 	}
 
 	internet_handle request(::WinHttpOpenRequest(connection,
@@ -98,13 +107,13 @@ http_response winhttp_transport::send(const http_request &req)
 		0)) ;
 	if (! request)
 	{
-		fail(last_error("WinHttpOpenRequest")) ;
+		fail_winhttp("WinHttpOpenRequest") ;
 	}
 
 	DWORD policy = WINHTTP_OPTION_REDIRECT_POLICY_NEVER ;
 	if (! ::WinHttpSetOption(request, WINHTTP_OPTION_REDIRECT_POLICY, &policy, sizeof(policy)))
 	{
-		fail(last_error("WinHttpSetOption")) ;
+		fail_winhttp("WinHttpSetOption") ;
 	}
 
 	// Giving the total length makes WinHTTP send Content-Length (the server
@@ -120,11 +129,11 @@ http_response winhttp_transport::send(const http_request &req)
 		body_size,
 		0))
 	{
-		fail(last_error("WinHttpSendRequest")) ;
+		fail_winhttp("WinHttpSendRequest") ;
 	}
 	if (! ::WinHttpReceiveResponse(request, NULL))
 	{
-		fail(last_error("WinHttpReceiveResponse")) ;
+		fail_winhttp("WinHttpReceiveResponse") ;
 	}
 
 	DWORD status = 0 ;
@@ -136,7 +145,7 @@ http_response winhttp_transport::send(const http_request &req)
 		&status_size,
 		WINHTTP_NO_HEADER_INDEX))
 	{
-		fail(last_error("WinHttpQueryHeaders")) ;
+		fail_winhttp("WinHttpQueryHeaders") ;
 	}
 
 	http_response response ;
@@ -146,7 +155,7 @@ http_response winhttp_transport::send(const http_request &req)
 		DWORD available = 0 ;
 		if (! ::WinHttpQueryDataAvailable(request, &available))
 		{
-			fail(last_error("WinHttpQueryDataAvailable")) ;
+			fail_winhttp("WinHttpQueryDataAvailable") ;
 		}
 		if (available == 0)
 		{
@@ -156,7 +165,7 @@ http_response winhttp_transport::send(const http_request &req)
 		DWORD read = 0 ;
 		if (! ::WinHttpReadData(request, &buffer[0], available, &read))
 		{
-			fail(last_error("WinHttpReadData")) ;
+			fail_winhttp("WinHttpReadData") ;
 		}
 		response.body.append(&buffer[0], read) ;
 		if (response.body.size() > MAX_BODY)

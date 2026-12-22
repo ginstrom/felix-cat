@@ -16,6 +16,7 @@
 #include "TranslationMemory.h"
 #include "memory_info.h"
 #include "memory_serves_client.h"
+#include "remote_errors.h"
 
 namespace mem_engine
 {

@@ -51,7 +51,7 @@ LRESULT CEditTransRecordDialog::OnOK( )
 	}
 	catch( CException &e )
 	{
-		e.add_to_message( R2T( IDS_MSG_EDIT_REC_FAILED ) ) ;
+		add_save_failed_prefix( e, m_is_add ) ;
 		throw except::CException ( e ) ;
 	}
 

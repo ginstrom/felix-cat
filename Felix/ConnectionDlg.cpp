@@ -87,7 +87,8 @@ LRESULT CConnectionDlg::OnOK( WORD wID )
 	}
 	catch (CException& e)
 	{
-		if (! username.IsEmpty())
+		// the user name and password hint is for a refused login only
+		if (dynamic_cast<remote_login_error*>(&e))
 		{
 			e.add_to_message(R2T(IDS_CHECK_USER_AND_PASS)) ;
 		}

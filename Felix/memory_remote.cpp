@@ -29,6 +29,79 @@ namespace mem_engine
 			return out.str() ;
 		}
 
+		//! "http://host:port" from "http://host:port/api/v1", for messages.
+		wstring server_address(const wstring &base_url)
+		{
+			const size_t scheme = base_url.find(L"://") ;
+			const size_t path = base_url.find(L'/', scheme == wstring::npos ? 0 : scheme + 3) ;
+			return base_url.substr(0, path) ;
+		}
+
+		CString with_text(UINT format_id, const wstring &text)
+		{
+			CString result = R2TS(format_id) ;
+			result.Replace(_T("%1"), text.c_str()) ;
+			return result ;
+		}
+
+		//! The technical detail of a failed write, for felix.log: the HTTP
+		//! status and the server's code and message, or the WinHTTP error.
+		void log_write_failure(const char *what, CException &e)
+		{
+			logging::log_error(what) ;
+			if (memory_serves_error *server = dynamic_cast<memory_serves_error*>(&e))
+			{
+				std::ostringstream detail ;
+				detail << "Memory Serves answered HTTP " << server->status() << " (" << server->code() << ")" ;
+				logging::log_error(detail.str()) ;
+			}
+			else if (transport_error *transport = dynamic_cast<transport_error*>(&e))
+			{
+				std::ostringstream detail ;
+				detail << "WinHTTP error " << transport->code() ;
+				logging::log_error(detail.str()) ;
+			}
+			logging::log_exception(e) ;
+		}
+
+		//! What the user is told when a write fails: the action (a resource
+		//! string such as IDS_REMOTE_ACT_ADD) and a plain cause. The technical
+		//! detail is only logged.
+		remote_write_error write_error(UINT action_id, const wstring &base_url, CException &e)
+		{
+			const wstring address = server_address(base_url) ;
+			CString text = R2TS(action_id) ;
+			remote_write_error::kind_type kind = remote_write_error::failed ;
+			memory_serves_error *server = dynamic_cast<memory_serves_error*>(&e) ;
+			transport_error *transport = dynamic_cast<transport_error*>(&e) ;
+			if (server && server->status() == 401)
+			{
+				kind = remote_write_error::login_refused ;
+				text += R2TS(IDS_REMOTE_LOGIN_REFUSED) ;
+			}
+			else if (server && server->status() == 403)
+			{
+				kind = remote_write_error::no_permission ;
+				text += R2TS(IDS_REMOTE_NO_PERMISSION) ;
+			}
+			else if (server && server->code() != "bad_response" && server->code() != "not_v1")
+			{
+				// a real Memory Serves error: its own message is for the user
+				kind = remote_write_error::server_error ;
+				text += with_text(IDS_REMOTE_SERVER_ERROR, static_cast<LPCWSTR>(server->what())) ;
+			}
+			else if (transport && transport->is_unreachable())
+			{
+				kind = remote_write_error::unreachable ;
+				text += with_text(IDS_REMOTE_UNREACHABLE, address) ;
+			}
+			else
+			{
+				text += with_text(IDS_REMOTE_COMM_FAILED, address) ;
+			}
+			return remote_write_error(kind, text) ;
+		}
+
 		__declspec(noreturn) void unreachable(const wstring &base_url)
 		{
 			const wstring message = L"Could not reach Memory Serves at " + host_and_port(base_url) + L"." ;
@@ -63,7 +136,7 @@ namespace mem_engine
 			switch (e.status())
 			{
 			case 401:
-				throw CException(_T("The user name or password is wrong.")) ;
+				throw remote_login_error(_T("The user name or password is wrong.")) ;
 			case 403:
 				throw CException(_T("This user can't read that memory.")) ;
 			case 404:
@@ -172,7 +245,7 @@ namespace mem_engine
 		{
 			if (e.status() == 401)
 			{
-				throw CException(_T("The user name or password is wrong.")) ;
+				throw remote_login_error(_T("The user name or password is wrong.")) ;
 			}
 			throw ;
 		}
@@ -442,10 +515,8 @@ namespace mem_engine
 		}
 		catch (CException &e)
 		{
-			logging::log_error("Failed to remove record from remote memory") ;
-			logging::log_exception(e) ;
-			e.add_to_message(_T("Error removing record from remote memory")) ;
-			throw ;
+			log_write_failure("Failed to remove record from remote memory", e) ;
+			throw write_error(IDS_REMOTE_ACT_DELETE, m_base_url, e) ;
 		}
 		return true ;
 	}
@@ -466,11 +537,8 @@ namespace mem_engine
 		}
 		catch (CException &e)
 		{
-			logging::log_error("Failed to add remote record") ;
-			logging::log_exception(e) ;
-			e.add_to_message(_T("Error adding record to remote memory")) ;
-			e.add_to_message(R2T(IDS_CHECK_USER_AND_PASS)) ;
-			throw ;
+			log_write_failure("Failed to add remote record", e) ;
+			throw write_error(IDS_REMOTE_ACT_ADD, m_base_url, e) ;
 		}
 		return true ;
 	}
@@ -498,10 +566,8 @@ namespace mem_engine
 		}
 		catch (CException &e)
 		{
-			logging::log_error("Failed to update remote record") ;
-			logging::log_exception(e) ;
-			e.add_to_message(_T("Error adding record to remote memory")) ;
-			throw ;
+			log_write_failure("Failed to update remote record", e) ;
+			throw write_error(IDS_REMOTE_ACT_SAVE, m_base_url, e) ;
 		}
 		return true ;
 	}
@@ -536,10 +602,8 @@ namespace mem_engine
 		}
 		catch (CException &e)
 		{
-			logging::log_error("Failed to retrieve remote record by id") ;
-			logging::log_exception(e) ;
-			e.add_to_message(_T("Error adding record to remote memory")) ;
-			throw ;
+			log_write_failure("Failed to retrieve remote record by id", e) ;
+			throw write_error(IDS_REMOTE_ACT_SAVE, m_base_url, e) ;
 		}
 
 		if (record)
