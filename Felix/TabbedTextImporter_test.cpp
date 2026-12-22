@@ -66,6 +66,34 @@ BOOST_AUTO_TEST_SUITE( TestCTabbedTextImporter )
 		BOOST_CHECK_EQUAL(L"日本語", rec0->get_source_rich()) ;
 
 	}
+	// #160: Felix 3.1.0 and earlier exported U+1F600 as two surrogate halves
+	BOOST_AUTO_TEST_CASE( add_file_surrogate_halves_from_old_felix )
+	{
+		CMockListener listener ;
+		CTabbedTextImporter importer(&listener, app_props::get_props()) ;
+		InputDeviceFake *device = new InputDeviceFake ;
+		device->m_bom = file::BOM_UTF8 ;
+		device->set_view(string("\xEF\xBB\xBF" "src \xED\xA0\xBD\xED\xB8\x80\ttrans\n")) ;
+		input_device_ptr input(device) ;
+		importer.load_file(_T("C:\\test\\old.txt"), input) ;
+
+		BOOST_REQUIRE_EQUAL(1u, importer.m_memory->size()) ;
+		BOOST_CHECK(importer.m_memory->get_record_at(0)->get_source_rich() == L"src \xD83D\xDE00") ;
+	}
+	// A NUL saved in a memory would end it there when it's reopened
+	BOOST_AUTO_TEST_CASE( add_file_utf8_stops_at_a_nul )
+	{
+		CMockListener listener ;
+		CTabbedTextImporter importer(&listener, app_props::get_props()) ;
+		InputDeviceFake *device = new InputDeviceFake ;
+		device->m_bom = file::BOM_UTF8 ;
+		device->set_view(string("\xEF\xBB\xBF" "source\ttrans\0tail\nsecond\tline\n", 33)) ;
+		input_device_ptr input(device) ;
+		importer.load_file(_T("C:\\test\\nul.txt"), input) ;
+
+		BOOST_REQUIRE_EQUAL(1u, importer.m_memory->size()) ;
+		BOOST_CHECK(importer.m_memory->get_record_at(0)->get_trans_rich() == L"trans") ;
+	}
 	BOOST_AUTO_TEST_CASE( add_file_empty )
 	{
 		CMockListener listener ;

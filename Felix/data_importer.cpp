@@ -613,7 +613,7 @@ bool trados_data_importer::process_line(const string &line)
 		{
 			const string chunk = m_line_buffer.getline('{') ;
 			m_line_buffer.jump_to_first_of('}', true) ;
-			m_html += string2wstring(chunk) ;
+			m_html += utf8_to_wstring_or_throw(chunk) ;
 		}
 	}
 	else

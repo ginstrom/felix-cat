@@ -75,6 +75,12 @@ void logging::log_warn( const string msg )
 	logging::write_entry(LOGGING_WARN, "WARN", msg); 
 }
 
+// Declared in stringconversions.h (#160)
+void log_unicode_replacement( const char *what )
+{
+	logging::log_warn(string("Replaced invalid text with U+FFFD: ") + what) ;
+}
+
 void logging::log_error( const string msg )
 {
 	logging::write_entry(LOGGING_ERROR, "ERROR", msg); 

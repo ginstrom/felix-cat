@@ -341,7 +341,7 @@ const wstring CImportMultitermFile::massage_line( const string &line ) const
 	boost::replace_all( tmp, "&", "&amp;" ) ;
 	boost::replace_all( tmp, "<", "&lt;" ) ;
 	boost::replace_all( tmp, ">", "&gt;" ) ;
-	return string2wstring(tmp) ;
+	return utf8_to_wstring_or_throw(tmp) ;
 }
 
 //! The language names in a Multiterm 5.5 text. Counts the lines read in *num_lines.
@@ -363,7 +363,7 @@ std::set<tstring> CImportMultitermFile::get_multiterm55_languages(textstream_rea
 		boost::tie(col1, col2) = get_multiterm55_line(reader) ;
 		if ( col1 != "Notes" )
 		{
-			languages.insert( string2wstring( col1 ) ) ;
+			languages.insert( utf8_to_wstring_or_throw( col1 ) ) ;
 		}
 		++lines ;
 	}

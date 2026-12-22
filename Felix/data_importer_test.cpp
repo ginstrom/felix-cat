@@ -102,6 +102,20 @@ BOOST_AUTO_TEST_SUITE( test_trados_data_importer )
 		BOOST_CHECK_EQUAL(expected, actual) ;
 	}
 
+	// #160: segments in the new format are read as UTF-8. Text in another encoding is
+	// refused, not imported with its characters lost.
+	BOOST_AUTO_TEST_CASE( process_line_Seg_new_type_in_windows_1252_is_refused )
+	{
+		CMockListener dummy ;
+		trados_data_importer importer(&dummy) ;
+		importer.clear_record() ;
+		importer.m_source_language = "EN-US" ;
+		importer.m_is_new_type = true ;
+		importer.load_font_table() ;
+
+		BOOST_CHECK_THROW(importer.process_line("<Seg L=EN-US>caf\xE9 au lait"), std::range_error) ;
+	}
+
 	BOOST_AUTO_TEST_CASE( process_line_CrD )
 	{
 		string line = "<CrD>13122002, 01:55:01" ;

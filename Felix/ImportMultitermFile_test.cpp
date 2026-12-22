@@ -248,6 +248,25 @@ BOOST_AUTO_TEST_SUITE( TestCImportMultitermFile )
 		BOOST_CHECK_EXCEPTION(import_zero_byte_file(file::BOM_LE), except::CException, is_corrupt_file_message) ;
 	}
 
+	// #160: Multiterm 5.5 text is read as UTF-8. Text in another encoding is refused,
+	// not imported with its characters lost.
+	BOOST_AUTO_TEST_CASE( multiterm_55_text_in_shift_jis_is_refused )
+	{
+		CMockListener listener ;
+		CImportMultitermFile importer(&listener, app_props::get_props()) ;
+		BOOST_CHECK_THROW(importer.massage_line(string("\x93\xFA\x96\x7B")), std::range_error) ;
+		BOOST_CHECK(importer.massage_line(string("caf\xC3\xA9")) == L"caf\xE9") ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_language_name_in_shift_jis_is_refused )
+	{
+		CMockListener listener ;
+		CImportMultitermFile importer(&listener, app_props::get_props()) ;
+		c_reader reader ;
+		const string text = "<English>Hinge\r\n<\x93\xFA\x96\x7B\x8C\xEA>a\r\n***\r\n" ;
+		reader.set_buffer(text.c_str()) ;
+		BOOST_CHECK_THROW(importer.get_multiterm55_languages(reader), std::range_error) ;
+	}
+
 	// issue #112: the language list never offers the "***" record separator
 	namespace
 	{
