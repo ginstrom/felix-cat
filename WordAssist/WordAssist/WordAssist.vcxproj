@@ -437,6 +437,7 @@
     <ClInclude Include="AddIn.h" />
     <ClInclude Include="app_state.h" />
     <ClInclude Include="ClipboardBackup.h" />
+    <ClInclude Include="felix_menu.h" />
     <ClInclude Include="..\..\common\config_file.h" />
     <ClInclude Include="Connect.h" />
     <ClInclude Include="..\..\common\font_properties.h" />

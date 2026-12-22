@@ -216,6 +216,7 @@
     <ClCompile Include="..\..\WordAssist\WordAssist\translation_commands_test.cpp" />
     <ClCompile Include="..\..\WordAssist\WordAssist\manual_urls_test.cpp" />
     <ClCompile Include="..\..\WordAssist\WordAssist\toolbar_text_test.cpp" />
+    <ClCompile Include="..\..\WordAssist\WordAssist\felix_menu_test.cpp" />
     <ClCompile Include="..\..\WordAssist\WordAssist\mode_display_test.cpp" />
     <ClCompile Include="..\..\common\input_device_file.cpp" />
     <ClCompile Include="keyboard_mapper_word_test.cpp" />
