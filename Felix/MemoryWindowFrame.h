@@ -443,6 +443,8 @@ public:
 	void handle_foreign_file_save(memory_type& mem, const file::CFileExtension& ext);
 	// Shows the export dialog (source/target languages); a seam for tests.
 	virtual INT_PTR show_export_dialog( CExportDialog &dialog ) ;
+	// Shows the import dialog (source/target languages); a seam for tests.
+	virtual INT_PTR show_import_dialog( CImportDialog &dialog ) ;
 
 	void feedback_loaded_mem( memory_type mem );
 
@@ -455,7 +457,6 @@ private:
 	void record_loaded_memory_history() ;
 
 	BOOL should_save_memory_history( );
-	bool export_trados( const CString &file_name, mem_engine::memory_pointer mem ) ;
 	bool export_tmx(const CString &file_name, mem_engine::memory_pointer mem);
 	void set_exporter_src_and_target_langs(CExportDialog &dialog, CTMXWriter &exporter);
 
@@ -489,6 +490,7 @@ public:
 	void loading_file_feedback( const CString & file_name );
 	void load_failed_feedback( const CString & file_name );
 
+	bool export_trados( const CString &file_name, mem_engine::memory_pointer mem ) ;
 	bool import_trados( const CString &file_name ) ;
 	bool import_trados(std::vector<CString> import_files);
 	bool import_tmx(std::vector<CString> import_files, input_device_ptr input);

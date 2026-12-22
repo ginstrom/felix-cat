@@ -54,20 +54,19 @@ public:
 			m_mp_sbar.ProgDestroyWindow() ;
 		}
 
-#ifdef UNIT_TEST
-		min_val ;
-		max_val ;
-		return ;
-#else
 		init_progress_bar(min_val, max_val);
-#endif
 	}
 
 	void init_progress_bar( size_t min_val, size_t max_val )
 	{
+#ifdef UNIT_TEST
+		min_val ;
+		max_val ;
+#else
 		m_mp_sbar.ProgCreate( 1, min_val, max_val ) ;
 		m_progress_max = max_val ;
 		set_pos(min_val) ;
+#endif
 	}
 	void set_up_prog_bar(const int max_size )
 	{

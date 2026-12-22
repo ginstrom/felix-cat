@@ -1,6 +1,8 @@
 #include "StdAfx.h"
 #include ".\languageholder.h"
 #include "logging.h"
+#include "Exceptions.h"
+#include "resource.h"
 
 CLanguageHolder::CLanguageHolder(void)
 {
@@ -50,16 +52,27 @@ void CLanguageHolder::set_trans( const tstring &trans )
 	m_trans = trans ;
 }
 
+// The combo's text is the selected item or whatever the user typed (#77). There is no
+// selected item after typing, so the text has to match the list, in any case. Anything
+// else is refused with a message, and the dialog stays open.
 const tstring CLanguageHolder::combo_sel_as_str(CComboBox & combo) const
 {
 	CString combo_text ;
-#ifndef UNIT_TEST
-	int sel = combo.GetCurSel() ;
-	combo.GetLBText( sel, combo_text ) ;
-#else
-	combo ;
-#endif	
-	return tstring( static_cast< LPCTSTR >( combo_text ) ) ;
+#ifdef UNIT_TEST
+	if ( ! combo.IsWindow() )
+	{
+		return tstring() ;
+	}
+#endif
+	combo.GetWindowText( combo_text ) ;
+	for ( const tstring &language : m_languages )
+	{
+		if ( 0 == combo_text.CompareNoCase( language.c_str() ) )
+		{
+			return language ;
+		}
+	}
+	throw except::CException( IDS_MSG_UNKNOWN_LANGUAGE ) ;
 }
 
 const tstring CLanguageHolder::get_source_plain() const

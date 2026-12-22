@@ -20,6 +20,8 @@ namespace rtf
 #define FLAG_CASE( var, x ) if ( var & x ) { WRITE_TABS ATLTRACE( #x "\n" ) ; return x ; }
 
 
+// The default font table has Shift-JIS font names, some with Western charsets
+const UINT DEFAULT_FONT_TABLE_CODEPAGE = 932 ;
 void set_default_font_table(textstream_reader< char > &reader) ;
 void advance_to_next_font(textstream_reader< char > &reader) ;
 /** Enumerate systems fonts.
@@ -345,9 +347,10 @@ public:
 	*/
 	static BYTE get_charset_code( tstring font_name ) ;
 
-	void parse_fonttbl( c_reader &reader );
+	// other_codepage is for font names whose charset isn't Japanese, Korean or Chinese
+	void parse_fonttbl( c_reader &reader, UINT other_codepage = CP_ACP );
 
-	void readFontInfo( my_font &font, c_reader &reader );
+	void readFontInfo( my_font &font, c_reader &reader, UINT other_codepage = CP_ACP );
 	void setDefaultFontTable() ;
 } ;
 

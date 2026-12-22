@@ -40,6 +40,7 @@ class TradosDataExporter
 	string		m_source_lang ;
 	string		m_target_lang ;
 	output_device_ptr 	m_file ;
+	CString		m_destination ;
 
 	CProgressListener		*m_listener ;
 
