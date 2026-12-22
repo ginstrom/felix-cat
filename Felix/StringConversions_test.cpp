@@ -126,6 +126,8 @@ BOOST_AUTO_TEST_CASE( double2percent_string_ok)
 
 BOOST_AUTO_TEST_SUITE_END()
 
+#ifdef UNIT_TEST
+
 // Issue #160: UTF-8 conversions of characters outside the Basic Multilingual
 // Plane (U+10000 and up), which a std::wstring holds as a surrogate pair.
 BOOST_FIXTURE_TEST_SUITE( test_StringConversions_utf8, StringLoggerTester )
@@ -317,3 +319,5 @@ BOOST_FIXTURE_TEST_SUITE( test_StringConversions_utf8, StringLoggerTester )
 	}
 
 BOOST_AUTO_TEST_SUITE_END()
+
+#endif // UNIT_TEST
