@@ -403,6 +403,13 @@ BEGIN
     IDS_UNKNOWN_SHAPE_TYPE_E 
                             "Cannot complete action. Unsupported shape type.\rTry ungrouping the shapes, or selecting the text manually."
     IDS_UNKNOWN_SHAPE_TYPE_J "í˘ê≥ÇµÇƒéüÇ÷"
+    IDS_MENU_RESTORE_E      "Res&tore (Alt + DARR)"
+    IDS_MENU_RESTORE_AND_NEXT_E "&Restore and Next (Alt + G)"
+    IDS_MENU_CORRECT_E      "Corr&ect (Alt + UARR)"
+    IDS_MENU_CORRECT_AND_NEXT_E "&Correct and Next (Alt + S)"
+    IDS_MENU_RESTORE_J      "å≥ÇÃñÛï∂Ç…ñﬂÇ∑(&R) (Alt + Å´)"
+    IDS_MENU_RESTORE_AND_NEXT_J "å≥Ç…ñﬂÇµÇƒéüÇ÷(&G) (Alt + G)"
+    IDS_MENU_CORRECT_AND_NEXT_J "í˘ê≥ÇµÇƒéüÇ÷(&S) (Alt + S)"
 END
 
 STRINGTABLE

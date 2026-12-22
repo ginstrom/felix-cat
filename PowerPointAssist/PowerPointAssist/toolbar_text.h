@@ -25,7 +25,7 @@ inline int toolbar_text( toolbar_button button, bool translation_mode, int prefe
 		case toolbar_get_and_next:	return japanese ? IDS_GET_AND_NEXT_J : IDB_GET_AND_NEXT ;
 		case toolbar_set:			return japanese ? IDS_SET_J : IDB_SET ;
 		case toolbar_set_and_next:	return japanese ? IDS_SET_AND_NEXT_J : IDB_SET_AND_NEXT ;
-		case toolbar_switch_mode:	return japanese ? IDS_GLOSS_N_J : IDB_GLOSS_N ;
+		case toolbar_switch_mode:	return japanese ? IDS_TO_REVIEW_MODE_J : IDS_TO_REVIEW_MODE_E ;
 		default:					return japanese ? IDS_HELP_J : IDB_HELP ;
 		}
 	}

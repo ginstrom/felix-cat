@@ -146,6 +146,13 @@
 #define IDS_OPEN_TRANS_J                288
 #define IDS_UNKNOWN_SHAPE_TYPE_E        289
 #define IDS_UNKNOWN_SHAPE_TYPE_J        290
+#define IDS_MENU_RESTORE_E              291
+#define IDS_MENU_RESTORE_AND_NEXT_E     292
+#define IDS_MENU_CORRECT_E              293
+#define IDS_MENU_CORRECT_AND_NEXT_E     294
+#define IDS_MENU_RESTORE_J              295
+#define IDS_MENU_RESTORE_AND_NEXT_J     296
+#define IDS_MENU_CORRECT_AND_NEXT_J     297
 #define IDB_HELP_IMG                    501
 #define IDB_LOOKUP_IMG                  502
 #define IDB_GET_IMG                     503

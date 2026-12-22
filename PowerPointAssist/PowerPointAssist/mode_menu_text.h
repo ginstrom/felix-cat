@@ -2,7 +2,7 @@
 
 /*!
  * The text of the Felix menu items whose labels depend on the mode or the
- * language (#80, #105), kept apart from Office so it can be tested.
+ * language (#80, #105, #173), kept apart from Office so it can be tested.
  * CConnect puts the text on the menu; the tests use a fake target.
  */
 
@@ -16,6 +16,7 @@ enum mode_menu_item
 	mode_menu_get_and_next,
 	mode_menu_set,
 	mode_menu_set_and_next,
+	mode_menu_extend_lookup,
 	mode_menu_switch_mode,
 	mode_menu_item_count
 } ;
@@ -43,13 +44,31 @@ inline menu_item_text mode_menu_text( mode_menu_item item, bool translation_mode
 	switch ( item )
 	{
 	case mode_menu_get:
-		return japanese ? menu_item_text( IDS_GET_J, IDS_GET_J ) : menu_item_text( IDB_GET, IDB_GET ) ;
+		if ( translation_mode )
+		{
+			return japanese ? menu_item_text( IDS_GET_J, IDS_GET_J ) : menu_item_text( IDB_GET, IDB_GET ) ;
+		}
+		return japanese ? menu_item_text( IDS_MENU_RESTORE_J, IDS_MENU_RESTORE_J ) : menu_item_text( IDS_MENU_RESTORE_E, IDS_MENU_RESTORE_E ) ;
 	case mode_menu_get_and_next:
-		return japanese ? menu_item_text( IDS_GET_AND_NEXT_J, IDS_GET_AND_NEXT_J ) : menu_item_text( IDB_GET_AND_NEXT, IDB_GET_AND_NEXT ) ;
+		if ( translation_mode )
+		{
+			return japanese ? menu_item_text( IDS_GET_AND_NEXT_J, IDS_GET_AND_NEXT_J ) : menu_item_text( IDB_GET_AND_NEXT, IDB_GET_AND_NEXT ) ;
+		}
+		return japanese ? menu_item_text( IDS_MENU_RESTORE_AND_NEXT_J, IDS_MENU_RESTORE_AND_NEXT_J ) : menu_item_text( IDS_MENU_RESTORE_AND_NEXT_E, IDS_MENU_RESTORE_AND_NEXT_E ) ;
 	case mode_menu_set:
-		return japanese ? menu_item_text( IDS_SET_J, IDS_SET_J ) : menu_item_text( IDB_SET, IDB_SET ) ;
+		if ( translation_mode )
+		{
+			return japanese ? menu_item_text( IDS_SET_J, IDS_SET_J ) : menu_item_text( IDB_SET, IDB_SET ) ;
+		}
+		return japanese ? menu_item_text( IDS_CORRECT_TRANS_J, IDS_CORRECT_TRANS_J ) : menu_item_text( IDS_MENU_CORRECT_E, IDS_MENU_CORRECT_E ) ;
 	case mode_menu_set_and_next:
-		return japanese ? menu_item_text( IDS_SET_AND_NEXT_J, IDS_SET_AND_NEXT_J ) : menu_item_text( IDB_SET_AND_NEXT, IDB_SET_AND_NEXT ) ;
+		if ( translation_mode )
+		{
+			return japanese ? menu_item_text( IDS_SET_AND_NEXT_J, IDS_SET_AND_NEXT_J ) : menu_item_text( IDB_SET_AND_NEXT, IDB_SET_AND_NEXT ) ;
+		}
+		return japanese ? menu_item_text( IDS_MENU_CORRECT_AND_NEXT_J, IDS_MENU_CORRECT_AND_NEXT_J ) : menu_item_text( IDS_MENU_CORRECT_AND_NEXT_E, IDS_MENU_CORRECT_AND_NEXT_E ) ;
+	case mode_menu_extend_lookup:
+		return japanese ? menu_item_text( IDS_EXTEND_LOOKUP_J, IDS_EXTEND_LOOKUP_J ) : menu_item_text( IDS_EXTEND_LOOKUP, IDS_EXTEND_LOOKUP_TT ) ;
 	default:
 		// The mode item names the mode it switches to.
 		if ( translation_mode )

@@ -44,13 +44,13 @@ BOOST_AUTO_TEST_SUITE( mode_menu_text_test )
 		check_item( TRANSLATION, PREF_LANG_ENGLISH, mode_menu_set, IDB_SET ) ;
 		check_item( TRANSLATION, PREF_LANG_ENGLISH, mode_menu_set_and_next, IDB_SET_AND_NEXT ) ;
 	}
-	// Review Mode keeps the Translation Mode names in 3.0.3 (the Review names stay open in #80).
+	// #80: in Review Mode the same commands restore and correct.
 	BOOST_AUTO_TEST_CASE( english_review_mode_get_set_labels )
 	{
-		check_item( REVIEW, PREF_LANG_ENGLISH, mode_menu_get, IDB_GET ) ;
-		check_item( REVIEW, PREF_LANG_ENGLISH, mode_menu_get_and_next, IDB_GET_AND_NEXT ) ;
-		check_item( REVIEW, PREF_LANG_ENGLISH, mode_menu_set, IDB_SET ) ;
-		check_item( REVIEW, PREF_LANG_ENGLISH, mode_menu_set_and_next, IDB_SET_AND_NEXT ) ;
+		check_item( REVIEW, PREF_LANG_ENGLISH, mode_menu_get, IDS_MENU_RESTORE_E ) ;
+		check_item( REVIEW, PREF_LANG_ENGLISH, mode_menu_get_and_next, IDS_MENU_RESTORE_AND_NEXT_E ) ;
+		check_item( REVIEW, PREF_LANG_ENGLISH, mode_menu_set, IDS_MENU_CORRECT_E ) ;
+		check_item( REVIEW, PREF_LANG_ENGLISH, mode_menu_set_and_next, IDS_MENU_CORRECT_AND_NEXT_E ) ;
 	}
 	BOOST_AUTO_TEST_CASE( japanese_translation_mode_get_set_labels )
 	{
@@ -61,10 +61,24 @@ BOOST_AUTO_TEST_SUITE( mode_menu_text_test )
 	}
 	BOOST_AUTO_TEST_CASE( japanese_review_mode_get_set_labels )
 	{
-		check_item( REVIEW, PREF_LANG_JAPANESE, mode_menu_get, IDS_GET_J ) ;
-		check_item( REVIEW, PREF_LANG_JAPANESE, mode_menu_get_and_next, IDS_GET_AND_NEXT_J ) ;
-		check_item( REVIEW, PREF_LANG_JAPANESE, mode_menu_set, IDS_SET_J ) ;
-		check_item( REVIEW, PREF_LANG_JAPANESE, mode_menu_set_and_next, IDS_SET_AND_NEXT_J ) ;
+		check_item( REVIEW, PREF_LANG_JAPANESE, mode_menu_get, IDS_MENU_RESTORE_J ) ;
+		check_item( REVIEW, PREF_LANG_JAPANESE, mode_menu_get_and_next, IDS_MENU_RESTORE_AND_NEXT_J ) ;
+		check_item( REVIEW, PREF_LANG_JAPANESE, mode_menu_set, IDS_CORRECT_TRANS_J ) ;
+		check_item( REVIEW, PREF_LANG_JAPANESE, mode_menu_set_and_next, IDS_MENU_CORRECT_AND_NEXT_J ) ;
+	}
+
+	// #173: the item was captioned with its tooltip.
+	BOOST_AUTO_TEST_CASE( extend_lookup_has_its_own_caption_and_tooltip )
+	{
+		const bool modes[] = { TRANSLATION, REVIEW } ;
+		for ( int m = 0 ; m < 2 ; ++m )
+		{
+			mode_menu_target_fake menu ;
+			set_mode_menu_text( menu, modes[ m ], PREF_LANG_ENGLISH ) ;
+			BOOST_CHECK_EQUAL( menu.caption( mode_menu_extend_lookup ), IDS_EXTEND_LOOKUP ) ;
+			BOOST_CHECK_EQUAL( menu.tooltip( mode_menu_extend_lookup ), IDS_EXTEND_LOOKUP_TT ) ;
+			check_item( modes[ m ], PREF_LANG_JAPANESE, mode_menu_extend_lookup, IDS_EXTEND_LOOKUP_J ) ;
+		}
 	}
 
 	// #105: the mode item names the mode it switches to, in the menu's language.
@@ -94,17 +108,17 @@ BOOST_AUTO_TEST_SUITE( mode_menu_text_test )
 		BOOST_CHECK_EQUAL( menu.caption( mode_menu_switch_mode ), IDS_TO_TRANS_MODE_E ) ;
 		set_mode_menu_text( menu, REVIEW, PREF_LANG_JAPANESE ) ;
 		BOOST_CHECK_EQUAL( menu.caption( mode_menu_switch_mode ), IDS_TO_TRANS_MODE_J ) ;
-		BOOST_CHECK_EQUAL( menu.caption( mode_menu_get_and_next ), IDS_GET_AND_NEXT_J ) ;
+		BOOST_CHECK_EQUAL( menu.caption( mode_menu_get_and_next ), IDS_MENU_RESTORE_AND_NEXT_J ) ;
 		set_mode_menu_text( menu, TRANSLATION, PREF_LANG_JAPANESE ) ;
 		BOOST_CHECK_EQUAL( menu.caption( mode_menu_switch_mode ), IDS_TO_REVIEW_MODE_J ) ;
 	}
 
 	// Every item gets text, and nothing else is touched.
-	BOOST_AUTO_TEST_CASE( sets_all_five_items_once )
+	BOOST_AUTO_TEST_CASE( sets_all_six_items_once )
 	{
 		mode_menu_target_fake menu ;
 		set_mode_menu_text( menu, REVIEW, PREF_LANG_JAPANESE ) ;
-		BOOST_CHECK_EQUAL( menu.text.size(), 5u ) ;
+		BOOST_CHECK_EQUAL( menu.text.size(), 6u ) ;
 		for ( int item = 0 ; item < mode_menu_item_count ; ++item )
 		{
 			BOOST_CHECK_EQUAL( menu.times_set[ item ], 1 ) ;
