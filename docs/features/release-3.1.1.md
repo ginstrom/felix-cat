@@ -3,11 +3,11 @@
 ## State
 
 - **Request:** take Felix 3.1.1 end to end, baseline v3.1.0, with the release skill's approval gates. Scope questions delegated to the orchestrator on 2026-12-21.
-- **Phase:** release (version, notes, tests on the commit to tag). All six PRs (#199, #200, #197, #198, #201, #202) merged into `main` on 2026-12-22, ending at f10c796; `main`'s files match the integration branch that passed the app checks.
+- **Phase:** published 2026-12-22 as [v3.1.1](https://github.com/ginstrom/felix-cat/releases/tag/v3.1.1), tag on 38b8546 (merge of #206). The six fix PRs (#197 to #202) are all in it. Results: `docs/release-3.1.1-verification.md`.
 - **Branch:** `release/3.1.1-final` from `main` f10c796 (worktree `release-3.1.1-final`).
 - **Evidence:** `qa-runs/3.1.1-release/` (not committed); app-check log `phase2-log.md`.
-- **Open questions:** issues to file for bugs found in testing (TMX export renames the memory; import language box; Trados RTF emoji); the unreproduced Word crash on closing a document.
-- **Next action:** commit version and notes; run the four test programs on that commit; CI installer checks; tag on the user's go.
+- **Open questions:** the unreproduced Word crash on closing a document (gap G4), and PowerPoint's first Lookup and Get doing nothing right after a background start (gap G10).
+- **Next action:** issue follow-ups on the user's go (#94, #14, #189). #123 stays open for its app checks.
 
 ## Decision log
 
