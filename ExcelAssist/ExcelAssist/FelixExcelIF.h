@@ -78,7 +78,7 @@ public:
 	boost::function<void()> restore_cell_color ;
 
 public:
-	CFelixExcelIF(LPCWSTR trans_hist_servername = L"FelixTransHistory.Excel");
+	CFelixExcelIF(LPCWSTR trans_hist_servername = EXCEL_TRANS_HISTORY_SERVER);
 	~CFelixExcelIF();
 
 	bool IsActive()

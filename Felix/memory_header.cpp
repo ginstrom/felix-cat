@@ -62,6 +62,7 @@ namespace mem_engine
 
 		m_modified_on				= rhs.m_modified_on ;
 		m_modified_by				= rhs.m_modified_by ;
+		m_extra_strings				= rhs.m_extra_strings ;
 	}
 
 	// getters
@@ -241,6 +242,49 @@ namespace mem_engine
 			m_count = string2ulong( header_field ) ;
 		}
 
+		read_extra_strings( get_header_field( reader, L"extra_strings" ) ) ;
+	}
+
+	// <string name="NAME">escaped text</string>
+	// Older versions of Felix ignore these, and drop them when they save the memory.
+	void memory_header::read_extra_strings(const wstring &text)
+	{
+		m_extra_strings.clear() ;
+
+		wc_reader reader ;
+		reader.set_buffer( text.c_str() ) ;
+		while ( reader.find( L"<string name=\"", true ) )
+		{
+			const wstring name = reader.getline( L'"' ) ;
+			reader.find( L">", true ) ;
+			const wstring value = reader.getline( L'<' ) ;
+			if ( ! name.empty() && ! value.empty() )
+			{
+				m_extra_strings[name] = value ;
+			}
+		}
+	}
+
+	void memory_header::write_extra_strings(OutputDevice *out_file)
+	{
+		if ( m_extra_strings.empty() )
+		{
+			return ;
+		}
+		string text = "<extra_strings>\r\n" ;
+		typedef std::map<wstring, wstring>::value_type extra_string ;
+		FOREACH( const extra_string &item, m_extra_strings )
+		{
+			text += "<string name=\"" + string2string( item.first ) + "\">"
+				+ string2string( item.second ) + "</string>\r\n" ;
+		}
+		out_file->write( text + "</extra_strings>\r\n" ) ;
+	}
+
+	void memory_header::set_extra_strings(const std::map<wstring, wstring> &strings)
+	{
+		LOCK_PROTECT(extra_strings)
+		m_extra_strings = strings ;
 	}
 
 	void memory_header::fill_value( wc_reader &reader, LPCWSTR tag, wstring &val )
@@ -359,6 +403,8 @@ namespace mem_engine
 
 		line = "<is_memory>" + bool2string( is_memory() ) + "</is_memory>\r\n" ;
 		out_file->write( line ) ;
+
+		write_extra_strings( out_file ) ;
 
 		out_file->write( "</head>\r\n\r\n" )  ;
 	}

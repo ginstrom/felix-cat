@@ -429,12 +429,13 @@ public:
 	// ===================
 	LRESULT on_drop(WindowsMessage &message);
 
-	void load_new_preferences( const CString filename, const WORD old_language ) 
-	{
-		m_props->load_file(static_cast<LPCTSTR>(filename)) ;
-		this->reflect_loaded_preferences(old_language) ;
-		get_glossary_window()->load_history() ;
-	}
+	void load_new_preferences( const CString filename, const WORD old_language ) ;
+	// Loading preferences closes the memories and glossaries (#156). Asks about
+	// each one with unsaved changes first, as closing does. False if the user
+	// cancels. The new format reloads only the first glossary window; the old
+	// format also clears the other glossary windows. The edits on the pages are
+	// saved first; dropped_edits_reason says why, if they couldn't be.
+	bool check_save_before_loading_preferences( const bool every_glossary_window, CString &dropped_edits_reason ) ;
 
 	//
 	// other helpers
@@ -449,6 +450,7 @@ public:
 	void feedback_loaded_mem( memory_type mem );
 
 private: 
+VISIBLE_TO_TESTS
 	void check_load_history() ;
 
 	void load_history();
@@ -475,6 +477,9 @@ public:
 	void create_command_bar();
 	void set_up_default_initial_size();
 	void add_memory( memory_type mem );
+	//! If the page is in Edit Mode, saves its edits and leaves Edit Mode. Returns the
+	//! reason if they couldn't be saved.
+	CString save_page_edits() ;
 	void reflect_preferences();
 	WORD get_current_gui_language();
 	void SetUILanguage( WORD lang_id );

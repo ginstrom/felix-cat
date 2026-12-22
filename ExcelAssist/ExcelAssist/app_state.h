@@ -2,6 +2,7 @@
 #pragma once
 
 #include "RegistryStuff.h"
+#include "trans_history.h"
 #include "resource.h"
 
 
@@ -49,6 +50,8 @@ public:
 	int get_preferred_gui_lang( ) { return m_preferred_gui_lang ; }
 	int get_segmentation_type() { return m_skipJ ; }
 	BOOL	get_shortcuts_active() { return m_shortcuts_active ; }
+	//! The user's setting, or FALSE if translation history isn't installed (#94)
+	BOOL	get_use_trans_hist() { return m_use_trans_hist && is_trans_history_installed( EXCEL_TRANS_HISTORY_SERVER ) ; }
 
 	void set_toolbar_visible(BOOL setting ) { m_toolbar_visible  = setting ; }
 	void set_preferred_gui_lang(int setting ) { m_preferred_gui_lang = setting ; }

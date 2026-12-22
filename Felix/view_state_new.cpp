@@ -42,6 +42,14 @@ bool ViewStateNew::retrieve_edit_record(size_t mem_id, mem_engine::record_pointe
 	return true ;
 }
 
+// The page shows the record that was just added, and saving it changes that memory.
+// 0 means that no memory is known, as for the glossary page of a deleted record.
+bool ViewStateNew::has_closed_memory()
+{
+	const size_t id = (size_t)m_window_listener->get_new_record_memory_id() ;
+	return id != 0 && is_closed_memory(id) ;
+}
+
 mem_engine::memory_pointer ViewStateNew::get_new_record_memory()
 {
 	return get_open_memory(m_window_listener->get_new_record_memory_id()) ;

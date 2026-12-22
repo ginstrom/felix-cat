@@ -261,7 +261,7 @@ void CFelixExcelIF::OnLookup( )
 		}
 		else
 		{
-			if (m_properties->m_use_trans_hist)
+			if (m_properties->get_use_trans_hist())
 			{
 				ensure_trans_history();
 				m_trans_history->method(L"LookupTrans") ;
@@ -383,7 +383,7 @@ void CFelixExcelIF::OnSet( )
 		if (this->is_trans_mode())
 		{
 			assistant->SetTrans(this->get_selection_text(m_excel_app)) ;
-			if (m_properties->m_use_trans_hist)
+			if (m_properties->get_use_trans_hist())
 			{
 				ensure_trans_history() ;
 				m_trans_history->method(L"RecordTrans") ;
@@ -409,7 +409,7 @@ void CFelixExcelIF::OnSet( )
 
 void CFelixExcelIF::OnCorrect()
 {
-	if (m_properties->m_use_trans_hist)
+	if (m_properties->get_use_trans_hist())
 	{
 		ensure_trans_history() ;
 		m_trans_history->method(L"CorrectTrans") ;
@@ -910,7 +910,7 @@ void CFelixExcelIF::PerformSheetAutoTrans()
 			topLeftCell->Select() ;
 
 		}
-		else if (this->m_properties->m_use_trans_hist)
+		else if (this->m_properties->get_use_trans_hist())
 		{
 			ensure_trans_history() ;
 			m_trans_history->method(L"ReflectChanges") ;
@@ -1070,7 +1070,7 @@ bool CFelixExcelIF::is_trans_mode()
 void CFelixExcelIF::set_app_ptr( LPDISPATCH app )
 {
 	m_app = app ;
-	if (m_properties->m_use_trans_hist)
+	if (m_properties->get_use_trans_hist())
 	{
 		ensure_trans_history() ;
 	}
@@ -1087,7 +1087,7 @@ void CFelixExcelIF::shut_down()
 
 void CFelixExcelIF::close_workbook( IDispatch* workbook )
 {
-	if (m_properties && m_properties->m_use_trans_hist)
+	if (m_properties && m_properties->get_use_trans_hist())
 	{
 		ensure_trans_history() ;
 		VARIANT var ;

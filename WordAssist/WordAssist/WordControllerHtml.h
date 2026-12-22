@@ -10,7 +10,7 @@ class CWordControllerHtml :
 {
 public:
 	//CDispatchWrapper m_trans_history ;
-	CWordControllerHtml(LPCWSTR history_server = L"FelixTransHistory.Word");
+	CWordControllerHtml(LPCWSTR history_server = WORD_TRANS_HISTORY_SERVER);
 	~CWordControllerHtml(void);
 
 	void set_auto_off()

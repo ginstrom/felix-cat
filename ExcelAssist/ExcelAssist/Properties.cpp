@@ -22,7 +22,10 @@ m_properties( props )
 
 	AddPage(m_page1) ;
 	AddPage(m_page2) ;
-	AddPage(m_page3) ;
+	if ( is_trans_history_installed( EXCEL_TRANS_HISTORY_SERVER ) )
+	{
+		AddPage(m_page3) ;
+	}
 
 	m_properties.read_from_registry() ;
 
@@ -46,7 +49,10 @@ m_properties( props )
 
 	AddPage(m_page1) ;
 	AddPage(m_page2) ;
-	AddPage(m_page3) ;
+	if ( is_trans_history_installed( EXCEL_TRANS_HISTORY_SERVER ) )
+	{
+		AddPage(m_page3) ;
+	}
 
 	m_properties.read_from_registry() ;
 

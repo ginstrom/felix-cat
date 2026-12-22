@@ -44,6 +44,9 @@ void create_tb_imagelist(CImageList &images, std::vector< int > &StdBitmaps) ;
 
 bool is_menu_key_pressed() ;
 
+//! Creates a modeless dialog from a template in memory.
+HWND create_dialog_from_template(HINSTANCE instance, LPCDLGTEMPLATE dialog_template, HWND parent, DLGPROC dialog_proc) ;
+
 
 /**
 	@class CCommonWindowFunctionality  
@@ -216,7 +219,11 @@ public:
 	bool user_feedback( const UINT id, int pane = 0) ;
 	bool user_feedback( const tstring &feedback, int pane = 0) ;
 	void remember_status_text( const CString &text, int pane ) ;
-	INT_PTR user_wants_to_save( const CString &f_name ) ;
+	//! After leaving Edit Mode: the status text if it says why the edits couldn't be
+	//! saved, or an empty string
+	CString get_dropped_edits_reason() const ;
+	// The "Save changes?" prompt (Yes/No/Cancel); virtual so tests can answer.
+	virtual INT_PTR user_wants_to_save( const CString &f_name ) ;
 	INT_PTR check_save() ;
 
 	virtual INT_PTR check_save_memory(mem_engine::memory_pointer mem) = 0;

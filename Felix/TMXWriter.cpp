@@ -12,6 +12,7 @@
 
 #include "TmxSymbolMapper.h"
 #include "Felix_properties.h"
+#include "tmx_props.h"
 
 CTMXWriter::CTMXWriter(CProgressListener *listener, 
 					   app_props::props_ptr props,
@@ -79,6 +80,8 @@ void CTMXWriter::write_header(void)
 	m_data[L"srclang"] = cpptempl::make_data(m_src_lang ) ;
 	string v = string(VERSION) ;
 	m_data[L"version"] = cpptempl::make_data(string2wstring(v) ) ;
+	const tmx_props::prop_map props = m_memory->get_memory_info()->get_extra_strings() ;
+	m_data[L"props"] = cpptempl::make_data(tmx_props::write_props(props, L"    ")) ;
 
 	CResHtmlFile resFile( _T("TMX_HEAD") ) ;
 	const wstring tmplText = (LPCWSTR)resFile.text() ;
@@ -316,6 +319,8 @@ wstring CTMXWriter::make_tu( mem_engine::record_pointer rec, const wstring tmpl_
 	m_data[L"creationid"] = cpptempl::make_data(rec->get_creator() ) ;
 	m_data[L"changeid"] = cpptempl::make_data(rec->get_modified_by() ) ;
 	m_data[L"usagecount"] = cpptempl::make_data(ulong2wstring( rec->get_refcount() ) ) ;
+
+	m_data[L"props"] = cpptempl::make_data(tmx_props::write_props(rec->get_data_map(), L"      ")) ;
 
 	m_iLevel = 0 ;
 	m_data[L"srcseg"] = cpptempl::make_data(get_segment( rec->get_source_rich() ) ) ;

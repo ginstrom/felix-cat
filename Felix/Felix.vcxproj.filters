@@ -534,6 +534,9 @@
     <ClCompile Include="TMXWriter_test.cpp">
       <Filter>Source Files\tests</Filter>
     </ClCompile>
+    <ClCompile Include="tmx_props_test.cpp">
+      <Filter>Source Files\tests</Filter>
+    </ClCompile>
     <ClCompile Include="translation_match_query_test.cpp">
       <Filter>Source Files\tests</Filter>
     </ClCompile>
@@ -646,6 +649,9 @@
       <Filter>Source Files\import_export</Filter>
     </ClCompile>
     <ClCompile Include="TMXWriter.cpp">
+      <Filter>Source Files\import_export</Filter>
+    </ClCompile>
+    <ClCompile Include="tmx_props.cpp">
       <Filter>Source Files\import_export</Filter>
     </ClCompile>
     <ClCompile Include="action_delete_entry.cpp">
@@ -1531,6 +1537,9 @@
       <Filter>Header Files\import_export</Filter>
     </ClInclude>
     <ClInclude Include="TMXWriter.h">
+      <Filter>Header Files\import_export</Filter>
+    </ClInclude>
+    <ClInclude Include="tmx_props.h">
       <Filter>Header Files\import_export</Filter>
     </ClInclude>
     <ClInclude Include="view_state.h">

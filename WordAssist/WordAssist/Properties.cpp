@@ -23,7 +23,10 @@ CPropertiesDlgE::CPropertiesDlgE( const app_state &props ) :
 	AddPage(m_page1) ;
 	AddPage(m_page2) ;
 	AddPage(m_segmentation_page) ;
-	AddPage(m_page4) ;
+	if ( is_trans_history_installed( WORD_TRANS_HISTORY_SERVER ) )
+	{
+		AddPage(m_page4) ;
+	}
 
 	// Show the properties the caller passed: it has read and corrected them (#82).
 
@@ -54,7 +57,10 @@ CPropertiesDlgJ::CPropertiesDlgJ( const app_state &props ) :
 	AddPage(m_page1) ;
 	AddPage(m_page2) ;
 	AddPage(m_segmentation_page) ;
-	AddPage(m_page4) ;
+	if ( is_trans_history_installed( WORD_TRANS_HISTORY_SERVER ) )
+	{
+		AddPage(m_page4) ;
+	}
 
 	// Show the properties the caller passed: it has read and corrected them (#82).
 

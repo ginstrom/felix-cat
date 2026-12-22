@@ -14,6 +14,7 @@
 #include <functional>
 
 #ifdef UNIT_TEST
+#include "view_interface_fake.h"
 #include <boost/test/unit_test.hpp>
 
 #define MAKE_TEST_FRAME(frame) frame_ptr frame = make_frame()
@@ -2172,6 +2173,577 @@ BOOST_AUTO_TEST_SUITE( TestLoadedPreferencesUserName )
 		mem_engine::set_record_username(L"QA Pref 28") ;
 
 		check_records_use(frame, L"QA Pref 28") ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+//////////////////////////////////////////////////////////////////////////
+// #156: Tools > Load Preferences closes the open memories and glossaries.
+// It first asks about each one with unsaved changes ("Save changes?", as
+// closing does); Cancel stops the load and changes nothing.
+//////////////////////////////////////////////////////////////////////////
+BOOST_AUTO_TEST_SUITE( TestLoadPreferencesUnsavedChanges )
+
+	// Answers the "Save changes?" prompt (user_wants_to_save) for a test,
+	// and records each file it was asked about.
+	struct save_prompt_fake
+	{
+		// Given in order, one per prompt; m_answer once they run out.
+		std::vector<INT_PTR> m_answers ;
+		INT_PTR m_answer ;
+		std::vector<wstring> m_asked ;
+		save_prompt_fake() : m_answer(IDCANCEL)
+		{
+		}
+		INT_PTR ask(const CString &f_name)
+		{
+			m_asked.push_back(wstring(static_cast<LPCWSTR>(f_name))) ;
+			if (m_asked.size() <= m_answers.size())
+			{
+				return m_answers[m_asked.size() - 1] ;
+			}
+			return m_answer ;
+		}
+	} ;
+
+	// A memory window whose save prompt is answered by the test.
+	struct PromptedMemoryFrame : public MemoryWindowFrame
+	{
+		save_prompt_fake &m_prompt ;
+		PromptedMemoryFrame(app_props::props_ptr props, save_prompt_fake &prompt) :
+			MemoryWindowFrame(FelixFactory::make_model_interface(props), props),
+			m_prompt(prompt)
+		{
+		}
+		INT_PTR user_wants_to_save(const CString &f_name)
+		{
+			return m_prompt.ask(f_name) ;
+		}
+	} ;
+
+	// A glossary window whose save prompt is answered by the test.
+	struct PromptedGlossary : public GlossaryWindowFrame
+	{
+		save_prompt_fake &m_prompt ;
+		PromptedGlossary(app_props::props_ptr props, save_prompt_fake &prompt) :
+			GlossaryWindowFrame(props),
+			m_prompt(prompt)
+		{
+		}
+		INT_PTR user_wants_to_save(const CString &f_name)
+		{
+			return m_prompt.ask(f_name) ;
+		}
+	} ;
+
+	// A frame with its own properties, and a glossary window, as the app has.
+	// Puts the record user name (which loading preferences sets) back after.
+	struct load_prefs_fixture
+	{
+		TestTempDir m_temp ;
+		save_prompt_fake m_prompt ;
+		app_props::props_ptr m_props ;
+		std::shared_ptr<PromptedMemoryFrame> m_frame ;
+		gloss_window_pointer m_gloss ;
+		wstring m_old_record_username ;
+
+		load_prefs_fixture() :
+			m_props(new app_props::properties),
+			m_old_record_username(mem_engine::get_record_username())
+		{
+			m_frame.reset(new PromptedMemoryFrame(m_props, m_prompt)) ;
+			m_gloss.reset(new PromptedGlossary(m_props, m_prompt)) ;
+			m_frame->m_glossary_windows.m_glossary_windows.push_back(m_gloss) ;
+			m_gloss->set_listener(static_cast<CGlossaryWinListener*>(m_frame.get())) ;
+			_tcscpy_s(m_props->m_gen_props.m_data.m_user_name, _T("Name Before Load")) ;
+		}
+		~load_prefs_fixture()
+		{
+			mem_engine::set_record_username(m_old_record_username) ;
+		}
+
+		memory_pointer add_record_to(memory_pointer mem)
+		{
+			record_pointer rec(new record_local()) ;
+			rec->set_source(L"source") ;
+			rec->set_trans(L"trans") ;
+			mem->add_record(rec) ;
+			return mem ;
+		}
+		// A memory with a record that has never been saved.
+		memory_pointer add_unsaved_memory()
+		{
+			return add_record_to(m_frame->m_model->add_memory()) ;
+		}
+		// A glossary with a record that has never been saved.
+		memory_pointer add_unsaved_glossary()
+		{
+			return add_record_to(m_gloss->get_model()->add_memory()) ;
+		}
+		// A memory saved at `filename`, then changed.
+		memory_pointer add_changed_memory(LPCTSTR filename)
+		{
+			memory_pointer mem = add_unsaved_memory() ;
+			mem->set_location(m_temp.path(filename)) ;
+			return mem ;
+		}
+		memory_pointer add_changed_glossary(LPCTSTR filename)
+		{
+			memory_pointer mem = add_unsaved_glossary() ;
+			mem->set_location(m_temp.path(filename)) ;
+			return mem ;
+		}
+		memory_pointer save(memory_pointer mem)
+		{
+			mem->save_memory() ;
+			BOOST_REQUIRE(mem->is_saved()) ;
+			return mem ;
+		}
+
+		// A .fprefx file whose user name is "Name From File", and no memories.
+		CString write_fprefx()
+		{
+			app_props::properties file_props ;
+			_tcscpy_s(file_props.m_gen_props.m_data.m_user_name, _T("Name From File")) ;
+			const CString path = m_temp.path(_T("prefs.fprefx")) ;
+			file_props.save_file(path) ;
+			return path ;
+		}
+		void load_fprefx()
+		{
+			m_frame->load_new_preferences(write_fprefx(), m_frame->m_appstate.m_preferred_gui_lang) ;
+		}
+		// The old format is imported into the registry with REG IMPORT. The file
+		// doesn't exist, so the import fails and changes nothing in the registry.
+		void load_reg()
+		{
+			m_frame->load_old_preferences(m_temp.path(_T("no-such-prefs.fprefs"))) ;
+		}
+
+		string user_name()
+		{
+			return string2string(wstring(CT2W(m_props->m_gen_props.m_data.m_user_name))) ;
+		}
+		size_t num_prompts()
+		{
+			return m_prompt.m_asked.size() ;
+		}
+	} ;
+
+	string as_text(const CString &text)
+	{
+		return string2string(wstring(static_cast<LPCWSTR>(text))) ;
+	}
+	bool file_exists(const CString &path)
+	{
+		return ::GetFileAttributes(path) != INVALID_FILE_ATTRIBUTES ;
+	}
+
+	// ---- .fprefx ----
+
+	BOOST_AUTO_TEST_CASE( fprefx_unsaved_memory_cancel_keeps_it_and_settings )
+	{
+		load_prefs_fixture f ;
+		memory_pointer mem = f.add_unsaved_memory() ;
+		f.m_prompt.m_answer = IDCANCEL ;
+
+		f.load_fprefx() ;
+
+		BOOST_REQUIRE_EQUAL(1u, f.num_prompts()) ;
+		BOOST_CHECK_EQUAL(as_text(mem->get_location()), string2string(f.m_prompt.m_asked[0])) ;
+		BOOST_REQUIRE_EQUAL(1u, f.m_frame->m_model->size()) ;
+		BOOST_CHECK(f.m_frame->m_model->get_first_memory() == mem) ;
+		BOOST_CHECK_EQUAL(1u, mem->size()) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+		BOOST_CHECK_EQUAL("Name Before Load", f.user_name()) ;
+	}
+	BOOST_AUTO_TEST_CASE( fprefx_unsaved_glossary_cancel_keeps_it_and_settings )
+	{
+		load_prefs_fixture f ;
+		memory_pointer gloss = f.add_unsaved_glossary() ;
+		f.m_prompt.m_answer = IDCANCEL ;
+
+		f.load_fprefx() ;
+
+		BOOST_CHECK_EQUAL(1u, f.num_prompts()) ;
+		BOOST_REQUIRE_EQUAL(1u, f.m_gloss->get_model()->size()) ;
+		BOOST_CHECK(f.m_gloss->get_model()->get_first_memory() == gloss) ;
+		BOOST_CHECK_EQUAL(1u, gloss->size()) ;
+		BOOST_CHECK(! gloss->is_saved()) ;
+		BOOST_CHECK_EQUAL("Name Before Load", f.user_name()) ;
+	}
+	BOOST_AUTO_TEST_CASE( fprefx_no_discards_and_loads )
+	{
+		load_prefs_fixture f ;
+		f.add_unsaved_memory() ;
+		f.add_unsaved_glossary() ;
+		f.m_prompt.m_answer = IDNO ;
+
+		f.load_fprefx() ;
+
+		BOOST_CHECK_EQUAL(2u, f.num_prompts()) ;
+		BOOST_CHECK_EQUAL("Name From File", f.user_name()) ;
+		BOOST_CHECK(f.m_gloss->get_model()->empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( fprefx_yes_saves_then_loads )
+	{
+		load_prefs_fixture f ;
+		memory_pointer mem = f.add_changed_memory(_T("changed.ftm")) ;
+		memory_pointer gloss = f.add_changed_glossary(_T("changed.fgloss")) ;
+		f.m_prompt.m_answer = IDYES ;
+
+		f.load_fprefx() ;
+
+		BOOST_CHECK_EQUAL(2u, f.num_prompts()) ;
+		BOOST_CHECK(file_exists(f.m_temp.path(_T("changed.ftm")))) ;
+		BOOST_CHECK(file_exists(f.m_temp.path(_T("changed.fgloss")))) ;
+		BOOST_CHECK(mem->is_saved()) ;
+		BOOST_CHECK_EQUAL("Name From File", f.user_name()) ;
+		BOOST_CHECK(f.m_gloss->get_model()->empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( fprefx_nothing_unsaved_loads_without_asking )
+	{
+		load_prefs_fixture f ;
+		f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		f.save(f.add_changed_glossary(_T("saved.fgloss"))) ;
+
+		f.load_fprefx() ;
+
+		BOOST_CHECK_EQUAL(0u, f.num_prompts()) ;
+		BOOST_CHECK_EQUAL("Name From File", f.user_name()) ;
+		BOOST_CHECK(f.m_gloss->get_model()->empty()) ;
+	}
+
+	// #129: the page is closed too, so its edits are saved in the memory first, and
+	// then the memory needs saving. The windows' View > Edit Mode only runs its checks
+	// in the tests, so this does what saving the page would.
+	template<class STATE>
+	struct editing_state : public STATE
+	{
+		view_interface_fake m_fake_view ;
+		memory_pointer m_mem ;
+		int m_error ;	// why the edits can't be saved, or 0
+		editing_state(CCommonWindowFunctionality &window, memory_pointer mem, int error = 0) :
+			m_mem(mem),
+			m_error(error)
+		{
+			window.init_state(this) ;
+			this->set_view(&m_fake_view) ;
+			m_fake_view.m_is_edit_mode = true ;
+			window.m_view_state = this ;
+		}
+		bool has_removed_record()
+		{
+			m_fake_view.m_is_edit_mode = false ;
+			if (m_error)
+			{
+				this->m_window_listener->user_feedback(m_error) ;
+				return false ;
+			}
+			m_mem->set_saved_flag(false) ;
+			return false ;
+		}
+	} ;
+	BOOST_AUTO_TEST_CASE( fprefx_asks_about_page_edits )
+	{
+		load_prefs_fixture f ;
+		memory_pointer mem = f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		memory_pointer gloss = f.save(f.add_changed_glossary(_T("saved.fgloss"))) ;
+		editing_state<ViewStateInitialMain> mem_state(*f.m_frame, mem) ;
+		editing_state<ViewStateInitialGloss> gloss_state(*f.m_gloss, gloss) ;
+
+		f.load_fprefx() ;
+
+		// the answer was Cancel
+		BOOST_CHECK_EQUAL(1u, f.num_prompts()) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+		BOOST_CHECK(! gloss->is_saved()) ;
+		BOOST_CHECK_EQUAL("Name Before Load", f.user_name()) ;
+		f.m_gloss->m_view_state = &f.m_gloss->m_view_state_initial ;
+		f.m_frame->m_view_state = &f.m_frame->m_view_state_initial ;
+	}
+	BOOST_AUTO_TEST_CASE( reg_asks_about_glossary_page_edits )
+	{
+		load_prefs_fixture f ;
+		memory_pointer gloss = f.save(f.add_changed_glossary(_T("saved.fgloss"))) ;
+		editing_state<ViewStateInitialGloss> gloss_state(*f.m_gloss, gloss) ;
+
+		f.load_reg() ;
+
+		BOOST_CHECK_EQUAL(1u, f.num_prompts()) ;
+		BOOST_CHECK_EQUAL(1u, f.m_gloss->get_model()->size()) ;
+		f.m_gloss->m_view_state = &f.m_gloss->m_view_state_initial ;
+	}
+
+	// If the page's edits can't be saved, the reason is the last thing shown, not
+	// "Cancelled" or "Preferences loaded" (#129)
+	int times_shown(MemoryWindowFrame &frame, UINT id)
+	{
+		const string text = resource_string_a(id) ;
+		return static_cast<int>(std::count(frame.m_sensing_variable.begin(), frame.m_sensing_variable.end(), text)) ;
+	}
+	BOOST_AUTO_TEST_CASE( fprefx_cancel_says_why_page_edits_were_not_saved )
+	{
+		load_prefs_fixture f ;
+		memory_pointer locked = f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		f.add_unsaved_memory() ;
+		f.m_prompt.m_answer = IDCANCEL ;
+		editing_state<ViewStateInitialMain> mem_state(*f.m_frame, locked, IDS_MEMORY_LOCKED) ;
+
+		f.load_fprefx() ;
+
+		BOOST_CHECK_EQUAL(1u, f.num_prompts()) ;
+		BOOST_CHECK_EQUAL(1, times_shown(*f.m_frame, IDS_CANCELLED_ACTION)) ;
+		BOOST_CHECK_EQUAL(as_text(resource_string(IDS_MEMORY_LOCKED)), as_text(f.m_frame->m_status_text)) ;
+		f.m_frame->m_view_state = &f.m_frame->m_view_state_initial ;
+	}
+	BOOST_AUTO_TEST_CASE( reg_cancel_says_why_page_edits_were_not_saved )
+	{
+		load_prefs_fixture f ;
+		memory_pointer locked = f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		f.add_unsaved_memory() ;
+		f.m_prompt.m_answer = IDCANCEL ;
+		editing_state<ViewStateInitialMain> mem_state(*f.m_frame, locked, IDS_MEMORY_LOCKED) ;
+
+		f.load_reg() ;
+
+		BOOST_CHECK_EQUAL(as_text(resource_string(IDS_MEMORY_LOCKED)), as_text(f.m_frame->m_status_text)) ;
+		f.m_frame->m_view_state = &f.m_frame->m_view_state_initial ;
+	}
+	// With no window, the tests don't get the "Preferences loaded" message that hides
+	// the reason, so this checks that the reason is shown again after the load.
+	BOOST_AUTO_TEST_CASE( fprefx_load_says_again_why_page_edits_were_not_saved )
+	{
+		load_prefs_fixture f ;
+		memory_pointer locked = f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		editing_state<ViewStateInitialMain> mem_state(*f.m_frame, locked, IDS_MEMORY_LOCKED) ;
+
+		f.load_fprefx() ;
+
+		BOOST_CHECK_EQUAL("Name From File", f.user_name()) ;
+		BOOST_CHECK_EQUAL(2, times_shown(*f.m_frame, IDS_MEMORY_LOCKED)) ;
+		BOOST_CHECK_EQUAL(as_text(resource_string(IDS_MEMORY_LOCKED)), as_text(f.m_frame->m_status_text)) ;
+		f.m_frame->m_view_state = &f.m_frame->m_view_state_initial ;
+	}
+	BOOST_AUTO_TEST_CASE( reg_load_says_again_why_page_edits_were_not_saved )
+	{
+		load_prefs_fixture f ;
+		memory_pointer locked = f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		editing_state<ViewStateInitialMain> mem_state(*f.m_frame, locked, IDS_MEMORY_LOCKED) ;
+
+		f.load_reg() ;
+
+		BOOST_CHECK_EQUAL(2, times_shown(*f.m_frame, IDS_MEMORY_LOCKED)) ;
+		BOOST_CHECK_EQUAL(as_text(resource_string(IDS_MEMORY_LOCKED)), as_text(f.m_frame->m_status_text)) ;
+		f.m_frame->m_view_state = &f.m_frame->m_view_state_initial ;
+	}
+	// A New Glossary that is cancelled closes the page's Edit Mode too
+	BOOST_AUTO_TEST_CASE( cancelled_new_glossary_says_why_page_edits_were_not_saved )
+	{
+		load_prefs_fixture f ;
+		memory_pointer gloss = f.add_unsaved_glossary() ;
+		f.m_prompt.m_answer = IDCANCEL ;
+		editing_state<ViewStateInitialGloss> gloss_state(*f.m_gloss, gloss, IDS_GLOSSARY_LOCKED) ;
+
+		f.m_gloss->on_file_new() ;
+
+		BOOST_CHECK_EQUAL(1u, f.num_prompts()) ;
+		BOOST_CHECK_EQUAL(1u, f.m_gloss->get_model()->size()) ;
+		BOOST_CHECK(f.m_gloss->m_dropped_edits_message.IsEmpty()) ;
+		BOOST_CHECK_EQUAL(as_text(resource_string(IDS_GLOSSARY_LOCKED)), as_text(f.m_gloss->m_status_text)) ;
+		f.m_gloss->m_view_state = &f.m_gloss->m_view_state_initial ;
+	}
+
+	// #157: 3.1.0 and earlier listed a never-saved memory as "New" in the preferences and
+	// the start-up history. It isn't a file, so skip it and load the others.
+	BOOST_AUTO_TEST_CASE( history_skips_new_entry_from_older_felix )
+	{
+		load_prefs_fixture f ;
+		memory_pointer mem = f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		const CString path = mem->get_location() ;
+		std::vector<wstring> &history = f.m_props->m_history_props.m_loaded_mems ;
+		history.clear() ;
+		history.push_back(static_cast<LPCWSTR>(path)) ;
+		history.push_back(L"New") ;	// loaded first: the list is read from the end
+
+		BOOST_CHECK_NO_THROW(f.m_frame->load_history()) ;
+
+		BOOST_REQUIRE_EQUAL(1u, f.m_frame->m_model->size()) ;
+		BOOST_CHECK_EQUAL(as_text(path), as_text(f.m_frame->m_model->get_first_memory()->get_location())) ;
+	}
+	// A file that has been moved or deleted is still reported
+	BOOST_AUTO_TEST_CASE( history_reports_missing_file )
+	{
+		load_prefs_fixture f ;
+		std::vector<wstring> &history = f.m_props->m_history_props.m_loaded_mems ;
+		history.clear() ;
+		history.push_back(static_cast<LPCWSTR>(f.m_temp.path(_T("gone.ftm")))) ;
+
+		BOOST_CHECK_THROW(f.m_frame->load_history(), except::CException) ;
+	}
+
+	// Review finding: No to one, then Cancel to the next. The load stops, so
+	// the one answered No still has its unsaved changes, and exit still asks.
+	BOOST_AUTO_TEST_CASE( fprefx_no_then_cancel_keeps_both_unsaved )
+	{
+		load_prefs_fixture f ;
+		memory_pointer mem = f.add_unsaved_memory() ;
+		memory_pointer gloss = f.add_unsaved_glossary() ;
+		f.m_prompt.m_answers.push_back(IDNO) ;
+		f.m_prompt.m_answers.push_back(IDCANCEL) ;
+
+		f.load_fprefx() ;
+
+		BOOST_CHECK_EQUAL(2u, f.num_prompts()) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+		BOOST_CHECK(! gloss->is_saved()) ;
+		BOOST_CHECK_EQUAL(1u, f.m_frame->m_model->size()) ;
+		BOOST_CHECK_EQUAL(1u, f.m_gloss->get_model()->size()) ;
+		BOOST_CHECK_EQUAL("Name Before Load", f.user_name()) ;
+	}
+	// A Yes that saved the file stays saved after a later Cancel.
+	BOOST_AUTO_TEST_CASE( fprefx_yes_then_cancel_keeps_the_save )
+	{
+		load_prefs_fixture f ;
+		memory_pointer mem = f.add_changed_memory(_T("changed.ftm")) ;
+		memory_pointer gloss = f.add_unsaved_glossary() ;
+		f.m_prompt.m_answers.push_back(IDYES) ;
+		f.m_prompt.m_answers.push_back(IDCANCEL) ;
+
+		f.load_fprefx() ;
+
+		BOOST_CHECK_EQUAL(2u, f.num_prompts()) ;
+		BOOST_CHECK(file_exists(f.m_temp.path(_T("changed.ftm")))) ;
+		BOOST_CHECK(mem->is_saved()) ;
+		BOOST_CHECK(! gloss->is_saved()) ;
+		BOOST_CHECK_EQUAL("Name Before Load", f.user_name()) ;
+	}
+
+	// Only the first glossary window is reloaded, so the others stay open
+	// with their changes, and aren't asked about.
+	BOOST_AUTO_TEST_CASE( fprefx_second_glossary_window_stays_open_without_asking )
+	{
+		load_prefs_fixture f ;
+		gloss_window_pointer second(new PromptedGlossary(f.m_props, f.m_prompt)) ;
+		f.m_frame->m_glossary_windows.m_glossary_windows.push_back(second) ;
+		second->set_listener(static_cast<CGlossaryWinListener*>(f.m_frame.get())) ;
+		memory_pointer gloss = f.add_record_to(second->get_model()->add_memory()) ;
+
+		f.load_fprefx() ;
+
+		BOOST_CHECK_EQUAL(0u, f.num_prompts()) ;
+		BOOST_CHECK_EQUAL("Name From File", f.user_name()) ;
+		BOOST_REQUIRE_EQUAL(1u, second->get_model()->size()) ;
+		BOOST_CHECK_EQUAL(1u, gloss->size()) ;
+		BOOST_CHECK(! gloss->is_saved()) ;
+	}
+
+	// ---- old format (.reg, .fprefs) ----
+
+	BOOST_AUTO_TEST_CASE( reg_no_then_cancel_keeps_both_unsaved )
+	{
+		load_prefs_fixture f ;
+		memory_pointer first = f.add_unsaved_memory() ;
+		memory_pointer second = f.add_unsaved_memory() ;
+		f.m_prompt.m_answers.push_back(IDNO) ;
+		f.m_prompt.m_answers.push_back(IDCANCEL) ;
+
+		f.load_reg() ;
+
+		BOOST_CHECK_EQUAL(2u, f.num_prompts()) ;
+		BOOST_CHECK(! first->is_saved()) ;
+		BOOST_CHECK(! second->is_saved()) ;
+		BOOST_CHECK_EQUAL(2u, f.m_frame->m_model->size()) ;
+		BOOST_CHECK_EQUAL(1u, first->size()) ;
+		BOOST_CHECK_EQUAL(1u, second->size()) ;
+	}
+
+	// The old format clears every glossary window, so it asks about all of them.
+	BOOST_AUTO_TEST_CASE( reg_second_glossary_window_cancel_keeps_it )
+	{
+		load_prefs_fixture f ;
+		gloss_window_pointer second(new PromptedGlossary(f.m_props, f.m_prompt)) ;
+		f.m_frame->m_glossary_windows.m_glossary_windows.push_back(second) ;
+		second->set_listener(static_cast<CGlossaryWinListener*>(f.m_frame.get())) ;
+		f.save(f.add_changed_glossary(_T("first.fgloss"))) ;
+		memory_pointer gloss = f.add_record_to(second->get_model()->add_memory()) ;
+		f.m_prompt.m_answer = IDCANCEL ;
+
+		f.load_reg() ;
+
+		BOOST_CHECK_EQUAL(1u, f.num_prompts()) ;
+		BOOST_CHECK_EQUAL(1u, gloss->size()) ;
+		BOOST_CHECK(! gloss->is_saved()) ;
+		BOOST_CHECK_EQUAL("Name Before Load", f.user_name()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( reg_unsaved_memory_cancel_keeps_it_and_settings )
+	{
+		load_prefs_fixture f ;
+		memory_pointer mem = f.add_unsaved_memory() ;
+		f.m_prompt.m_answer = IDCANCEL ;
+
+		f.load_reg() ;
+
+		BOOST_CHECK_EQUAL(1u, f.num_prompts()) ;
+		BOOST_REQUIRE_EQUAL(1u, f.m_frame->m_model->size()) ;
+		BOOST_CHECK(f.m_frame->m_model->get_first_memory() == mem) ;
+		BOOST_CHECK_EQUAL(1u, mem->size()) ;
+		BOOST_CHECK(! mem->is_saved()) ;
+		BOOST_CHECK_EQUAL("Name Before Load", f.user_name()) ;
+	}
+	BOOST_AUTO_TEST_CASE( reg_unsaved_glossary_cancel_keeps_it_and_settings )
+	{
+		load_prefs_fixture f ;
+		memory_pointer gloss = f.add_unsaved_glossary() ;
+		f.m_prompt.m_answer = IDCANCEL ;
+
+		f.load_reg() ;
+
+		BOOST_CHECK_EQUAL(1u, f.num_prompts()) ;
+		BOOST_REQUIRE_EQUAL(1u, f.m_gloss->get_model()->size()) ;
+		BOOST_CHECK(f.m_gloss->get_model()->get_first_memory() == gloss) ;
+		BOOST_CHECK_EQUAL(1u, gloss->size()) ;
+		BOOST_CHECK(! gloss->is_saved()) ;
+		BOOST_CHECK_EQUAL("Name Before Load", f.user_name()) ;
+	}
+	BOOST_AUTO_TEST_CASE( reg_no_discards_and_loads )
+	{
+		load_prefs_fixture f ;
+		f.add_unsaved_memory() ;
+		memory_pointer gloss = f.add_unsaved_glossary() ;
+		f.m_prompt.m_answer = IDNO ;
+
+		f.load_reg() ;
+
+		BOOST_CHECK_EQUAL(2u, f.num_prompts()) ;
+		BOOST_CHECK(f.m_frame->m_model->empty()) ;
+		BOOST_CHECK_EQUAL(0u, gloss->size()) ;
+	}
+	BOOST_AUTO_TEST_CASE( reg_yes_saves_then_loads )
+	{
+		load_prefs_fixture f ;
+		f.add_changed_memory(_T("changed.ftm")) ;
+		f.add_changed_glossary(_T("changed.fgloss")) ;
+		f.m_prompt.m_answer = IDYES ;
+
+		f.load_reg() ;
+
+		BOOST_CHECK_EQUAL(2u, f.num_prompts()) ;
+		BOOST_CHECK(file_exists(f.m_temp.path(_T("changed.ftm")))) ;
+		BOOST_CHECK(file_exists(f.m_temp.path(_T("changed.fgloss")))) ;
+		BOOST_CHECK(f.m_frame->m_model->empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( reg_nothing_unsaved_loads_without_asking )
+	{
+		load_prefs_fixture f ;
+		f.save(f.add_changed_memory(_T("saved.ftm"))) ;
+		f.save(f.add_changed_glossary(_T("saved.fgloss"))) ;
+
+		f.load_reg() ;
+
+		BOOST_CHECK_EQUAL(0u, f.num_prompts()) ;
+		BOOST_CHECK(f.m_frame->m_model->empty()) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

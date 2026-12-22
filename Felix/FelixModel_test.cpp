@@ -177,6 +177,35 @@ BOOST_AUTO_TEST_SUITE( TestFelixModel )
 
 	}
 
+	// #157: a memory that has never been saved has no file to load later
+	// (its location reads "New"), so it isn't listed.
+	BOOST_AUTO_TEST_CASE(test_record_loaded_memories_skips_never_saved)
+	{
+		app_props::props_ptr props(new app_props::properties) ;
+
+		FelixModel model(props) ;
+
+		memory_fake *never_saved = new memory_fake ;
+		never_saved->m_is_local = true ;
+		memory_pointer never_savedp(never_saved) ;
+
+		memory_fake *saved = new memory_fake ;
+		saved->m_is_local = true ;
+		memory_pointer savedp(saved) ;
+		savedp->set_location(L"c:\\foo.ftm") ;
+
+		model.insert_memory(never_savedp) ;
+		model.insert_memory(savedp) ;
+
+		std::vector<wstring> local, remote ;
+
+		model.record_loaded_memories(local, remote) ;
+
+		BOOST_REQUIRE_EQUAL(1u, local.size()) ;
+		BOOST_CHECK_EQUAL(L"c:\\foo.ftm", local[0]) ;
+		BOOST_CHECK_EQUAL(0u, remote.size()) ;
+	}
+
 	BOOST_AUTO_TEST_CASE(test_get_memory_by_name)
 	{
 		app_props::props_ptr props(new app_props::properties) ;

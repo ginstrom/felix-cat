@@ -10,6 +10,7 @@
 #include "logging.h"
 #include "record_local.h"
 #include "input_device_file.h"
+#include "tmx_props.h"
 
 #ifdef UNIT_TEST
 	#include <boost/test/unit_test.hpp>
@@ -326,13 +327,21 @@ void CTMXReader::load_head()
 	ATLASSERT ( m_memory->get_memory_info()->get_creation_tool() == m_header.m_creationtool ) ; 
 	ATLASSERT ( m_memory->get_memory_info()->get_creation_tool_version() == m_header.m_creationtoolversion ) ; 
 
-	// for now, we will forget about the prop and other features...
+	// An empty header has no props, and no end tag
+	if ( boost::ends_with( head_tag_text, L"/" ) )
+	{
+		return ;
+	}
 
-	m_reader.find( L"</header>", true ) ;
+	const bool has_end_tag = m_reader.find( L"</header>", true ) ;
 
 	wc_reader::bookmark_type header_end = m_reader.get_current_pos() ;
 
 	wstring header_text(head_tag_end, header_end ) ;
+	if ( has_end_tag )
+	{
+		load_head_props( header_text ) ;
+	}
 
 	wc_reader header_reader ;
 	header_reader.set_buffer(header_text.c_str()) ;
@@ -350,6 +359,22 @@ void CTMXReader::load_head()
 	}
 	
 }
+
+void CTMXReader::load_head_props(const wstring &header_text)
+{
+	tmx_props::prop_map props ;
+	tmx_props::read_props( header_text, props ) ;
+	// Only for the file's RTF segments, which are changed to HTML
+	props.erase( L"RTFFontTable" ) ;
+	m_memory->get_memory_info()->set_extra_strings( props ) ;
+}
+
+void CTMXReader::load_record_props(const wstring &xml)
+{
+	// not set_item, which would set the date changed to now
+	tmx_props::read_props( xml, m_record->get_data_map() ) ;
+}
+
 void CTMXReader::load_body()
 {
 	int current_record = 0 ;
@@ -409,6 +434,12 @@ void CTMXReader::load_tu(const wstring  tu_text)
 	tu.set_attributes(attributes) ;
 	tu.reflect_attributes(m_record) ;
 
+	const size_t first_tuv = tu_text.find( L"<tuv" ) ;
+	if ( first_tuv != wstring::npos )
+	{
+		load_record_props( tu_text.substr( tu_tag_text.size(), first_tuv - tu_tag_text.size() ) ) ;
+	}
+
 	wstring leftover_text ; 
 
 	while ( tu_reader.find(L"<tuv", false) ) 
@@ -448,14 +479,17 @@ void CTMXReader::load_tu(const wstring  tu_text)
 		wstring tuv_text( tuv_tag_end, tuv_end ) ;
 
 		const wstring seg_text = get_seg_text( tuv_text ) ;
+		const wstring before_seg = tuv_text.substr( 0, tuv_text.find( L"<seg" ) ) ;
 
 		if ( boost::iequals( xml_lang, m_header.m_srclang ) ) 
 		{
 			m_record->set_source(seg_text) ;
+			load_record_props( before_seg ) ;
 		}
 		else if ( boost::iequals( xml_lang, m_target_lang ) )
 		{
 			m_record->set_trans(seg_text) ;
+			load_record_props( before_seg ) ;
 		}
 		else
 		{

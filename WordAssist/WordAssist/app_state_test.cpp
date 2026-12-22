@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "app_state.h"
 #include "Properties.h"
+#include "trans_history.h"
 #include "test_hkcu.h"
 
 
@@ -95,6 +96,40 @@ BOOST_AUTO_TEST_SUITE( preferences_dialog_test )
 		props.set_preferred_gui_lang( 12345 ) ;
 		CPropertiesDlgJ dlg( props ) ;
 		BOOST_CHECK_EQUAL( dlg.get_properties().get_preferred_gui_lang(), 12345 ) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #94: without the history component, which the installer doesn't include, "Use
+// translation history" caused a COM error in Get and Next, Reflect Trans Edits and more.
+BOOST_AUTO_TEST_SUITE( trans_history_test )
+
+	BOOST_AUTO_TEST_CASE( installed_only_if_registered )
+	{
+		BOOST_CHECK( is_trans_history_installed( L"Scripting.FileSystemObject" ) ) ;
+		BOOST_CHECK( ! is_trans_history_installed( L"FelixTransHistory.NoSuchServer" ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( setting_ignored_if_not_installed )
+	{
+		app_state props ;
+		props.m_data.m_use_trans_hist = TRUE ;
+		BOOST_CHECK_EQUAL( props.get_use_trans_hist() != FALSE, is_trans_history_installed( WORD_TRANS_HISTORY_SERVER ) ) ;
+	}
+	BOOST_AUTO_TEST_CASE( setting_off_stays_off )
+	{
+		app_state props ;
+		props.m_data.m_use_trans_hist = FALSE ;
+		BOOST_CHECK( ! props.get_use_trans_hist() ) ;
+	}
+	// The dialog has a Translation History tab only if it's installed
+	BOOST_AUTO_TEST_CASE( preferences_tab_only_if_installed )
+	{
+		const int num_tabs = is_trans_history_installed( WORD_TRANS_HISTORY_SERVER ) ? 4 : 3 ;
+		app_state props ;
+		CPropertiesDlgE english( props ) ;
+		BOOST_CHECK_EQUAL( english.GetPageCount(), num_tabs ) ;
+		CPropertiesDlgJ japanese( props ) ;
+		BOOST_CHECK_EQUAL( japanese.GetPageCount(), num_tabs ) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

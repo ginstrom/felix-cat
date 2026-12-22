@@ -339,8 +339,13 @@ LRESULT GlossaryWindowFrame::on_file_new( )
 {
 	BANNER( "CGlossaryDialog::on_file_new" ) ;
 
+	// This clears the page, so save its edits first (#129). check_save then asks about
+	// the glossary they were saved in.
+	leave_edit_mode() ;
+
 	if ( check_save() == IDCANCEL)
 	{
+		show_dropped_edits_message() ;
 		return 0 ;
 	}
 	
@@ -352,6 +357,7 @@ LRESULT GlossaryWindowFrame::on_file_new( )
 	set_window_title() ;
 	
 	user_feedback( IDS_NEW ) ;
+	show_dropped_edits_message() ;
 
 	return 0 ;
 }
@@ -1042,12 +1048,7 @@ void GlossaryWindowFrame::leave_edit_mode()
 		on_view_edit_mode( message ) ;
 		// If the edits couldn't be saved, the reason is in the status bar, and another
 		// lookup would replace it
-		if ( m_status_text == resource_string( IDS_NO_MATCHES )
-			|| m_status_text == resource_string( IDS_GLOSSARY_LOCKED )
-			|| m_status_text == resource_string( IDS_MEMORY_LOCKED ) )
-		{
-			m_dropped_edits_message = m_status_text ;
-		}
+		m_dropped_edits_message = get_dropped_edits_reason() ;
 	}
 }
 
