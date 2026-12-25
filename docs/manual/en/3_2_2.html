@@ -40,7 +40,7 @@
             <div id="l">
                 <h1>3.2.2 Quick Search</h1>
 
-<p>Felix provides powerful features for searching your translation memories (TMs). As of version 1.5, there is a <a href="3_5-searching.html">new Search &amp; Repalce feature</a> that makes searching and replacing in your TMs even easier and more powerful.</p>
+<p>Felix provides powerful features for searching your translation memories (TMs). As of version 1.5, there is a <a href="3_5-searching.html">new Search &amp; Replace feature</a> that makes searching and replacing in your TMs even easier and more powerful.</p>
 
 <p>The old search functionality is still available in Felix as the Quick Search feature. Quick Search lets you search by source and/or translation, as well as other features like context and reliability. Regular expressions are also fully supported.</p>
 
@@ -69,7 +69,7 @@
 <img alt="Find Memory Entry"
     src="img/findmemoryentrydlg.jpg" />  </li>
 
-<li>Fill in the search fields, then press <strong>Search</strong>.
+<li>Fill in the search fields, then press <strong>Find</strong>.
 
 <table>
 
@@ -87,11 +87,16 @@
     <td>Select this checkbox if you want your search to be
   case-insensitive</td></tr>
   <tr>
+    <td><strong>Ignore width:</strong></td>
+    <td>Treat full-width and half-width characters as equivalent in plain-text searches.</td></tr>
+  <tr>
+    <td><strong>Ignore hiragana/katakana:</strong></td>
+    <td>Treat corresponding hiragana and katakana as equivalent in plain-text searches.</td></tr>
+  <tr>
     <td><strong>Use <u>r</u>egular expressions:</strong> </td>
     <td>Select this checkbox to use regular expressions in your search. The
-      regular expressions follow the VBScript format. See here for a <a
-      href="http://msdn.microsoft.com/library/default.asp?URL=/library/en-us/dnclinic/html/scripting051099.asp">description
-      of the VBScript regular expression syntax</a>.</td></tr>
+      regular expressions use the POSIX extended syntax provided by Boost.Regex.
+      Ignore width and Ignore hiragana/katakana currently only apply to plain-text searches.</td></tr>
   <tr>
     <td><strong>Search for
         <u>v</u>alidated records only:</strong> </td>
@@ -103,10 +108,10 @@
 
 <p>If you
   leave a field blank, then that field will match any record. Leaving all fields
-  blank will effectively retrieve all records in the memory. Matching strings in
+  blank retrieves all records in the memory that meet the validation and reliability filters. Matching strings in
   the <strong>Source</strong>, <strong>Trans</strong>, and
-  <strong>Context</strong> fields are highlighted in yellow, unless
-  regular expressions were used:</p>
+  <strong>Context</strong> fields are highlighted in yellow, including when
+  regular expressions are used:</p>
 
 <img alt="Search Phrases Highlighted in Results" hspace="0"
   src="img/searchresultshighlighted.jpg" align="bottom" border="0" />
