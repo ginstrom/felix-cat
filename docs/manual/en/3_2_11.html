@@ -107,6 +107,13 @@ There are five property pages:</p>
   </tr>
 
 <tr>
+    <td><strong>Text colors in Felix 3.1.1</strong></td>
+    <td colspan="2">
+	In Felix 3.1.1, the background color takes effect, but the match view may still show the query, source and translation in black even after you change their colors.
+    </td>
+  </tr>
+
+<tr>
     <td><strong>Query color</strong></td>
     <td colspan="2">
 	Set the query text color in the match
@@ -153,7 +160,7 @@ There are five property pages:</p>
 
 <tr>
     <td><strong>Ignore <u>w</u>idth</strong></td>
-    <td colspan="2">Ignore full\half width distinctions when calculating
+    <td colspan="2">Ignore full-width and half-width differences when calculating
     the scores for translation matches.</td>
   </tr>
 
@@ -202,10 +209,7 @@ There are five property pages:</p>
 <table cellspacing="1" cellpadding="1" width="100%" border="1">
   <tr>
     <td><strong>Maximum length for auto glossary add</strong></td>
-    <td>When you register an entry in the memory, if the
-      <strong>Source</strong> field is this number of characters or fewer, it is
-      automatically added to the glossary as well. Set to 0 to disable auto
-      glossary registration.</td></tr>
+    <td>When you set a translation for a lookup, Felix also adds it to the glossary if the source is no longer than the limit. Choose 1 to 50 characters, or 0 to turn this off. Adding a record directly with <strong>Edit ‣ Add Entry</strong> or <code>AddMemoryEntry</code> skips this step.</td></tr>
 
 <tr>
     <td><strong><u>I</u>gnore case</strong></td>
@@ -215,7 +219,7 @@ There are five property pages:</p>
 
 <tr>
     <td><strong>Ignore <u>w</u>idth</strong></td>
-    <td colspan="2">Ignore full\half width distinctions when calculating the scores
+    <td colspan="2">Ignore full-width and half-width differences when calculating the scores
     for glossary matches.</td>
   </tr>
 

@@ -74,11 +74,11 @@
 <p>Each of the Translation Mode functions is described below.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last">In Word 2007 and 2010, the menu and toolbar appear on the Add-Ins tab.</p>
+<p class="last">In Word 2007 and later, the menu and toolbar appear on the Add-Ins tab.</p>
 </div>
 <div class="section" id="look-up-a-sentence">
 <span id="word-trans-lookup"></span><h2>7.1.1. Look up a Sentence<a class="headerlink" href="#look-up-a-sentence" title="Permalink to this headline">¶</a></h2>
-<p>To have the suite automatically select the next sentence to look up, place the cursor in front of the sentence, and select <em class="menuselection">Felix ‣ Look up Next Setence</em> (or press <tt class="docutils literal"><span class="pre">ALT</span> <span class="pre">+</span> <span class="pre">→</span></tt>). The Felix interface will skip any whitespace before the next sentence, and select all the text up to the next tab, line break, or end-of-sentence marker (e.g. period). The Felix interface will then send the sentence to Felix for lookup.</p>
+<p>To have the suite automatically select the next sentence to look up, place the cursor in front of the sentence, and select <em class="menuselection">Felix ‣ Look up Next</em> (or press <tt class="docutils literal"><span class="pre">ALT</span> <span class="pre">+</span> <span class="pre">→</span></tt>). The Felix interface will skip any whitespace before the next sentence, and select all the text up to the next tab, line break, or end-of-sentence marker (e.g. period). The Felix interface will then send the sentence to Felix for lookup.</p>
 <div class="admonition tip">
 <p class="first admonition-title">Tip</p>
 <p class="last">You can configure which characters to count as the end of a segment. See <a class="reference internal" href="preferences.html#word-preferences"><em>Setting Preferences</em></a> for details.</p>
@@ -86,7 +86,7 @@
 <p>Most text formatting information (e.g. bold, italic, font, text color) is preserved in the query. Some formatting information, however, such as highlight color and centered text, is not preserved.</p>
 <div class="section" id="extend-the-lookup-segment">
 <h3>7.1.1.1. Extend the lookup segment<a class="headerlink" href="#extend-the-lookup-segment" title="Permalink to this headline">¶</a></h3>
-<p>If you would like to extend the lookup segment beyond the current selection, then with the current lookup scope selected, select <em class="menuselection">Felix ‣ Extend Lookup Sentence</em> (or press <tt class="docutils literal"><span class="pre">Ctrl</span> <span class="pre">+</span> <span class="pre">→</span></tt>).</p>
+<p>If you would like to extend the lookup segment beyond the current selection, then with the current lookup scope selected, select <em class="menuselection">Felix ‣ Extend Lookup Selection</em> (or press <tt class="docutils literal"><span class="pre">Ctrl</span> <span class="pre">+</span> <span class="pre">→</span></tt>).</p>
 </div>
 <div class="section" id="select-to-the-next-period">
 <h3>7.1.1.2. Select to the next period<a class="headerlink" href="#select-to-the-next-period" title="Permalink to this headline">¶</a></h3>
@@ -119,8 +119,8 @@
 </div>
 <div class="section" id="register-a-translation">
 <span id="word-trans-set"></span><h2>7.1.3. Register a Translation<a class="headerlink" href="#register-a-translation" title="Permalink to this headline">¶</a></h2>
-<p>While a query is shown in the Memory window (see <a class="reference internal" href="#word-trans-lookup"><em>Look up a Sentence</em></a>), place the cursor at the end of your translation, and select <em class="menuselection">Felix ‣ Register Current Translation</em> (or press <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">↑</span></tt>). The segment from the start of the original sentence to the current cursor position is registered as the translation.</p>
-<p>To manually select the segment to register as the translation, select a segment of text, then select <em class="menuselection">Felix ‣ Register Current Translation</em> (or press <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">↑</span></tt>). The current selection is registered as the translation.</p>
+<p>While a query is shown in the Memory window (see <a class="reference internal" href="#word-trans-lookup"><em>Look up a Sentence</em></a>), place the cursor at the end of your translation, and select <em class="menuselection">Felix ‣ Set As Translation</em> (or press <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">↑</span></tt>). The segment from the start of the original sentence to the current cursor position is registered as the translation.</p>
+<p>To manually select the segment to register as the translation, select a segment of text, then select <em class="menuselection">Felix ‣ Set As Translation</em> (or press <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">↑</span></tt>). The current selection is registered as the translation.</p>
 <div class="admonition tip">
 <p class="first admonition-title">Tip</p>
 <p class="last">Select <em class="menuselection">Felix ‣ Set And Next</em> (or press <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">S</span></tt>) to register the current translation, then automatically select and look up the next sentence. This is equivalent to pressing <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">↑</span></tt>, then <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">→</span></tt>.</p>
@@ -134,8 +134,8 @@
 </div>
 <div class="section" id="get-a-translation-from-memory">
 <span id="word-trans-get"></span><h2>7.1.5. Get a Translation from Memory<a class="headerlink" href="#get-a-translation-from-memory" title="Permalink to this headline">¶</a></h2>
-<p>While a suggestion is being shown in the Memory window (see <a class="reference internal" href="#word-trans-lookup"><em>Look up a Sentence</em></a>, above), select <em class="menuselection">Felix ‣ Get Current Translation</em> (or press <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">↓</span></tt>). The current selection is replaced by the suggestion.</p>
-<p>If you edit the translation and wish to register your new translation, select <em class="menuselection">Felix ‣ Register Current Translation</em> (or press <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">↑</span></tt>). See <a class="reference internal" href="#word-trans-set"><em>Register a Translation</em></a> for details.</p>
+<p>While a suggestion is being shown in the Memory window (see <a class="reference internal" href="#word-trans-lookup"><em>Look up a Sentence</em></a>, above), select <em class="menuselection">Felix ‣ Get Translation</em> (or press <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">↓</span></tt>). The current selection is replaced by the suggestion.</p>
+<p>If you edit the translation and wish to register your new translation, select <em class="menuselection">Felix ‣ Set As Translation</em> (or press <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">↑</span></tt>). See <a class="reference internal" href="#word-trans-set"><em>Register a Translation</em></a> for details.</p>
 <div class="admonition tip">
 <p class="first admonition-title">Tip</p>
 <p class="last">Select <em class="menuselection">Felix ‣ Get And Next</em> (or press <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">G</span></tt>) to get the current translation, then register this source/translation pair and automatically select and look up the next sentence. This is equivalent to pressing <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">↓</span></tt>, <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">↑</span></tt>, then <tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">→</span></tt>.</p>

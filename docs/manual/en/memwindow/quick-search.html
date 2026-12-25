@@ -91,7 +91,7 @@
 <div><img alt="Find Memory Entry" src="../img/findmemoryentrydlg.jpg" />
 </div></blockquote>
 </li>
-<li><p class="first">Fill in the search fields, then click <strong>Search</strong>.</p>
+<li><p class="first">Fill in the search fields, then click <strong>Find</strong>.</p>
 <blockquote>
 <div><blockquote>
 <div><table border="1" class="docutils">
@@ -127,9 +127,19 @@
 <td><p class="first last">Select this checkbox if you want your search to be case-insensitive</p>
 </td>
 </tr>
+<tr class="row-even"><td><p class="first last">Ignore width:</p>
+</td>
+<td><p class="first last">Treat full-width and half-width characters as equivalent in plain-text searches.</p>
+</td>
+</tr>
+<tr class="row-odd"><td><p class="first last">Ignore hiragana/katakana:</p>
+</td>
+<td><p class="first last">Treat corresponding hiragana and katakana as equivalent in plain-text searches.</p>
+</td>
+</tr>
 <tr class="row-even"><td><p class="first last">Use regular expressions:</p>
 </td>
-<td><p class="first last">Select this checkbox to use regular expressions in your search. The regular expressions follow the VBScript format. See here for a description of the VBScript regular expression syntax.</p>
+<td><p class="first last">Select this checkbox to use regular expressions in your search. Felix uses the POSIX extended regular expression syntax provided by Boost.Regex. Ignore width and Ignore hiragana/katakana currently only apply to plain-text searches.</p>
 </td>
 </tr>
 <tr class="row-odd"><td><p class="first last">Search for validated records only:</p>
@@ -145,7 +155,7 @@
 </tbody>
 </table>
 </div></blockquote>
-<p>If you leave a field blank, then that field will match any record. Leaving all fields blank will effectively retrieve all records in the memory. Matching strings in the Source, Trans, and Context fields are highlighted in yellow, unless regular expressions were used:</p>
+<p>If you leave a field blank, then that field will match any record. Leaving all fields blank retrieves all records in the memory that meet the validation and reliability filters. Matching strings in the Source, Trans, and Context fields are highlighted in yellow, including when regular expressions are used:</p>
 <blockquote>
 <div><img alt="Search Phrases Highlighted in Results" src="../img/searchresultshighlighted.jpg" />
 </div></blockquote>
