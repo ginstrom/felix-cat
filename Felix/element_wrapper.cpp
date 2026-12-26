@@ -53,6 +53,10 @@ wstring element_wrapper_html::get_attribute( const wstring key )
 	{
 		return bool2wstring(var_href.boolVal != VARIANT_FALSE) ;
 	}
+	if (var_href.vt == VT_NULL || var_href.vt == VT_EMPTY)
+	{
+		return wstring() ;	// the element doesn't have this attribute
+	}
 	ATLASSERT( var_href.vt == VT_BSTR ) ;
 	return BSTR2wstring(var_href.bstrVal) ;
 #endif
@@ -96,5 +100,15 @@ void element_wrapper_html::focus (void)
 	return ;
 #else	
 	MSHTML::IHTMLElement2Ptr(m_element)->focus() ;
+#endif
+}
+
+void element_wrapper_html::set_id( const wstring id )
+{
+	SENSE("set_id") ;
+#ifdef UNIT_TEST
+	SENSE(string2string(id)) ;
+#else
+	m_element->id = string2BSTR(id) ;
 #endif
 }

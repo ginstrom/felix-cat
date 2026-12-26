@@ -250,29 +250,7 @@ void frame_view::handle_enter_edit_mode_new_record_glossary( )
 		logging::log_warn("Browser view not created. Cannot handle enter edit mode.") ;
 		return ;
 	}
-	// get the collection of HTML elements in the doc body
-	html::collection_ptr collection = get_element_collection() ;
-
-	// the current match...
-
-	// loop through each of the elements
-	for ( int i=0 ; i < collection->length ; ++i )
-	{
-		MSHTML::IHTMLElementPtr element = collection->item(_variant_t( i ), _variant_t(0) ) ;
-
-		const wstring id = BSTR2wstring( element->id ) ;
-
-		if ( id == L"context_tmp"  )
-		{
-			element->innerHTML = _bstr_t() ;
-			element->id = L"context" ;
-
-			// put the actual browse mode setting
-			m_view.put_edit_mode( true ) ;
-
-			return ;
-		}
-	}
+	fill_new_glossary_page( wrap_elements(get_element_collection()) ) ;
 
 	// put the actual browse mode setting
 	m_view.put_edit_mode( true ) ;
@@ -313,24 +291,10 @@ bool frame_view::handle_leave_edit_mode_new_record_glossary( mem_engine::memory_
 	// get the collection of HTML elements in the doc body
 	html::collection_ptr collection = get_element_collection() ;
 
-	mem->erase( record ) ;
-
 	// the *@!# DHTML will convert our nice relative URLs to absolute ones!
 	clean_up_urls(collection) ;
 
-	save_record_page( wrap_elements(collection), record ) ;
-
-	// ====================
-	// show the edited records
-	// ====================
-
-	// make sure we have something to show
-	if ( false == record->is_valid_record()) 
-	{
-		return false ;
-	} 
-
-	return true ;
+	return save_new_glossary_page( wrap_elements(collection), mem, record ) ;
 }
 
 
@@ -341,6 +305,7 @@ void frame_view::handle_enter_edit_mode_new_record()
 		logging::log_warn("Browser view not created. Cannot handle enter edit mode.") ;
 		return ;
 	}
+	remember_names( wrap_elements(get_element_collection()) ) ;
 	m_view.put_edit_mode( true ) ;
 
 	html::CHtmlSelection selection = m_view.get_selection() ;

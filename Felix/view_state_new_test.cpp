@@ -238,7 +238,7 @@ using namespace mem_engine ;
 
 		BOOST_CHECK_EQUAL(2u, vso.view.m_sensing_variable.size()) ;
 		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[0].c_str()), "is_edit_mode") ;
-		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[1].c_str()), "handle_enter_edit_mode_new_record") ;
+		BOOST_CHECK_EQUAL(string(vso.view.m_sensing_variable[1].c_str()), "handle_enter_edit_mode_new_record_glossary") ;
 
 		BOOST_CHECK_EQUAL(2u, vso.listener.m_feedback_int.size()) ;
 		BOOST_CHECK_EQUAL(IDS_ENTERING_EDIT_MODE, vso.listener.m_feedback_int[0]) ;

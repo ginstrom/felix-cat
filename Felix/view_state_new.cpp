@@ -231,7 +231,7 @@ void ViewStateNewGloss::handle_toggle_edit_mode()
 		// user feedback
 		m_window_listener->user_feedback( IDS_ENTERING_EDIT_MODE ) ;
 
-		m_view->handle_enter_edit_mode_new_record() ;
+		m_view->handle_enter_edit_mode_new_record_glossary() ;
 
 		m_window_listener->user_feedback( IDS_IN_EDIT_MODE ) ;
 	}

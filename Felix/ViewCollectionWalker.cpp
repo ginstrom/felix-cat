@@ -18,7 +18,8 @@ bool is_other_tag( wstring id, tag_name_holder &tags )
 		&& id != tags.modified_id
 		&& id != tags.memory_id
 		&& id != tags.rich_query_id
-		&& id != tags.rich_source_id;
+		&& id != tags.rich_source_id
+		&& id != L"context_tmp";	// the "No context" text of a new glossary entry (#126)
 }
 
 void CViewCollectionWalker::CheckLinkUrl( element_wrapper_ptr element, const wstring doc_path ) const

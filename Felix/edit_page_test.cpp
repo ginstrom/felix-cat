@@ -3304,6 +3304,104 @@ BOOST_AUTO_TEST_SUITE( TestEditsNeedSaving )
 	BOOST_AUTO_TEST_CASE( context ) { check_field(L"context", L"typed", false) ; }
 	BOOST_AUTO_TEST_CASE( reliability ) { check_field(L"reliability", L"5", false) ; }
 	BOOST_AUTO_TEST_CASE( validated ) { check_field(L"validated", L"true", false) ; }
+	// #131: full pages always save these two, so only a real change counts
+	BOOST_AUTO_TEST_CASE( creator ) { check_field(L"creator", L"typed", false) ; }
+	BOOST_AUTO_TEST_CASE( modified_by ) { check_field(L"modified_by", L"typed", false) ; }
+	// The next page shows the new name. Leaving it saved the old one again.
+	BOOST_AUTO_TEST_CASE( creator_is_kept )
+	{
+		match_saving_fixture fix ;
+		fix.look_up(2) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.view.type(L"creator", L"Smith &amp; Co") ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("Smith & Co", string2string(fix.recs[0]->get_creator())) ;
+		fix.enter() ;
+		fix.set_saved() ;
+		fix.leave() ;
+		fix.check_saved(true, true, true) ;
+		BOOST_CHECK_EQUAL("Smith & Co", string2string(fix.recs[0]->get_creator())) ;
+	}
+	// Saving a page makes the current user "Modified By". Typing the old name again is an edit.
+	BOOST_AUTO_TEST_CASE( modified_by_typed_again )
+	{
+		match_saving_fixture fix ;
+		fix.recs[0]->set_modified_by(L"Ann") ;
+		fix.look_up(2) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.leave() ;
+		fix.recs[0]->set_modified_by(L"current user") ;
+		fix.show() ;
+		fix.enter() ;
+		fix.set_saved() ;
+		fix.view.type(L"modified_by", L"Ann") ;
+		fix.leave() ;
+		fix.check_saved(false, true, true) ;
+		BOOST_CHECK_EQUAL("Ann", string2string(fix.recs[0]->get_modified_by())) ;
+	}
+	// The page shows names as HTML, which isn't the same text
+	void check_untouched_name(const wstring &name)
+	{
+		match_saving_fixture fix ;
+		fix.recs[0]->set_creator(name) ;
+		fix.look_up(2) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.set_saved() ;
+		fix.leave() ;
+		fix.check_saved(true, true, true) ;
+		BOOST_CHECK_EQUAL(string2string(name), string2string(fix.recs[0]->get_creator())) ;
+		// a saved extra field would replace the name when the file is loaded
+		BOOST_CHECK(! fix.recs[0]->item_exists(L"creator")) ;
+	}
+	BOOST_AUTO_TEST_CASE( untouched_name ) { check_untouched_name(L"Ann") ; }
+	BOOST_AUTO_TEST_CASE( untouched_name_with_entity ) { check_untouched_name(L"Smith &amp; Co") ; }
+	BOOST_AUTO_TEST_CASE( untouched_name_with_tag ) { check_untouched_name(L"Ann <ann@example.com>") ; }
+	// Every record has these names, so an emptied field isn't saved
+	BOOST_AUTO_TEST_CASE( cleared_name )
+	{
+		match_saving_fixture fix ;
+		fix.recs[0]->set_creator(L"Ann") ;
+		fix.look_up(2) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.set_saved() ;
+		fix.view.type(L"creator", L"&nbsp;") ;
+		fix.leave() ;
+		fix.check_saved(true, true, true) ;
+		BOOST_CHECK_EQUAL("Ann", string2string(fix.recs[0]->get_creator())) ;
+	}
+	// Reading App.Trans from a script changes the record but not the page
+	BOOST_AUTO_TEST_CASE( name_changed_while_editing )
+	{
+		match_saving_fixture fix ;
+		fix.recs[0]->set_modified_by(L"Ann") ;
+		fix.look_up(2) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.recs[0]->set_modified_by(L"current user") ;
+		fix.set_saved() ;
+		fix.leave() ;
+		fix.check_saved(true, true, true) ;
+	}
+	// "Modified By" becomes the current user when a page is saved. That isn't an edit.
+	BOOST_AUTO_TEST_CASE( other_users_record )
+	{
+		match_saving_fixture fix ;
+		fix.recs[0]->set_creator(L"someone else") ;
+		fix.recs[0]->set_modified_by(L"someone else") ;
+		fix.look_up(2) ;
+		fix.show() ;
+		for (int i = 0 ; i < 2 ; ++i)	// also after the first visit has saved the fields
+		{
+			fix.enter() ;
+			fix.set_saved() ;
+			fix.leave() ;
+			fix.check_saved(true, true, true) ;
+		}
+	}
 	// Full pages also save these as extra fields, but the user didn't change them.
 	BOOST_AUTO_TEST_CASE( same_text ) { check_field(L"trans", L"first trans", true) ; }
 	BOOST_AUTO_TEST_CASE( field_in_users_own_template )
@@ -3447,6 +3545,14 @@ BOOST_AUTO_TEST_SUITE( TestNewRecordPageNeedsSaving )
 		void handle_enter_edit_mode_new_record()
 		{
 			page_view_fake::handle_enter_edit_mode_new_record() ;
+			remember_names(m_elements) ;
+			m_is_edit_mode = true ;
+		}
+		// what frame_view::handle_enter_edit_mode_new_record_glossary does
+		void handle_enter_edit_mode_new_record_glossary()
+		{
+			page_view_fake::handle_enter_edit_mode_new_record_glossary() ;
+			fill_new_glossary_page(m_elements) ;
 			m_is_edit_mode = true ;
 		}
 		// what frame_view::handle_leave_edit_mode_new does
@@ -3467,9 +3573,7 @@ BOOST_AUTO_TEST_SUITE( TestNewRecordPageNeedsSaving )
 			page_view_fake::handle_leave_edit_mode_new_record_glossary(mem, record) ;
 			m_is_edit_mode = false ;
 			update_nested() ;
-			mem->erase(record) ;
-			save_record_page(m_elements, record) ;
-			return record->is_valid_record() ;
+			return save_new_glossary_page(m_elements, mem, record) ;
 		}
 	} ;
 	struct new_record_fixture
@@ -3813,6 +3917,13 @@ BOOST_AUTO_TEST_SUITE( TestNewRecordPageIds )
 			state.handle_toggle_edit_mode() ;
 			BOOST_CHECK(! view.m_is_edit_mode) ;
 		}
+		// The page then shows "No context"
+		void remove_context()
+		{
+			rec->set_context(wstring()) ;
+			state.show_content() ;
+			BOOST_REQUIRE_EQUAL(1u, view.count(L"context_tmp")) ;
+		}
 		void check_stored(const wstring &source, const wstring &trans)
 		{
 			BOOST_REQUIRE_EQUAL(1u, vso.mem->size()) ;
@@ -3821,6 +3932,49 @@ BOOST_AUTO_TEST_SUITE( TestNewRecordPageIds )
 			check(rec, source, trans) ;
 		}
 	} ;
+	// #126: the "No context" text on the page isn't part of the record
+	BOOST_AUTO_TEST_CASE( gloss_no_context_is_not_saved )
+	{
+		new_gloss_fixture fix(L"source", L"trans") ;
+		fix.remove_context() ;
+		fix.enter() ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("trans", string2string(fix.rec->get_trans_rich())) ;
+		BOOST_CHECK(fix.rec->get_context_rich().empty()) ;
+		BOOST_CHECK(fix.rec->get_data_map().empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( gloss_typed_context_is_saved )
+	{
+		new_gloss_fixture fix(L"source", L"trans") ;
+		fix.remove_context() ;
+		fix.enter() ;
+		fix.view.type(L"context", L"typed") ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("typed", string2string(fix.rec->get_context_rich())) ;
+		BOOST_CHECK(fix.rec->get_data_map().empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( gloss_own_context_is_kept )
+	{
+		new_gloss_fixture fix(L"source", L"trans") ;
+		fix.rec->set_context(L"my context") ;
+		fix.state.show_content() ;
+		fix.enter() ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("my context", string2string(fix.rec->get_context_rich())) ;
+	}
+	// #135: if the page can't be read, the record stays in the glossary as it was
+	BOOST_AUTO_TEST_CASE( gloss_error_part_way_keeps_record )
+	{
+		new_gloss_fixture fix(L"source", L"trans") ;
+		fix.enter() ;
+		fix.view.type(L"trans", L"typed") ;
+		TestRowsPage::bad_element *bad = new TestRowsPage::bad_element ;
+		bad->m_tag = L"TD" ;	// in capitals, so that only saving reads it
+		bad->m_id = L"client" ;
+		fix.view.m_elements.push_back(element_wrapper_ptr(bad)) ;
+		BOOST_CHECK_THROW(fix.state.handle_toggle_edit_mode(), std::runtime_error) ;
+		fix.check_stored(L"source", L"trans") ;
+	}
 	BOOST_AUTO_TEST_CASE( gloss_ids_in_source )
 	{
 		new_gloss_fixture fix(ids_text, L"trans") ;
