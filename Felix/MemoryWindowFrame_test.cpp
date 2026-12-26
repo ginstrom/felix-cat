@@ -5,6 +5,7 @@
 
 #include "StdAfx.h"
 #include "MemoryWindowFrame.h"
+#include "preferences_tools.h"
 #include "reg_msg_filter.h"
 #include "record_local.h"
 #include "memory_local.h"
@@ -1230,6 +1231,40 @@ BOOST_AUTO_TEST_SUITE( TestCMainFrameWindowWrapper )
 		frame->m_get_window = boost::bind(&get_window_fake, window, _1) ;
 		BOOST_CHECK(! frame->is_window()) ;
 	}
+BOOST_AUTO_TEST_SUITE_END()
+
+// #211: without the Rule Manager's COM server, a plain message instead of a COM error
+BOOST_AUTO_TEST_SUITE( TestMemoryFrameRuleManager )
+
+	struct RuleManagerFrame : public MemoryWindowFrame
+	{
+		bool m_is_installed{false} ;
+		std::vector<std::wstring> m_messages ;
+		RuleManagerFrame() :
+			MemoryWindowFrame(FelixFactory::make_model_interface(app_props::get_props()), app_props::get_props()) {}
+		bool is_rule_manager_installed() { return m_is_installed ; }
+		void show_no_rule_manager(LPCWSTR message) { m_messages.push_back(message) ; }
+	} ;
+	void check_message(int language)
+	{
+		RuleManagerFrame frame ;
+		frame.m_appstate.m_preferred_gui_lang = static_cast<WORD>(language) ;
+		WindowsMessage message ;
+		frame.on_tools_rule_manager(message) ;
+		BOOST_REQUIRE_EQUAL(1u, frame.m_messages.size()) ;
+		BOOST_CHECK(frame.m_messages[0] == no_rule_manager_message(language == LANG_JAPANESE)) ;
+	}
+	BOOST_AUTO_TEST_CASE( message_english ) { check_message(LANG_ENGLISH) ; }
+	BOOST_AUTO_TEST_CASE( message_japanese ) { check_message(LANG_JAPANESE) ; }
+	BOOST_AUTO_TEST_CASE( no_message_if_installed )
+	{
+		RuleManagerFrame frame ;
+		frame.m_is_installed = true ;
+		WindowsMessage message ;
+		frame.on_tools_rule_manager(message) ;
+		BOOST_CHECK(frame.m_messages.empty()) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE( TestMemoryFrameShouldAddRecordToGlossary )

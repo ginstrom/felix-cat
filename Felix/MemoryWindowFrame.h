@@ -357,6 +357,9 @@ public:
 	// tools menu
 	LRESULT on_tools_preferences(WindowsMessage &message) ;
 	LRESULT on_tools_rule_manager(WindowsMessage &message) ;
+	// Virtual so tests can answer, and read the message (#211)
+	virtual bool is_rule_manager_installed() ;
+	virtual void show_no_rule_manager(LPCWSTR message) ;
 	LRESULT on_tools_switch_language(WindowsMessage &message) ;
 	LRESULT on_tools_memory_manager(WindowsMessage &message);
 	LRESULT on_tools_load_preferences(WindowsMessage &message);
