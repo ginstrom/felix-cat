@@ -1075,7 +1075,8 @@ void CManagerWindow::add_memory_file( model_iface_ptr model, CString filename )
 		THROW_WIN_EXCEPTION( msg ) ;
 	}
 
-	mem_engine::memory_pointer mem = model->add_memory() ;
+	// Added to the model only once it has loaded, so a failure leaves nothing behind (#140)
+	mem_engine::memory_pointer mem = model->create_memory() ;
 
 	try
 	{
@@ -1091,6 +1092,7 @@ void CManagerWindow::add_memory_file( model_iface_ptr model, CString filename )
 		mem->set_listener( NULL ) ;
 		throw ;
 	}
+	model->insert_memory( mem ) ;
 	m_listener->set_window_title() ;
 }
 
@@ -1106,20 +1108,21 @@ bool CManagerWindow::import_tmx(std::vector<CString> files)
 
 bool CManagerWindow::import_tmx( const CString &file_name )
 {
-	memory_pointer mem = m_mem_model->add_memory() ;
+	// Added to the model only once it has loaded, so a failure leaves nothing behind (#140)
+	memory_pointer mem = m_mem_model->create_memory() ;
 
 	CTMXReader reader( mem, static_cast< CProgressListener* >( this ) ) ;
 	input_device_ptr input(new InputDeviceFile) ;
 	reader.load_tmx_memory( file_name, input ) ;
 
-	// if we failed to load any entries, remove the memory
+	// if we failed to load any entries, drop the memory
 	if ( mem->empty() ) 
 	{
-		m_mem_model->remove_memory_by_id( mem->get_id() ) ;
 		return false ;
 	}
 
 	mem->set_location(file_name) ;
+	m_mem_model->insert_memory( mem ) ;
 
 	m_listener->set_window_title() ;
 	return true ;
@@ -1146,6 +1149,11 @@ bool CManagerWindow::import_trados(std::vector<CString> files)
 	return true ;
 }
 
+INT_PTR CManagerWindow::show_import_dialog( CImportDialog &dialog )
+{
+	return dialog.DoModal() ;
+}
+
 bool CManagerWindow::import_trados( const CString &trados_file_name )
 {
 	trados_data_importer importer( static_cast< CProgressListener* >( this ) ) ;
@@ -1167,7 +1175,7 @@ bool CManagerWindow::import_trados( const CString &trados_file_name )
 
 	CImportDialog import_dialog ;
 	import_dialog.set_languages( languages ) ;
-	if ( import_dialog.DoModal() == IDCANCEL )
+	if ( show_import_dialog( import_dialog ) == IDCANCEL )
 	{
 		return false ;
 	}
@@ -1175,7 +1183,8 @@ bool CManagerWindow::import_trados( const CString &trados_file_name )
 	importer.set_source_language( import_dialog.get_source_plain() ) ;
 	importer.set_target_language( import_dialog.get_trans_plain() ) ;
 
-	memory_pointer mem = m_mem_model->add_memory() ;
+	// Added to the model only once it has loaded, so a failure leaves nothing behind (#140)
+	memory_pointer mem = m_mem_model->create_memory() ;
 
 	MemoryInfo *mem_info = mem->get_memory_info() ;
 	mem_info->set_creation_tool( L"TradosText" ) ;
@@ -1184,13 +1193,16 @@ bool CManagerWindow::import_trados( const CString &trados_file_name )
 	ATLASSERT ( mem->get_memory_info()->get_creation_tool() == L"TradosText" ) ; 
 	ATLASSERT ( mem->get_memory_info()->get_creation_tool_version() == L"6.0" ) ; 
 
-	if ( ! importer.load( trados_file_name, mem ) )
+	// Without records in these languages, load() succeeds but the memory is empty
+	if ( ! importer.load( trados_file_name, mem ) || mem->empty() )
 	{
+		m_statusbar.user_feedback( get_load_failure_msg( trados_file_name ) ) ;
 		return false ;
 	}
 	else
 	{
 		mem->set_location( trados_file_name ) ;
+		m_mem_model->insert_memory( mem ) ;
 		m_listener->set_window_title() ;
 	}
 

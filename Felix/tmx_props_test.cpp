@@ -194,7 +194,7 @@ BOOST_AUTO_TEST_SUITE( TestTmxProps )
 		writer.m_file = std::shared_ptr<OutputDevice>(device) ;
 		writer.set_src_lang(L"en-us") ;
 		writer.set_target_lang(L"fr-ca") ;
-		writer.write_memory(mem) ;
+		writer.write_memory(mem, _T("C:\\test\\props.tmx")) ;
 		return device->m_value ;
 	}
 	record_pointer find_source(memory_pointer mem, const wstring &source)

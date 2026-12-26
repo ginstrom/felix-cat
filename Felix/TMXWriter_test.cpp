@@ -393,7 +393,7 @@ BOOST_AUTO_TEST_SUITE( test_tmx_supplementary_chars )
 		CTMXWriter writer(static_cast< CProgressListener* >(&dummy), get_props(), L"tester") ;
 		writer.set_src_lang(L"EN-US") ;
 		writer.set_target_lang(L"JA") ;
-		writer.write_memory(mem) ;
+		writer.write_memory(mem, path) ;
 
 		mem_engine::memory_pointer imported = import_tmx(path) ;
 		BOOST_REQUIRE_EQUAL(1u, imported->size()) ;

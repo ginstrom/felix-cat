@@ -34,10 +34,10 @@ CTMXWriter::~CTMXWriter(void)
  * \brief
  * Write the memory to a TMX file.
   */
-void CTMXWriter::write_memory(mem_engine::memory_pointer mem)
+void CTMXWriter::write_memory(mem_engine::memory_pointer mem, const CString &file_name)
 {
 	m_memory = mem ;
-	prepareToWrite();
+	prepareToWrite(file_name);
 
 	write_header() ;
 
@@ -285,17 +285,16 @@ void CTMXWriter::set_target_lang( const wstring lang )
 	m_target_lang = boost::to_upper_copy(lang) ;
 }
 
-void CTMXWriter::prepareToWrite()
+void CTMXWriter::prepareToWrite(const CString &file_name)
 {
 	m_tuid = 1 ;
 
 	m_user_name = string2wstring( m_memory->get_memory_info()->get_creator() ) ;
-	const CString location = m_memory->get_location() ;
-	m_source_file_name = CT2W( file::name( location ).file_name() ) ;
+	m_source_file_name = CT2W( file::name( file_name ).file_name() ) ;
 
-	m_listener->OnProgressInit( location, 0, m_memory->size() ) ;
+	m_listener->OnProgressInit( file_name, 0, m_memory->size() ) ;
 
-	m_file->open( location ) ;
+	m_file->open( file_name ) ;
 }
 
 void CTMXWriter::cleanup()

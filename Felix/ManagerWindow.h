@@ -18,6 +18,8 @@
 #include "Felix_properties.h"
 #include "FelixStatusBar.h"
 
+class CImportDialog ;
+
 const static string ACTION_NAME_TRIM = "trim" ;
 const static string ACTION_NAME_STRIP = "strip" ;
 
@@ -105,6 +107,8 @@ public:
 	//! Virtual so that tests can answer it.
 	virtual INT_PTR prompt_save_modified( const CString &prompt );
 	virtual bool getMemName(mem_engine::memory_pointer mem) const;
+	//! Asks for the languages to import. Virtual so that tests can answer it.
+	virtual INT_PTR show_import_dialog( CImportDialog &dialog );
 
 	void add_memory_files(model_iface_ptr model,
 		std::vector<CString> import_files);

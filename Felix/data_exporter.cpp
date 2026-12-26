@@ -928,6 +928,7 @@ void multiterm_data_exporter_55::set_target( const string target )
 }
 void multiterm_data_exporter_55::open_destination( const CString destination )
 {
+	m_destination = destination ;
 	// Owned from the start, so it isn't leaked if open() throws.
 	std::shared_ptr<OutputDeviceFile> file_device(new OutputDeviceFile) ;
 	file_device->open(destination) ;
@@ -987,7 +988,7 @@ string multiterm_data_exporter_55::prep_string( const string &raw_string )
 
 void multiterm_data_exporter_55::export_gloss( mem_engine::memory_pointer &mem )
 {
-	m_listener->OnProgressInit( mem->get_location(), 0, mem->size() ) ;
+	m_listener->OnProgressInit( m_destination, 0, mem->size() ) ;
 
 	long i = 0 ;
 	FOREACH(record_pointer record, mem->get_records() | ad::map_values)
@@ -1003,6 +1004,7 @@ void multiterm_data_exporter_55::export_gloss( mem_engine::memory_pointer &mem )
 
 void multiterm_data_exporter_6::open_destination( const CString destination )
 {
+	m_destination = destination ;
 	// Owned from the start, so it isn't leaked if open() throws.
 	std::shared_ptr<OutputDeviceFile> file_device(new OutputDeviceFile) ;
 	file_device->open(destination) ;
@@ -1047,7 +1049,7 @@ wstring multiterm_data_exporter_6::prep_string( wstring line )
 void multiterm_data_exporter_6::export_gloss( mem_engine::memory_pointer mem )
 {
 	using namespace mem_engine ;
-	m_listener->OnProgressInit( mem->get_location(), 0, mem->size() ) ;
+	m_listener->OnProgressInit( m_destination, 0, mem->size() ) ;
 	wstring notes = L"Notes" ;
 	write_line( m_source_lang, m_target_lang, notes ) ;
 

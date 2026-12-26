@@ -59,10 +59,11 @@ public:
 		wstring username);
 	~CTMXWriter(void);
 
-	void write_memory(mem_engine::memory_pointer mem);
+	//! Writes a copy of the memory to file_name. The memory keeps its own location.
+	void write_memory(mem_engine::memory_pointer mem, const CString &file_name);
 
 	void cleanup();
-	void prepareToWrite();
+	void prepareToWrite(const CString &file_name);
 	void set_src_lang( const wstring lang ) ;
 	void set_target_lang( const wstring lang ) ;
 
