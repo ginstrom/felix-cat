@@ -373,9 +373,8 @@ bool MemoryWindowFrame::export_tmx( const CString &file_name, mem_engine::memory
 	path.RemoveExtension() ;
 	path.AddExtension( _T(".tmx" ) ) ;
 
-	mem->set_location( path.Path() ) ;
-
-	exporter.write_memory( mem ) ;
+	// This writes a copy: the memory keeps its own name and location (#203)
+	exporter.write_memory( mem, path.Path() ) ;
 
 	return true ;
 }
@@ -2399,22 +2398,23 @@ bool MemoryWindowFrame::import_tmx(std::vector<CString> import_files, input_devi
 */
 bool MemoryWindowFrame::import_tmx( const CString &file_name, input_device_ptr input )
 {
-	memory_pointer mem = m_model->add_memory() ;
+	// Added to the model only once it has loaded, so a failure leaves nothing behind (#140)
+	memory_pointer mem = m_model->create_memory() ;
 	mem->set_is_memory(true) ;
 
 	CTMXReader reader( mem, static_cast< CProgressListener* >( this ) ) ;
 
 	reader.load_tmx_memory( file_name, input ) ;
 
-	// if we failed to load any entries, remove the memory
+	// if we failed to load any entries, drop the memory
 	if ( mem->empty() ) 
 	{
-		m_model->remove_memory_by_id( mem->get_id() ) ;
 		user_feedback( get_load_failure_msg(file_name) ) ;
 		return false ;
 	}
 
 	mem->set_location(file_name) ;
+	m_model->insert_memory( mem ) ;
 
 	// give feedback
 	feedback_loaded_mem( mem );
@@ -2509,7 +2509,8 @@ bool MemoryWindowFrame::import_trados(const CString &trados_file_name)
 	importer.set_source_language( import_dialog.get_source_plain() ) ;
 	importer.set_target_language( import_dialog.get_trans_plain() ) ;
 
-	memory_pointer mem = m_model->add_memory() ;
+	// Added to the model only once it has loaded, so a failure leaves nothing behind (#140)
+	memory_pointer mem = m_model->create_memory() ;
 	mem->set_is_memory(true) ;
 
 	MemoryInfo *mem_info = mem->get_memory_info() ;
@@ -2519,13 +2520,15 @@ bool MemoryWindowFrame::import_trados(const CString &trados_file_name)
 	ATLASSERT ( mem->get_memory_info()->get_creation_tool() == L"TradosText" ) ; 
 	ATLASSERT ( mem->get_memory_info()->get_creation_tool_version() == L"6.0" ) ; 
 
-	if ( ! importer.load( trados_file_name, mem ) )
+	// Without records in these languages, load() succeeds but the memory is empty
+	if ( ! importer.load( trados_file_name, mem ) || mem->empty() )
 	{
-		user_feedback( IDS_MSG_PARSE_FAILED ) ;
+		user_feedback( get_load_failure_msg( trados_file_name ) ) ;
 		return false ;
 	}
 	else
 	{
+		m_model->insert_memory( mem ) ;
 		m_mru.AddToList(  trados_file_name ) ;
 
 		CString int_arg ;

@@ -10,6 +10,8 @@
 #include "memory_local.h"
 #include "felix_factory.h"
 #include "test_temp_dir.h"
+#include "test_data_files.h"
+#include "input_device_file.h"
 #include <fstream>
 #include <functional>
 
@@ -2040,6 +2042,123 @@ BOOST_AUTO_TEST_SUITE( TestMemoryFrameForeignSaveCancel )
 		BOOST_CHECK(frame->export_trados(temp.path(_T("copy.txt")), mem)) ;
 
 		BOOST_CHECK(mem->is_new()) ;
+	}
+	// issue #203: the same for TMX
+	BOOST_AUTO_TEST_CASE( tmx_export_keeps_memory_name )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_export_answer = IDOK ;
+		frame->m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("English"), _T("French")) ; } ;
+		const CString memory_path = temp.path(_T("sample.ftm")) ;
+		const CString export_path = temp.path(_T("sample-export.tmx")) ;
+		memory_pointer mem = add_foreign_memory(*frame, memory_path) ;
+		BOOST_REQUIRE(! mem->is_saved()) ;
+
+		BOOST_CHECK(frame->export_tmx(export_path, mem)) ;
+
+		BOOST_CHECK_EQUAL(location_text(memory_path), location_text(mem->get_location())) ;
+		BOOST_CHECK(! mem->is_saved()) ; // the changes are still not in sample.ftm
+		BOOST_CHECK(read_whole_file(export_path).find("<seg>source</seg>") != string::npos) ;
+
+		// a later File > Save writes the memory's own file
+		frame->do_save(mem) ;
+		BOOST_CHECK(file::CPath(memory_path).FileExists()) ;
+		BOOST_CHECK(mem->is_saved()) ;
+	}
+	BOOST_AUTO_TEST_CASE( tmx_export_keeps_new_memory_new )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_export_answer = IDOK ;
+		frame->m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("English"), _T("French")) ; } ;
+		memory_pointer mem = add_foreign_memory(*frame, CString()) ;
+		BOOST_REQUIRE(mem->is_new()) ;
+
+		BOOST_CHECK(frame->export_tmx(temp.path(_T("copy.tmx")), mem)) ;
+
+		BOOST_CHECK(mem->is_new()) ;
+		BOOST_CHECK(file::CPath(temp.path(_T("copy.tmx"))).FileExists()) ;
+	}
+
+	// issue #140: a failed import leaves no empty memory behind
+	void check_failed_import(MemoryWindowFrame &frame, std::function<void()> import)
+	{
+		memory_pointer first = frame.m_model->add_memory() ;
+		const size_t num_memories = frame.m_model->size() ;
+		bool threw = false ;
+		try
+		{
+			import() ;
+		}
+		catch ( except::CException & )
+		{
+			threw = true ;
+		}
+		catch ( std::exception & )
+		{
+			threw = true ;
+		}
+		BOOST_CHECK(threw) ; // so that the user still gets the message
+		BOOST_CHECK_EQUAL(num_memories, frame.m_model->size()) ;
+		BOOST_CHECK(first == frame.m_model->get_first_memory()) ;
+	}
+	BOOST_AUTO_TEST_CASE( tmx_import_of_empty_file_leaves_no_memory )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		const CString path = temp.write_file(_T("empty.tmx"), "", 0) ;
+		input_device_ptr input(new InputDeviceFile) ;
+		check_failed_import(*frame, [&]() { frame->import_tmx(path, input) ; }) ;
+	}
+	BOOST_AUTO_TEST_CASE( tmx_import_of_bad_encoding_leaves_no_memory )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		const CString path = test_data::write_shift_jis_tmx(temp) ;
+		input_device_ptr input(new InputDeviceFile) ;
+		check_failed_import(*frame, [&]() { frame->import_tmx(path, input) ; }) ;
+	}
+	BOOST_AUTO_TEST_CASE( trados_import_of_bad_encoding_leaves_no_memory )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_import_source = _T("JA") ;
+		frame->m_import_target = _T("EN-US") ;
+		const CString path = test_data::write_shift_jis_trados(temp) ;
+		check_failed_import(*frame, [&]() { frame->import_trados(path) ; }) ;
+	}
+	BOOST_AUTO_TEST_CASE( trados_import_without_records_leaves_no_memory )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		frame->m_import_source = _T("JA") ;
+		frame->m_import_target = _T("EN-US") ;
+		memory_pointer first = frame->m_model->add_memory() ;
+		const size_t num_memories = frame->m_model->size() ;
+
+		BOOST_CHECK(! frame->import_trados(test_data::write_no_record_trados(temp))) ;
+
+		BOOST_CHECK_EQUAL(num_memories, frame->m_model->size()) ;
+		BOOST_CHECK(first == frame->m_model->get_first_memory()) ;
+	}
+	BOOST_AUTO_TEST_CASE( tmx_import_adds_memory_at_top )
+	{
+		TestTempDir temp ;
+		foreign_frame_ptr frame(new ForeignSaveFrame) ;
+		memory_pointer first = frame->m_model->add_memory() ;
+		const size_t num_memories = frame->m_model->size() ;
+		const CString path = test_data::write_one_record_tmx(temp) ;
+		input_device_ptr input(new InputDeviceFile) ;
+
+		BOOST_CHECK(frame->import_tmx(path, input)) ;
+
+		BOOST_CHECK_EQUAL(num_memories + 1, frame->m_model->size()) ;
+		memory_pointer imported = frame->m_model->get_first_memory() ;
+		BOOST_CHECK(imported != first) ;
+		BOOST_CHECK_EQUAL(1u, imported->size()) ;
+		BOOST_CHECK(imported->is_saved()) ;
+		BOOST_CHECK_EQUAL(location_text(path), location_text(imported->get_location())) ;
 	}
 	// issue #77: File > Open on Felix's own Trados export loads every record
 	BOOST_AUTO_TEST_CASE( trados_export_opens_in_felix )

@@ -6,6 +6,7 @@
 #include "output_device_fake.h"
 #include "MockListener.h"
 #include "felix_factory.h"
+#include "test_temp_dir.h"
 
 #include <boost/test/unit_test.hpp>
 
@@ -148,6 +149,21 @@ BOOST_AUTO_TEST_SUITE( test_multiterm_data_exporter_55 )
 
 		BOOST_CHECK_EQUAL(expected, string(string2string(device->m_value))) ;
 	}
+	// issue #98: the status bar names the exported file, not the open glossary
+	BOOST_AUTO_TEST_CASE( progress_names_exported_file )
+	{
+		TestTempDir temp ;
+		const CString out = temp.path(_T("g15-export.txt")) ;
+		CMockListener listener ;
+		mem_engine::memory_pointer mem = FelixFactory().make_memory() ;
+		mem->set_location(_T("C:\\glossaries\\g15.fgloss")) ;
+		multiterm_data_exporter_55 exporter(&listener) ;
+
+		exporter.open_destination(out) ;
+		exporter.export_gloss(mem) ;
+
+		BOOST_CHECK_EQUAL(string2string(wstring(out)), string2string(wstring(listener.m_file_name))) ;
+	}
 BOOST_AUTO_TEST_SUITE_END()
 	//////////////////////////////////////////////////////////////////////////
 	// test_multiterm_data_exporter_6
@@ -186,6 +202,21 @@ BOOST_AUTO_TEST_SUITE( test_multiterm_data_exporter_6 )
 		BOOST_TEST_MESSAGE("Checking in export_gloss\n") ;
 
 		BOOST_CHECK_EQUAL(expected, device->m_value) ;
+	}
+	// issue #98: the status bar names the exported file, not the open glossary
+	BOOST_AUTO_TEST_CASE( progress_names_exported_file )
+	{
+		TestTempDir temp ;
+		const CString out = temp.path(_T("g15-export.txt")) ;
+		CMockListener listener ;
+		mem_engine::memory_pointer mem = FelixFactory().make_memory() ;
+		mem->set_location(_T("C:\\glossaries\\g15.fgloss")) ;
+		multiterm_data_exporter_6 exporter(&listener) ;
+
+		exporter.open_destination(out) ;
+		exporter.export_gloss(mem) ;
+
+		BOOST_CHECK_EQUAL(string2string(wstring(out)), string2string(wstring(listener.m_file_name))) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

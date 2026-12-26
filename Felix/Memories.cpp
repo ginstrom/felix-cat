@@ -41,9 +41,11 @@ STDMETHODIMP CMemories::Load(BSTR location, IMemory **pVal)
 
 	try
 	{
-		mem_engine::memory_pointer mem = m_mem_model->add_memory() ;
-		COM_ENFORCE(this->add_memory(mem), _T("Failed to add memory")) ;
+		// Added only once it has loaded, so a failure leaves nothing behind (#180)
+		mem_engine::memory_pointer mem = m_mem_model->create_memory() ;
 		mem->load(CString(location)) ;
+		COM_ENFORCE(this->add_memory(mem), _T("Failed to add memory")) ;
+		m_mem_model->insert_memory(mem) ;
 		this->get_Item(m_coll.size(), pVal); 
 	}
 	FELIX_AUTO_CATCH( "method Load in class Memories" ) ;

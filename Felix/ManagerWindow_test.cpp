@@ -16,6 +16,9 @@
 #include "fake_undoable_action.h"
 #include "frame_listener_fake.h"
 #include "test_temp_dir.h"
+#include "test_data_files.h"
+#include "ImportDialog.h"
+#include <functional>
 
 struct ManagerWindowTestSetup
 {
@@ -681,6 +684,94 @@ BOOST_AUTO_TEST_SUITE( TestCManagerWindowNavTests )
 
 		BOOST_CHECK_EQUAL(1u, qcprops->m_qc_glosses.size()) ;
 		BOOST_CHECK_EQUAL(qcprops->m_qc_glosses[0], wstring(L"gloss1")) ;
+	}
+
+	// issue #140: a failed load or import leaves no empty memory behind
+	struct ImportingManagerWindow : public CManagerWindow
+	{
+		ImportingManagerWindow(app_props::props_ptr props) : CManagerWindow(props) {}
+		INT_PTR show_import_dialog(CImportDialog &dialog)
+		{
+			dialog.set_source(tstring(_T("JA"))) ;
+			dialog.set_trans(tstring(_T("EN-US"))) ;
+			return IDOK ;
+		}
+	};
+	void check_failed_manager_import(std::function<void(CManagerWindow &, const TestTempDir &)> import)
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ImportingManagerWindow window(props) ;
+		ManagerWindowTestSetup setup(&window) ;
+		setup.add_mems(1) ;
+		mem_engine::memory_pointer first = setup.mem_model->memory_at(0) ;
+		bool threw = false ;
+		try
+		{
+			import(window, temp) ;
+		}
+		catch ( except::CException & )
+		{
+			threw = true ;
+		}
+		catch ( std::exception & )
+		{
+			threw = true ;
+		}
+		BOOST_CHECK(threw) ; // so that the user still gets the message
+		BOOST_CHECK_EQUAL(1u, setup.mem_model->size()) ;
+		BOOST_CHECK(first == setup.mem_model->memory_at(0)) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_import_empty_tmx_leaves_no_memory)
+	{
+		check_failed_manager_import([](CManagerWindow &window, const TestTempDir &temp) {
+			window.import_tmx(temp.write_file(_T("empty.tmx"), "", 0)) ; }) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_import_bad_encoding_tmx_leaves_no_memory)
+	{
+		check_failed_manager_import([](CManagerWindow &window, const TestTempDir &temp) {
+			window.import_tmx(test_data::write_shift_jis_tmx(temp)) ; }) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_import_bad_encoding_trados_leaves_no_memory)
+	{
+		check_failed_manager_import([](CManagerWindow &window, const TestTempDir &temp) {
+			window.import_trados(test_data::write_shift_jis_trados(temp)) ; }) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_load_empty_file_leaves_no_memory)
+	{
+		check_failed_manager_import([](CManagerWindow &window, const TestTempDir &temp) {
+			window.add_memory_file(window.m_mem_model, temp.write_file(_T("empty.ftm"), "", 0)) ; }) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_good_files_are_added_at_the_top)
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ImportingManagerWindow window(props) ;
+		ManagerWindowTestSetup setup(&window) ;
+		setup.add_mems(1) ;
+
+		BOOST_CHECK(window.import_tmx(test_data::write_one_record_tmx(temp))) ;
+		BOOST_REQUIRE_EQUAL(2u, setup.mem_model->size()) ;
+		BOOST_CHECK_EQUAL(1u, setup.mem_model->memory_at(0)->size()) ;
+
+		window.add_memory_file(setup.mem_model, test_data::write_one_record_memory(temp)) ;
+		BOOST_REQUIRE_EQUAL(3u, setup.mem_model->size()) ;
+		BOOST_CHECK_EQUAL(1u, setup.mem_model->memory_at(0)->size()) ;
+
+		BOOST_CHECK(window.import_trados(test_data::write_one_record_trados(temp))) ;
+		BOOST_REQUIRE_EQUAL(4u, setup.mem_model->size()) ;
+		BOOST_CHECK_EQUAL(1u, setup.mem_model->memory_at(0)->size()) ;
+	}
+	BOOST_AUTO_TEST_CASE(test_import_trados_without_records_leaves_no_memory)
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ImportingManagerWindow window(props) ;
+		ManagerWindowTestSetup setup(&window) ;
+		setup.add_mems(1) ;
+
+		BOOST_CHECK(! window.import_trados(test_data::write_no_record_trados(temp))) ;
+		BOOST_CHECK_EQUAL(1u, setup.mem_model->size()) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

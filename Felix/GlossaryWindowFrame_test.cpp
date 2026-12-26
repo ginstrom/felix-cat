@@ -1010,6 +1010,45 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryFrameForeignSaveCancel )
 		BOOST_CHECK(text.find(L"Japanese\tEnglish\tNotes") == 0u) ;
 	}
 
+	// issue #98: exporting a copy doesn't rename the open glossary
+	void check_export_keeps_name(std::function<bool(ForeignSaveGlossary &, memory_pointer, const CString &)> export_glossary)
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ForeignSaveGlossary gloss(props) ;
+		gloss.m_export_answer = IDOK ;
+		gloss.m_dialog_action = [](CExportDialog &dialog) { dialog.set_languages_from_text(_T("English"), _T("French")) ; } ;
+		const CString path = temp.path(_T("g15.fgloss")) ;
+		const CString out = temp.path(_T("g15-export.txt")) ;
+		memory_pointer mem = add_foreign_glossary(gloss, path) ;
+
+		BOOST_CHECK(export_glossary(gloss, mem, out)) ;
+
+		BOOST_CHECK(file::CPath(out).FileExists()) ;
+		BOOST_CHECK_EQUAL(gloss_location_text(path), gloss_location_text(mem->get_location())) ;
+		BOOST_CHECK(! mem->is_saved()) ; // the changes are still not in g15.fgloss
+
+		// "Load previous glossaries on startup" lists the glossary, not the export
+		std::vector<wstring> local, remote ;
+		gloss.m_model->record_loaded_memories(local, remote) ;
+		BOOST_REQUIRE_EQUAL(1u, local.size()) ;
+		BOOST_CHECK_EQUAL(gloss_location_text(path), string2string(local[0])) ;
+
+		// a glossary that was never saved stays new
+		mem->set_location(CString()) ;
+		BOOST_REQUIRE(mem->is_new()) ;
+		BOOST_CHECK(export_glossary(gloss, mem, out)) ;
+		BOOST_CHECK(mem->is_new()) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_55_export_keeps_glossary_name )
+	{
+		check_export_keeps_name([](ForeignSaveGlossary &gloss, memory_pointer mem, const CString &out) { return gloss.export_multiterm_55(mem, out) ; }) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_6_export_keeps_glossary_name )
+	{
+		check_export_keeps_name([](ForeignSaveGlossary &gloss, memory_pointer mem, const CString &out) { return gloss.export_multiterm_6(mem, out) ; }) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif 

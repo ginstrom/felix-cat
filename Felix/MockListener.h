@@ -8,10 +8,12 @@ public:
 	DECLARE_SENSING_VAR ;
 
 	bool m_should_bail ;
+	CString m_file_name ;	// the last one given to OnProgressInit
 	CMockListener() : m_should_bail(false){}
 
-	void OnProgressInit( const CString &/*file_name*/, size_t /*min_val*/, size_t /*max_val*/ )
+	void OnProgressInit( const CString &file_name, size_t /*min_val*/, size_t /*max_val*/ )
 	{
+		m_file_name = file_name ;
 		SENSE("OnProgressInit") ;
 	}
 	bool OnProgressLoadUpdate( size_t /*current_val*/ ) 

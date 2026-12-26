@@ -93,6 +93,7 @@ class multiterm_data_exporter_55
 	string	m_target_lang ;
 	UINT	m_source_cp ;
 	UINT	m_trans_cp ;
+	CString	m_destination ;	// the exported file, for the status bar
 	CProgressListener *m_listener ;
 public:
 	output_device_ptr  m_file ;
@@ -117,6 +118,7 @@ class multiterm_data_exporter_6
 	typedef std::shared_ptr<OutputDevice> output_device_ptr  ;
 	wstring m_source_lang ;
 	wstring m_target_lang ;
+	CString	m_destination ;	// the exported file, for the status bar
 	
 	CProgressListener *m_listener ;
 

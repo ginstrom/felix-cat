@@ -293,9 +293,8 @@ void GlossaryWindowFrame::export_multiterm_6_sub( const wstring source_lang,
 	exporter.set_target(trans_lang) ;
 	exporter.open_destination(file_name) ;
 
+	// This writes a copy: the glossary keeps its own name and location (#98)
 	exporter.export_gloss(mem) ;
-
-	mem->set_location(file_name) ;
 }
 
 bool GlossaryWindowFrame::export_multiterm_55( memory_pointer mem,
@@ -327,9 +326,8 @@ void GlossaryWindowFrame::export_multiterm_55_sub( const string source_lang,
 
 	exporter.open_destination(file_name) ;
 
+	// This writes a copy: the glossary keeps its own name and location (#98)
 	exporter.export_gloss(mem) ;
-
-	mem->set_location( file_name ) ;
 }
 
 // Function name	: CGlossaryDialog::on_file_new

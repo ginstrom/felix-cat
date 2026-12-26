@@ -88,6 +88,41 @@ BOOST_AUTO_TEST_SUITE( TestComMemories )
 		BOOST_CHECK_EQUAL(memsize, 1u) ;
 	}
 
+	// issue #180
+	BOOST_AUTO_TEST_CASE( test_failed_load_adds_no_memory )
+	{
+		memories_ptr mems ;
+		memories_obj::CreateInstance( &mems ) ;
+		model_iface_ptr model(new FelixModelInterfaceFake) ;
+		mem_engine::memory_pointer first = model->add_memory() ;
+		mems->set_model(model) ;
+
+		TestTempDir temp ;
+		const CString path = test_data::write_one_record_memory(temp) ;
+		CComBSTR filename = path ;
+		CComPtr<IMemory> mem ;
+
+		// held open by another program
+		HANDLE held = ::CreateFile(path, GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL) ;
+		BOOST_REQUIRE(held != INVALID_HANDLE_VALUE) ;
+		BOOST_CHECK(FAILED(mems->Load(filename, &mem))) ;
+		::CloseHandle(held) ;
+
+		BOOST_CHECK(! mem) ;
+		long count = 0 ;
+		mems->get_Count(&count) ;
+		BOOST_CHECK_EQUAL(count, 1) ;
+		BOOST_CHECK_EQUAL(1u, model->size()) ;
+		BOOST_CHECK(first == model->get_first_memory()) ;
+
+		// and it loads once the file is free
+		BOOST_CHECK(SUCCEEDED(mems->Load(filename, &mem))) ;
+		mems->get_Count(&count) ;
+		BOOST_CHECK_EQUAL(count, 2) ;
+		BOOST_CHECK_EQUAL(2u, model->size()) ;
+		BOOST_CHECK_EQUAL(1u, model->get_first_memory()->size()) ;
+	}
+
 	BOOST_AUTO_TEST_CASE( test_clear )
 	{
 		memories_ptr mems ;
