@@ -66,8 +66,12 @@ class LiveQASystem {
 
     # Process.Start's result keeps a handle to its process, so HasExited and
     # StopStarted can't act on another process that reuses its ID.
+    # An empty -File starts the program with no arguments. It starts in the
+    # program's own folder, as Explorer would.
     [object] StartProgram([string]$Exe, [string]$File) {
-        $info = New-Object Diagnostics.ProcessStartInfo $Exe, ('"' + $File + '"')
+        $info = New-Object Diagnostics.ProcessStartInfo $Exe
+        if ($File) { $info.Arguments = '"' + $File + '"' }
+        $info.WorkingDirectory = Split-Path -Parent $Exe
         $info.UseShellExecute = $false
         return [Diagnostics.Process]::Start($info)
     }

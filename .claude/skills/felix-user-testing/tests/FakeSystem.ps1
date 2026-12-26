@@ -261,7 +261,7 @@ class FakeQASystem {
         $this.Finish($n, 'ReleaseCom', @($Object.Kind))
     }
     [object] StartProgram([string]$Exe, [string]$File) {
-        $this.Check($Exe); $this.Check($File)
+        $this.Check($Exe); if ($File) { $this.Check($File) }
         $n = $this.Start('StartProgram', @($Exe, $File))
         if ($null -ne $this.ProcessesAfterStart) { $this.Processes = $this.ProcessesAfterStart }
         $this.Finish($n, 'StartProgram', @($Exe, $File))
