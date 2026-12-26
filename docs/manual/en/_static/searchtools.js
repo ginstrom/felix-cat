@@ -308,11 +308,12 @@ var Search = {
     var searchterms = [];
     var excluded = [];
     var hlterms = [];
-    var tmp = query.split(/\s+/);
+    // lowercase first, as build-search-index.cjs does: stemming depends on case
+    var tmp = query.toLowerCase().split(/\s+/);
     var objectterms = [];
     for (var i = 0; i < tmp.length; i++) {
       if (tmp[i] != "") {
-          objectterms.push(tmp[i].toLowerCase());
+          objectterms.push(tmp[i]);
       }
 
       if ($u.indexOf(stopwords, tmp[i]) != -1 || tmp[i].match(/^\d+$/) ||
@@ -321,7 +322,7 @@ var Search = {
         continue;
       }
       // stem the word
-      var word = stemmer.stemWord(tmp[i]).toLowerCase();
+      var word = stemmer.stemWord(tmp[i]);
       // select the correct list
       if (word[0] == '-') {
         var toAppend = excluded;
@@ -329,7 +330,7 @@ var Search = {
       }
       else {
         var toAppend = searchterms;
-        hlterms.push(tmp[i].toLowerCase());
+        hlterms.push(tmp[i]);
       }
       // only add if not already in the list
       if (!$.contains(toAppend, word))
