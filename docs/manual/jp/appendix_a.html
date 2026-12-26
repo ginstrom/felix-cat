@@ -192,7 +192,7 @@ Felix - 翻訳者のための翻訳メモリ ::Felix ソフトウェアとスク
 <TD>グロサリ エントリをグロサリ ファイルに追加します。翻訳メモリ ウィンドウに現在表示されている検索対象分節（「照会」フィールド）がグロサリ エントリの原文になります。 </TD>
   <TR>
 <TD><CODE>AddMemoryEntry</CODE> 
-<TD><CODE>String </CODE>Source, <CODE>String </CODE>Translation 
+<TD><CODE>String </CODE>Source, <CODE>String </CODE>Trans, <CODE>String </CODE>Context
 <TD>None 
 <TD>翻訳エントリを翻訳メモリに追加します。 </TD>
   <TR>
@@ -269,6 +269,8 @@ Felix - 翻訳者のための翻訳メモリ ::Felix ソフトウェアとスク
 
 
 </table></p>
+<p><CODE>LoadGlossary</CODE> は、引数 <CODE>GlossaryName</CODE>（文字列）で指定したグロサリ ファイルを読み込みます。</p>
+<p><CODE>Records.Item(n)</CODE> は、先頭を 1 として n 番目の <CODE>Record</CODE> を取得します。<CODE>Record.PlainTrans</CODE> は、タグを含まないプレーンテキスト形式の訳文を返します。</p>
 
 <a name = "2">
 <h2> 2. コードの例 </h2>
