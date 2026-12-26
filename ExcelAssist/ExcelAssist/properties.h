@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "preferences_tools.h"
 #include "atlapp.h"
 
 #include "CStringInterface.h"
@@ -40,6 +41,11 @@ public:
 
 	LRESULT OnShortcuts(WORD, WORD, HWND, BOOL& )
 	{
+		const bool is_japanese = static_cast<int>(IDD) == IDD_PROPPAGE_VIEW_J ;
+		if (explain_missing_shortcuts_editor(m_hWnd, is_japanese))
+		{
+			return 0 ;
+		}
 		try
 		{
 

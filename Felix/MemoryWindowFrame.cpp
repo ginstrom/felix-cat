@@ -9,6 +9,7 @@
 
 #include "StdAfx.h"
 #include "MemoryWindowFrame.h"
+#include "preferences_tools.h"
 
 #include "winuser.h"
 
@@ -2124,12 +2125,29 @@ bool MemoryWindowFrame::clear_memory()
 // Message handlers
 //============================
 
+bool MemoryWindowFrame::is_rule_manager_installed()
+{
+	return are_preferences_tools_installed() ;
+}
+
+void MemoryWindowFrame::show_no_rule_manager(LPCWSTR message)
+{
+	::MessageBoxW(m_hWnd, message, L"Felix", MB_OK | MB_ICONINFORMATION) ;
+}
+
 LRESULT MemoryWindowFrame::on_tools_rule_manager(WindowsMessage &) 
 {
 	SENSE("on_tools_rule_manager") ;
 	logging::log_debug("Launching Rule Manager dialog.") ;
 
 	user_feedback( IDS_MANAGE_RULES );
+
+	if (! is_rule_manager_installed())
+	{
+		logging::log_warn("The Rule Manager isn't installed") ;
+		show_no_rule_manager(no_rule_manager_message(m_appstate.m_preferred_gui_lang == LANG_JAPANESE)) ;
+		return 0L ;
+	}
 
 #ifndef UNIT_TEST
 

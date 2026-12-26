@@ -205,6 +205,7 @@
     <ClCompile Include="..\..\common\office_seg.cpp" />
     <ClCompile Include="..\..\common\office_seg_test.cpp" />
     <ClCompile Include="..\..\WordAssist\WordAssist\app_state_test.cpp" />
+    <ClCompile Include="..\..\common\preferences_tools_test.cpp" />
     <ClCompile Include="..\..\common\config_file.cpp" />
     <ClCompile Include="..\..\common\Exceptions_test.cpp" />
     <ClCompile Include="..\..\common\font_properties_test.cpp" />
