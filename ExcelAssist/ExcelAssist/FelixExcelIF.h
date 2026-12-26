@@ -110,6 +110,7 @@ public:
 	_bstr_t get_selection_text( excel::app_ptr application );
 	void set_active_cell_text(_bstr_t text );
 	void OnLookupNext( ) ;
+	bool lookup_first_text( excel::sheet_ptr sheet, int row, int col ) ;
 	void OnSet( )  ;
 
 	void real_restore_cell_color();

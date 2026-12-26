@@ -195,6 +195,7 @@
     <ClCompile Include="..\common\FileOpHandler.cpp" />
     <ClCompile Include="..\common\html_parser.cpp" />
     <ClCompile Include="abbreviations_test.cpp" />
+    <ClCompile Include="command_checks_test.cpp" />
     <ClCompile Include="concordance_query_test.cpp" />
     <ClCompile Include="PowerPointInterface_test.cpp" />
     <ClCompile Include="..\PowerPointAssist\PowerPointAssist\app_state.cpp" />
@@ -268,6 +269,7 @@
     <ClInclude Include="..\PowerPointAssist\PowerPointAssist\mode_display.h" />
     <ClInclude Include="mode_display_fake.h" />
     <ClInclude Include="mode_menu_target_fake.h" />
+    <ClInclude Include="..\PowerPointAssist\PowerPointAssist\command_checks.h" />
     <ClInclude Include="..\common\toolbar_text_target.h" />
     <ClInclude Include="..\common\toolbar_text_target_fake.h" />
     <ClInclude Include="..\common\window_controls.h" />

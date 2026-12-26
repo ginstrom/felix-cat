@@ -220,6 +220,31 @@ BOOST_AUTO_TEST_SUITE( TestApp )
 	}
 
 
+	// #96: PowerPoint checks a match number against this count before it gets the match,
+	// so both must be for the list that the glossary window shows
+	BOOST_AUTO_TEST_CASE(num_gloss_matches_is_for_shown_list)
+	{
+		appPtr felix ;
+		BOOST_REQUIRE( SUCCEEDED( CComObject< CApp >::CreateInstance( &felix ) ) ) ;
+		felix->AddGlossaryEntry(CComBSTR(L"num_shown one"), CComBSTR(L"1"), CComBSTR(L"")) ;
+		felix->AddGlossaryEntry(CComBSTR(L"num_shown two"), CComBSTR(L"2"), CComBSTR(L"")) ;
+		felix->Lookup( CComBSTR(L"no such text") ) ;
+		short num_matches(-1) ;
+		felix->get_NumGlossMatches(&num_matches) ;
+		BOOST_CHECK_EQUAL(0, num_matches) ;
+
+		gloss_window_pointer gloss = app::get_app().get_glossary_window() ;
+		gloss->m_find.get_search_params().m_source = L"num_shown" ;
+		gloss->handle_user_search() ;
+		gloss->m_find.get_search_params().m_source.clear() ;
+		felix->get_NumGlossMatches(&num_matches) ;
+		BOOST_CHECK_EQUAL(2, num_matches) ;
+
+		// a lookup shows its own matches again
+		felix->Lookup( CComBSTR(L"num_shown one") ) ;
+		felix->get_NumGlossMatches(&num_matches) ;
+		BOOST_CHECK_EQUAL(1, num_matches) ;
+	}
 	BOOST_AUTO_TEST_CASE(gloss_lookup_2_records)
 	{
 		appPtr felix ;

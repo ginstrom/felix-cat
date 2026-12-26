@@ -16,6 +16,16 @@ namespace excel
 			m_sheet = sheet ;
 		}
 
+		// False for a chart sheet: it has no cells, and set_sheet gets no worksheet
+		virtual bool IsWorksheet()
+		{
+			return m_sheet != NULL ;
+		}
+		// False if the user has hidden the sheet
+		virtual bool IsVisible()
+		{
+			return m_sheet->GetVisible(0) == Excel::xlSheetVisible ;
+		}
 		virtual _bstr_t GetName()
 		{
 			return m_sheet->Name ;

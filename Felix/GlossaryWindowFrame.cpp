@@ -576,9 +576,18 @@ LRESULT GlossaryWindowFrame::OnDestroy(  )
 // ====================
 
 
+// For the list that's shown, since get_glossary_entry() gets its entries from there (#96)
 size_t GlossaryWindowFrame::num_matches()
 {
-	return m_search_matches.size() ;
+	switch ( get_display_state() )
+	{
+	case CONCORDANCE_DISPLAY_STATE:
+		return m_concordance_matches.size() ;
+	case NEW_RECORD_DISPLAY_STATE:
+		return 1 ;
+	default:
+		return m_search_matches.size() ;
+	}
 }
 
 

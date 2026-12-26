@@ -12,7 +12,12 @@ namespace excel
 		int row ;
 		int col ;
 		_variant_t text ;
+		bool hidden{false} ;
 
+		bool is_hidden()
+		{
+			return hidden ;
+		}
 		int Row()
 		{
 			return row ;
@@ -42,6 +47,29 @@ namespace excel
 
 		std::vector< string > m_calls ;
 
+		bool m_is_worksheet{true} ;
+		bool m_is_visible{true} ;
+		std::map< std::pair<int, int>, range_ptr > m_cells ;	// by row and column
+
+		// Puts text in a cell
+		std::shared_ptr<FakeRange> set_cell( int row, int col, const wchar_t *text )
+		{
+			std::shared_ptr<FakeRange> cell( new FakeRange ) ;
+			cell->row = row ;
+			cell->col = col ;
+			cell->text = text ;
+			m_cells[std::make_pair(row, col)] = cell ;
+			return cell ;
+		}
+		bool IsWorksheet()
+		{
+			return m_is_worksheet ;
+		}
+		bool IsVisible()
+		{
+			return m_is_visible ;
+		}
+
 		FakeWorksheet():
 			m_rows(0),
 			m_cols(0),
@@ -65,10 +93,13 @@ namespace excel
 			m_calls.push_back("Activate") ;
 		}
 
-		range_ptr Cell( int /*row*/, int /*col*/ )
+		range_ptr Cell( int row, int col )
 		{
-			range_ptr cell = range_ptr(new range) ;
-			return cell ;
+			if ( m_cells.count( std::make_pair(row, col) ) == 0 )
+			{
+				set_cell( row, col, L"" ) ;
+			}
+			return m_cells[std::make_pair(row, col)] ;
 		}
 
 		virtual int UsedRows()
@@ -86,6 +117,30 @@ namespace excel
 		virtual int UsedFirstColumn()
 		{
 			return m_first_col ;
+		}
+	};
+
+	//! Fake Excel sheet collection. As in Excel, each Item() is a new object.
+	class FakeWorksheets : public worksheets
+	{
+	public:
+		std::vector< FakeWorksheet > m_items ;
+
+		int Count()
+		{
+			return static_cast<int>( m_items.size() ) ;
+		}
+		sheet_ptr Item( int item )
+		{
+			return sheet_ptr( new FakeWorksheet( m_items.at( item - 1 ) ) ) ;
+		}
+		void add( const wchar_t *name, bool is_worksheet = true, bool is_visible = true )
+		{
+			FakeWorksheet sheet ;
+			sheet.m_name = name ;
+			sheet.m_is_worksheet = is_worksheet ;
+			sheet.m_is_visible = is_visible ;
+			m_items.push_back( sheet ) ;
 		}
 	};
 

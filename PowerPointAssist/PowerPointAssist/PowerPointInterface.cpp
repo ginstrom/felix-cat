@@ -16,6 +16,7 @@
 #include "Hooker.h"
 #include "logging.h"
 #include "input_device_file.h"
+#include "command_checks.h"	// is_gloss_entry_number, check_active
 #include "word_boundary_marks.h"	// trim_*concordance_query, is_only_word_boundary_marks
 
 using namespace except ;
@@ -72,7 +73,7 @@ HRESULT CPowerPointInterface::OnGetAction(bool plaintext)
 {
 	try
 	{
-		if ( ! app_is_active() )
+		if ( ! check_active( app_is_active(), "OnGetAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -164,7 +165,7 @@ HRESULT CPowerPointInterface::OnSetAction( bool )
 {
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnSetAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -271,7 +272,7 @@ HRESULT CPowerPointInterface::OnLookupAction( bool plaintext )
 {
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnLookupAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -312,7 +313,7 @@ HRESULT CPowerPointInterface::OnGlossNAction(  )
 {
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnGlossNAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -337,7 +338,7 @@ HRESULT  CPowerPointInterface::OnAutoTransAction ( )
 {
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnAutoTransAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -355,7 +356,7 @@ HRESULT CPowerPointInterface::OnAutoTransFuzzyAction( )
 {
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnAutoTransFuzzyAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -401,7 +402,7 @@ HRESULT CPowerPointInterface::OnConcordanceAction( bool )
 {
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnConcordanceAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -453,7 +454,7 @@ HRESULT CPowerPointInterface::OnExtendLookupAction ( bool plaintext )
 {
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnExtendLookupAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -509,7 +510,7 @@ HRESULT CPowerPointInterface::OnRegisterGlossAction ( bool /*as_plaintext*/)
 {
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnRegisterGlossAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -558,7 +559,7 @@ HRESULT CPowerPointInterface::OnDeleteAction ( )
 {
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnDeleteAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -577,7 +578,7 @@ HRESULT CPowerPointInterface::OnNextAction ( )
 {
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnNextAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -599,7 +600,7 @@ HRESULT CPowerPointInterface::OnPrevAction ( )
 
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnPrevAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -619,7 +620,7 @@ HRESULT CPowerPointInterface::OnEntryAction ( int n, bool plaintext )
 
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnEntryAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -636,7 +637,7 @@ HRESULT CPowerPointInterface::OnLookupTransAction (bool plaintext)
 {
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnLookupTransAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -697,7 +698,7 @@ HRESULT CPowerPointInterface::OnLookupNextTransAction ( bool plaintext )
 // lookupNext
 HRESULT CPowerPointInterface::lookupNext()
 {
-	if (m_app->Active != Office::msoTrue )
+	if ( ! check_active( app_is_active(), "lookupNext" ) )
 	{
 		return S_FALSE ;
 	}
@@ -742,7 +743,7 @@ HRESULT CPowerPointInterface::OnTransConcordanceAction ( bool)
 {
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnTransConcordanceAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -804,7 +805,7 @@ HRESULT CPowerPointInterface::OnCorrectTransAction ( bool)
 
 	try 
 	{
-		if (m_app->Active != Office::msoTrue )
+		if ( ! check_active( app_is_active(), "OnCorrectTransAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -847,7 +848,7 @@ HRESULT CPowerPointInterface::OnRestoreTransAction ( bool plaintext )
 
 	try
 	{
-		if ( ! app_is_active() )
+		if ( ! check_active( app_is_active(), "OnRestoreTransAction" ) )
 		{
 			return E_FAIL ;
 		}
@@ -884,6 +885,11 @@ HRESULT CPowerPointInterface::set_gloss_entry(int index, bool plaintext)
 	selectionTextRange = excludeBoundaryMarks( selectionTextRange ) ;
 
 	Felix::IAppPtr app = getAssistant() ;
+	if ( ! is_gloss_entry_number( index, app->NumGlossMatches ) )
+	{
+		LOG_DEBUG( "No glossary match with that number; nothing inserted" ) ;
+		return S_FALSE ;
+	}
 	const _bstr_t entry = app->GlossMatch[ static_cast<short>(index) ] ;
 
 	if ( plaintext )
