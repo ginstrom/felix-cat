@@ -3691,6 +3691,28 @@ BOOST_AUTO_TEST_SUITE( TestSaveSearchResults )
 	BOOST_AUTO_TEST_CASE( save_unlocked ) { check_save(false) ; }
 	BOOST_AUTO_TEST_CASE( save_locked ) { check_save(true) ; }
 
+	// #158: the page says that the results were saved only if they were
+	struct readable_search_window : public CSearchWindow
+	{
+		doc3_wrapper_ptr m_doc ;
+		readable_search_window(FrameListener *listener) : CSearchWindow(listener), m_doc(get_fake_search_doc()) {}
+		doc3_wrapper_ptr get_doc3() { return m_doc ; }
+	} ;
+	void check_saved_message(bool is_saved)
+	{
+		results_fixture fix(false) ;
+		readable_search_window window(&fix.listener) ;
+		window.set_mem_controller(fix.model) ;
+		window.m_paginator.set_num_records(fix.matches.size()) ;
+		fix.listener.m_save_as_result = is_saved ;
+		window.save_results(fix.matches) ;
+		const wstring page = window.m_doc->get_element_by_id(L"searchresults")->get_inner_text() ;
+		BOOST_CHECK_EQUAL(is_saved, page.find(R2WSTR(IDS_SAVED_RESULTS)) != wstring::npos) ;
+		BOOST_CHECK(page.find(L"apple") != wstring::npos) ;	// the results are still there
+	}
+	BOOST_AUTO_TEST_CASE( message_if_saved ) { check_saved_message(true) ; }
+	BOOST_AUTO_TEST_CASE( no_message_if_cancelled ) { check_saved_message(false) ; }
+
 	// Saving through the page link does the same.
 	BOOST_AUTO_TEST_CASE( save_through_link )
 	{

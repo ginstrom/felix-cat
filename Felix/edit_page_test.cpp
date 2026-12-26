@@ -3143,11 +3143,31 @@ BOOST_AUTO_TEST_SUITE( TestFailedSearch )
 		return mem ;
 	}
 
+	// Records the message about a bad search instead of showing it
+	struct search_frame : public MemoryWindowFrame
+	{
+		std::vector<string> m_errors ;
+		search_frame() : MemoryWindowFrame(FelixFactory::make_model_interface(app_props::get_props()), app_props::get_props()) {}
+		void show_search_error(const CString &message) { m_errors.push_back(string2string(wstring(message))) ; }
+	} ;
+	struct search_glossary : public GlossaryWindowFrame
+	{
+		std::vector<string> m_errors ;
+		search_glossary(app_props::props_ptr props) : GlossaryWindowFrame(props) {}
+		void show_search_error(const CString &message) { m_errors.push_back(string2string(wstring(message))) ; }
+	} ;
+	// #209: one message that names the expression
+	void check_bad_regex_message(const std::vector<string> &errors)
+	{
+		BOOST_REQUIRE_EQUAL(1u, errors.size()) ;
+		BOOST_CHECK_MESSAGE(errors[0].find("\"(\": not a valid regular expression.") != string::npos, errors[0]) ;
+	}
+
 	struct window_fixture
 	{
-		frame_ptr frame ;
+		std::shared_ptr<search_frame> frame ;
 		std::shared_ptr<failing_memory> mem ;
-		window_fixture() : frame(make_frame())
+		window_fixture() : frame(new search_frame)
 		{
 			mem = add_failing_memory(frame->get_model()) ;
 			frame->get_concordances(L"source") ;
@@ -3167,9 +3187,26 @@ BOOST_AUTO_TEST_SUITE( TestFailedSearch )
 		fix.frame->m_find.get_search_params().m_source = L"(" ;
 		fix.frame->m_find.get_search_params().m_use_regex = true ;
 		WindowsMessage message ;
-		BOOST_CHECK_THROW(fix.frame->on_user_search(message), std::exception) ;
+		BOOST_CHECK_NO_THROW(fix.frame->on_user_search(message)) ;
+		check_bad_regex_message(fix.frame->m_errors) ;
 		fix.check_kept() ;
 		BOOST_CHECK(! fix.frame->m_search_matches.m_params.m_use_regex) ;
+		// the search fields are kept, and a corrected search works
+		BOOST_CHECK(fix.frame->m_find.get_search_params().m_source == L"(") ;
+		fix.frame->m_find.get_search_params().m_source = L"sour.e" ;
+		BOOST_CHECK_NO_THROW(fix.frame->on_user_search(message)) ;
+		BOOST_CHECK_EQUAL(1u, fix.frame->m_errors.size()) ;
+		BOOST_CHECK(fix.frame->m_search_matches.m_params.m_use_regex) ;
+	}
+	// without regular expressions, it's only text
+	BOOST_AUTO_TEST_CASE( bracket_in_plain_search )
+	{
+		window_fixture fix ;
+		fix.frame->m_find.get_search_params().m_source = L"[" ;
+		WindowsMessage message ;
+		BOOST_CHECK_NO_THROW(fix.frame->on_user_search(message)) ;
+		BOOST_CHECK(fix.frame->m_errors.empty()) ;
+		BOOST_CHECK(fix.frame->m_search_matches.empty()) ;
 	}
 	BOOST_AUTO_TEST_CASE( concordance )
 	{
@@ -3212,7 +3249,7 @@ BOOST_AUTO_TEST_SUITE( TestFailedSearch )
 	struct gloss_window_fixture
 	{
 		app_props::props_ptr props ;
-		GlossaryWindowFrame window ;
+		search_glossary window ;
 		std::shared_ptr<failing_memory> mem ;
 		gloss_window_fixture() : props(new app_props::properties), window(props)
 		{
@@ -3233,7 +3270,8 @@ BOOST_AUTO_TEST_SUITE( TestFailedSearch )
 		gloss_window_fixture fix ;
 		fix.window.m_find.get_search_params().m_source = L"(" ;
 		fix.window.m_find.get_search_params().m_use_regex = true ;
-		BOOST_CHECK_THROW(fix.window.handle_user_search(), std::exception) ;
+		BOOST_CHECK_NO_THROW(fix.window.handle_user_search()) ;
+		check_bad_regex_message(fix.window.m_errors) ;
 		fix.check_kept() ;
 	}
 	BOOST_AUTO_TEST_CASE( glossary_concordance )

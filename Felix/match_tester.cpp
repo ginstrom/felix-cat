@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include ".\match_tester.h"
+#include "system_message.h"
 
 namespace mem_engine
 {
@@ -214,6 +215,50 @@ namespace mem_engine
 	}
 
 
+	namespace
+	{
+		// How the search compiles a field's expression
+		boost::wregex make_search_regex( const wstring &text, bool ignore_case )
+		{
+			return boost::wregex( L"(" + text + L")",
+				ignore_case ? boost::regex::extended|boost::regex::icase : boost::regex::extended ) ;
+		}
+
+		wstring get_field_error( const wstring &text, bool ignore_case )
+		{
+			try
+			{
+				make_search_regex( text, ignore_case ) ;
+				return wstring() ;
+			}
+			catch ( const std::runtime_error &e )
+			{
+				// Boost goes on to quote the expression, but garbles any Japanese in it
+				string details = e.what() ;
+				details = details.substr( 0, details.find( "The error occurred" ) ) ;
+				boost::trim( details ) ;
+
+				const wstring message = static_cast<LPCWSTR>( system_message_w( IDS_SEARCH_INVALID_TERM,
+					text.c_str(), R2WSTR( IDS_SEARCH_BAD_REGEX ).c_str() ) ) ;
+				return message + L"\n\n" + string2wstring( details ) ;
+			}
+		}
+	}
+
+	wstring get_regex_error( const search_query_params &params )
+	{
+		const wstring *fields[] = { &params.m_source, &params.m_trans, &params.m_context } ;
+		for ( const wstring *field : fields )
+		{
+			const wstring error = get_field_error( *field, params.m_ignore_case ) ;
+			if ( ! error.empty() )
+			{
+				return error ;
+			}
+		}
+		return wstring() ;
+	}
+
 	// ==============================
 	// class search_match_tester_regex
 	// ==============================
@@ -221,9 +266,9 @@ namespace mem_engine
 	//! CTOR.
 	search_match_tester_regex::search_match_tester_regex( const search_query_params &params ) : 
 		m_params( params )
-		, m_source_regex( L"(" + params.m_source + L")", params.m_ignore_case ? boost::regex::extended|boost::regex::icase : boost::regex::extended )
-		, m_trans_regex( L"(" + params.m_trans + L")", params.m_ignore_case ? boost::regex::extended|boost::regex::icase : boost::regex::extended )
-		, m_context_regex( L"(" + params.m_context + L")", params.m_ignore_case ? boost::regex::extended|boost::regex::icase : boost::regex::extended )
+		, m_source_regex( make_search_regex( params.m_source, params.m_ignore_case ) )
+		, m_trans_regex( make_search_regex( params.m_trans, params.m_ignore_case ) )
+		, m_context_regex( make_search_regex( params.m_context, params.m_ignore_case ) )
 	{
 	}
 

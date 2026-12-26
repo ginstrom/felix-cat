@@ -1802,6 +1802,10 @@ LRESULT MemoryWindowFrame::on_user_search(WindowsMessage &)
 {	
 	SENSE("on_user_search") ;
 
+	if (refuse_bad_regex(m_find.get_search_params()))
+	{
+		return 0 ;
+	}
 	perform_user_search();
 
 	show_user_search_results();
@@ -5206,7 +5210,7 @@ void MemoryWindowFrame::create_reg_gloss_window()
 	}
 }
 
-void MemoryWindowFrame::save_memory_as( memory_pointer mem )
+bool MemoryWindowFrame::save_memory_as( memory_pointer mem )
 {
 	CString original_file_name;
 	if (mem->is_new() == false)
@@ -5227,7 +5231,7 @@ void MemoryWindowFrame::save_memory_as( memory_pointer mem )
 	if (!dialog.show())
 	{
 		user_feedback(IDS_CANCELLED_ACTION);
-		return;
+		return false ;
 	}
 
 	CString save_as_file_name = dialog.get_save_destination();
@@ -5247,25 +5251,23 @@ void MemoryWindowFrame::save_memory_as( memory_pointer mem )
 	case 3:
 		logging::log_debug("Saving memory as tmx file") ;
 		fileops::add_extension_as_needed(save_as_file_name, _T(".tmx"));
-		export_tmx(save_as_file_name, mem);
-		return ;
+		return export_tmx(save_as_file_name, mem);
 
 	case 4:
 		logging::log_debug("Saving memory as Trados text file") ;
 		fileops::add_extension_as_needed(save_as_file_name, _T(".txt"));
-		export_trados(save_as_file_name, mem);
-		return ;
+		return export_trados(save_as_file_name, mem);
 
 	case 5:
 		{
 			export_excel(save_as_file_name, mem);
-			return ;
+			return true ;
 		}
 
 	case 6:
 		{
 			export_tabbed_text(save_as_file_name, mem);
-			return ;
+			return true ;
 		}
 
 	default:
@@ -5278,13 +5280,15 @@ void MemoryWindowFrame::save_memory_as( memory_pointer mem )
 	}
 
 	// The memory is renamed (and its creator changed) only if the save succeeds
-	if ( save_memory_as_file(mem, save_as_file_name) )
+	const bool saved = save_memory_as_file(mem, save_as_file_name) ;
+	if ( saved )
 	{
 		m_props->m_history_props.m_memory_location = 
 			static_cast<LPCWSTR>(save_as_file_name);
 	}
 
 	set_window_title() ;
+	return saved ;
 }
 
 void MemoryWindowFrame::get_qc_messages( mem_engine::record_pointer record, std::vector<wstring> &messages )
