@@ -281,39 +281,61 @@ void CFelixExcelIF::OnLookup( )
 }
 
 /*!
- * Navigates to the next sheet, if any.
+ * Goes on to the first later sheet with text to look up, if any, and looks it up.
  *
- * If there is a next sheet, performs \ref OnLookupNext()
+ * A sheet without any is left active only if it's the last one.
  */
 void CFelixExcelIF::checkNextSheet()
 {
-	excel::sheet_ptr activeSheet = GetActiveSheet() ;
-
 	excel::sheets_ptr sheets = m_excel_app->GetSheets() ;
-	int NumSheets = sheets->Count() ;
 
-	for ( int CurrentSheet = 1 ; CurrentSheet <= NumSheets ; ++CurrentSheet )
+	for ( excel::sheet_ptr sheet = excel::find_next_sheet( sheets, GetActiveSheet() ) ;
+		sheet ;
+		sheet = excel::find_next_sheet( sheets, sheet ) )
 	{
-		excel::sheet_ptr sheet = sheets->Item(CurrentSheet) ;
+		sheet->Activate() ;
+		m_CurrentSheetName = BSTR2wstring( sheet->GetName() ) ;
+		sheet->Cell( 1, 1 )->Select() ;
 
-		if ( sheet == activeSheet && CurrentSheet + 1 <= NumSheets )
+		// From A1 itself: it hasn't been looked up yet
+		if ( lookup_first_text( sheet, 1, 1 ) )
 		{
-			// Why?
-			if ( m_shouldColor )
-			{
-				m_ColoredCells.clear() ;
-			}
-			sheet = sheets->Item(CurrentSheet+1) ;
-			sheet->Activate() ;
-			m_CurrentSheetName = BSTR2wstring( sheet->GetName() ) ;
-			excel::range_ptr activeCell = sheet->Cell( 1 , 1 ) ;
-			activeCell->Select() ;
-			OnLookupNext() ;
 			return ;
 		}
 	}
 }
 
+/*!
+ * Selects and looks up the first cell with text, starting at this one.
+ *
+ * Returns false if the sheet has none. If the user presses Escape, stops there and
+ * returns true.
+ */
+bool CFelixExcelIF::lookup_first_text( excel::sheet_ptr sheet, int row, int col )
+{
+	bool is_stopped = false ;
+	excel::range_ptr cell = excel::find_cell( sheet, row, col, [this, &is_stopped]( excel::range_ptr candidate )
+	{
+		is_stopped = escape_is_pressed() ;
+		if ( is_stopped )
+		{
+			return true ;
+		}
+		const _bstr_t text = get_cell_text( candidate ) ;
+		return text.length() > 0 && ! IsIgnoreCell( BSTR2wstring( text ) ) && ! candidate->is_hidden() ;
+	} ) ;
+	if ( is_stopped )
+	{
+		return true ;
+	}
+	if ( ! cell )
+	{
+		return false ;
+	}
+	cell->Select() ;
+	OnLookup() ;
+	return true ;
+}
 
 /*!
  * Finds the next non-empty cell, and looks it up in TA.
@@ -324,40 +346,10 @@ void CFelixExcelIF::OnLookupNext( )
 	{
 		excel::range_ptr activeCell = m_excel_app->GetActiveCell() ;
 
-		excel::sheet_ptr activeSheet = GetActiveSheet() ;
-
-		const int UsedRows = excel::last_row_to_scan( activeSheet, activeCell->Row() ) ;
-		ATLASSERT( UsedRows > activeCell->Row() ) ;
-
-		const int UsedColumns = excel::last_column_to_scan( activeSheet ) ;
-		ATLASSERT( UsedColumns > activeCell->Column() ) ;
-
-		long startCol = activeCell->Column() + 1;
-
-		for ( int iRow = activeCell->Row() ; iRow <= UsedRows ; ++iRow )
+		if ( ! lookup_first_text( GetActiveSheet(), activeCell->Row(), activeCell->Column() + 1 ) )
 		{
-			for ( int iCol = startCol ; iCol <= UsedColumns ; ++iCol )
-			{
-				const _bstr_t cell_text = get_cell_text(activeSheet->Cell( iRow, iCol )) ;
-
-				if ( cell_text.length() > 0 
-					&& ! IsIgnoreCell(BSTR2wstring(cell_text) ) 
-					)
-				{
-					activeCell = activeSheet->Cell( iRow, iCol ) ;
-					if( ! activeCell->is_hidden())
-					{
-						activeCell->Select() ;
-						OnLookup() ;
-						return ;
-					}
-				}
-			}
-			startCol = 1 ;
+			checkNextSheet() ;
 		}
-
-		checkNextSheet() ;
-
 	}
 	catch( _com_error &e ) 
 	{

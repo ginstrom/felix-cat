@@ -39,7 +39,7 @@ public:
 	{
 		m_range->GetCharacters()->Text = text.bstrVal ;
 	}
-	bool is_hidden()
+	virtual bool is_hidden()
 	{
 		if (m_range->EntireColumn->Hidden)
 		{
