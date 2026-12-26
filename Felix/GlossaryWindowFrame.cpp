@@ -939,6 +939,10 @@ record_pointer GlossaryWindowFrame::get_record( size_t pos )
 
 LRESULT GlossaryWindowFrame::handle_user_search()
 {
+	if (refuse_bad_regex(m_find.get_search_params()))
+	{
+		return 0L ;
+	}
 	// only do searching when edit mode is off
 	m_view_interface.put_edit_mode( false ) ;
 
@@ -2182,7 +2186,7 @@ void GlossaryWindowFrame::set_menu_checkmark( int item_id, bool is_checked )
 	return ;
 }
 
-void GlossaryWindowFrame::save_memory_as( memory_pointer mem )
+bool GlossaryWindowFrame::save_memory_as( memory_pointer mem )
 {
 	CString original_file_name;
 	if (mem->is_new() == false)
@@ -2203,7 +2207,7 @@ void GlossaryWindowFrame::save_memory_as( memory_pointer mem )
 	if (!dialog.show())
 	{
 		user_feedback(IDS_CANCELLED_ACTION);
-		return;
+		return false ;
 	}
 
 	CString save_as_file_name = dialog.get_save_destination() ;
@@ -2223,25 +2227,23 @@ void GlossaryWindowFrame::save_memory_as( memory_pointer mem )
 	case 3:
 		logging::log_debug("Exporting glossary as Multiterm 5.5 file") ;
 		fileops::add_extension_as_needed( save_as_file_name,  _T( ".txt" ) ) ;
-		export_multiterm_55( mem, save_as_file_name ) ;
-		return ;
+		return export_multiterm_55( mem, save_as_file_name ) ;
 
 	case 4:
 		logging::log_debug("Exporting glossary as Multiterm 6.0 file") ;
 		fileops::add_extension_as_needed( save_as_file_name,  _T( ".txt" ) ) ;
-		export_multiterm_6( mem, save_as_file_name ) ;
-		return ;
+		return export_multiterm_6( mem, save_as_file_name ) ;
 
 	case 5:
 		{
 			export_excel(save_as_file_name, mem);
-			return ;
+			return true ;
 		}
 
 	case 6:
 		{
 			export_tabbed_text(save_as_file_name, mem);
-			return ;
+			return true ;
 		}
 
 	default:
@@ -2249,11 +2251,12 @@ void GlossaryWindowFrame::save_memory_as( memory_pointer mem )
 		ATLASSERT ( FALSE && "Unknown case in switch statement" ) ; 
 		logging::log_debug("Falling back to save glossary as fgloss file") ;
 		fileops::add_extension_as_needed( save_as_file_name,  _T( ".fgloss" ) ) ;
-		return ;
+		return false ;
 	}
 
 	// The glossary is renamed (and its creator changed) only if the save succeeds
-	if ( save_memory_as_file(mem, save_as_file_name) )
+	const bool saved = save_memory_as_file(mem, save_as_file_name) ;
+	if ( saved )
 	{
 		m_props->m_history_props.m_glossary_location = 
 			static_cast<LPCWSTR>(save_as_file_name);
@@ -2261,6 +2264,7 @@ void GlossaryWindowFrame::save_memory_as( memory_pointer mem )
 
 	// the title of the window will change to reflect the new memory name
 	set_window_title() ;
+	return saved ;
 }
 
 void GlossaryWindowFrame::open_mru_file( WORD wID, input_device_ptr input )

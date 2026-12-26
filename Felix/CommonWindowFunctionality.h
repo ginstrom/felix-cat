@@ -222,6 +222,11 @@ public:
 	//! After leaving Edit Mode: the status text if it says why the edits couldn't be
 	//! saved, or an empty string
 	CString get_dropped_edits_reason() const ;
+	// Tells the user if the search has a malformed regular expression (#209).
+	// True if it does, so the search mustn't be done.
+	bool refuse_bad_regex( const mem_engine::search_query_params &params ) ;
+	// Shows the message; virtual so tests can read it.
+	virtual void show_search_error( const CString &message ) ;
 	// The "Save changes?" prompt (Yes/No/Cancel); virtual so tests can answer.
 	virtual INT_PTR user_wants_to_save( const CString &f_name ) ;
 	INT_PTR check_save() ;

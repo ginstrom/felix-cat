@@ -3,6 +3,7 @@
 #include "RegSettings.h" // CWindowSettings
 #include "MemoryManagerDlg.h"	// CMemoryManagerDlg
 #include "NumberFmt.h"
+#include "match_tester.h"	// get_regex_error
 #include "xpmenu/Tools.h"		// CWindowRect
 #include "record_local.h"
 #include "FileOpHandler.h"
@@ -134,6 +135,27 @@ bool CCommonWindowFunctionality::user_feedback( const tstring &feedback, int pan
 	return m_statusbar.user_feedback(feedback, pane) ;
 }
 //////////////////////// == end user-feedback related == //////////////////
+
+bool CCommonWindowFunctionality::refuse_bad_regex( const mem_engine::search_query_params &params )
+{
+	if ( ! params.m_use_regex )
+	{
+		return false ;
+	}
+	const wstring error = mem_engine::get_regex_error( params ) ;
+	if ( error.empty() )
+	{
+		return false ;
+	}
+	logging::log_warn( "Search not done: " + string2string( error ) ) ;
+	show_search_error( error.c_str() ) ;
+	return true ;
+}
+
+void CCommonWindowFunctionality::show_search_error( const CString &message )
+{
+	::MessageBox( m_hWnd, message, R2T( IDS_MSG_SEARCH ), MB_OK | MB_ICONEXCLAMATION | MB_SETFOREGROUND ) ;
+}
 
 //! Find out whether the user wants to save the current TM/glossary.
 //! @TODO: Make this a dedicated dialog.

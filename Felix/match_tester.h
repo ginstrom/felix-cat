@@ -100,4 +100,8 @@ public:
 	bool is_match( record_pointer rec ) ;
 } ;
 
+/** Why a search with regular expressions can't be done (#209): a message for the user
+	that names the bad expression, or an empty string if all of them are valid. */
+wstring get_regex_error( const search_query_params &params ) ;
+
 }

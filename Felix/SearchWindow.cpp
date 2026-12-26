@@ -1192,8 +1192,10 @@ void CSearchWindow::save_results( match_vec &matches )
 		copy->set_id(match->get_record()->get_id()) ;
 		mem->add_record(copy) ;
 	}
-	m_listener->save_memory_as(mem) ;
-	m_message = R2WSTR(IDS_SAVED_RESULTS) ;
+	if (m_listener->save_memory_as(mem))
+	{
+		m_message = R2WSTR(IDS_SAVED_RESULTS) ;
+	}
 
 	show_search_results(get_doc3(), matches) ;
 }

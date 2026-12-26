@@ -15,6 +15,43 @@ BOOST_AUTO_TEST_SUITE( test_search_match_tester_regex )
 
 	using namespace mem_engine ;
 
+	// #209: a message for each malformed expression
+	void check_regex_error(const wstring &source, const wstring &trans, const wstring &context, const string &bad)
+	{
+		search_query_params params ;
+		params.m_source = source ;
+		params.m_trans = trans ;
+		params.m_context = context ;
+		const string error = string2string(get_regex_error(params)) ;
+		if (bad.empty())
+		{
+			BOOST_CHECK_EQUAL("", error) ;
+			return ;
+		}
+		BOOST_CHECK_MESSAGE(error.find("\"" + bad + "\": not a valid regular expression.") != string::npos, error) ;
+		// Boost quotes the expression in its own words, which garbles Japanese
+		BOOST_CHECK_MESSAGE(error.find("HERE") == string::npos, error) ;
+	}
+	BOOST_AUTO_TEST_CASE( regex_error_none )
+	{
+		check_regex_error(L"a.c", L"[ab]+", L"(x|y)", "") ;
+		check_regex_error(L"", L"", L"", "") ;
+	}
+	BOOST_AUTO_TEST_CASE( regex_error_source ) { check_regex_error(L"[", L"", L"", "[") ; }
+	BOOST_AUTO_TEST_CASE( regex_error_trans ) { check_regex_error(L"a", L"(", L"", "(") ; }
+	BOOST_AUTO_TEST_CASE( regex_error_context ) { check_regex_error(L"a", L"b", L"c[", "c[") ; }
+	BOOST_AUTO_TEST_CASE( regex_error_japanese )
+	{
+		check_regex_error(L"\x65E5\x672C[", L"", L"", string2string(wstring(L"\x65E5\x672C["))) ;
+	}
+	BOOST_AUTO_TEST_CASE( regex_error_has_details )
+	{
+		search_query_params params ;
+		params.m_source = L"[" ;
+		const string error = string2string(get_regex_error(params)) ;
+		BOOST_CHECK_MESSAGE(error.find("Unmatched [") != string::npos, error) ;
+	}
+
 	// validity
 	BOOST_AUTO_TEST_CASE(test_validated_false_false)
 	{

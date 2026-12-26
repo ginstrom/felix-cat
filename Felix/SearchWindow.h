@@ -77,7 +77,7 @@ public:
 	DECLARE_SENSING_VAR ;
 
 
-	doc3_wrapper_ptr get_doc3();
+	virtual doc3_wrapper_ptr get_doc3();	// virtual so tests can read the page
 	BOOL PreTranslateMessage(LPMSG pMsg);
 	CSearchWindow(FrameListener	*listener=NULL) : 
 		m_settings_key(_T("MemorySearchWindow"))
