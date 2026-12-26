@@ -10,6 +10,7 @@
 
 #ifdef UNIT_TEST
 
+#include "data_converter.h"
 #include "edit_page.h"
 #include "element_wrapper_fake.h"
 #include "felix_factory.h"
@@ -17,6 +18,7 @@
 #include "GlossaryWindowFrame.h"
 #include "memory_local.h"
 #include "MemoryWindowFrame.h"
+#include "output_device_fake.h"
 #include "record_local.h"
 #include "view_state_concordance.h"
 #include "view_state_match.h"
@@ -3378,6 +3380,43 @@ BOOST_AUTO_TEST_SUITE( TestEditsNeedSaving )
 		fix.leave() ;
 		fix.check_saved(false, true, true) ;
 		BOOST_CHECK_EQUAL("Ann", string2string(fix.recs[0]->get_modified_by())) ;
+	}
+	// The memory's name, the creation date and the reference count aren't extra fields
+	BOOST_AUTO_TEST_CASE( no_extra_fields )
+	{
+		match_saving_fixture fix ;
+		fix.look_up(2) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.view.type(L"modified_by", L"Ann") ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("Ann", string2string(fix.recs[0]->get_modified_by())) ;
+		BOOST_CHECK(! fix.recs[0]->item_exists(L"mem")) ;
+		BOOST_CHECK(! fix.recs[0]->item_exists(L"created")) ;
+		BOOST_CHECK(! fix.recs[0]->item_exists(L"refcount")) ;
+		BOOST_CHECK(fix.recs[0]->get_data_map().empty()) ;
+	}
+	// The file has the extra fields after the names
+	BOOST_AUTO_TEST_CASE( names_are_kept_in_the_file )
+	{
+		match_saving_fixture fix ;
+		fix.recs[0]->set_item(L"Client", L"Acme") ;
+		fix.look_up(2) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.view.type(L"creator", L"Bob") ;
+		fix.view.type(L"modified_by", L"Ann") ;
+		fix.leave() ;
+
+		OutputDeviceFake file ;
+		CRecord2XmlConverter writer(&file) ;
+		writer.convert_from_record(fix.recs[0]) ;
+		const wstring text = boost::trim_copy(file.m_value) ;
+		CXml2RecordConverter reader ;
+		record_pointer loaded = reader.convert_from_xml_node(text.substr(text.find(L'>')).c_str()) ;
+		BOOST_CHECK_EQUAL("Bob", string2string(loaded->get_creator())) ;
+		BOOST_CHECK_EQUAL("Ann", string2string(loaded->get_modified_by())) ;
+		BOOST_CHECK_EQUAL("Acme", string2string(loaded->get_item(L"Client"))) ;
 	}
 	// The page shows names as HTML, which isn't the same text
 	void check_untouched_name(const wstring &name)

@@ -31,7 +31,7 @@ For what to do about Windows security warnings, and how to verify your download,
 
 ### Edit Mode
 
-- **Changing only the creator or "Modified By" is saved** ([#131](https://github.com/ginstrom/felix-cat/issues/131)). Felix didn't count it as a change, so it closed the memory without asking to save. If you empty one of these fields, the old name stays.
+- **Changing only the creator or "Modified By" is saved** ([#131](https://github.com/ginstrom/felix-cat/issues/131)). Felix didn't count it as a change, so it closed the memory without asking to save. If you empty one of these fields, the old name stays. "Modified By" also no longer changes to your name when you open a file whose records have extra fields.
 - **A new glossary entry stays in the glossary if its page can't be read** when you leave Edit Mode ([#135](https://github.com/ginstrom/felix-cat/issues/135)).
 - **"No context" is no longer saved with a new glossary entry** ([#126](https://github.com/ginstrom/felix-cat/issues/126)). Turning Edit Mode on and off on the new entry's page could save the words "No context" as an extra field. Extra fields that are already saved stay in the glossary.
 

@@ -353,7 +353,10 @@ void CXml2RecordConverter::load_extra(const wstring  tag)
 	}
 	else
 	{
+		// this makes the current user "Modified By", but the file already gave the name (#131)
+		const wstring modified_by = m_record->get_modified_by() ;
 		m_record->set_item(tag, PlainTextNode(end_tag)) ;
+		m_record->set_modified_by(modified_by) ;
 	}
 
 }
