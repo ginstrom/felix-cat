@@ -140,6 +140,24 @@ BOOST_AUTO_TEST_SUITE( TestCXml2RecordConverter )
 		mem_engine::record_pointer record = converter.convert_from_xml_node(text) ;
 		BOOST_CHECK_EQUAL(record->get_modified_by(), L"modified by xyz") ;
 	}
+	// #131: setting an extra field makes the current user "Modified By"
+	BOOST_AUTO_TEST_CASE( extra_field_keeps_modified_by )
+	{
+		LPCWSTR text = L">"
+			L"<id>10</id>\n"
+			L"<source><![CDATA[spam]]></source>\n"
+			L"<trans><![CDATA[egg]]></trans>\n"
+			L"<creator>creator abc</creator>\n"
+			L"<modified_by>modified by xyz</modified_by>\n"
+			L"<Client><![CDATA[Acme]]></Client>\n"
+			L"</record>" ;
+
+		CXml2RecordConverter converter ;
+		mem_engine::record_pointer record = converter.convert_from_xml_node(text) ;
+		BOOST_CHECK_EQUAL(string2string(record->get_modified_by()), "modified by xyz") ;
+		BOOST_CHECK_EQUAL(string2string(record->get_creator()), "creator abc") ;
+		BOOST_CHECK_EQUAL(string2string(record->get_item(L"Client")), "Acme") ;
+	}
 	BOOST_AUTO_TEST_CASE( PlainTextNode_plain)
 	{
 		CXml2RecordConverter converter ;
