@@ -38,6 +38,10 @@ public:
 	{
 		return m_id ;
 	}
+	void set_id(const wstring id)
+	{
+		m_id = id ;
+	}
 	wstring get_attribute(const wstring key)
 	{
 		return m_attributes[key]  ;

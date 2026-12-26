@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "edit_page.h"
 #include "ViewCollectionWalker.h"
+#include "tag_stripper.h"
 
 using namespace mem_engine ;
 
@@ -38,6 +39,46 @@ namespace
 		}
 		logging::log_warn("Edit Mode: there is no match for row " + string2string(row)) ;
 		return search_match_ptr() ;
+	}
+
+	// "Creator" and "Modified By" on the full pages
+	const LPCWSTR CREATOR_ID = L"creator" ;
+	const LPCWSTR MODIFIED_BY_ID = L"modified_by" ;
+	// The attribute with the name shown when Edit Mode started, after a "="
+	const LPCWSTR SHOWN_NAME = L"felix_shown_name" ;
+
+	bool is_name(element_wrapper_ptr element)
+	{
+		const wstring id = element->get_id() ;
+		return (id == CREATOR_ID || id == MODIFIED_BY_ID)
+			&& boost::iequals(element->get_tag(), L"td") ;
+	}
+
+	// Gives the record a name that the user has changed. The text on the page is HTML.
+	// Every record has these names, so an emptied field is ignored.
+	void save_name(element_wrapper_ptr element, record_pointer rec)
+	{
+		const wstring shown = element->get_attribute(SHOWN_NAME) ;
+		const wstring text = element->get_inner_text() ;
+		if (shown.empty() || shown == L"=" + text)
+		{
+			return ;
+		}
+		wstring name = strip_tags(text) ;
+		boost::replace_all(name, L"\x00A0", L" ") ;
+		boost::trim(name) ;
+		if (name.empty())
+		{
+			return ;
+		}
+		if (element->get_id() == CREATOR_ID)
+		{
+			rec->set_creator(name) ;
+		}
+		else
+		{
+			rec->set_modified_by(name) ;
+		}
 	}
 
 	bool is_field(const wstring &id)
@@ -209,6 +250,7 @@ void fill_edit_page(const element_list &elements, const edit_page &page)
 			walker.RecordToElement(element, match->get_record()) ;
 		}
 	}
+	remember_names(elements) ;
 }
 
 void save_edit_page(const element_list &elements, const edit_page &page)
@@ -218,6 +260,8 @@ void save_edit_page(const element_list &elements, const edit_page &page)
 	CViewCollectionWalker walker ;
 	// matches whose records were empty before their text was saved
 	edit_page::match_list empty_matches ;
+	// saved last, because saving the other fields sets "Modified By"
+	std::vector<std::pair<element_wrapper_ptr, record_pointer>> names ;
 
 	FOREACH(element_wrapper_ptr element, get_page_elements(elements))
 	{
@@ -237,10 +281,19 @@ void save_edit_page(const element_list &elements, const edit_page &page)
 				page.m_lookup->set_query(element->get_inner_text()) ;
 			}
 		}
+		else if (match && is_name(element))
+		{
+			names.push_back(std::make_pair(element, match->get_record())) ;
+		}
 		else if (match)
 		{
 			walker.ElementToRecord(element, match->get_record()) ;
 		}
+	}
+
+	for (const auto &name : names)
+	{
+		save_name(name.first, name.second) ;
 	}
 
 	if (page.m_lookup)
@@ -270,8 +323,55 @@ void save_record_page(const element_list &elements, record_pointer record)
 {
 	CViewCollectionWalker walker ;
 	// The record's own text is in its fields, and again in the hidden details
+	const element_list page_elements = get_page_elements(elements) ;
+	FOREACH(element_wrapper_ptr element, page_elements)
+	{
+		if (! is_name(element))
+		{
+			walker.ElementToRecord(element, record) ;
+		}
+	}
+	// last, because saving the other fields sets "Modified By"
+	FOREACH(element_wrapper_ptr element, page_elements)
+	{
+		if (is_name(element))
+		{
+			save_name(element, record) ;
+		}
+	}
+}
+
+void remember_names(const element_list &elements)
+{
 	FOREACH(element_wrapper_ptr element, get_page_elements(elements))
 	{
-		walker.ElementToRecord(element, record) ;
+		if (is_name(element))
+		{
+			element->set_attribute(SHOWN_NAME, L"=" + element->get_inner_text()) ;
+		}
 	}
+}
+
+void fill_new_glossary_page(const element_list &elements)
+{
+	remember_names(elements) ;
+	FOREACH(element_wrapper_ptr element, get_page_elements(elements))
+	{
+		if (element->get_id() == L"context_tmp")
+		{
+			element->set_inner_text(wstring()) ;
+			element->set_id(tag_name_holder::instance().context_tag) ;
+			return ;
+		}
+	}
+}
+
+bool save_new_glossary_page(const element_list &elements, memory_pointer mem, record_pointer record)
+{
+	// Reading the page can fail, so read it into a copy first (#135)
+	save_record_page(elements, record->clone()) ;
+
+	mem->erase(record) ;
+	save_record_page(elements, record) ;
+	return record->is_valid_record() ;
 }

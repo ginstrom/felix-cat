@@ -41,3 +41,15 @@ void save_rows_page(const element_list &elements,
 //! The same for the page of a record that was just added ("Added New Entry"), in
 //! the memory or glossary window. Saves the page's text in the record.
 void save_record_page(const element_list &elements, mem_engine::record_pointer record) ;
+//! Entering Edit Mode: remembers what the page shows as "Creator" and "Modified By".
+//! They're saved only if the user changes them (#131). fill_edit_page and
+//! fill_new_glossary_page do this too.
+void remember_names(const element_list &elements) ;
+//! Entering Edit Mode on the glossary window's page for a new entry: turns the
+//! "No context" text into an empty context field
+void fill_new_glossary_page(const element_list &elements) ;
+//! Leaving Edit Mode there: saves the page's text in the record, and removes the record
+//! from its glossary, so that it can be added again with the new text. If reading the
+//! page fails, nothing has changed. False if the record is now empty.
+bool save_new_glossary_page(const element_list &elements,
+	mem_engine::memory_pointer mem, mem_engine::record_pointer record) ;

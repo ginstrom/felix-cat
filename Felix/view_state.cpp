@@ -16,6 +16,8 @@ namespace
 		size_t m_reliability ;
 		bool m_is_validated ;
 		std::map<wstring, wstring> m_items ;
+		wstring m_creator ;
+		wstring m_modified_by ;
 
 		explicit record_contents(mem_engine::record_pointer rec) :
 			m_source(rec->get_source_rich()),
@@ -23,7 +25,9 @@ namespace
 			m_context(rec->get_context_rich()),
 			m_reliability(rec->get_reliability()),
 			m_is_validated(rec->is_validated()),
-			m_items(rec->get_data_map())
+			m_items(rec->get_data_map()),
+			m_creator(rec->get_creator()),
+			m_modified_by(rec->get_modified_by())
 		{
 			// the full pages show these, so they're saved even if nothing was typed
 			m_items.erase(L"mem") ;
@@ -32,6 +36,13 @@ namespace
 			m_items.erase(L"modified_by") ;
 			m_items.erase(L"refcount") ;
 		}
+		// Saving any page can make the current user "Modified By". That isn't an edit.
+		bool is_modified_by_edited(const record_contents &before) const
+		{
+			return m_modified_by != before.m_modified_by
+				&& m_modified_by != mem_engine::get_record_username() ;
+		}
+		// Compares the record after Edit Mode with `rhs`, what it was before
 		bool operator==(const record_contents &rhs) const
 		{
 			return m_source == rhs.m_source
@@ -39,7 +50,9 @@ namespace
 				&& m_context == rhs.m_context
 				&& m_reliability == rhs.m_reliability
 				&& m_is_validated == rhs.m_is_validated
-				&& m_items == rhs.m_items ;
+				&& m_items == rhs.m_items
+				&& m_creator == rhs.m_creator
+				&& ! is_modified_by_edited(rhs) ;
 		}
 	} ;
 
