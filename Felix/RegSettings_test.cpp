@@ -332,6 +332,23 @@ BOOST_AUTO_TEST_SUITE( TestMenuBand )
 			BOOST_CHECK_EQUAL(widened, rig.layout()) ;
 		}) ;
 	}
+	// too narrow for the menus whatever is done, so the saved width is kept
+	BOOST_AUTO_TEST_CASE( a_window_narrower_than_the_menus_does_not_narrow_the_menu_band )
+	{
+		at_each_size([](int width)
+		{
+			menu_rig rig(LANG_ENGLISH, width) ;
+			rig.set_menu_width(600) ;
+			BOOST_REQUIRE(::SetWindowPos(rig.window, NULL, 0, 0, 200, 300, SWP_NOMOVE | SWP_NOZORDER)) ;
+			rig.rebar.SendMessage(WM_SIZE, 0, 0) ;	// the rebar follows its parent
+			RECT client = {0} ;
+			rig.rebar.GetClientRect(&client) ;
+			BOOST_REQUIRE(client.right <= 200) ;
+			const std::string narrow = rig.layout() ;
+			rig.frame->fit_menu_band() ;
+			BOOST_CHECK_EQUAL(narrow, rig.layout()) ;
+		}) ;
+	}
 	BOOST_AUTO_TEST_CASE( a_toolbar_on_its_own_row_is_left_alone )
 	{
 		at_each_size([](int width)

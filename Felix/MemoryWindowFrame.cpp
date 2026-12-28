@@ -3658,8 +3658,16 @@ void MemoryWindowFrame::fit_menu_band()
 		return ;
 	}
 
+	// Only ever widen: in a window too narrow for the menus, a band that is set
+	// wider than them keeps its width
+	const UINT width = needed + borders.left + borders.right ;
 	info.fMask = RBBIM_SIZE ;
-	info.cx = needed + borders.left + borders.right ;
+	rebar.SendMessage(RB_GETBANDINFO, band, reinterpret_cast<LPARAM>(&info)) ;
+	if (info.cx >= width)
+	{
+		return ;
+	}
+	info.cx = width ;
 	rebar.SendMessage(RB_SETBANDINFO, band, reinterpret_cast<LPARAM>(&info)) ;
 
 	// Menus moved after the toolbar get what it leaves them, so it is narrowed
