@@ -2910,8 +2910,8 @@ LRESULT MemoryWindowFrame::on_tools_memory_manager(WindowsMessage &)
 
 	if (m_props->m_gen_props.m_data.m_old_mem_mgr)
 	{
-		m_old_manager_window.set_memories(this->m_model->get_memories()) ;
-		m_old_manager_window.DoModal() ;
+		m_old_manager_window.manage(this->m_model->get_memories()) ;
+		set_window_title() ;
 		return 0L ;
 	}
 

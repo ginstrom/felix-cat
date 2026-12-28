@@ -38,6 +38,9 @@ public:
 
 const wstring get_item(const wstring item) ;
 
+//! Memory info values as the dialog's page shows them, keyed by element ID.
+typedef std::map<wstring, wstring> memory_info_fields ;
+
 /**
 	@class CMemoryManagerDlg 
 	@brief Dialog to manage memories.
@@ -53,7 +56,15 @@ class CMemoryManagerDlg:
 	CStaticT<CWindow>			m_info_box ;
 	html::CHtmlView					m_info_view ;
 
+	//! The list as the dialog shows it. Applied to the model on OK only (#38).
 	mem_engine::memory_list					m_memories ;
+	//! What set_memories() was given, and which of those were active
+	mem_engine::memory_list					m_original ;
+	std::map<mem_engine::memory_pointer, bool>	m_original_active ;
+	//! Edit Info changes, waiting for OK
+	std::map<mem_engine::memory_pointer, std::map<wstring, wstring> >	m_pending_info ;
+	//! The values the page showed when editing started
+	std::map<wstring, wstring>	m_shown_fields ;
 	CProgressBarCtrl			m_progress_bar ;
 
 	int	m_title_id ;
@@ -92,6 +103,25 @@ public:
 	wstring get_loading_message( const CString &mem_file );
 	void reflect_checkstate();
 	void fill_listview();
+	//! Shows the dialog modally. Tests replace it to act as the user.
+	boost::function<INT_PTR()> m_show_modal ;
+	//! Asks whether to save a modified memory: IDYES, IDNO or IDCANCEL.
+	boost::function<INT_PTR(const CString &)> m_prompt_save ;
+
+	//! Shows the dialog for the model's memories, and applies the changes on OK.
+	void manage( mem_engine::model_ptr model ) ;
+	//! The extension of the files that Add... opens.
+	LPCTSTR get_default_ext() const ;
+	//! Loads the file and adds it to the dialog's list.
+	bool load_memory_file( const CString &mem_file ) ;
+	//! Removes the memory from the dialog's list, offering to save it first.
+	//! Returns false if the user cancelled.
+	bool remove_memory_at( int index ) ;
+	//! Edit Info: `shown` is what the page had before editing, `edited` what it has now.
+	//! The changes are kept until OK.
+	void record_info_edit( mem_engine::memory_pointer mem,
+		const memory_info_fields &shown, const memory_info_fields &edited ) ;
+
 	void set_memories( std::shared_ptr<mem_engine::memory_model> controller );
 	void get_memories( std::shared_ptr<mem_engine::memory_model> memories );
 	mem_engine::memory_pointer get_memory_at( int sel );
@@ -210,4 +240,12 @@ public:
 	void add_memory_files(std::vector<CString> import_files);
 
 	CString get_save_destination(mem_engine::memory_pointer mem);
+
+private:
+	bool is_glossary_manager() const ;
+	//! "Memory" or "Glossary"
+	CString get_type_name() const ;
+	memory_info_fields read_info_fields() ;
+	void apply_pending_info( mem_engine::memory_pointer mem ) ;
+	void clear_changes() ;
 };

@@ -49,7 +49,7 @@ GlossaryWindowFrame::GlossaryWindowFrame(app_props::props_ptr props) :
 	m_editor(new CEditTransRecordDialog),
 	m_is_trans_concordance(false),
 	m_manager_window(props, IDS_GLOSSARY_MANAGER_TITLE, _T("MemoryMangerWindowGloss"), this),
-	m_old_manager_window(props),
+	m_old_manager_window(props, IDS_GLOSSARY_MANAGER_TITLE),
 	m_search_window(this),
 	m_input_device(new InputDeviceFile),
 	m_output_device(new OutputDeviceFile),
@@ -1583,8 +1583,9 @@ LRESULT GlossaryWindowFrame::on_tools_memory_manager()
 
 	if (m_listener->get_props_general()->m_data.m_old_mem_mgr)
 	{
-		m_old_manager_window.set_memories(this->get_model()->get_memories()) ;
-		m_old_manager_window.DoModal() ;
+		m_old_manager_window.manage(this->get_model()->get_memories()) ;
+		// the MAIN glossary may be another one now
+		set_window_title() ;
 		return 0L ;
 	}
 

@@ -7,6 +7,11 @@
 #include "felix_factory.h"
 #include "test_paths.h"
 #include "test_temp_dir.h"
+#include "MemoryWindowFrame.h"
+#include "GlossaryWindowFrame.h"
+#include "GlossaryDlgListenerFake.h"
+#include "memory_fake.h"
+#include <functional>
 
 #ifdef UNIT_TEST
 
@@ -499,6 +504,456 @@ BOOST_AUTO_TEST_SUITE( TestCMemoryManagerDlg )
 		string expected = "2 &ndash; 9 (Ave: 5.5)" ;
 		BOOST_CHECK_EQUAL(expected, string(actual)) ;
 	}
+BOOST_AUTO_TEST_SUITE_END()
+
+
+//////////////////////////////////////////////////////////////////////////
+// the old manager's changes are applied on OK only (#38)
+//////////////////////////////////////////////////////////////////////////
+
+BOOST_AUTO_TEST_SUITE( TestOldMemoryManagerApply )
+
+	using namespace mem_engine ;
+
+	//! What the user does in the dialog, in place of the modal loop
+	typedef std::function<INT_PTR(CMemoryManagerDlg &)> user_actions ;
+
+	void act_as_user( CMemoryManagerDlg &dialog, user_actions actions )
+	{
+		dialog.m_show_modal = [&dialog, actions]() { return actions(dialog) ; } ;
+	}
+	INT_PTR ok( CMemoryManagerDlg &dialog )
+	{
+		dialog.OnCmdOK() ;
+		return IDOK ;
+	}
+	INT_PTR cancel( CMemoryManagerDlg &dialog )
+	{
+		dialog.OnCmdCancel() ;
+		return IDCANCEL ;
+	}
+
+	//! Puts a saved memory at the top of the model
+	memory_pointer add_memory( model_iface_ptr model, const CString &name )
+	{
+		memory_pointer mem = model->create_memory() ;
+		mem->set_location(name) ;
+		model->insert_memory(mem) ;
+		return mem ;
+	}
+
+	std::vector<memory_pointer> memories_in( model_iface_ptr model )
+	{
+		memory_list &memories = model->get_memories()->get_memories() ;
+		return std::vector<memory_pointer>(memories.begin(), memories.end()) ;
+	}
+
+	//! A memory window using the old manager, with memories a (top) and b
+	struct memory_window_fixture
+	{
+		app_props::props_ptr props ;
+		frame_ptr frame ;
+		BOOL old_setting ;
+		memory_pointer a, b ;
+
+		memory_window_fixture() :
+			props(app_props::get_props()),
+			frame(make_frame()),
+			old_setting(props->m_gen_props.m_data.m_old_mem_mgr)
+		{
+			props->m_gen_props.m_data.m_old_mem_mgr = TRUE ;
+			frame->m_model->clear() ;
+			b = add_memory(frame->m_model, _T("c:\\old_mgr\\b.ftm")) ;
+			a = add_memory(frame->m_model, _T("c:\\old_mgr\\a.ftm")) ;
+		}
+		~memory_window_fixture()
+		{
+			props->m_gen_props.m_data.m_old_mem_mgr = old_setting ;
+			a->set_saved_flag(true) ;
+			b->set_saved_flag(true) ;
+		}
+		void manage( user_actions actions )
+		{
+			act_as_user(frame->m_old_manager_window, actions) ;
+			WindowsMessage message ;
+			frame->on_tools_memory_manager(message) ;
+		}
+	} ;
+
+	//! A glossary window using the old manager, with glossaries a (MAIN) and b
+	struct glossary_window_fixture
+	{
+		CGlossaryWinListenerFake listener ;
+		GlossaryWindowFrame gloss ;
+		memory_pointer a, b ;
+
+		glossary_window_fixture() : gloss(app_props::props_ptr(new app_props::properties))
+		{
+			listener.m_props_general.m_data.m_old_mem_mgr = TRUE ;
+			gloss.m_listener = &listener ;
+			b = add_memory(gloss.get_model(), _T("c:\\old_mgr\\b.fgloss")) ;
+			a = add_memory(gloss.get_model(), _T("c:\\old_mgr\\a.fgloss")) ;
+			gloss.set_window_title() ;
+		}
+		~glossary_window_fixture()
+		{
+			a->set_saved_flag(true) ;
+			b->set_saved_flag(true) ;
+		}
+		void manage( user_actions actions )
+		{
+			act_as_user(gloss.m_old_manager_window, actions) ;
+			gloss.on_tools_memory_manager() ;
+		}
+	} ;
+
+	INT_PTR move_top_down_and_ok( CMemoryManagerDlg &dialog )
+	{
+		dialog.swap_memories(0) ;
+		return ok(dialog) ;
+	}
+	INT_PTR move_top_down_and_cancel( CMemoryManagerDlg &dialog )
+	{
+		dialog.swap_memories(0) ;
+		return cancel(dialog) ;
+	}
+	INT_PTR remove_top_and_ok( CMemoryManagerDlg &dialog )
+	{
+		dialog.remove_memory_at(0) ;
+		return ok(dialog) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( memory_window_applies_move_on_ok )
+	{
+		memory_window_fixture fix ;
+		fix.manage(&move_top_down_and_ok) ;
+		std::vector<memory_pointer> mems = memories_in(fix.frame->m_model) ;
+		BOOST_REQUIRE_EQUAL(2u, mems.size()) ;
+		BOOST_CHECK(mems[0] == fix.b) ;
+		BOOST_CHECK(mems[1] == fix.a) ;
+	}
+	BOOST_AUTO_TEST_CASE( memory_window_keeps_order_on_cancel )
+	{
+		memory_window_fixture fix ;
+		fix.manage(&move_top_down_and_cancel) ;
+		std::vector<memory_pointer> mems = memories_in(fix.frame->m_model) ;
+		BOOST_REQUIRE_EQUAL(2u, mems.size()) ;
+		BOOST_CHECK(mems[0] == fix.a) ;
+	}
+	BOOST_AUTO_TEST_CASE( memory_window_applies_remove_on_ok )
+	{
+		memory_window_fixture fix ;
+		fix.manage(&remove_top_and_ok) ;
+		std::vector<memory_pointer> mems = memories_in(fix.frame->m_model) ;
+		BOOST_REQUIRE_EQUAL(1u, mems.size()) ;
+		BOOST_CHECK(mems[0] == fix.b) ;
+	}
+	BOOST_AUTO_TEST_CASE( glossary_window_applies_move_on_ok )
+	{
+		glossary_window_fixture fix ;
+		fix.manage(&move_top_down_and_ok) ;
+		std::vector<memory_pointer> mems = memories_in(fix.gloss.get_model()) ;
+		BOOST_REQUIRE_EQUAL(2u, mems.size()) ;
+		BOOST_CHECK(mems[0] == fix.b) ;
+		// the title names the MAIN glossary
+		BOOST_CHECK(fix.gloss.m_window_title.Find(_T("[b")) >= 0) ;
+	}
+	BOOST_AUTO_TEST_CASE( glossary_window_applies_remove_on_ok )
+	{
+		glossary_window_fixture fix ;
+		fix.manage(&remove_top_and_ok) ;
+		std::vector<memory_pointer> mems = memories_in(fix.gloss.get_model()) ;
+		BOOST_REQUIRE_EQUAL(1u, mems.size()) ;
+		BOOST_CHECK(mems[0] == fix.b) ;
+		BOOST_CHECK(fix.gloss.m_window_title.Find(_T("[b")) >= 0) ;
+	}
+	// e.g. Word adds one through COM while the dialog is open
+	BOOST_AUTO_TEST_CASE( a_memory_loaded_while_the_dialog_is_open_is_kept )
+	{
+		memory_window_fixture fix ;
+		memory_pointer late ;
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			late = add_memory(fix.frame->m_model, _T("c:\\old_mgr\\late.ftm")) ;
+			return move_top_down_and_ok(dialog) ;
+		}) ;
+		std::vector<memory_pointer> mems = memories_in(fix.frame->m_model) ;
+		BOOST_REQUIRE_EQUAL(3u, mems.size()) ;
+		BOOST_CHECK(mems[0] == late) ;
+		BOOST_CHECK(mems[1] == fix.b) ;
+		BOOST_CHECK(mems[2] == fix.a) ;
+	}
+
+	CString save_memory_file( TestTempDir &temp, LPCTSTR name )
+	{
+		memory_local mem(app_props::get_props()) ;
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"added source") ;
+		rec->set_trans(L"added trans") ;
+		mem.add_record(rec) ;
+		const CString path = temp.path(name) ;
+		mem.set_location(path) ;
+		mem.save_memory() ;
+		return path ;
+	}
+
+	BOOST_AUTO_TEST_CASE( memory_window_loads_an_added_memory_on_ok )
+	{
+		TestTempDir temp ;
+		const CString path = save_memory_file(temp, _T("added.ftm")) ;
+		memory_window_fixture fix ;
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			BOOST_CHECK(dialog.load_memory_file(path)) ;
+			return ok(dialog) ;
+		}) ;
+		std::vector<memory_pointer> mems = memories_in(fix.frame->m_model) ;
+		BOOST_REQUIRE_EQUAL(3u, mems.size()) ;
+		BOOST_CHECK_EQUAL(1u, mems[2]->size()) ;
+		BOOST_CHECK(mems[2]->get_is_memory()) ;
+	}
+	BOOST_AUTO_TEST_CASE( glossary_window_loads_an_added_glossary_on_ok )
+	{
+		TestTempDir temp ;
+		const CString path = save_memory_file(temp, _T("added.fgloss")) ;
+		glossary_window_fixture fix ;
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			BOOST_CHECK(dialog.load_memory_file(path)) ;
+			return ok(dialog) ;
+		}) ;
+		std::vector<memory_pointer> mems = memories_in(fix.gloss.get_model()) ;
+		BOOST_REQUIRE_EQUAL(3u, mems.size()) ;
+		BOOST_CHECK(! mems[2]->get_is_memory()) ;
+		BOOST_CHECK(mems[2]->is_saved()) ;
+	}
+	BOOST_AUTO_TEST_CASE( a_memory_added_then_cancelled_does_not_stay_loaded )
+	{
+		TestTempDir temp ;
+		const CString path = save_memory_file(temp, _T("added.ftm")) ;
+		memory_window_fixture fix ;
+		std::weak_ptr<memory_pointer::element_type> added ;
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			BOOST_CHECK(dialog.load_memory_file(path)) ;
+			added = dialog.get_memory_at(2) ;
+			return cancel(dialog) ;
+		}) ;
+		BOOST_CHECK_EQUAL(2u, memories_in(fix.frame->m_model).size()) ;
+		BOOST_CHECK(added.expired()) ;
+	}
+	BOOST_AUTO_TEST_CASE( a_removed_memory_is_released )
+	{
+		memory_window_fixture fix ;
+		std::weak_ptr<memory_pointer::element_type> removed = fix.a ;
+		fix.manage(&remove_top_and_ok) ;
+		fix.a = fix.b ;
+		BOOST_CHECK(removed.expired()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( cancel_keeps_the_active_setting )
+	{
+		memory_window_fixture fix ;
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			// what the check box does when the list is read
+			fix.a->set_active_off() ;
+			return cancel(dialog) ;
+		}) ;
+		BOOST_CHECK(fix.a->is_active()) ;
+	}
+
+	// removing a modified memory
+
+	struct prompt_fixture : memory_window_fixture
+	{
+		int prompts ;
+		INT_PTR answer ;
+		prompt_fixture( INT_PTR answer_to_give ) : prompts(0), answer(answer_to_give)
+		{
+			a->set_saved_flag(false) ;
+			frame->m_old_manager_window.m_prompt_save = [this](const CString &) -> INT_PTR
+			{
+				++prompts ;
+				return answer ;
+			} ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( remove_unsaved_no_then_ok_asks_once )
+	{
+		prompt_fixture fix(IDNO) ;
+		fix.manage(&remove_top_and_ok) ;
+		BOOST_CHECK_EQUAL(1, fix.prompts) ;
+		BOOST_CHECK_EQUAL(1u, memories_in(fix.frame->m_model).size()) ;
+	}
+	BOOST_AUTO_TEST_CASE( remove_unsaved_no_then_cancel_stays_unsaved )
+	{
+		prompt_fixture fix(IDNO) ;
+		fix.manage([](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			dialog.remove_memory_at(0) ;
+			return cancel(dialog) ;
+		}) ;
+		BOOST_CHECK_EQUAL(2u, memories_in(fix.frame->m_model).size()) ;
+		BOOST_CHECK(! fix.a->is_saved()) ;
+	}
+	BOOST_AUTO_TEST_CASE( remove_unsaved_cancelled_at_the_prompt_keeps_it )
+	{
+		prompt_fixture fix(IDCANCEL) ;
+		fix.manage(&remove_top_and_ok) ;
+		BOOST_CHECK_EQUAL(2u, memories_in(fix.frame->m_model).size()) ;
+		BOOST_CHECK(! fix.a->is_saved()) ;
+	}
+	BOOST_AUTO_TEST_CASE( glossary_save_prompt_says_glossary )
+	{
+		glossary_window_fixture fix ;
+		const CString prompt = fix.gloss.m_old_manager_window.get_save_prompt(fix.a) ;
+		BOOST_CHECK(prompt.Find(resource_string(IDS_GLOSSARY)) >= 0) ;
+	}
+	BOOST_AUTO_TEST_CASE( glossary_manager_adds_fgloss_files )
+	{
+		glossary_window_fixture fix ;
+		BOOST_CHECK_EQUAL(string("fgloss"), string(CStringA(fix.gloss.m_old_manager_window.get_default_ext()))) ;
+	}
+	BOOST_AUTO_TEST_CASE( memory_manager_adds_ftm_files )
+	{
+		memory_window_fixture fix ;
+		BOOST_CHECK_EQUAL(string("ftm"), string(CStringA(fix.frame->m_old_manager_window.get_default_ext()))) ;
+	}
+
+	// Edit Info
+
+	memory_info_fields empty_fields()
+	{
+		// as the page shows empty values
+		memory_info_fields fields ;
+		fields[L"field"] = L"Default" ;
+		fields[L"source_language"] = L"Default" ;
+		fields[L"target_language"] = L"Default" ;
+		fields[L"client"] = L"Default" ;
+		return fields ;
+	}
+	//! Edit Info, type `client`, End Edit
+	void edit_client( CMemoryManagerDlg &dialog, memory_pointer mem, const wstring &client )
+	{
+		memory_info_fields edited = empty_fields() ;
+		edited[L"client"] = client ;
+		dialog.record_info_edit(mem, empty_fields(), edited) ;
+	}
+	wstring client_of( memory_pointer mem )
+	{
+		return mem->get_memory_info()->get_client() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( edit_info_waits_for_ok )
+	{
+		memory_window_fixture fix ;
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			edit_client(dialog, fix.a, L"QA client") ;
+			BOOST_CHECK(client_of(fix.a).empty()) ;
+			// but the dialog shows it
+			BOOST_CHECK(dialog.get_info_for_item(fix.a).find(L"QA client") != wstring::npos) ;
+			return ok(dialog) ;
+		}) ;
+		BOOST_CHECK(client_of(fix.a) == L"QA client") ;
+	}
+	BOOST_AUTO_TEST_CASE( edit_info_is_dropped_on_cancel )
+	{
+		memory_window_fixture fix ;
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			edit_client(dialog, fix.a, L"QA client") ;
+			return cancel(dialog) ;
+		}) ;
+		BOOST_CHECK(client_of(fix.a).empty()) ;
+		// and reopening shows the real state
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			BOOST_CHECK(dialog.get_info_for_item(fix.a).find(L"QA client") == wstring::npos) ;
+			return ok(dialog) ;
+		}) ;
+		BOOST_CHECK(client_of(fix.a).empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( edit_info_twice_keeps_the_last )
+	{
+		memory_window_fixture fix ;
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			edit_client(dialog, fix.a, L"first") ;
+			edit_client(dialog, fix.a, L"second") ;
+			return ok(dialog) ;
+		}) ;
+		BOOST_CHECK(client_of(fix.a) == L"second") ;
+	}
+	BOOST_AUTO_TEST_CASE( edit_info_leaves_unedited_fields_alone )
+	{
+		memory_window_fixture fix ;
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			edit_client(dialog, fix.a, L"QA client") ;
+			return ok(dialog) ;
+		}) ;
+		// not the "Default" that the page shows for an empty value
+		BOOST_CHECK(fix.a->get_memory_info()->get_field().empty()) ;
+		BOOST_CHECK(fix.b->get_memory_info()->get_field().empty()) ;
+		BOOST_CHECK(client_of(fix.b).empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( edit_info_of_a_locked_memory_is_refused )
+	{
+		memory_window_fixture fix ;
+		fix.a->set_locked_on() ;
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			edit_client(dialog, fix.a, L"QA client") ;
+			BOOST_CHECK(dialog.get_info_for_item(fix.a).find(L"QA client") == wstring::npos) ;
+			return ok(dialog) ;
+		}) ;
+		BOOST_CHECK(client_of(fix.a).empty()) ;
+	}
+	// Advanced applies at once, so locking after Edit Info must not lose the edit
+	BOOST_AUTO_TEST_CASE( edit_info_survives_a_later_lock )
+	{
+		memory_window_fixture fix ;
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			edit_client(dialog, fix.a, L"QA client") ;
+			fix.a->set_locked_on() ;
+			return ok(dialog) ;
+		}) ;
+		BOOST_CHECK(client_of(fix.a) == L"QA client") ;
+		BOOST_CHECK(fix.a->is_locked()) ;
+	}
+	BOOST_AUTO_TEST_CASE( edit_info_then_remove_leaves_it_unchanged )
+	{
+		memory_window_fixture fix ;
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			edit_client(dialog, fix.a, L"QA client") ;
+			return remove_top_and_ok(dialog) ;
+		}) ;
+		BOOST_CHECK(client_of(fix.a).empty()) ;
+	}
+	// "Yes, save it" saves what the dialog shows
+	BOOST_AUTO_TEST_CASE( edit_info_is_saved_when_removing_with_yes )
+	{
+		TestTempDir temp ;
+		prompt_fixture fix(IDYES) ;
+		std::shared_ptr<memory_fake> fake(new memory_fake) ;
+		fake->set_location(temp.path(_T("fake.ftm"))) ;
+		fake->set_saved_flag(false) ;
+		fix.frame->m_model->insert_memory(fake) ;
+		fix.manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+		{
+			edit_client(dialog, fake, L"QA client") ;
+			return remove_top_and_ok(dialog) ;
+		}) ;
+		BOOST_CHECK_EQUAL(1, fix.prompts) ;
+		BOOST_CHECK(client_of(fake) == L"QA client") ;
+		BOOST_CHECK_EQUAL(2u, memories_in(fix.frame->m_model).size()) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif
