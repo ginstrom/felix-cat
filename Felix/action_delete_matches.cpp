@@ -24,7 +24,11 @@ namespace action
 		typedef std::pair<const size_t, std::vector<record_pointer> > memory_records ;
 		FOREACH(const memory_records &entry, deleted)
 		{
-			m_controller->get_memory_by_id(entry.first)->restore_records(entry.second) ;
+			memory_pointer mem = find_open_memory(entry.first) ;
+			if (mem)
+			{
+				mem->restore_records(entry.second) ;
+			}
 		}
 	}
 
@@ -32,9 +36,25 @@ namespace action
 	{
 		FOREACH(search_match_ptr match, m_matches)
 		{
-			memory_pointer mem = m_controller->get_memory_by_id(match->get_memory_id()) ;
-			mem->erase(match->get_record()) ;
+			memory_pointer mem = find_open_memory(match->get_memory_id()) ;
+			if (mem)
+			{
+				mem->erase(match->get_record()) ;
+			}
 		}
+	}
+
+	// get_memory_by_id() throws if the memory has been closed since the delete (#136)
+	memory_pointer ActionDeleteMatches::find_open_memory(size_t id)
+	{
+		FOREACH(memory_pointer mem, m_controller->get_memories()->get_memories())
+		{
+			if (mem->get_id() == id)
+			{
+				return mem ;
+			}
+		}
+		return memory_pointer() ;
 	}
 
 	memory_pointer ActionDeleteMatches::locked_memory()

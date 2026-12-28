@@ -4,6 +4,7 @@
 #include "record_local.h"
 #include "memory_local.h"
 #include "action_delete_entry.h"
+#include "action_delete_matches.h"
 
 #ifdef UNIT_TEST
 
@@ -1433,6 +1434,48 @@ BOOST_AUTO_TEST_SUITE( test_search_window_remote )
 		BOOST_CHECK_EQUAL(matches.size(), 0u) ;
 		BOOST_CHECK(log.has_text("ERROR")) ;
 		BOOST_CHECK(log.has_text("WinHTTP: timed out")) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #136: Undo after another memory of the search was closed
+BOOST_AUTO_TEST_SUITE( test_search_window_undo_closed_memory )
+
+	using namespace mem_engine ;
+	using namespace action ;
+
+	BOOST_AUTO_TEST_CASE( undo_and_redo_links_skip_a_closed_memory )
+	{
+		CSearchWindow window ;
+		model_iface_ptr model(new FelixModelInterfaceFake) ;
+		window.set_mem_controller(model) ;
+		std::vector<search_match_ptr> matches ;
+		std::vector<memory_pointer> mems ;
+		for (int i = 0 ; i < 2 ; ++i)
+		{
+			memory_pointer mem = model->add_memory() ;
+			mem->set_location(L"mem") ;
+			record_pointer rec(new record_local) ;
+			rec->set_source(L"pump") ;
+			rec->set_trans(L"trans") ;
+			mem->add_record(rec) ;
+			mems.push_back(mem) ;
+			matches.push_back(mem->make_match(rec)) ;
+		}
+		window.m_undo = undo_action_ptr(new ActionDeleteMatches(model, matches)) ;
+		window.m_undo->redo() ;
+		// the first match's memory
+		model->get_memories()->remove_memory_by_id(mems[0]->get_id()) ;
+
+		window.OnBeforeNavigate2(_bstr_t(L"/start/undo")) ;
+
+		BOOST_CHECK_EQUAL(1u, mems[1]->size()) ;
+		BOOST_CHECK(window.m_message.find(L"/start/redo") != wstring::npos) ;
+
+		window.OnBeforeNavigate2(_bstr_t(L"/start/redo")) ;
+
+		BOOST_CHECK_EQUAL(0u, mems[1]->size()) ;
+		BOOST_CHECK(window.m_message.find(L"/start/undo") != wstring::npos) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

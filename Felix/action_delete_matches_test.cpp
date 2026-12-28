@@ -267,6 +267,25 @@ BOOST_AUTO_TEST_SUITE(TestUndoDeleteKeepsIds)
 		BOOST_CHECK_EQUAL(fix.first_id, fix.first->get_id()) ;
 		BOOST_CHECK(twin->get_id() != fix.first_id && twin->get_id() != fix.second_id) ;
 	}
+	// #136: a memory that was closed after the delete
+	BOOST_AUTO_TEST_CASE(undo_and_redo_skip_a_closed_memory)
+	{
+		deleted_two fix ;
+		memory_pointer closed = fix.model->add_memory() ;
+		fix.add(closed, "three", "tres") ;
+		// the closed memory's match comes first
+		std::reverse(fix.matches.begin(), fix.matches.end()) ;
+		ActionDeleteMatches deleter(fix.model, fix.matches) ;
+		deleter.redo() ;
+		fix.model->get_memories()->remove_memory_by_id(closed->get_id()) ;
+
+		BOOST_CHECK(! deleter.locked_memory()) ;
+		BOOST_CHECK_NO_THROW(deleter.undo()) ;
+		BOOST_CHECK_EQUAL(2u, fix.mem->size()) ;
+		BOOST_CHECK_EQUAL(0u, closed->size()) ;
+		BOOST_CHECK_NO_THROW(deleter.redo()) ;
+		BOOST_CHECK_EQUAL(0u, fix.mem->size()) ;
+	}
 
 BOOST_AUTO_TEST_SUITE_END()
 
