@@ -6,11 +6,17 @@
 #include "Exceptions.h"
 #include "comdef.h"
 #include "FileOpHandler.h"
+#include "stringconversions.h"
 
 
 string get_config_text(CString filename, output_device_ptr output, input_device_ptr input)
 {
 	CString config_filename = get_config_filename(filename, output) ;
+	// Felix makes these files as they are needed: a first start has none (#181).
+	if (! input->exists(config_filename))
+	{
+		return string() ;
+	}
 	return get_file_text(config_filename, input) ;
 }
 
@@ -51,7 +57,7 @@ string get_file_text(CString filename, input_device_ptr input)
 {
 	if (! input->exists(filename))
 	{
-		logging::log_error("File does not exist.") ;
+		logging::log_error("File does not exist: " + string2string(static_cast<LPCWSTR>(filename))) ;
 		return string() ;
 	}
 	try

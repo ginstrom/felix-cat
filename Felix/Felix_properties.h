@@ -835,8 +835,10 @@ struct properties
 		return *this ;
 	}
 	bool read_from_registry();
+	bool read_from_registry(input_device_ptr input);
 
 	bool load_file(wstring filename);
+	bool load_file(wstring filename, input_device_ptr input);
 	bool parse_xml_doc( pugi::xml_document &doc );
 	
 	bool write_to_registry();
