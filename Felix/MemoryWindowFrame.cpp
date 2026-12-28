@@ -3476,8 +3476,7 @@ void MemoryWindowFrame::set_up_window_size()
 		CReBarSettings rs;
 		if(rs.Load( resource_string(IDS_REG_KEY), _T("ReBar") ) )
 		{
-			CReBarCtrl rbc = m_hWndToolBar ;
-			rs.ApplyTo(rbc);
+			apply_rebar_settings(rs) ;
 		}
 	}
 	catch (CException& e)
@@ -3622,9 +3621,53 @@ void MemoryWindowFrame::refresh_command_bar()
 	HINSTANCE h = _Module.GetResourceInstance() ;
 	HMENU menu = ::LoadMenu( h, MAKEINTRESOURCE( IDR_MAINFRAME ) ) ;
 	ATLASSERT( menu != NULL ) ;
-	m_CmdBar.AttachMenu( menu );
+	replace_menu( menu ) ;
 
 	refresh_mru_doc_list(menu);
+}
+
+/** Widen the menu band to its menus. A rebar band keeps its width when the menu
+* in it changes, or takes the width saved for it, so a wider menu (the Japanese
+* one) ended up partly in the overflow.
+*/
+void MemoryWindowFrame::fit_menu_band()
+{
+	CReBarCtrl rebar = m_hWndToolBar ;
+	const int band = rebar.IdToIndex(ATL_IDW_BAND_FIRST) ;	// the menu is 1st added band
+	const int count = m_CmdBar.GetButtonCount() ;
+	if (band < 0 || count == 0)
+	{
+		return ;
+	}
+
+	CRect last_menu ;
+	m_CmdBar.GetItemRect(count - 1, &last_menu) ;
+	RECT borders = {0} ;
+	rebar.SendMessage(RB_GETBANDBORDERS, band, reinterpret_cast<LPARAM>(&borders)) ;
+
+	REBARBANDINFO info = { RunTimeHelper::SizeOf_REBARBANDINFO() } ;
+	info.fMask = RBBIM_IDEALSIZE ;
+	info.cxIdeal = last_menu.right + borders.left + borders.right ;
+	rebar.SendMessage(RB_SETBANDINFO, band, reinterpret_cast<LPARAM>(&info)) ;
+	// widens the band to its ideal size; a wider one is left alone
+	rebar.SendMessage(RB_MAXIMIZEBAND, band, TRUE) ;
+}
+
+/** Show `menu` in the command bar.
+*/
+void MemoryWindowFrame::replace_menu(HMENU menu)
+{
+	m_CmdBar.AttachMenu( menu );
+	fit_menu_band() ;
+}
+
+/** Lay the rebar out as it was saved.
+*/
+void MemoryWindowFrame::apply_rebar_settings(const CReBarSettings &settings)
+{
+	CReBarCtrl rbc = m_hWndToolBar ;
+	settings.ApplyTo(rbc);
+	fit_menu_band() ;
 }
 
 /** We need to reload the MRU list after switching GUI languages.

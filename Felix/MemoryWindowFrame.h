@@ -41,6 +41,8 @@
 
 #include <memory>
 
+class CReBarSettings ;
+
 namespace updates
 {
 	struct check_result ;	// update_check.h
@@ -553,6 +555,9 @@ public:
 	void set_lang_of_gloss_windows();
 
 	void refresh_command_bar();
+	void fit_menu_band();
+	void replace_menu(HMENU menu);
+	void apply_rebar_settings(const CReBarSettings &settings);
 	void refresh_mru_doc_list(HMENU menu);
 
 	bool gloss_win_shutdown_check();
