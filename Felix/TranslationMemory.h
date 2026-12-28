@@ -275,6 +275,11 @@ public:
 	//! memory is local, it then needs saving.
 	virtual void record_was_edited( record_pointer ) {}
 	virtual  bool clear_memory(void) = 0;
+	//! A record ID stays used, also after clear_memory(), so that no new record gets
+	//! it (#150). To refill a memory with its own records, forget the used IDs first,
+	//! so that add_record() keeps theirs, and remember them again afterwards.
+	virtual std::set<size_t> forget_used_ids() { return std::set<size_t>() ; }
+	virtual void remember_used_ids( const std::set<size_t> & ) {}
 
 	virtual bool add_record(record_pointer record) = 0;
 	//! Puts a record back exactly as it was, for Undo: unlike add_record(), it keeps a

@@ -107,6 +107,8 @@ namespace action
 
 		// 2. Change the memory. If that fails, put it back as it was.
 		const bool was_saved = m_new->is_saved() ;
+		// add_record() would give these records new IDs if they still counted as used
+		const std::set<size_t> used_ids = m_new->forget_used_ids() ;
 		try
 		{
 			m_new->clear_memory() ;
@@ -130,10 +132,13 @@ namespace action
 		catch (...)
 		{
 			restore(backups) ;
+			m_new->remember_used_ids(used_ids) ;
 			m_new->set_saved_flag(was_saved) ;
 			throw ;
 		}
 
+		// including the IDs of records that were dropped (#150)
+		m_new->remember_used_ids(used_ids) ;
 		m_backups.swap(backups) ;
 		m_num_left = left.size() ;
 		m_done = true ;
