@@ -84,6 +84,7 @@ MemoryWindowFrame::MemoryWindowFrame( model_iface_ptr model, app_props::props_pt
 	m_model(model),
 	m_props(props),
 	m_editor(new CEditTransRecordDialog),
+	m_reg_gloss_language(0),
 	m_manager_window(m_props, IDS_SEARCH_MANAGER_TITLE, _T("MemoryMangerWindow"), this),
 	m_old_manager_window(props),
 	m_search_window(this),
@@ -1876,10 +1877,7 @@ LRESULT MemoryWindowFrame::on_user_register(LPARAM num )
 	return 0 ;
 #else
 
-	if ( ! m_reg_gloss_dlg.IsWindow() )
-	{
-		create_reg_gloss_window();
-	}
+	ensure_reg_gloss_window() ;
 
 	m_reg_gloss_dlg.ShowWindow( SW_SHOW ) ;
 
@@ -5215,6 +5213,25 @@ void MemoryWindowFrame::perform_concordance_search(const mem_engine::search_quer
 	m_search_matches.set_matches( matches ) ;
 }
 
+/** The Register Glossary Entry window, creating it if there is none. The window
+* is kept when closed, so one made in another interface language is replaced.
+* An open one is left as it is: it may hold what the user typed.
+*/
+void MemoryWindowFrame::ensure_reg_gloss_window()
+{
+	if ( m_reg_gloss_dlg.IsWindow()
+		&& ! m_reg_gloss_dlg.IsWindowVisible()
+		&& m_reg_gloss_language != m_appstate.m_preferred_gui_lang )
+	{
+		m_reg_gloss_dlg.DestroyWindow() ;
+	}
+
+	if ( ! m_reg_gloss_dlg.IsWindow() )
+	{
+		create_reg_gloss_window();
+	}
+}
+
 void MemoryWindowFrame::create_reg_gloss_window()
 {
 	_Module.AddCreateWndData( &m_reg_gloss_dlg.m_thunk.cd, (CDialogImplBaseT< CWindow >*)&m_reg_gloss_dlg);
@@ -5222,6 +5239,7 @@ void MemoryWindowFrame::create_reg_gloss_window()
 	DLGPROC lpDialogProc = (DLGPROC)m_reg_gloss_dlg.StartDialogProc ;
 
 	instantiate_dlg(IDD_ADD_GLOSS, lpDialogProc) ;
+	m_reg_gloss_language = m_appstate.m_preferred_gui_lang ;
 
 	ATLASSERT( m_reg_gloss_dlg.IsWindow() ) ;
 
