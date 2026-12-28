@@ -216,6 +216,106 @@ BOOST_AUTO_TEST_SUITE( test_trados_data_importer )
 			}
 		} ;
 	}
+	// #228: a record keeps the dates and names in the Trados file, wherever they come in the record
+	namespace
+	{
+		record_pointer import_one_record(const string &fields)
+		{
+			CMockListener listener ;
+			TestTempDir temp ;
+			const string trados = "<TrU>\r\n" + fields + "</TrU>\r\n" ;
+			const CString filename = temp.write_file(_T("one_record.txt"), trados.c_str(), trados.size()) ;
+
+			trados_data_importer importer(&listener) ;
+			importer.open_data_source(filename) ;
+			importer.set_source_language(_T("JA")) ;
+			importer.set_target_language(_T("EN-US")) ;
+			memory_pointer mem = FelixFactory().make_memory() ;
+			BOOST_REQUIRE(importer.load(filename, mem)) ;
+			BOOST_REQUIRE_EQUAL(1u, mem->size()) ;
+			return mem->get_records().begin()->second ;
+		}
+		const string trados_segments =
+			"<Seg L=JA>Kore wa tesuto desu.\r\n"
+			"<Seg L=EN-US>This is a test.\r\n" ;
+		const string trados_history =
+			"<CrD>13122002, 01:55:01\r\n"
+			"<CrU>TANAKA\r\n"
+			"<ChD>14012003, 02:56:03\r\n"
+			"<ChU>SUZUKI\r\n" ;
+	}
+	BOOST_AUTO_TEST_CASE( load_keeps_creator_and_created )
+	{
+		record_pointer rec = import_one_record(trados_history + trados_segments) ;
+		BOOST_CHECK_EQUAL("TANAKA", string2string(rec->get_creator())) ;
+		BOOST_CHECK_EQUAL(2002, (int)rec->get_created().wYear) ;
+	}
+	BOOST_AUTO_TEST_CASE( load_keeps_modified_by )
+	{
+		record_pointer rec = import_one_record(trados_history + trados_segments) ;
+		BOOST_CHECK_EQUAL("SUZUKI", string2string(rec->get_modified_by())) ;
+	}
+	BOOST_AUTO_TEST_CASE( load_keeps_modified_date )
+	{
+		record_pointer rec = import_one_record(trados_history + trados_segments) ;
+		BOOST_CHECK_EQUAL(2003, (int)rec->get_modified().wYear) ;
+		BOOST_CHECK_EQUAL(1, (int)rec->get_modified().wMonth) ;
+		BOOST_CHECK_EQUAL(14, (int)rec->get_modified().wDay) ;
+	}
+	// the segments come first, so only the extra field can change the name and date
+	BOOST_AUTO_TEST_CASE( load_extra_field_keeps_modified_by_and_date )
+	{
+		record_pointer rec = import_one_record(trados_segments + trados_history + "<UsC>3\r\n") ;
+		BOOST_CHECK_EQUAL("SUZUKI", string2string(rec->get_modified_by())) ;
+		BOOST_CHECK_EQUAL(2003, (int)rec->get_modified().wYear) ;
+		BOOST_CHECK_EQUAL("3", string2string(rec->get_item(L"UsC"))) ;
+	}
+	// control: nothing comes after the names and dates
+	BOOST_AUTO_TEST_CASE( load_history_last_keeps_modified_by_and_date )
+	{
+		record_pointer rec = import_one_record(trados_segments + trados_history) ;
+		BOOST_CHECK_EQUAL("SUZUKI", string2string(rec->get_modified_by())) ;
+		BOOST_CHECK_EQUAL(2003, (int)rec->get_modified().wYear) ;
+	}
+	BOOST_AUTO_TEST_CASE( load_modified_by_without_modified_date )
+	{
+		record_pointer rec = import_one_record("<ChU>SUZUKI\r\n" + trados_segments) ;
+		BOOST_CHECK_EQUAL("SUZUKI", string2string(rec->get_modified_by())) ;
+	}
+	BOOST_AUTO_TEST_CASE( load_modified_date_without_modified_by )
+	{
+		record_pointer rec = import_one_record("<ChD>14012003, 02:56:03\r\n" + trados_segments) ;
+		BOOST_CHECK_EQUAL(2003, (int)rec->get_modified().wYear) ;
+	}
+	// an unreadable modified date becomes the time of the import, and leaves the created date alone
+	BOOST_AUTO_TEST_CASE( load_unreadable_modified_date )
+	{
+		record_pointer rec = import_one_record(
+			"<CrD>13122002, 01:55:01\r\n<ChD>00000000, 00:00:00\r\n<ChU>SUZUKI\r\n" + trados_segments) ;
+		BOOST_CHECK_GT((int)rec->get_modified().wYear, 2003) ;
+		BOOST_CHECK_EQUAL(2002, (int)rec->get_created().wYear) ;
+		BOOST_CHECK_EQUAL("SUZUKI", string2string(rec->get_modified_by())) ;
+	}
+	// one record's name and date must not carry over to the next record that has none
+	BOOST_AUTO_TEST_CASE( next_record_does_not_get_the_previous_modified_by_and_date )
+	{
+		CMockListener listener ;
+		TestTempDir temp ;
+		const string trados =
+			"<TrU>\r\n" + trados_history + trados_segments + "</TrU>\r\n"
+			"<TrU>\r\n" + trados_segments + "</TrU>\r\n" ;
+		const CString filename = temp.write_file(_T("two_records.txt"), trados.c_str(), trados.size()) ;
+		trados_data_importer importer(&listener) ;
+		importer.open_data_source(filename) ;
+		importer.set_source_language(_T("JA")) ;
+		importer.set_target_language(_T("EN-US")) ;
+
+		BOOST_REQUIRE(importer.get_next_record()) ;
+		BOOST_CHECK_EQUAL("SUZUKI", string2string(importer.get_current_record()->get_modified_by())) ;
+		BOOST_REQUIRE(importer.get_next_record()) ;
+		BOOST_CHECK("SUZUKI" != string2string(importer.get_current_record()->get_modified_by())) ;
+		BOOST_CHECK(2003 != (int)importer.get_current_record()->get_modified().wYear) ;
+	}
 	BOOST_AUTO_TEST_CASE( round_trip_english_french )
 	{
 		TradosRoundTrip().check({{L"source 1", L"trans 1"}, {L"source 2", L"trans 2"}}, _T("EN-US"), _T("FR-FR")) ;

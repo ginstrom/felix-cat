@@ -312,6 +312,12 @@ public:
 	string					m_target_language ;
 	mem_engine::record_pointer	m_current_record ;
 
+	// From the current record's ChD and ChU lines. See restore_modified.
+	bool						m_has_modified = false ;
+	misc_wrappers::date			m_modified ;
+	bool						m_has_modified_by = false ;
+	wstring						m_modified_by ;
+
 	UINT					m_old_codepage ;
 	UINT					m_default_codepage ;
 	UINT					m_current_codepage ;
@@ -354,6 +360,8 @@ public:
 	void clear_record()
 	{
 		m_current_record = mem_engine::record_pointer(new mem_engine::record_local()) ;
+		m_has_modified = false ;
+		m_has_modified_by = false ;
 	}
 	mem_engine::record_pointer get_current_record()
 	{
@@ -409,6 +417,8 @@ private:
 
 
 	void close_tags_top(data_importer< char >::tag_tracker& tags);
+
+	void restore_modified();
 } ;
 
 /**
