@@ -108,7 +108,8 @@ jp.CloseBeforeUninstall=Felix をアンインストールする前に、次の�
 
 [Files]
 ; Felix (32-bit)
-Source: {#FelixBin}\Felix.exe; DestDir: {app}; Components: main; Flags: ignoreversion 32bit
+; RemoveClearedAddins ([Code]) runs before this first file: see there.
+Source: {#FelixBin}\Felix.exe; DestDir: {app}; Components: main; Flags: ignoreversion 32bit; BeforeInstall: RemoveClearedAddins
 ; Felix's type library: Felix /RegServer registers this file, next to the exe.
 Source: {#FelixBin}\Felix.tlb; DestDir: {app}; Components: main; Flags: ignoreversion
 Source: {#FelixBin}\lang\EngResource.dll; DestDir: {app}\lang; Components: main; Flags: ignoreversion 32bit
@@ -193,8 +194,14 @@ begin
   Path := ExpandConstant('{app}\') + FileName;
   Log('Removing the add-in that is no longer selected: ' + Path);
   // True: with the 64-bit regsvr32, as the add-ins are 64-bit.
+  // Deleting a DLL that is still registered would leave Office trying to load a
+  // file that is gone, with nothing left to unregister it: keep it, for the next
+  // run of setup or the uninstaller to try again.
   if not UnregisterServer(True, Path, False) then
-    Log('Could not unregister ' + Path);
+  begin
+    Log('Could not unregister ' + Path + '. Keeping the file; Office may still load the add-in.');
+    exit;
+  end;
   // If Office still has it loaded, the file stays, unregistered, until the next
   // run of setup or the uninstall. Don't delete it at the next restart: that
   // would also delete an add-in that had been added again by then.
@@ -202,14 +209,15 @@ begin
     Log('Could not delete ' + Path);
 end;
 
-procedure CurStepChanged(CurStep: TSetupStep);
+// Called once, just before Felix.exe is installed. That is after
+// CloseApplications has closed the programs that have these DLLs loaded;
+// CurStepChanged(ssInstall) comes before it.
+procedure RemoveClearedAddins;
 begin
-  if CurStep = ssInstall then
-  begin
-    RemoveClearedAddin('word', 'WordAssist.dll');
-    RemoveClearedAddin('excel', 'ExcelAssist.dll');
-    RemoveClearedAddin('powerpoint', 'PowerPointAssist.dll');
-  end;
+  Log('Looking for add-ins that are no longer selected');
+  RemoveClearedAddin('word', 'WordAssist.dll');
+  RemoveClearedAddin('excel', 'ExcelAssist.dll');
+  RemoveClearedAddin('powerpoint', 'PowerPointAssist.dll');
 end;
 
 procedure CloseAppsUsingClearedAddin(const Component, FileName: String);
