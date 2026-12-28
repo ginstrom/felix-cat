@@ -30,11 +30,14 @@ BOOST_AUTO_TEST_SUITE( TestRegSettings )
 	}
 BOOST_AUTO_TEST_SUITE_END()
 
-// #164: in Japanese the memory window's menu band kept the width of the English
-// menu, so Tools and Help were only in its overflow.
-BOOST_AUTO_TEST_SUITE( TestMenuBand )
-
-	// Common controls 6, which Felix loads through its manifest and this program doesn't
+// The memory window's rebar for the menu band tests. Felix.exe's manifest asks for
+// no common controls version (_EMBEDDED_MANIFEST is not defined), so Felix runs on
+// 5.82, as this program does when nothing else is activated.
+namespace menu_band_test
+{
+	// Common controls 6, only for the tests that save and restore a layout: on 5.82
+	// CReBarSettings passes a struct size that the rebar refuses, so nothing is
+	// saved or restored there
 	struct common_controls_6
 	{
 		HANDLE context ;
@@ -70,13 +73,15 @@ BOOST_AUTO_TEST_SUITE( TestMenuBand )
 	// as MemoryWindowFrame::create_toolbar makes them
 	struct menu_rig
 	{
-		common_controls_6 controls ;
+		std::shared_ptr<common_controls_6> controls ;
 		frame_ptr frame ;
 		HWND window ;
 		CReBarCtrl rebar ;
 		CToolBarCtrl toolbar ;
 
-		menu_rig(WORD language, int width) : frame(make_frame()),
+		menu_rig(WORD language, int width, bool toolbar_on_new_row = false, bool version_6 = false) :
+			controls(version_6 ? new common_controls_6 : NULL),
+			frame(make_frame()),
 			window(::CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"", WS_POPUP | WS_VISIBLE, -4000, -4000, width, 300, NULL, NULL, NULL, NULL))
 		{
 			BOOST_REQUIRE(window != NULL) ;
@@ -96,7 +101,7 @@ BOOST_AUTO_TEST_SUITE( TestMenuBand )
 				TBBUTTON button = { 0, ID_FILE_NEW + i, TBSTATE_ENABLED, BTNS_BUTTON } ;
 				toolbar.AddButtons(1, &button) ;
 			}
-			frame->AddSimpleReBarBand(toolbar, NULL, FALSE) ;
+			frame->AddSimpleReBarBand(toolbar, NULL, toolbar_on_new_row) ;
 			frame->SizeSimpleReBarBands() ;	// adds the borders, as Felix does
 		}
 		~menu_rig()
@@ -142,12 +147,41 @@ BOOST_AUTO_TEST_SUITE( TestMenuBand )
 			toolbar.GetItemRect(toolbar.GetButtonCount() - 1, &last) ;
 			return last.right ;
 		}
-		void set_menu_width(int width)
+		void set_band_width(int band, int width)
 		{
 			REBARBANDINFO info = { RunTimeHelper::SizeOf_REBARBANDINFO() } ;
 			info.fMask = RBBIM_SIZE ;
 			info.cx = width ;
-			::SendMessage(rebar, RB_SETBANDINFO, menu_index(), reinterpret_cast<LPARAM>(&info)) ;
+			::SendMessage(rebar, RB_SETBANDINFO, band, reinterpret_cast<LPARAM>(&info)) ;
+		}
+		REBARBANDINFO band_info(int band)
+		{
+			REBARBANDINFO info = { RunTimeHelper::SizeOf_REBARBANDINFO() } ;
+			info.fMask = RBBIM_SIZE | RBBIM_STYLE | RBBIM_CHILDSIZE ;
+			BOOST_REQUIRE(::SendMessage(rebar, RB_GETBANDINFO, band, reinterpret_cast<LPARAM>(&info))) ;
+			return info ;
+		}
+		void start_new_row(int band)
+		{
+			REBARBANDINFO info = band_info(band) ;
+			info.fMask = RBBIM_STYLE ;
+			info.fStyle |= RBBS_BREAK ;
+			BOOST_REQUIRE(::SendMessage(rebar, RB_SETBANDINFO, band, reinterpret_cast<LPARAM>(&info))) ;
+		}
+		void set_window_width(int width)
+		{
+			BOOST_REQUIRE(::SetWindowPos(window, NULL, 0, 0, width, 300, SWP_NOMOVE | SWP_NOZORDER)) ;
+			rebar.SendMessage(WM_SIZE, 0, 0) ;	// the rebar follows its parent
+			RECT client = {0} ;
+			rebar.GetClientRect(&client) ;
+			BOOST_REQUIRE(client.right <= width) ;
+		}
+		// Whether the rebar takes the struct size CReBarSettings passes
+		bool layouts_can_be_saved()
+		{
+			REBARBANDINFO info = { sizeof(info) } ;
+			info.fMask = RBBIM_SIZE ;
+			return !! ::SendMessage(rebar, RB_GETBANDINFO, 0, reinterpret_cast<LPARAM>(&info)) ;
 		}
 		// Where the bands are, and what would be saved for them
 		std::string layout()
@@ -221,6 +255,14 @@ BOOST_AUTO_TEST_SUITE( TestMenuBand )
 		}
 	}
 
+}
+
+// #164: in Japanese the memory window's menu band kept the width of the English
+// menu, so Tools and Help were only in its overflow.
+BOOST_AUTO_TEST_SUITE( TestMenuBand )
+
+	using namespace menu_band_test ;
+
 	BOOST_AUTO_TEST_CASE( english_menus_show )
 	{
 		at_each_size([](int width)
@@ -238,36 +280,6 @@ BOOST_AUTO_TEST_SUITE( TestMenuBand )
 			rig.check_both() ;
 		}) ;
 	}
-	// Starting in Japanese with the width saved by an English session
-	BOOST_AUTO_TEST_CASE( all_menus_show_after_restoring_an_english_width )
-	{
-		at_each_size([](int width)
-		{
-			menu_rig rig(LANG_ENGLISH, width) ;
-			CReBarSettings english ;
-			english.GetFrom(rig.rebar) ;
-			BOOST_REQUIRE(english.m_pBands[0].cx > 0) ;
-
-			rig.switch_language(LANG_JAPANESE) ;
-			rig.frame->apply_rebar_settings(english) ;
-			rig.check_both() ;
-		}) ;
-	}
-	BOOST_AUTO_TEST_CASE( all_menus_show_after_restoring_a_zero_width )
-	{
-		at_each_size([](int width)
-		{
-			menu_rig rig(LANG_JAPANESE, width) ;
-			CReBarSettings saved ;
-			saved.GetFrom(rig.rebar) ;
-			saved.m_pBands[0].cx = 0 ;
-			saved.m_pBands[1].cx = 0 ;
-
-			rig.frame->apply_rebar_settings(saved) ;
-			// the toolbar's width is as the rebar makes it from nothing
-			rig.check_all_menus_show() ;
-		}) ;
-	}
 	BOOST_AUTO_TEST_CASE( a_layout_that_fits_is_left_as_it_is_however_often_fitted )
 	{
 		at_each_size([](int width)
@@ -279,34 +291,6 @@ BOOST_AUTO_TEST_SUITE( TestMenuBand )
 			rig.frame->fit_menu_band() ;
 			BOOST_CHECK_EQUAL(before, rig.layout()) ;
 			rig.check_both() ;
-		}) ;
-	}
-	// Exit saves the layout and the next start restores it, twice over
-	BOOST_AUTO_TEST_CASE( a_saved_layout_stays_over_two_starts )
-	{
-		at_each_size([](int width)
-		{
-			const WORD languages[] = { LANG_ENGLISH, LANG_JAPANESE } ;
-			for (int l = 0 ; l < 2 ; ++l)
-			{
-				CReBarSettings saved ;
-				std::string first ;
-				{
-					menu_rig rig(languages[l], width) ;
-					saved.GetFrom(rig.rebar) ;
-					first = rig.layout() ;
-				}
-				for (int start = 0 ; start < 2 ; ++start)
-				{
-					menu_rig rig(languages[l], width) ;
-					rig.frame->apply_rebar_settings(saved) ;
-					BOOST_CHECK_EQUAL(first, rig.layout()) ;
-					rig.check_both() ;
-					delete [] saved.m_pBands ;
-					saved.m_pBands = NULL ;
-					saved.GetFrom(rig.rebar) ;
-				}
-			}
 		}) ;
 	}
 	BOOST_AUTO_TEST_CASE( switching_back_to_english_leaves_the_toolbar_its_room )
@@ -326,7 +310,7 @@ BOOST_AUTO_TEST_SUITE( TestMenuBand )
 		at_each_size([](int width)
 		{
 			menu_rig rig(LANG_ENGLISH, width) ;
-			rig.set_menu_width(width - 100) ;
+			rig.set_band_width(rig.menu_index(), width - 100) ;
 			const std::string widened = rig.layout() ;
 			rig.frame->fit_menu_band() ;
 			BOOST_CHECK_EQUAL(widened, rig.layout()) ;
@@ -338,31 +322,11 @@ BOOST_AUTO_TEST_SUITE( TestMenuBand )
 		at_each_size([](int width)
 		{
 			menu_rig rig(LANG_ENGLISH, width) ;
-			rig.set_menu_width(600) ;
-			BOOST_REQUIRE(::SetWindowPos(rig.window, NULL, 0, 0, 200, 300, SWP_NOMOVE | SWP_NOZORDER)) ;
-			rig.rebar.SendMessage(WM_SIZE, 0, 0) ;	// the rebar follows its parent
-			RECT client = {0} ;
-			rig.rebar.GetClientRect(&client) ;
-			BOOST_REQUIRE(client.right <= 200) ;
+			rig.set_band_width(rig.menu_index(), 600) ;
+			rig.set_window_width(200) ;
 			const std::string narrow = rig.layout() ;
 			rig.frame->fit_menu_band() ;
 			BOOST_CHECK_EQUAL(narrow, rig.layout()) ;
-		}) ;
-	}
-	BOOST_AUTO_TEST_CASE( a_toolbar_on_its_own_row_is_left_alone )
-	{
-		at_each_size([](int width)
-		{
-			menu_rig rig(LANG_JAPANESE, width) ;
-			CReBarSettings saved ;
-			saved.GetFrom(rig.rebar) ;
-			saved.m_pBands[1].BreakLine = true ;
-			rig.frame->apply_rebar_settings(saved) ;
-			const std::string two_rows = rig.layout() ;
-			rig.frame->fit_menu_band() ;
-			BOOST_CHECK_EQUAL(two_rows, rig.layout()) ;
-			BOOST_CHECK_EQUAL(2u, static_cast<UINT>(::SendMessage(rig.rebar, RB_GETROWCOUNT, 0, 0))) ;
-			rig.check_both() ;
 		}) ;
 	}
 	BOOST_AUTO_TEST_CASE( all_menus_show_with_the_menus_after_the_toolbar )
@@ -375,23 +339,107 @@ BOOST_AUTO_TEST_SUITE( TestMenuBand )
 			rig.check_both() ;
 		}) ;
 	}
+	BOOST_AUTO_TEST_CASE( a_toolbar_on_its_own_row_is_left_alone )
+	{
+		at_each_size([](int width)
+		{
+			menu_rig rig(LANG_JAPANESE, width, true) ;
+			const std::string two_rows = rig.layout() ;
+			rig.frame->fit_menu_band() ;
+			BOOST_CHECK_EQUAL(two_rows, rig.layout()) ;
+			BOOST_CHECK_EQUAL(2u, static_cast<UINT>(::SendMessage(rig.rebar, RB_GETROWCOUNT, 0, 0))) ;
+			rig.check_both() ;
+		}) ;
+	}
 	// View > Toolbar was off at start, then turned on
-	BOOST_AUTO_TEST_CASE( all_menus_show_when_a_toolbar_hidden_at_start_is_shown )
+	BOOST_AUTO_TEST_CASE( all_menus_show_when_a_hidden_toolbar_is_shown_after_switching )
 	{
 		at_each_size([](int width)
 		{
 			menu_rig rig(LANG_ENGLISH, width) ;
-			CReBarSettings english ;
-			english.GetFrom(rig.rebar) ;
-
-			rig.switch_language(LANG_JAPANESE) ;
 			rig.frame->show_toolbar_band(false) ;
-			rig.frame->apply_rebar_settings(english) ;
+			rig.switch_language(LANG_JAPANESE) ;
 			rig.check_all_menus_show() ;
 
 			rig.frame->show_toolbar_band(true) ;
 			rig.check_both() ;
 		}) ;
+	}
+	BOOST_AUTO_TEST_CASE( the_rebar_is_the_one_felix_runs_on )
+	{
+		menu_rig rig(LANG_ENGLISH, 700) ;
+		BOOST_CHECK(! rig.layouts_can_be_saved()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// Fitting the menu band to a restored layout, which only common controls 6 gives
+BOOST_AUTO_TEST_SUITE( TestMenuBandSavedLayout )
+
+	using namespace menu_band_test ;
+
+	// Starting in Japanese with the width saved by an English session
+	BOOST_AUTO_TEST_CASE( all_menus_show_after_restoring_an_english_width )
+	{
+		at_each_size([](int width)
+		{
+			menu_rig rig(LANG_ENGLISH, width, false, true) ;
+			CReBarSettings english ;
+			english.GetFrom(rig.rebar) ;
+			BOOST_REQUIRE(english.m_pBands[0].cx > 0) ;
+
+			rig.switch_language(LANG_JAPANESE) ;
+			rig.frame->apply_rebar_settings(english) ;
+			rig.check_both() ;
+		}) ;
+	}
+	BOOST_AUTO_TEST_CASE( all_menus_show_after_restoring_a_zero_width )
+	{
+		at_each_size([](int width)
+		{
+			menu_rig rig(LANG_JAPANESE, width, false, true) ;
+			CReBarSettings saved ;
+			saved.GetFrom(rig.rebar) ;
+			saved.m_pBands[0].cx = 0 ;
+			saved.m_pBands[1].cx = 0 ;
+
+			rig.frame->apply_rebar_settings(saved) ;
+			// the toolbar's width is as the rebar makes it from nothing
+			rig.check_all_menus_show() ;
+		}) ;
+	}
+	// Exit saves the layout and the next start restores it, twice over
+	BOOST_AUTO_TEST_CASE( a_saved_layout_stays_over_two_starts )
+	{
+		at_each_size([](int width)
+		{
+			const WORD languages[] = { LANG_ENGLISH, LANG_JAPANESE } ;
+			for (int l = 0 ; l < 2 ; ++l)
+			{
+				CReBarSettings saved ;
+				std::string first ;
+				{
+					menu_rig rig(languages[l], width, false, true) ;
+					saved.GetFrom(rig.rebar) ;
+					first = rig.layout() ;
+				}
+				for (int start = 0 ; start < 2 ; ++start)
+				{
+					menu_rig rig(languages[l], width, false, true) ;
+					rig.frame->apply_rebar_settings(saved) ;
+					BOOST_CHECK_EQUAL(first, rig.layout()) ;
+					rig.check_both() ;
+					delete [] saved.m_pBands ;
+					saved.m_pBands = NULL ;
+					saved.GetFrom(rig.rebar) ;
+				}
+			}
+		}) ;
+	}
+	BOOST_AUTO_TEST_CASE( the_rebar_here_saves_layouts )
+	{
+		menu_rig rig(LANG_ENGLISH, 700, false, true) ;
+		BOOST_CHECK(rig.layouts_can_be_saved()) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()
