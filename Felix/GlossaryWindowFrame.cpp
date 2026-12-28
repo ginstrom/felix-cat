@@ -1919,7 +1919,31 @@ void GlossaryWindowFrame::load_history()
 	FOREACH(wstring filename, items)
 	{
 		TRACE(filename) ;
-		load(filename.c_str(), false) ;
+		// one bad file must not stop the others (#218)
+		try
+		{
+			load(filename.c_str(), false) ;
+		}
+		catch (CException& e)
+		{
+			logging::log_error("Failed to load glossary from history") ;
+			logging::log_error(string2string(filename)) ;
+			logging::log_exception(e) ;
+			if (IsWindow())
+			{
+				this->FlashWindow(FALSE) ;
+			}
+		}
+		catch (std::exception& e)
+		{
+			logging::log_error("Failed to load glossary from history") ;
+			logging::log_error(string2string(filename)) ;
+			logging::log_error(e.what()) ;
+			if (IsWindow())
+			{
+				this->FlashWindow(FALSE) ;
+			}
+		}
 	}
 
 	items.clear() ;

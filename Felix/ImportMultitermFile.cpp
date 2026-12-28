@@ -42,6 +42,9 @@ void CImportMultitermFile::import( const CString &file_name, input_device_ptr in
 		import_multiterm55( file_name ) ;
 	}
 
+	// the location is kept: File > Save uses it to offer the Multiterm export
+	m_memory->set_imported_file(true) ;
+
 	m_listener->OnProgressDoneLoad(m_memory->size()) ;
 }
 
