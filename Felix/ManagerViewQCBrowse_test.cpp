@@ -7,6 +7,7 @@
 #include "felix_model_fake.h"
 #include "manager_window_listener_fake.h"
 #include "view_interface_fake.h"
+#include "record_local.h"
 
 BOOST_AUTO_TEST_SUITE( TestManagerViewQCBrowse )
 
@@ -53,6 +54,22 @@ BOOST_AUTO_TEST_CASE(sets_message_on_content)
 	cpptempl::data_map data ;
 	setup.view.set_template_data(data) ;
 	BOOST_CHECK(data.has(L"message")) ;
+}
+
+// #134: the messages have text from glossaries in them, so they're shown as text
+BOOST_AUTO_TEST_CASE(qc_message_is_shown_as_text)
+{
+	browse_view_setup setup(0u) ;
+	record_pointer rec(new record_local) ;
+	search_match_ptr match(new search_match(rec)) ;
+	match->set_qc_messages(std::vector<wstring>(1, L"Word '<b>bold</b>' & more")) ;
+	setup.listener.m_qc_matches.push_back(match) ;
+
+	setup.view.show_content() ;
+
+	const wstring page = setup.interface_view.m_text ;
+	BOOST_CHECK(page.find(L"Word '&lt;b>bold&lt;/b>' &amp; more") != wstring::npos) ;
+	BOOST_CHECK(page.find(L"Word '<b>") == wstring::npos) ;
 }
 
 BOOST_AUTO_TEST_SUITE_END()

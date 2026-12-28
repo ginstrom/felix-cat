@@ -6,6 +6,7 @@
 #include "text_templates.h"
 #include "Exceptions.h"
 #include "record_local.h"
+#include "SearchWindow.h"		// escape_entities
 #include "system_message.h"
 
 //////////////////////////////////////////////////////////////////////////
@@ -189,7 +190,8 @@ void ViewStateNewMain::show_content()
 		m_window_listener->get_qc_messages(new_rec, messages) ;
 		FOREACH(wstring message, messages)
 		{
-			qc_messages.push_back(cpptempl::make_data(message)) ;
+			// it has text from glossaries in it, so it's shown as text (#134)
+			qc_messages.push_back(cpptempl::make_data(escape_entities(message))) ;
 		}
 	}
 	data[L"qc_messages"] = cpptempl::make_data(qc_messages) ;

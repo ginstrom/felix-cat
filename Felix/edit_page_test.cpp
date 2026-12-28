@@ -5017,4 +5017,70 @@ BOOST_AUTO_TEST_SUITE( TestRedrawAfterFailedSave )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+// #134: QC messages have text from glossaries in them, so they're shown as text,
+// and nothing in the warning box is a field of the record
+BOOST_AUTO_TEST_SUITE( TestQcWarning )
+
+	const wchar_t *MARKUP_MESSAGE = L"Gloss Check: Word '<span id=\"trans\">x</span>' & more" ;
+
+	struct qc_listener : public WindowListenerFake
+	{
+		void get_qc_messages(record_pointer, std::vector<wstring> &messages)
+		{
+			messages.push_back(MARKUP_MESSAGE) ;
+		}
+	} ;
+
+	struct qc_fixture : public TestNewRecordPageNeedsSaving::new_record_fixture
+	{
+		qc_listener qc ;
+		app_props::properties_qc qc_props ;
+		qc_fixture()
+		{
+			qc_props.m_data.m_live_checking = TRUE ;
+			state.set_qc_props(&qc_props) ;
+			qc.set_new_record(rec) ;
+			qc.set_new_record_memory_id(vso.mem->get_id()) ;
+			state.set_window_listener(&qc) ;
+			state.show_content() ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( message_is_shown_as_text )
+	{
+		qc_fixture fix ;
+		const wstring page = fix.view.m_text ;
+		BOOST_REQUIRE(page.find(L"id=\"qc_warning\"") != wstring::npos) ;
+		BOOST_CHECK(page.find(L"Word '&lt;span id=\"trans\">x&lt;/span>' &amp; more") != wstring::npos) ;
+		BOOST_CHECK(page.find(L"<span id=\"trans\">x") == wstring::npos) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( edit_mode_keeps_record )
+	{
+		qc_fixture fix ;
+		fix.enter() ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("trans", string2string(fix.rec->get_trans_rich())) ;
+		BOOST_CHECK_EQUAL("source", string2string(fix.rec->get_source_rich())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( warning_box_has_no_fields )
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		element_list page ;
+		page.push_back(page_element(L"TD", L"source", L"typed source")) ;
+		element_wrapper_ptr box = page_element(L"DIV", L"qc_warning", L"") ;
+		page.push_back(box) ;
+		element_wrapper_ptr span = page_element(L"SPAN", L"trans", L"x") ;
+		static_cast<element_wrapper_fake *>(span.get())->m_parent = box ;
+		page.push_back(span) ;
+		save_record_page(page, rec) ;
+		BOOST_CHECK_EQUAL("typed source", string2string(rec->get_source_rich())) ;
+		BOOST_CHECK_EQUAL("trans", string2string(rec->get_trans_rich())) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif

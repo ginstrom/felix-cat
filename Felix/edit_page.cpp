@@ -94,11 +94,15 @@ namespace
 			|| id == tags.dummy_trans_id ;
 	}
 
+	// The box with the QC warnings on the "Added New Entry" page (#134)
+	const LPCWSTR QC_WARNING_ID = L"qc_warning" ;
+
 	// The elements with IDs that are part of the page itself. A record's text can have
 	// elements with any ID in it, and copied rows can be pasted into a field, so
 	// nothing inside a field counts. Glossary matches also have hidden details, with
 	// the record's text in them again, in cells with no ID. Felix's templates have no
-	// fields there, so nothing inside the details counts either.
+	// fields there, so nothing inside the details counts either. Nor does anything
+	// inside the box with the QC warnings.
 	// Call this before changing the page: elements that have been removed from a field
 	// are no longer inside it.
 	element_list get_page_elements(const element_list &elements)
@@ -122,7 +126,7 @@ namespace
 			{
 				field = element ;
 			}
-			else if (id.find(L"item_") == 0)
+			else if (id.find(L"item_") == 0 || id == QC_WARNING_ID)
 			{
 				details = element ;
 			}
