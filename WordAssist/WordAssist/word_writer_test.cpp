@@ -106,6 +106,8 @@ namespace
 		bool mixed_selection ;
 		std::vector< fake_run > runs ;
 		std::vector< wstring > faces_set ;
+		//! Set when Enter changes the style, as after a heading: the new paragraph's format
+		std::shared_ptr< fake_format > next_style ;
 		fake_failure failure ;
 		int selected_run ;
 
@@ -142,7 +144,15 @@ namespace
 			cursor = runs.back().format ;
 		}
 		void select_insert_start() { selected_run = static_cast< int >( runs.size() ) - 1 ; }
-		void type_paragraph() {}
+		// Word keeps the cursor's formatting, unless the style changes
+		void type_paragraph()
+		{
+			if ( next_style )
+			{
+				cursor = *next_style ;
+				next_style.reset() ;
+			}
+		}
 		void type_linebreak() {}
 
 		wstring text() const
@@ -418,6 +428,41 @@ BOOST_AUTO_TEST_SUITE( word_writer_test )
 		BOOST_CHECK( BSTR2wstring( font.NameAscii ) == L"+Body" ) ;
 		BOOST_CHECK( BSTR2wstring( font.NameOther ) == L"+Body" ) ;
 		BOOST_CHECK( BSTR2wstring( font.NameBi ) == L"+Body CS" ) ;
+	}
+
+	// The saved names belong to the style of the paragraph they were read in
+	BOOST_AUTO_TEST_CASE( paragraph_after_a_heading_keeps_its_own_font )
+	{
+		fake_document_ptr document( new fake_document ) ;
+		document->cursor.ascii = L"+Headings" ;
+		document->next_style.reset( new fake_format ) ;
+		document->next_style->ascii = L"+Body" ;
+		word_writer writer( document ) ;
+
+		writer.write_html( L"<FONT FACE=\"Courier New\">a</FONT>b<P>c" ) ;
+
+		BOOST_CHECK( document->faces() == L"a{Courier New}b{+Headings}c{+Body}" ) ;
+	}
+	BOOST_AUTO_TEST_CASE( tag_in_the_paragraph_after_a_heading )
+	{
+		fake_document_ptr document( new fake_document ) ;
+		document->cursor.ascii = L"+Headings" ;
+		document->next_style.reset( new fake_format ) ;
+		document->next_style->ascii = L"+Body" ;
+		word_writer writer( document ) ;
+
+		writer.write_html( L"<FONT FACE=\"Courier New\">a</FONT><P><FONT FACE=\"Arial\">c</FONT>d" ) ;
+
+		BOOST_CHECK( document->faces() == L"a{Courier New}c{Arial}d{+Body}" ) ;
+	}
+	BOOST_AUTO_TEST_CASE( font_tag_right_before_a_paragraph_of_the_same_style )
+	{
+		fake_document_ptr document( new fake_document ) ;
+		word_writer writer( document ) ;
+
+		writer.write_html( L"<FONT FACE=\"Courier New\">a</FONT><P>c" ) ;
+
+		BOOST_CHECK( document->faces() == L"a{Courier New}c{Aptos}" ) ;
 	}
 
 	BOOST_AUTO_TEST_CASE( text_without_a_font_tag_is_left_in_its_font )
