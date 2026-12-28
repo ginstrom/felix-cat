@@ -94,6 +94,83 @@ public:
 	virtual ~data_importer()
 	{}
 
+	//! Whether an RTF \uN code is next, after its backslash. N is signed or unsigned (#204).
+	bool at_unicode_escape()
+	{
+		const CHAR_T *pos = m_line_buffer.get_current_pos() ;
+		if ( ! pos || pos[0] != CHAR_T('u') )
+		{
+			return false ;
+		}
+		const CHAR_T *digits = pos[1] == CHAR_T('-') ? pos + 2 : pos + 1 ;
+		return *digits >= CHAR_T('0') && *digits <= CHAR_T('9') ;
+	}
+
+	//! Reads the code at the current position and the fallback text that follows it
+	void handle_unicode_escape()
+	{
+		ATLASSERT( at_unicode_escape() ) ;
+		m_line_buffer.advance() ; // u
+		const bool is_negative = m_line_buffer.eat_if( CHAR_T('-') ) ;
+		long code = 0 ;
+		while ( m_line_buffer.peek() >= CHAR_T('0') && m_line_buffer.peek() <= CHAR_T('9') && code <= 0xFFFF )
+		{
+			code = code * 10 + ( m_line_buffer.peek() - CHAR_T('0') ) ;
+			m_line_buffer.advance() ;
+		}
+		if ( is_negative )
+		{
+			code = 0x10000 - code ; // RTF writes a code above 32767 as code - 65536
+		}
+		skip_unicode_fallback( m_line_buffer.eat_if( CHAR_T(' ') ) ) ;
+
+		// The halves of a character outside the BMP can't be HTML entities.
+		// Put them in as they are; side by side they make the character.
+		if ( code >= 0xD800 && code <= 0xDFFF )
+		{
+			m_html += static_cast< wchar_t >( code ) ;
+		}
+		else
+		{
+			m_html += L"&#" + int2wstring( static_cast< int >( code ), 10 ) + L";" ;
+		}
+	}
+
+	//! Skips the \ucN characters that stand in for a \u code
+	void skip_unicode_fallback(const bool had_space)
+	{
+		for ( int i = 0 ; i < m_num_to_ignore && ! m_line_buffer.empty() ; ++i )
+		{
+			const CHAR_T *pos = m_line_buffer.get_current_pos() ;
+			int length = 1 ;
+			if ( pos[0] == CHAR_T('\\') )
+			{
+				if ( pos[1] == CHAR_T('\'') && pos[2] && pos[3] ) // \'hh
+				{
+					length = 4 ;
+				}
+				else if ( pos[1] == CHAR_T('\\') || pos[1] == CHAR_T('{') || pos[1] == CHAR_T('}') )
+				{
+					length = 2 ;
+				}
+				else if ( pos[1] == CHAR_T('u') ) // the next code: there's no fallback
+				{
+					return ;
+				}
+			}
+			// A brace ends the group. After a space, though, Felix's own export
+			// can have a brace as the fallback character.
+			else if ( ! had_space && ( pos[0] == CHAR_T('{') || pos[0] == CHAR_T('}') ) )
+			{
+				return ;
+			}
+			for ( int j = 0 ; j < length ; ++j )
+			{
+				m_line_buffer.advance() ;
+			}
+		}
+	}
+
 	bool handle_open_bracket(tag_tracker &tags)
 	{
 		ATLASSERT( m_line_buffer.current_is( CHAR_T('{') ) ) ;

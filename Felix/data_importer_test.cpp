@@ -329,6 +329,75 @@ BOOST_AUTO_TEST_SUITE( test_trados_data_importer )
 		TradosRoundTrip().check({{L"\x65E5\x672C\x8A9E", L"Japanese"}, {L"\x8868\x793A", L"display"}}, _T("JA"), _T("EN-US")) ;
 	}
 
+	// #204: RTF writes code units above 32767 as negative numbers
+	namespace
+	{
+		wstring import_segment(const string &segment)
+		{
+			CMockListener listener ;
+			trados_data_importer importer(&listener) ;
+			importer.clear_record() ;
+			importer.m_source_language = "EN-US" ;
+			importer.load_font_table() ;
+			importer.process_line("<Seg L=EN-US>" + segment) ;
+			return importer.m_current_record->get_source_rich() ;
+		}
+		string units_text(const wstring &text)
+		{
+			return string2string(text) ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( unicode_signed )
+	{
+		BOOST_CHECK_EQUAL("&#38391;", units_text(import_segment("\\uc1\\u-27145 ?"))) ;
+		BOOST_CHECK_EQUAL("a &#38391; b", units_text(import_segment("a \\uc1\\u-27145 ? b"))) ;
+	}
+	BOOST_AUTO_TEST_CASE( unicode_unsigned )
+	{
+		BOOST_CHECK_EQUAL("&#38391;", units_text(import_segment("\\uc1\\u38391 ?"))) ;
+		BOOST_CHECK_EQUAL("&#26085;x", units_text(import_segment("\\uc1\\u26085 ?x"))) ;
+	}
+	BOOST_AUTO_TEST_CASE( unicode_surrogate_pairs )
+	{
+		BOOST_CHECK(import_segment("a\\uc1\\u-10179 ?\\uc1\\u-8704 ?b") == L"a\xD83D\xDE00" L"b") ;
+		BOOST_CHECK(import_segment("\\uc1\\u55357 ?\\uc1\\u56832 ?") == L"\xD83D\xDE00") ;
+	}
+	BOOST_AUTO_TEST_CASE( unicode_fallback_is_skipped )
+	{
+		BOOST_CHECK_EQUAL("&#38391; x", units_text(import_segment("\\uc2\\u-27145 \\'96\\'df x"))) ;
+		BOOST_CHECK_EQUAL("&#38391;x", units_text(import_segment("\\uc0\\u-27145 x"))) ;
+		BOOST_CHECK_EQUAL("&#38391;x", units_text(import_segment("\\uc1\\u-27145?x"))) ;
+		// Felix writes a best-fit character as it is, even if it is a brace
+		BOOST_CHECK_EQUAL("&#65371;x", units_text(import_segment("\\uc1\\u65371 {x"))) ;
+	}
+	BOOST_AUTO_TEST_CASE( unicode_at_the_ends_of_the_text )
+	{
+		BOOST_CHECK_EQUAL("&#38391;x", units_text(import_segment("\\uc1\\u-27145 ?x"))) ;
+		BOOST_CHECK_EQUAL("x&#38391;", units_text(import_segment("x\\uc1\\u-27145 ?"))) ;
+		BOOST_CHECK_EQUAL("x&#38391;", units_text(import_segment("x\\uc1\\u-27145"))) ;
+		BOOST_CHECK_EQUAL("x&#38391;", units_text(import_segment("x\\uc2\\u-27145 ?"))) ;
+	}
+	// RTF segments in TMX files have the same codes
+	BOOST_AUTO_TEST_CASE( unicode_in_tmx_rtf_segments )
+	{
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL("&#38391;x", units_text(importer.seg2html(L"\\uc1\\u-27145 ?x"))) ;
+		BOOST_CHECK_EQUAL("&#38391;x", units_text(importer.seg2html(L"\\u38391 ?x"))) ;
+		BOOST_CHECK(importer.seg2html(L"\\u-10179 ?\\u-8704 ?") == L"\xD83D\xDE00") ;
+		BOOST_CHECK_EQUAL("x&#38391;", units_text(importer.seg2html(L"x\\u-27145"))) ;
+	}
+	// Felix's own export still reads back
+	BOOST_AUTO_TEST_CASE( round_trip_emoji_and_high_kanji )
+	{
+		TradosRoundTrip trip ;
+		memory_pointer before = trip.make_memory({{L"a \xD83D\xDE00 b", L"\x95F7"}}) ;
+		memory_pointer after = trip.import_memory(trip.export_memory(before, _T("EN-US"), _T("JA")), _T("EN-US"), _T("JA")) ;
+		BOOST_REQUIRE_EQUAL(1u, after->size()) ;
+		// plain text: the importer may keep a character as an HTML entity
+		record_pointer rec = after->get_records().begin()->second ;
+		BOOST_CHECK(rec->get_source_plain() == L"a \xD83D\xDE00 b") ;
+		BOOST_CHECK(rec->get_trans_plain() == L"\x95F7") ;
+	}
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif

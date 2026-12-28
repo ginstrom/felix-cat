@@ -100,6 +100,11 @@ BOOST_AUTO_TEST_SUITE( test_TestTradosDataExporter )
 		string expected = "\\uc1\\u116 t" ;
 		BOOST_CHECK_EQUAL(expected, actual) ;
 	}
+	// #204: export is unchanged until 3.2.0, because 3.1.2 can't read signed codes
+	BOOST_FIXTURE_TEST_CASE( create_unicode_escape_above_32767_is_unsigned, CTradosDataExporterFixture )
+	{
+		BOOST_CHECK_EQUAL("\\uc1\\u55357 ?", exporter.create_unicode_escape(wchar_t(0xD83D), '?')) ;
+	}
 BOOST_AUTO_TEST_SUITE_END()
 	//////////////////////////////////////////////////////////////////////////
 	// multiterm_data_exporter_55

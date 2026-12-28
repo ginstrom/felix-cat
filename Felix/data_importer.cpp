@@ -891,6 +891,11 @@ bool trados_data_importer::handle_backslash( )
 	}
 	else 
 	{
+		if ( at_unicode_escape() )
+		{
+			handle_unicode_escape() ;
+			return true ;
+		}
 		const string backslashed_sequence = read_backslashed_sequence() ;
 		// newline
 		if ( backslashed_sequence == line_str )
@@ -903,21 +908,6 @@ bool trados_data_importer::handle_backslash( )
 		{
 			m_html += wchar_t(L'\t') ; // accept no tab substitutes!
 			m_line_buffer.eat_if( ' ' ) ;
-		}
-		// Unicode character
-		else if (	backslashed_sequence.size() >= 2 && 
-			backslashed_sequence[0] == 'u' && 
-			isdigit( static_cast<unsigned char>(backslashed_sequence[1]) ) )
-		{
-			m_line_buffer.eat_if( ' ' ) ;
-			if ( m_num_to_ignore )
-			{
-				m_line_buffer.advance( m_num_to_ignore ) ;
-			}
-
-			ATLASSERT( backslashed_sequence.substr(1).find_first_not_of( "1234567890" ) == string::npos ) ;
-
-			m_html << L"&#" << string2wstring( backslashed_sequence.substr(1) ) << L";" ;
 		}
 		// ignore directive
 		else if ( ! strncmp( backslashed_sequence.c_str(), "uc", 2 ) && 
@@ -1042,6 +1032,11 @@ bool tmx_data_importer::handle_backslash( )
 	}
 	else 
 	{
+		if ( at_unicode_escape() )
+		{
+			handle_unicode_escape() ;
+			return true ;
+		}
 		m_line_buffer.eat_if( wchar_t(L' ') ) ;
 
 		const wstring backslashed_sequence = m_line_buffer.getline_delims(L" \\", false ) ;
@@ -1055,20 +1050,6 @@ bool tmx_data_importer::handle_backslash( )
 		else if ( backslashed_sequence == L"tab" )
 		{
 			m_html += wchar_t(L'\t') ; // accept no tab substitutes!
-		}
-		// Unicode character
-		else if (	backslashed_sequence.size() >= 2 && 
-			backslashed_sequence[0] == L'u' && 
-			iswdigit( backslashed_sequence[1] ) )
-		{
-			if ( m_num_to_ignore )
-			{
-				m_line_buffer.advance( m_num_to_ignore ) ;
-			}
-
-			ATLASSERT( backslashed_sequence.substr(1).find_first_not_of( L"1234567890" ) == string::npos ) ;
-
-			m_html << L"&#" << backslashed_sequence.substr(1) << L";" ;
 		}
 		// ignore directive
 		else if ( ! wcsncmp( backslashed_sequence.c_str(), L"uc", 2 ) && iswdigit( backslashed_sequence[2] ) )
