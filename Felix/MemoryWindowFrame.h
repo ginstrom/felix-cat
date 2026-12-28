@@ -556,6 +556,7 @@ public:
 
 	void refresh_command_bar();
 	void fit_menu_band();
+	void show_toolbar_band(bool visible);
 	void replace_menu(HMENU menu);
 	void apply_rebar_settings(const CReBarSettings &settings);
 	void refresh_mru_doc_list(HMENU menu);

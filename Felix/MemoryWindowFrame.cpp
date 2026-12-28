@@ -1162,9 +1162,7 @@ LRESULT MemoryWindowFrame::on_view_toolbar(WindowsMessage &)
 	return 0L ;
 #else
 	m_appstate.m_is_toolbar_visible = !m_appstate.m_is_toolbar_visible;
-	CReBarCtrl rebar = m_hWndToolBar;
-	const int nBandIndex = rebar.IdToIndex(ATL_IDW_BAND_FIRST + 1);	// toolbar is 2nd added band
-	rebar.ShowBand(nBandIndex, m_appstate.m_is_toolbar_visible);
+	show_toolbar_band(m_appstate.m_is_toolbar_visible);
 	UISetCheck(ID_VIEW_TOOLBAR, m_appstate.m_is_toolbar_visible);
 	UpdateLayout();
 	return 0;
@@ -3626,9 +3624,10 @@ void MemoryWindowFrame::refresh_command_bar()
 	refresh_mru_doc_list(menu);
 }
 
-/** Widen the menu band to its menus. A rebar band keeps its width when the menu
-* in it changes, or takes the width saved for it, so a wider menu (the Japanese
-* one) ended up partly in the overflow.
+/** Widen the menu band if its menus don't fit. A rebar band keeps its width when
+* the menu in it changes, or takes the width saved for it, so a wider menu (the
+* Japanese one) ended up partly in the overflow. A layout that fits is left as it
+* is, so that the toolbar keeps its room and the saved widths don't change.
 */
 void MemoryWindowFrame::fit_menu_band()
 {
@@ -3642,15 +3641,36 @@ void MemoryWindowFrame::fit_menu_band()
 
 	CRect last_menu ;
 	m_CmdBar.GetItemRect(count - 1, &last_menu) ;
-	RECT borders = {0} ;
-	rebar.SendMessage(RB_GETBANDBORDERS, band, reinterpret_cast<LPARAM>(&borders)) ;
+	const int needed = last_menu.right ;
 
+	// the width at which the rebar shows no overflow button (without borders)
 	REBARBANDINFO info = { RunTimeHelper::SizeOf_REBARBANDINFO() } ;
 	info.fMask = RBBIM_IDEALSIZE ;
-	info.cxIdeal = last_menu.right + borders.left + borders.right ;
+	info.cxIdeal = needed ;
 	rebar.SendMessage(RB_SETBANDINFO, band, reinterpret_cast<LPARAM>(&info)) ;
-	// widens the band to its ideal size; a wider one is left alone
-	rebar.SendMessage(RB_MAXIMIZEBAND, band, TRUE) ;
+
+	RECT borders = {0} ;
+	rebar.SendMessage(RB_GETBANDBORDERS, band, reinterpret_cast<LPARAM>(&borders)) ;
+	CRect rect ;
+	rebar.GetRect(band, &rect) ;
+	if (rect.Width() - borders.left - borders.right >= needed)
+	{
+		return ;
+	}
+
+	info.fMask = RBBIM_SIZE ;
+	info.cx = needed + borders.left + borders.right ;
+	rebar.SendMessage(RB_SETBANDINFO, band, reinterpret_cast<LPARAM>(&info)) ;
+
+	// Menus moved after the toolbar get what it leaves them, so it is narrowed
+	rebar.GetRect(band, &rect) ;
+	const int shortfall = needed - (rect.Width() - borders.left - borders.right) ;
+	if (band > 0 && shortfall > 0)
+	{
+		rebar.SendMessage(RB_GETBANDINFO, band - 1, reinterpret_cast<LPARAM>(&info)) ;
+		info.cx -= shortfall ;
+		rebar.SendMessage(RB_SETBANDINFO, band - 1, reinterpret_cast<LPARAM>(&info)) ;
+	}
 }
 
 /** Show `menu` in the command bar.
@@ -3658,6 +3678,17 @@ void MemoryWindowFrame::fit_menu_band()
 void MemoryWindowFrame::replace_menu(HMENU menu)
 {
 	m_CmdBar.AttachMenu( menu );
+	fit_menu_band() ;
+}
+
+/** Show or hide the toolbar, which shares the rebar with the menus.
+*/
+void MemoryWindowFrame::show_toolbar_band(bool visible)
+{
+	CReBarCtrl rebar = m_hWndToolBar ;
+	const int band = rebar.IdToIndex(ATL_IDW_BAND_FIRST + 1) ;	// toolbar is 2nd added band
+	rebar.ShowBand(band, visible) ;
+	// alone on the row, the menu band could be narrower than its saved width
 	fit_menu_band() ;
 }
 
