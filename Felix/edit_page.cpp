@@ -167,11 +167,19 @@ namespace
 	}
 
 	// Removes the row's record from its memory, and adds it again with the page's
-	// text, unless it's now empty.
-	void save_row(const page_row &row, std::shared_ptr<memory_model> memories, edit_page::match_list &saved)
+	// text, unless it's now empty. Then `emptied` gets the match. If this throws, the
+	// record may not have been added again, and the match has the only copy of it.
+	void save_row(const page_row &row, std::shared_ptr<memory_model> memories,
+		edit_page::match_list &saved, edit_page::match_list &emptied)
 	{
 		CViewCollectionWalker walker ;
 		record_pointer rec = row.m_match->get_record() ;
+		// if the record can't be added again, the page must still show its new text
+		const auto add_record = [&](edit_page::match_list &added)
+		{
+			row.m_match->set_values_to_record() ;
+			walker.AddRecordToList(rec, memories, row.m_match, added) ;
+		} ;
 		const wstring old_source = rec->get_source_rich() ;
 		const wstring old_trans = rec->get_trans_rich() ;
 
@@ -191,13 +199,25 @@ namespace
 				rec->set_source(old_source) ;
 				rec->set_trans(old_trans) ;
 			}
-			edit_page::match_list not_used ;
-			walker.AddRecordToList(rec, memories, row.m_match, not_used) ;
+			try
+			{
+				edit_page::match_list not_used ;
+				add_record(not_used) ;
+			}
+			catch (...)
+			{
+				// the first error is the one to report (#132)
+				logging::log_error("Edit Mode: couldn't put a record back") ;
+			}
 			throw ;
 		}
 		if (rec->is_valid_record())
 		{
-			walker.AddRecordToList(rec, memories, row.m_match, saved) ;
+			add_record(saved) ;
+		}
+		else
+		{
+			emptied.push_back(row.m_match) ;
 		}
 	}
 
@@ -311,16 +331,30 @@ void save_rows_page(const element_list &elements,
 	// before anything changes
 	const std::vector<page_row> rows = get_rows(elements, make_rows_page(matches)) ;
 	edit_page::match_list saved ;
+	edit_page::match_list emptied ;
 
-	FOREACH(const page_row &row, rows)
+	try
 	{
-		// rule matches aren't from a glossary, so there's nothing to save (#127)
-		if (row.m_match->get_memory_id() == RULE_MEMORY_ID)
+		FOREACH(const page_row &row, rows)
 		{
-			saved.push_back(row.m_match) ;
-			continue ;
+			// rule matches aren't from a glossary, so there's nothing to save (#127)
+			if (row.m_match->get_memory_id() == RULE_MEMORY_ID)
+			{
+				saved.push_back(row.m_match) ;
+				continue ;
+			}
+			save_row(row, memories, saved, emptied) ;
 		}
-		save_row(row, memories, saved) ;
+	}
+	catch (...)
+	{
+		// These records are gone (#132). One that couldn't be added again stays in the
+		// list, so that turning Edit Mode on and off again can add it.
+		FOREACH(search_match_ptr match, emptied)
+		{
+			remove_match(matches, match) ;
+		}
+		throw ;
 	}
 	matches->set_matches(saved) ;
 }

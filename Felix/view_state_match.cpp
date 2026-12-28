@@ -370,7 +370,7 @@ void ViewStateMatchGloss::handle_toggle_edit_mode()
 		}
 		m_window_listener->user_feedback( IDS_LEAVING_EDIT_MODE ) ;
 
-		if( false == m_view->handle_leave_edit_mode_concordance_glossary( m_model, m_search_matches ) )
+		if( false == save_match_rows( m_search_matches, &view_interface::handle_leave_edit_mode_concordance_glossary ) )
 		{
 			ATLTRACE(" ... All records deleted\n") ;
 			m_window_listener->user_feedback( IDS_DELETED_ENTRY ) ;

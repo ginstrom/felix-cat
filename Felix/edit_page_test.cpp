@@ -13,10 +13,12 @@
 #include "data_converter.h"
 #include "edit_page.h"
 #include "element_wrapper_fake.h"
+#include "fake_transport.h"
 #include "felix_factory.h"
 #include "Felix_properties.h"
 #include "GlossaryWindowFrame.h"
 #include "memory_local.h"
+#include "memory_remote.h"
 #include "MemoryWindowFrame.h"
 #include "output_device_fake.h"
 #include "record_local.h"
@@ -3124,7 +3126,26 @@ BOOST_AUTO_TEST_SUITE( TestFailedSearch )
 	struct failing_memory : public memory_local
 	{
 		bool m_is_failing ;
-		failing_memory() : memory_local(app_props::get_props()), m_is_failing(false) {}
+		bool m_is_add_failing ;
+		bool m_is_erase_failing ;
+		failing_memory() : memory_local(app_props::get_props()), m_is_failing(false), m_is_add_failing(false),
+			m_is_erase_failing(false) {}
+		bool erase(const record_pointer record)
+		{
+			if (m_is_erase_failing)
+			{
+				throw std::runtime_error("the record can't be erased") ;
+			}
+			return memory_local::erase(record) ;
+		}
+		bool add_record(record_pointer record)
+		{
+			if (m_is_add_failing)
+			{
+				throw std::runtime_error("the record can't be added") ;
+			}
+			return memory_local::add_record(record) ;
+		}
 		bool perform_search(search_match_container &matches, const search_query_params &params)
 		{
 			if (m_is_failing)
@@ -4729,6 +4750,269 @@ BOOST_AUTO_TEST_SUITE( TestRuleMatchPage )
 		fix.vso.model->get_first_memory()->set_locked_on() ;
 		fix.show() ;
 		fix.enter() ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #132: if saving a search results page fails part way, emptied records leave the
+// list, and the first error is reported. A record that couldn't be added back stays
+// in the list, because its last copy is there.
+namespace
+{
+	struct failing_rows_fixture : public rows_fixture
+	{
+		std::shared_ptr<TestFailedSearch::failing_memory> failing ;
+
+		// The second record is in a memory that can fail to add it back
+		failing_rows_fixture() : failing(new TestFailedSearch::failing_memory)
+		{
+			vso.model->insert_memory(failing) ;
+			failing->add_record(recs[1]) ;
+			found[1]->set_memory_id(failing->get_id()) ;
+			failing->m_is_add_failing = true ;
+		}
+		void add_bad_row()
+		{
+			add(L"tr", L"1") ;
+			TestRowsPage::bad_element *bad = new TestRowsPage::bad_element ;
+			bad->m_tag = L"td" ;
+			bad->m_id = L"source" ;
+			page.push_back(element_wrapper_ptr(bad)) ;
+		}
+		string save_error()
+		{
+			try
+			{
+				save() ;
+			}
+			catch (std::runtime_error &e)
+			{
+				return e.what() ;
+			}
+			return "no error" ;
+		}
+		// The second record isn't in its memory, but turning Edit Mode on and off
+		// again adds it back
+		void check_second_can_be_added(const wstring &name)
+		{
+			BOOST_CHECK_EQUAL(0u, failing->size()) ;
+			BOOST_REQUIRE_EQUAL(2u, results.size()) ;
+			BOOST_CHECK(results.at(0) == found[0]) ;
+			BOOST_CHECK(results.at(1) == found[1]) ;
+
+			failing->m_is_add_failing = false ;
+			page.clear() ;
+			add_row(L"0", L"new first") ;
+			add_row(L"1", name) ;
+			save() ;
+			BOOST_CHECK(failing->holds_record(recs[1])) ;
+			check(1, string2string(name) + " source", string2string(name) + " trans") ;
+			BOOST_CHECK_EQUAL(2u, results.size()) ;
+		}
+	} ;
+}
+
+BOOST_AUTO_TEST_SUITE( TestRowsPageAddFails )
+
+	BOOST_AUTO_TEST_CASE( record_not_added_stays_in_list )
+	{
+		failing_rows_fixture fix ;
+		fix.add_row(L"0", L"new first") ;
+		fix.add_row(L"1", L"new second") ;
+		BOOST_CHECK_EQUAL("the record can't be added", fix.save_error()) ;
+		fix.check(0, "new first source", "new first trans") ;
+		fix.check(1, "new second source", "new second trans") ;
+		fix.check_second_can_be_added(L"new second") ;
+	}
+
+	BOOST_AUTO_TEST_CASE( first_error_is_reported )
+	{
+		failing_rows_fixture fix ;
+		fix.add_row(L"0", L"new first") ;
+		fix.add_bad_row() ;
+		BOOST_CHECK_EQUAL("the page can't be read", fix.save_error()) ;
+		fix.check_unchanged(1) ;
+		fix.check_second_can_be_added(L"second") ;
+	}
+
+	// A record emptied before the failure is gone from the list too
+	BOOST_AUTO_TEST_CASE( emptied_record_leaves_list )
+	{
+		rows_fixture fix ;
+		fix.add(L"tr", L"0") ;
+		fix.add(L"td", L"source") ;
+		fix.add(L"td", L"trans") ;
+		fix.add(L"tr", L"1") ;
+		TestRowsPage::bad_element *bad = new TestRowsPage::bad_element ;
+		bad->m_tag = L"td" ;
+		bad->m_id = L"source" ;
+		fix.page.push_back(element_wrapper_ptr(bad)) ;
+		BOOST_CHECK_THROW(fix.save(), std::runtime_error) ;
+		BOOST_CHECK_EQUAL(0u, fix.mems[0]->size()) ;
+		BOOST_CHECK(fix.mems[1]->holds_record(fix.recs[1])) ;
+		BOOST_REQUIRE_EQUAL(1u, fix.results.size()) ;
+		BOOST_CHECK(fix.results.at(0) == fix.found[1]) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// The same with Memory Serves, which gets a DELETE and then a POST for each record
+BOOST_AUTO_TEST_SUITE( TestRowsPageRemoteAddFails )
+
+	http_response response(int status, const string &body)
+	{
+		http_response r ;
+		r.status = status ;
+		r.body = body ;
+		return r ;
+	}
+
+	BOOST_AUTO_TEST_CASE( edits_can_be_saved_again )
+	{
+		rows_fixture fix ;
+		std::shared_ptr<FakeTransport> server = FakeTransport::from_fixtures() ;
+		std::shared_ptr<memory_remote> mem(new memory_remote(app_props::get_props(), .5, server)) ;
+		mem->connect(L"http://localhost:8765/api/v1/memories/1", L"translator", L"translator-pass") ;
+		fix.vso.model->insert_memory(mem) ;
+		fix.recs[1]->set_id(7) ;
+		fix.found[1]->set_memory_id(mem->get_id()) ;
+		fix.add_row(L"1", L"new second") ;
+
+		server->requests.clear() ;
+		server->script(response(204, "")) ;
+		server->fail_next(L"WinHTTP: timed out") ;
+		BOOST_CHECK_THROW(fix.save(), except::CException) ;
+		BOOST_REQUIRE_EQUAL(2u, server->requests.size()) ;
+		BOOST_CHECK(server->requests[0].method == L"DELETE") ;
+		BOOST_CHECK(server->requests[1].method == L"POST") ;
+		BOOST_REQUIRE_EQUAL(2u, fix.results.size()) ;
+		fix.check(1, "new second source", "new second trans") ;
+
+		// the record is no longer on the server
+		server->requests.clear() ;
+		server->script(response(404, "{\"error\":{\"code\":\"not_found\",\"message\":\"gone\"}}")) ;
+		server->script(response(201, "{\"id\":31,\"memory_id\":1,\"source\":\"new second source\",\"trans\":\"new second trans\","
+			"\"context\":\"\",\"created_by\":\"translator\",\"modified_by\":\"translator\","
+			"\"date_created\":\"2026-11-02T09:00:00Z\",\"last_modified\":\"2026-11-03T09:00:00Z\","
+			"\"reliability\":0,\"validated\":false,\"ref_count\":0}")) ;
+		fix.save() ;
+		BOOST_REQUIRE_EQUAL(2u, server->requests.size()) ;
+		BOOST_CHECK(server->requests[1].method == L"POST") ;
+		BOOST_CHECK(server->requests[1].body.find("new second trans") != string::npos) ;
+		BOOST_CHECK_EQUAL(31u, fix.recs[1]->get_id()) ;
+		BOOST_CHECK_EQUAL(1u, fix.results.size()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #132: the links on the page use positions in the list, so a page that has lost a
+// record must be drawn again, even if saving fails
+BOOST_AUTO_TEST_SUITE( TestRedrawAfterFailedSave )
+
+	// The first record is emptied, and the second can't be added
+	template<class FIXTURE>
+	void check_redrawn()
+	{
+		FIXTURE fix ;
+		std::shared_ptr<TestFailedSearch::failing_memory> failing(new TestFailedSearch::failing_memory) ;
+		fix.vso.model->insert_memory(failing) ;
+		failing->add_record(fix.recs[1]) ;
+		fix.found[1]->set_memory_id(failing->get_id()) ;
+		fix.show() ;
+		fix.enter() ;
+		page_view_fake &view = fix.shown() ;
+		view.type(L"source", L"", 0) ;
+		view.type(L"trans", L"", 0) ;
+		view.type(L"trans", L"typed", 1) ;
+		failing->m_is_add_failing = true ;
+
+		string error ;
+		try
+		{
+			fix.state.handle_toggle_edit_mode() ;
+		}
+		catch (std::runtime_error &e)
+		{
+			error = e.what() ;
+		}
+		BOOST_CHECK_EQUAL("the record can't be added", error) ;
+
+		BOOST_CHECK(! view.m_is_edit_mode) ;
+		BOOST_REQUIRE_EQUAL(1u, fix.results.size()) ;
+		BOOST_CHECK(fix.results.at(0) == fix.found[1]) ;
+		BOOST_CHECK_EQUAL(1u, view.count(L"trans")) ;
+		BOOST_CHECK_EQUAL("typed", string2string(view.get(L"trans")->get_inner_text())) ;
+		// Delete and Edit
+		BOOST_CHECK(view.m_text.find(L"\"593:0\"") != wstring::npos) ;
+		BOOST_CHECK(view.m_text.find(L"\"142:0\"") != wstring::npos) ;
+		BOOST_CHECK(view.m_text.find(L"\"593:1\"") == wstring::npos) ;
+		BOOST_CHECK(view.m_text.find(L"\"142:1\"") == wstring::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( search_results ) { check_redrawn<rows_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( gloss_search ) { check_redrawn<TestGlossaryEditMode::gloss_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( gloss_matches ) { check_redrawn<TestGlossaryEditMode::gloss_match_fixture>() ; }
+
+	// Nothing has left the list, so the links are still right. The page must stay as it
+	// is, because it has the only copy of the text that wasn't saved.
+	template<class FIXTURE>
+	void check_not_redrawn()
+	{
+		FIXTURE fix ;
+		std::shared_ptr<TestFailedSearch::failing_memory> failing(new TestFailedSearch::failing_memory) ;
+		fix.vso.model->insert_memory(failing) ;
+		failing->add_record(fix.recs[0]) ;
+		fix.found[0]->set_memory_id(failing->get_id()) ;
+		fix.show() ;
+		fix.enter() ;
+		page_view_fake &view = fix.shown() ;
+		view.type(L"trans", L"typed first", 0) ;
+		view.type(L"trans", L"typed second", 1) ;
+		failing->m_is_erase_failing = true ;
+		const size_t page_id = view.get_page_id() ;
+
+		BOOST_CHECK_THROW(fix.state.handle_toggle_edit_mode(), std::runtime_error) ;
+
+		BOOST_CHECK(! view.m_is_edit_mode) ;
+		BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
+		BOOST_CHECK_EQUAL(page_id, view.get_page_id()) ;
+		BOOST_CHECK_EQUAL("typed first", string2string(view.get(L"trans", 0)->get_inner_text())) ;
+		BOOST_CHECK_EQUAL("typed second", string2string(view.get(L"trans", 1)->get_inner_text())) ;
+		fix.check_unchanged(0) ;
+		fix.check_unchanged(1) ;
+	}
+	BOOST_AUTO_TEST_CASE( search_results_kept ) { check_not_redrawn<rows_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( gloss_search_kept ) { check_not_redrawn<TestGlossaryEditMode::gloss_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( gloss_matches_kept ) { check_not_redrawn<TestGlossaryEditMode::gloss_match_fixture>() ; }
+
+	// If the page can't be drawn either, the first error is still the one reported
+	struct failing_view : public page_view_fake
+	{
+		bool m_fails ;
+		failing_view() : m_fails(false) {}
+		void set_text(const wstring text)
+		{
+			if (m_fails)
+			{
+				throw std::logic_error("the page can't be drawn") ;
+			}
+			page_view_fake::set_text(text) ;
+		}
+		bool handle_leave_edit_mode_concordance(MemoryControllerType, felix_query *matches)
+		{
+			matches->erase_at(0) ;	// so that the page is drawn again
+			m_fails = true ;
+			throw std::runtime_error("the first error") ;
+		}
+	} ;
+	BOOST_AUTO_TEST_CASE( drawing_fails_too )
+	{
+		rows_fixture fix ;
+		failing_view view ;
+		fix.state.set_view(&view) ;
+		fix.show() ;
+		fix.state.handle_toggle_edit_mode() ;
+		BOOST_REQUIRE(view.m_is_edit_mode) ;
+		BOOST_CHECK_THROW(fix.state.handle_toggle_edit_mode(), std::runtime_error) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()
