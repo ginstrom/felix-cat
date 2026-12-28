@@ -61,6 +61,10 @@ public:
 	// the From text and filters of the last Find; when they change, Find
 	// starts again at the first match (app check s39)
 	wstring		m_replace_criteria ;
+	// the records matched by the last Find or Replace; when they change, Find
+	// starts again at the first match (#166). The records themselves, because
+	// new ones can have the old IDs.
+	std::vector<mem_engine::record_pointer> m_replace_records ;
 	// the next match that Find shows on the Replace page
 	size_t		m_current_match ;
 	// the match shown on the Replace page, or null if none is shown (#111)

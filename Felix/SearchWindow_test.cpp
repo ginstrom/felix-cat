@@ -1080,6 +1080,39 @@ BOOST_AUTO_TEST_SUITE( test_replace_page_find_replace )
 		fix.find() ;
 		BOOST_CHECK(fix.shows(L"Match 1 of 2")) ;
 	}
+	// #166: the records changed since the last Find, though the From text didn't
+	BOOST_AUTO_TEST_CASE( find_after_the_memory_was_replaced_starts_at_first )
+	{
+		replace_page fix(L"source:aaa", L"ccc") ;
+		fix.add(L"aaa", L"t0") ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 1")) ;
+
+		// as ClearMemories and three new records, which may get the same IDs
+		fix.mem->clear_memory() ;
+		fix.add(L"aaa one", L"t1") ;
+		fix.add(L"aaa two", L"t2") ;
+		fix.add(L"aaa three", L"t3") ;
+		fix.find() ;
+
+		BOOST_CHECK(fix.shows(L"Match 1 of 3")) ;
+	}
+	// Replace's own change doesn't count: Find goes on from the match shown.
+	BOOST_AUTO_TEST_CASE( find_after_replace_goes_on )
+	{
+		replace_page fix(L"hippo", L"hippopotamus") ;
+		fix.add(L"hippo one", L"t1") ;
+		fix.add(L"hippo two", L"t2") ;
+		fix.add(L"hippo three", L"t3") ;
+
+		fix.find() ;
+		fix.replace() ;
+		BOOST_CHECK(fix.shows(L"Match 2 of 3")) ;
+		fix.find() ;
+
+		BOOST_CHECK(fix.shows(L"Match 3 of 3")) ;
+	}
+
 	// Review of b7bc7a1: Replace after the From text or a filter changed,
 	// without Find, changes no record and shows the first match, as Find would.
 	BOOST_AUTO_TEST_CASE( replace_new_from_without_find )
