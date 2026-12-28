@@ -670,6 +670,7 @@ bool trados_data_importer::process_line(const string &line)
 // Argument         : tag_tracker &tags
 bool trados_data_importer::handle_close_bracket(tag_tracker &tags)
 {
+	restore_num_to_ignore() ;
 	ATLASSERT( m_line_buffer.current_is( char('}') ) ) ;
 	// this may be just a plain-old }, in which case we won't have
 	// any formatting to close off, and will only have the end-of-tag 
@@ -706,6 +707,7 @@ bool trados_data_importer::close_off_tags(tag_tracker &tags)
 // Argument         : tag_tracker &tags
 bool tmx_data_importer::handle_close_bracket(tag_tracker &tags)
 {
+	restore_num_to_ignore() ;
 	ATLASSERT( m_line_buffer.current_is( wchar_t(L'}') ) ) ;
 	// this may be just a plain-old }, in which case we won't have
 	// any formatting to close off, and will only have the end-of-tag 
@@ -783,7 +785,7 @@ wstring tmx_data_importer::seg2html( const wstring seg_text )
 	m_line_buffer.set_buffer(stripped_text.c_str()) ;
 
 	// default values
-	m_num_to_ignore = 1 ;		// number of bytes to ignore after Unicode character is read
+	reset_num_to_ignore() ;
 	m_bold_on = (false) ;
 	m_italic_on = (false) ;
 	m_underline_on = (false) ;
@@ -1267,7 +1269,7 @@ bool trados_data_importer::load( const CString &location, mem_engine::memory_poi
 void trados_data_importer::process_formatted_line_old()
 {
 	// default values
-	m_num_to_ignore = 1 ;		// number of bytes to ignore after Unicode character is read
+	reset_num_to_ignore() ;
 	m_bold_on = (false) ;
 	m_italic_on = (false) ;
 	m_underline_on = (false) ;

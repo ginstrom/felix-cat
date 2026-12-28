@@ -48,6 +48,7 @@ protected:
 	bool m_italic_on;
 	bool m_bold_on;
 	int m_num_to_ignore;
+	std::stack<int> m_saved_num_to_ignore ;
 
 	wstring					m_html ;
 
@@ -184,9 +185,29 @@ public:
 		}
 	}
 
+	//! At the } of a group. A } without a { leaves the count as it is.
+	void restore_num_to_ignore()
+	{
+		if ( ! m_saved_num_to_ignore.empty() )
+		{
+			m_num_to_ignore = m_saved_num_to_ignore.top() ;
+			m_saved_num_to_ignore.pop() ;
+		}
+	}
+
+	//! One fallback character, with no group open
+	void reset_num_to_ignore()
+	{
+		m_num_to_ignore = 1 ;
+		m_saved_num_to_ignore = std::stack<int>() ;
+	}
+
 	bool handle_open_bracket(tag_tracker &tags)
 	{
 		ATLASSERT( m_line_buffer.current_is( CHAR_T('{') ) ) ;
+
+		// \\ucN lasts to the end of its group
+		m_saved_num_to_ignore.push( m_num_to_ignore ) ;
 
 		tag_stack format_tags ; // we might have more than one tag,
 		// which all need to be popped off when we
@@ -253,7 +274,13 @@ public:
 			{
 				string_type tag ;
 
-				CHAR_T delims[] = { CHAR_T(' '), CHAR_T('\\'), CHAR_T('}') } ;
+				// A control word also ends at the { of a nested group. The list
+				// must end in 0: without it, the search read on into the stack.
+				CHAR_T delims[] = { CHAR_T(' '), CHAR_T('\\'), CHAR_T('}'), CHAR_T('{'), 0 } ;
+				if ( m_line_buffer.peek() == CHAR_T('{') )
+				{
+					delims[3] = 0 ; // an escaped brace, not a control word
+				}
 
 				m_line_buffer.getline( tag, delims, false ) ;
 

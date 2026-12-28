@@ -374,15 +374,37 @@ BOOST_AUTO_TEST_SUITE( test_trados_data_importer )
 		BOOST_CHECK_EQUAL("<b>&#38391;</b>x", units_text(import_segment("{\\b \\uc1\\u-27145 }x"))) ;
 		BOOST_CHECK_EQUAL("&#38391;<b>y</b>", units_text(import_segment("\\uc1\\u-27145 {\\b y}"))) ;
 	}
+	// \\ucN lasts to the end of its group
+	BOOST_AUTO_TEST_CASE( unicode_fallback_count_ends_with_the_group )
+	{
+		const wstring kanji_dash = L"\x95F7\x2013xy" ;
+		BOOST_CHECK_EQUAL(units_text(kanji_dash), units_text(strip_tags(import_segment("{\\uc2\\u-27145 \\'96\\'df}\\u8211 ?xy")))) ;
+		BOOST_CHECK_EQUAL(units_text(kanji_dash), units_text(strip_tags(import_segment("{\\uc0\\u-27145 }\\u8211 ?xy")))) ;
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL(units_text(kanji_dash), units_text(strip_tags(importer.seg2html(L"{\\uc2\\u-27145 \\'96\\'df}\\u8211 ?xy")))) ;
+		BOOST_CHECK_EQUAL(units_text(kanji_dash), units_text(strip_tags(importer.seg2html(L"{\\uc0\\u-27145 }\\u8211 ?xy")))) ;
+	}
+	BOOST_AUTO_TEST_CASE( unicode_fallback_count_in_nested_and_unbalanced_groups )
+	{
+		const wstring nested = L"\x95F7\x95F7\x2013x" ;
+		BOOST_CHECK_EQUAL(units_text(nested), units_text(strip_tags(import_segment("{\\uc2{\\uc0\\u-27145 }\\u-27145 ??}\\u8211 ?x")))) ;
+		BOOST_CHECK_EQUAL(units_text(L"}}\x2013x"), units_text(strip_tags(import_segment("}}\\u8211 ?x")))) ;
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL(units_text(nested), units_text(strip_tags(importer.seg2html(L"{\\uc2{\\uc0\\u-27145 }\\u-27145 ??}\\u8211 ?x")))) ;
+		BOOST_CHECK_EQUAL(units_text(L"}}\x2013x"), units_text(strip_tags(importer.seg2html(L"}}\\u8211 ?x")))) ;
+		// a group left open doesn't carry over to the next segment
+		importer.seg2html(L"{\\uc0 a") ;
+		BOOST_CHECK_EQUAL(units_text(L"\x2013x"), units_text(strip_tags(importer.seg2html(L"\\u8211 ?x")))) ;
+	}
 	BOOST_AUTO_TEST_CASE( unicode_after_the_control_words_of_a_group )
 	{
-		BOOST_CHECK(strip_tags(import_segment("{\\f2\\uc1\\u-27145 ?}x")) == L"\x95F7x") ;
-		BOOST_CHECK(strip_tags(import_segment("{\\f2\\uc1\\u38391 ?}x")) == L"\x95F7x") ;
-		BOOST_CHECK(strip_tags(import_segment("{\\u-27145 ?}x")) == L"\x95F7x") ;
-		BOOST_CHECK(strip_tags(import_segment("{\\uc2\\u-27145 \\'96\\'df}x")) == L"\x95F7x") ;
+		BOOST_CHECK_EQUAL(units_text(L"\x95F7x"), units_text(strip_tags(import_segment("{\\f2\\uc1\\u-27145 ?}x")))) ;
+		BOOST_CHECK_EQUAL(units_text(L"\x95F7x"), units_text(strip_tags(import_segment("{\\f2\\uc1\\u38391 ?}x")))) ;
+		BOOST_CHECK_EQUAL(units_text(L"\x95F7x"), units_text(strip_tags(import_segment("{\\u-27145 ?}x")))) ;
+		BOOST_CHECK_EQUAL(units_text(L"\x95F7x"), units_text(strip_tags(import_segment("{\\uc2\\u-27145 \\'96\\'df}x")))) ;
 		tmx_data_importer importer ;
-		BOOST_CHECK(strip_tags(importer.seg2html(L"{\\f2\\uc1\\u-27145 ?}x")) == L"\x95F7x") ;
-		BOOST_CHECK(strip_tags(importer.seg2html(L"{\\f2\\uc1\\u38391 ?}x")) == L"\x95F7x") ;
+		BOOST_CHECK_EQUAL(units_text(L"\x95F7x"), units_text(strip_tags(importer.seg2html(L"{\\f2\\uc1\\u-27145 ?}x")))) ;
+		BOOST_CHECK_EQUAL(units_text(L"\x95F7x"), units_text(strip_tags(importer.seg2html(L"{\\f2\\uc1\\u38391 ?}x")))) ;
 	}
 	BOOST_AUTO_TEST_CASE( unicode_at_the_ends_of_the_text )
 	{
