@@ -5289,7 +5289,8 @@ void MemoryWindowFrame::perform_concordance_search(const mem_engine::search_quer
 
 /** The Register Glossary Entry window, creating it if there is none. The window
 * is kept when closed, so one made in another interface language is replaced.
-* An open one is left as it is: it may hold what the user typed.
+* An open one is left as it is until it has been closed: it isn't taken away
+* from under the user, although registering fills all its boxes anew.
 */
 void MemoryWindowFrame::ensure_reg_gloss_window()
 {
