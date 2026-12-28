@@ -7,6 +7,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta content="document" name="resource-type" />
 <meta content="Software" name="classification" />
 <meta content="User Guide for the Felix computer aided translation (CAT) solution. Introduction to Felix." name="description" />
@@ -173,7 +174,7 @@
 </div>
 <div class="section" id="look-up-the-next-cell">
 <span id="excel-trans-lookup-next"></span><h2>8.1.4. Look up the Next Cell<a class="headerlink" href="#look-up-the-next-cell" title="Permalink to this headline">¶</a></h2>
-<p>Select <em class="menuselection">Felix ‣ Lookup Next</em> from the menu, or press <tt class="docutils literal"><span class="pre">ALT</span> <span class="pre">+</span> <span class="pre">→</span></tt>.</p>
+<p>Select <em class="menuselection">Felix ‣ Look up Next</em> from the menu, or press <tt class="docutils literal"><span class="pre">ALT</span> <span class="pre">+</span> <span class="pre">→</span></tt>.</p>
 <table border="1" class="docutils">
 <colgroup>
 <col width="42%" />
@@ -184,7 +185,7 @@
 <td><img alt="Look up next cell" src="../_images/lookup_next.png" /></td>
 </tr>
 <tr class="row-even"><td>Menu command</td>
-<td>Lookup Next</td>
+<td>Look up Next</td>
 </tr>
 <tr class="row-odd"><td>Keyboard shortcut</td>
 <td><tt class="docutils literal"><span class="pre">Alt</span> <span class="pre">+</span> <span class="pre">→</span></tt></td>
@@ -283,7 +284,7 @@
 <blockquote>
 <div><div class="admonition tip">
 <p class="first admonition-title">Tip</p>
-<p class="last">If either the source or translation column is empty, then that row is skipped. If three rows in a row are skipped, then Felix assumes that the end of the glossary has been reached, and stops adding entries.</p>
+<p class="last">If either the source or translation column is empty, then that row is skipped. If five rows in a row are skipped, then Felix assumes that the end of the glossary has been reached, and stops adding entries.</p>
 </div>
 </div></blockquote>
 </li>
@@ -291,13 +292,13 @@
 </div>
 <div class="section" id="register-a-memory">
 <span id="excel-add-mem"></span><span id="index-2"></span><h2>8.1.8. Register a Memory<a class="headerlink" href="#register-a-memory" title="Permalink to this headline">¶</a></h2>
-<p>The procedure for registering a memory is similar to that for registering a glossary, the main difference being the lack of an optional extra column for context.</p>
+<p>The procedure for registering a memory is similar to that for registering a glossary.</p>
 <ol class="arabic">
-<li><p class="first">Create a memory in Excel consisting of two columns; the first column containing the sources, and the second column their translations.</p>
+<li><p class="first">Create a memory in Excel consisting of two columns, with an optional third one; the first column containing the sources, the second column their translations, and the third (optional) column containing context strings.</p>
 <blockquote>
 <div><div class="admonition tip">
 <p class="first admonition-title">Tip</p>
-<p class="last">There can be other columns, and the columns do not have to be in any particular location. For instance, the sources might be located in column B, and the translations in column C, with other information in columns A and D. That doesn&#8217;t matter, as long as the two columns described here are present.</p>
+<p class="last">There can be other columns, and the columns do not have to be in any particular location. For instance, the sources might be located in column B, the translations in column C, and the contexts in column D, with other information in columns A and E. That doesn&#8217;t matter, as long as the two columns described here are present. Felix saves any text in the column after the translations as context. If you do not include context, make sure that column is blank.</p>
 </div>
 </div></blockquote>
 </li>
@@ -378,7 +379,6 @@
           
     <div class="footer">
         &copy; Copyright 2012, Ryan Ginstrom.
-      Last updated on Jan 02, 2015.
     </div>
         </div>
         <div class="clearer"></div>
