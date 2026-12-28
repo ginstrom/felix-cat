@@ -96,6 +96,7 @@ en.ExcelAddin=Excel add-in (64-bit Office)
 en.PowerPointAddin=PowerPoint add-in (64-bit Office)
 en.RuntimeFailed=Could not install the Visual C++ runtime (%1): %2
 en.RegisteringFelix=Registering Felix...
+en.CloseBeforeUninstall=Close these programs before uninstalling Felix: %1%n%nThen click Retry, or click Cancel to keep Felix installed.
 jp.TypeFull=Felix と Office アドイン (すべて)
 jp.TypeCustom=カスタム
 jp.WordAddin=Word アドイン (64 ビット Office)
@@ -103,6 +104,7 @@ jp.ExcelAddin=Excel アドイン (64 ビット Office)
 jp.PowerPointAddin=PowerPoint アドイン (64 ビット Office)
 jp.RuntimeFailed=Visual C++ ランタイム (%1) をインストールできませんでした: %2
 jp.RegisteringFelix=Felix を登録しています...
+jp.CloseBeforeUninstall=Felix をアンインストールする前に、次のプログラムを終了してください: %1%n%n終了してから [再試行] をクリックしてください。[キャンセル] をクリックすると、Felix はアンインストールされません。
 
 [Files]
 ; Felix (32-bit)
@@ -233,4 +235,80 @@ begin
   Result := InstallVcRedist('vc_redist.x86.exe');
   if Result = '' then
     Result := InstallVcRedist('vc_redist.x64.exe');
+end;
+
+// True if a program has the file loaded: a running exe and a loaded DLL can't
+// be opened for writing.
+function FileInUse(const FileName: String): Boolean;
+var
+  Stream: TFileStream;
+begin
+  Result := False;
+  if not FileExists(FileName) then
+    exit;
+  try
+    Stream := TFileStream.Create(FileName, fmOpenReadWrite or fmShareDenyNone);
+    Stream.Free;
+  except
+    Result := True;
+  end;
+end;
+
+// Adds ProgramName to the list if it has the installed file loaded.
+procedure AddIfInUse(var Programs: String; const ProgramName, FileName: String);
+begin
+  if (Pos(ProgramName, Programs) = 0) and FileInUse(ExpandConstant('{app}\') + FileName) then
+  begin
+    if Programs <> '' then
+      Programs := Programs + ', ';
+    Programs := Programs + ProgramName;
+  end;
+end;
+
+function ProgramsUsingFelix: String;
+begin
+  Result := '';
+  AddIfInUse(Result, 'Felix', 'Felix.exe');
+  AddIfInUse(Result, 'Felix', 'SciLexer.dll');
+  AddIfInUse(Result, 'Felix', 'lang\EngResource.dll');
+  AddIfInUse(Result, 'Felix', 'lang\JpnResource.dll');
+  AddIfInUse(Result, 'Word', 'WordAssist.dll');
+  AddIfInUse(Result, 'Excel', 'ExcelAssist.dll');
+  AddIfInUse(Result, 'PowerPoint', 'PowerPointAssist.dll');
+end;
+
+// The uninstaller can't delete files that are in use, and left them behind
+// (#71). Ask for the programs to be closed; never end them, as that would lose
+// unsaved work. A silent uninstall can't ask: it waits a little (Felix takes a
+// few seconds to exit after Office does), then gives up with nothing removed
+// and a non-zero exit code.
+function InitializeUninstall(): Boolean;
+var
+  Programs: String;
+  Waited: Integer;
+begin
+  Result := True;
+  Waited := 0;
+  Programs := ProgramsUsingFelix;
+  while Programs <> '' do
+  begin
+    if UninstallSilent then
+    begin
+      if Waited >= 30 then
+      begin
+        Log('Not uninstalling: files are still in use by ' + Programs);
+        Result := False;
+        exit;
+      end;
+      Sleep(1000);
+      Waited := Waited + 1;
+    end
+    else if MsgBox(FmtMessage(CustomMessage('CloseBeforeUninstall'), [Programs]),
+                   mbError, MB_RETRYCANCEL) <> IDRETRY then
+    begin
+      Result := False;
+      exit;
+    end;
+    Programs := ProgramsUsingFelix;
+  end;
 end;
