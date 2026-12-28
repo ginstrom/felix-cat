@@ -534,3 +534,43 @@ div.viewcode-block:target {
     border-top: 1px solid #ac9;
     border-bottom: 1px solid #ac9;
 }
+
+/* -- narrow windows and high zoom ------------------------------------------ */
+
+/* The fixed columns above need 70em. Below that, let the text use the full
+   width and put the sidebar under it. */
+@media screen and (max-width: 72em) {
+  div.header, div.content, div.footer {
+    width: auto;
+    margin-left: 1em;
+    margin-right: 1em;
+  }
+
+  div.document, div.sidebar {
+    float: none;
+    width: auto;
+  }
+
+  div.document {
+    overflow-wrap: break-word;
+  }
+
+  div.body {
+    padding-right: 0;
+    text-align: left;
+  }
+
+  div.sidebar {
+    clear: both;
+    margin-top: 2em;
+  }
+
+  div.document img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  div.document pre {
+    overflow-x: auto;
+  }
+}

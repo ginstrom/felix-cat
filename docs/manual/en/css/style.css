@@ -128,6 +128,14 @@ h2 {
     padding-top: 40px;
 	}
 
+/* Banner on pages about older versions of Felix */
+p.outdated {
+	border: 1px solid #c90;
+	background-color: #fff8e0;
+	color: #333;
+	padding: 10px;
+	}
+
 /* Note */
 span.note { font-size: 90%; }
 
