@@ -8,6 +8,7 @@
 #include "Felix_properties.h"
 #include "record.h"
 #include "logging.h"
+#include "xml_names.h"
 
 #define LOCK_PROTECT(FIELD) \
 	if (is_locked())\
@@ -293,7 +294,9 @@ namespace mem_engine
 
 		if ( header_field.empty() == false )
 		{
-			val = header_field;
+			// names with & or < are in CDATA (#226)
+			wstring text ;
+			val = xml_names::read_cdata( header_field, text ) ? text : header_field ;
 		}
 	}
 	void memory_header::fill_value( wc_reader &reader, LPCWSTR tag, bool &val )
@@ -317,17 +320,18 @@ namespace mem_engine
 
 		wstring header_field ;
 
-		reader.find( start_tag.c_str(), true ) ;
-		if( reader.empty() == false )
-		{
-			wc_reader::bookmark_type start = reader.get_current_pos() ;
-			reader.find( end_tag.c_str(), false ) ;
-			wc_reader::bookmark_type end = reader.get_current_pos() ;
-
-			header_field.append( start, end ) ;
-		}
-
+		// a name in CDATA can hold the tag being looked for
 		reader.rewind() ;
+		const wchar_t *start = xml_names::find_outside_cdata( reader.get_current_pos(), start_tag.c_str() ) ;
+		if( start )
+		{
+			start += start_tag.size() ;
+			const wchar_t *end = xml_names::find_outside_cdata( start, end_tag.c_str() ) ;
+			if( end )
+			{
+				header_field.append( start, end ) ;
+			}
+		}
 
 		return header_field ;
 	}
@@ -342,7 +346,7 @@ namespace mem_engine
 
 		if ( m_creator.empty() == false )
 		{
-			line = "<creator>" + string2string( m_creator ) + "</creator>\r\n" ;
+			line = "<creator>" + string2string( xml_names::element_text( m_creator ) ) + "</creator>\r\n" ;
 			out_file->write( line ) ;
 		}
 		if ( m_created_on.empty() == false )
@@ -353,7 +357,7 @@ namespace mem_engine
 
 		if ( m_modified_by.empty() == false )
 		{
-			line = "<modified_by>" + string2string( m_modified_by ) + "</modified_by>\r\n" ;
+			line = "<modified_by>" + string2string( xml_names::element_text( m_modified_by ) ) + "</modified_by>\r\n" ;
 			out_file->write( line ) ;
 		}
 		if ( m_modified_on.empty() == false )

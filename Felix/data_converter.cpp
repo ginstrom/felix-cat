@@ -6,6 +6,7 @@
 #include "data_converter.h"
 #include "DebugUtilities.h"	// debug macros etc.
 #include "record_local.h"
+#include "xml_names.h"
 
 
 using namespace mem_engine ;
@@ -466,6 +467,12 @@ const wstring CXml2RecordConverter::strip_cdata(const wstring data) const
 
 const wstring CXml2RecordConverter::strip_if_needed( const wstring record_text ) const
 {
+	// a name with "]]>" in it is in two sections (#226)
+	wstring text ;
+	if ( xml_names::read_cdata( record_text, text ) )
+	{
+		return text ;
+	}
 	if ( record_text.find( L"<![CDATA[" ) != wstring::npos )
 	{
 		// get rid of the CDATA tags
@@ -537,13 +544,13 @@ bool CRecord2XmlConverter::convert_from_record( const record_pointer rec )
 			( 
 			creator_tag_narrow, 
 			creator_tag_end_narrow, 
-			string2string(m_record->get_creator())  
+			string2string(xml_names::element_text(m_record->get_creator()))
 			) ;
 		convert_text_node
-			( 
-			modified_by_tag_narrow, 
-			modified_by_tag_end_narrow, 
-			string2string(m_record->get_modified_by())  
+			(
+			modified_by_tag_narrow,
+			modified_by_tag_end_narrow,
+			string2string(xml_names::element_text(m_record->get_modified_by()))
 			) ;
 
 		convert_rest() ;

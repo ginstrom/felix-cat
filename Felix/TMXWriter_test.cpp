@@ -479,6 +479,58 @@ BOOST_AUTO_TEST_SUITE( test_tmx_supplementary_chars )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+
+// #226: names in TMX attributes
+BOOST_AUTO_TEST_SUITE( test_tmx_names_with_markup )
+
+	using namespace app_props ;
+
+	BOOST_AUTO_TEST_CASE( export_escapes_names )
+	{
+		CMockListener dummy ;
+		CTMXWriter tmx_writer(static_cast< CProgressListener* >(&dummy), get_props(), L"me") ;
+		mem_engine::record_pointer rec(new mem_engine::record_local()) ;
+		rec->set_source(L"spam") ;
+		rec->set_trans(L"egg") ;
+		rec->set_creator(L"Smith & Co <x> \"Q\"") ;
+		rec->set_modified_by(L"O'Brien &amp;") ;
+
+		const wstring text = tmx_writer.make_tu(rec, L"{$creationid}|{$changeid}") ;
+
+		BOOST_CHECK_EQUAL("Smith &amp; Co &lt;x&gt; &quot;Q&quot;|O&apos;Brien &amp;amp;", string2string(text)) ;
+	}
+
+	namespace
+	{
+		mem_engine::record_pointer reflect_names(const wstring &creationid, const wstring &changeid)
+		{
+			std::map< wstring, wstring > attributes ;
+			attributes[L"creationid"] = creationid ;
+			attributes[L"changeid"] = changeid ;
+			tmx_reader::CTU tu ;
+			tu.set_attributes(attributes) ;
+			mem_engine::record_pointer record(new mem_engine::record_local()) ;
+			tu.reflect_attributes(record) ;
+			return record ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( import_decodes_names )
+	{
+		mem_engine::record_pointer record = reflect_names(L"Smith &amp; Co &lt;x&gt; &quot;Q&quot;", L"O&apos;Brien &amp;amp; &#233;&#x1F600;") ;
+		BOOST_CHECK_EQUAL("Smith & Co <x> \"Q\"", string2string(record->get_creator())) ;
+		BOOST_CHECK(record->get_modified_by() == L"O'Brien &amp; \x00E9\xD83D\xDE00") ;
+	}
+	// TMX files from earlier versions of Felix have names that aren't escaped
+	BOOST_AUTO_TEST_CASE( import_keeps_unescaped_names )
+	{
+		mem_engine::record_pointer record = reflect_names(L"AT&T & Sons;", L"R&D &copy; &#; &amp") ;
+		BOOST_CHECK_EQUAL("AT&T & Sons;", string2string(record->get_creator())) ;
+		BOOST_CHECK_EQUAL("R&D &copy; &#; &amp", string2string(record->get_modified_by())) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #141: a NUL in a record is removed, not treated as the end of the text
 BOOST_AUTO_TEST_SUITE( test_tmx_embedded_nul )
 
 	using namespace app_props ;
@@ -509,5 +561,4 @@ BOOST_AUTO_TEST_SUITE( test_tmx_embedded_nul )
 	}
 
 BOOST_AUTO_TEST_SUITE_END()
-
 #endif

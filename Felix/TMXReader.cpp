@@ -11,6 +11,7 @@
 #include "record_local.h"
 #include "input_device_file.h"
 #include "tmx_props.h"
+#include "xml_names.h"
 
 #ifdef UNIT_TEST
 	#include <boost/test/unit_test.hpp>
@@ -810,7 +811,7 @@ namespace tmx_reader
 		}
 		if ( attributes.find(L"creationid") != attributes.end() ) 
 		{
-			m_creationid = attributes[L"creationid"] ;
+			m_creationid = xml_names::decode_attribute(attributes[L"creationid"]) ;
 		}
 		if ( attributes.find(L"changedate") != attributes.end() ) 
 		{
@@ -818,7 +819,7 @@ namespace tmx_reader
 		}
 		if ( attributes.find(L"changeid") != attributes.end() ) 
 		{
-			m_changeid = attributes[L"changeid"] ;
+			m_changeid = xml_names::decode_attribute(attributes[L"changeid"]) ;
 		}
 	}
 }

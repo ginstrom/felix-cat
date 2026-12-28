@@ -1605,6 +1605,9 @@
     <ClInclude Include="memory_header.h">
       <Filter>Header Files\mem_engine</Filter>
     </ClInclude>
+    <ClInclude Include="xml_names.h">
+      <Filter>Header Files\mem_engine</Filter>
+    </ClInclude>
     <ClInclude Include="memory_info.h">
       <Filter>Header Files\mem_engine</Filter>
     </ClInclude>

@@ -13,6 +13,7 @@
 #include "TmxSymbolMapper.h"
 #include "Felix_properties.h"
 #include "tmx_props.h"
+#include "xml_names.h"
 
 CTMXWriter::CTMXWriter(CProgressListener *listener, 
 					   app_props::props_ptr props,
@@ -317,8 +318,8 @@ wstring CTMXWriter::make_tu( mem_engine::record_pointer rec, const wstring tmpl_
 	// last usage
 	m_data[L"lastusagedate"] = cpptempl::make_data(tmx_date( rec->get_modified() ) ) ;
 
-	m_data[L"creationid"] = cpptempl::make_data(rec->get_creator() ) ;
-	m_data[L"changeid"] = cpptempl::make_data(rec->get_modified_by() ) ;
+	m_data[L"creationid"] = cpptempl::make_data(xml_names::escape_attribute(rec->get_creator()) ) ;
+	m_data[L"changeid"] = cpptempl::make_data(xml_names::escape_attribute(rec->get_modified_by()) ) ;
 	m_data[L"usagecount"] = cpptempl::make_data(ulong2wstring( rec->get_refcount() ) ) ;
 
 	m_data[L"props"] = cpptempl::make_data(tmx_props::write_props(rec->get_data_map(), L"      ")) ;

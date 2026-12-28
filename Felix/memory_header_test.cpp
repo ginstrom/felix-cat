@@ -275,4 +275,30 @@ BOOST_AUTO_TEST_SUITE( memory_header_test_case )
 		BOOST_CHECK(contains(output_device.m_value, L"<is_memory>false</is_memory>")) ;
 	}
 
+	// #226: the creator and "modified by" in the header
+	BOOST_AUTO_TEST_CASE( write_header_names_with_markup_as_cdata )
+	{
+		mem_engine::memory_header header ;
+		header.set_creator(L"Smith & Co") ;
+		header.set_modified_by(L"<x>]]>") ;
+		OutputDeviceFake device ;
+		header.write_header(&device) ;
+		const string text = string2string(wstring(device.m_value.c_str())) ;
+		BOOST_CHECK(text.find("<creator><![CDATA[Smith & Co]]></creator>\r\n") != string::npos) ;
+		BOOST_CHECK(text.find("<modified_by><![CDATA[<x>]]]]><![CDATA[>]]></modified_by>\r\n") != string::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( read_header_names_in_cdata )
+	{
+		mem_engine::memory_header header ;
+		header.read_header(L"<head>\n<creator><![CDATA[Smith & Co]]></creator>\n<modified_by><![CDATA[<x>]]]]><![CDATA[>]]></modified_by>\n</head>") ;
+		BOOST_CHECK_EQUAL(string2string(header.get_creator()), "Smith & Co") ;
+		BOOST_CHECK_EQUAL(string2string(header.get_modified_by()), "<x>]]>") ;
+	}
+	BOOST_AUTO_TEST_CASE( read_header_ignores_tags_inside_a_name )
+	{
+		mem_engine::memory_header header ;
+		header.read_header(L"<head>\n<creator><![CDATA[<client>x</client>]]></creator>\n<client>Acme</client>\n</head>") ;
+		BOOST_CHECK_EQUAL(string2string(header.get_creator()), "<client>x</client>") ;
+		BOOST_CHECK_EQUAL(string2string(header.get_client()), "Acme") ;
+	}
 BOOST_AUTO_TEST_SUITE_END()

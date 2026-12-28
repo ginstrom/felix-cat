@@ -3,6 +3,7 @@
 #include "logging.h"
 #include "record_local.h"
 #include "input_device_file.h"
+#include "xml_names.h"
 
 namespace mem_engine
 {
@@ -902,20 +903,19 @@ namespace mem_engine
 	{
 		this->get_memory_info()->set_count( -1 ) ;
 
-		textstream_reader< char > reader ;
-		reader.set_buffer(raw_text) ;
-
-		if (! reader.find( "<head>", true ))
+		// A name in CDATA can hold these tags (#226)
+		const char *text_start = xml_names::find_outside_cdata( raw_text, "<head>" ) ;
+		if (! text_start)
 		{
 			return ;
 		}
-		const textstream_reader< char >::bookmark_type text_start = reader.get_current_pos() ;
+		text_start += strlen( "<head>" ) ;
 
-		if (! reader.find( "</head>", false ))
+		const char *text_end = xml_names::find_outside_cdata( text_start, "</head>" ) ;
+		if (! text_end)
 		{
 			return ;
 		}
-		const textstream_reader< char >::bookmark_type text_end = reader.get_current_pos() ;
 
 		const string text(text_start, text_end) ;
 		const UINT code_page = get_correct_encoding(raw_text, file_len) ;
@@ -933,10 +933,13 @@ namespace mem_engine
 
 		CXml2RecordConverter converter  ;
 
-		if ( ! reader.find( L"<records", true ) )
+		// not one that's in a name in the header (#226)
+		const wchar_t *records = xml_names::find_outside_cdata( reader.get_current_pos(), L"<records" ) ;
+		if ( ! records )
 		{
 			throw except::CException( IDS_CORRUPT_FILE ) ;
 		}
+		reader.set_pos( records + wcslen( L"<records" ) ) ;
 
 		while ( reader.find( L"<record", true ) )
 		{

@@ -11,6 +11,8 @@
 #include "test_paths.h"
 #include "test_data_files.h"
 #include <fstream>
+#include <msxml6.h>
+#include "test_temp_dir.h"
 
 
 BOOST_AUTO_TEST_SUITE( TestMemoryMapRecords )
@@ -2166,4 +2168,88 @@ BOOST_AUTO_TEST_SUITE( test_memory_supplementary_chars )
 BOOST_AUTO_TEST_SUITE_END()
 
 
+
+// #226: names containing & or < in .ftm files
+BOOST_AUTO_TEST_SUITE( test_names_with_markup_in_ftm )
+
+	namespace
+	{
+		using namespace mem_engine ;
+
+		bool is_well_formed_xml(const CString &path)
+		{
+			::CoInitialize(NULL) ;
+			CComPtr<IXMLDOMDocument2> document ;
+			BOOST_REQUIRE(SUCCEEDED(document.CoCreateInstance(__uuidof(DOMDocument60)))) ;
+			document->put_async(VARIANT_FALSE) ;
+			VARIANT_BOOL loaded = VARIANT_FALSE ;
+			document->load(CComVariant(path), &loaded) ;
+			return loaded == VARIANT_TRUE ;
+		}
+
+		void check_names_round_trip(const wstring &name)
+		{
+			TestTempDir temp ;
+			const CString path = temp.path(_T("names.ftm")) ;
+
+			memory_local mem(app_props::get_props()) ;
+			mem.get_memory_info()->set_creator(name) ;
+			mem.get_memory_info()->set_client(L"Acme") ;
+			record_pointer rec(new record_local()) ;
+			rec->set_source(L"spam") ;
+			rec->set_trans(L"egg") ;
+			rec->set_creator(name) ;
+			rec->set_modified_by(name) ;
+			mem.add_record(rec) ;
+			mem.set_location(path) ;
+			BOOST_REQUIRE(mem.save_memory()) ;
+
+			BOOST_CHECK(is_well_formed_xml(path)) ;
+
+			memory_local loaded(app_props::get_props()) ;
+			BOOST_REQUIRE(loaded.load(path)) ;
+			BOOST_REQUIRE_EQUAL(1u, loaded.size()) ;
+			BOOST_CHECK_EQUAL(string2string(name), string2string(loaded.get_memory_info()->get_creator())) ;
+			BOOST_CHECK_EQUAL("Acme", string2string(loaded.get_memory_info()->get_client())) ;
+			record_pointer read = loaded.get_record_at(0) ;
+			BOOST_CHECK_EQUAL(string2string(name), string2string(read->get_creator())) ;
+			BOOST_CHECK_EQUAL(string2string(name), string2string(read->get_modified_by())) ;
+		}
+	}
+
+	BOOST_AUTO_TEST_CASE( ampersand_and_angle_bracket )
+	{
+		check_names_round_trip(L"Smith & Co <x>") ;
+	}
+	BOOST_AUTO_TEST_CASE( literal_entity_text )
+	{
+		check_names_round_trip(L"Tom &amp; Jerry") ;
+	}
+	BOOST_AUTO_TEST_CASE( cdata_end )
+	{
+		check_names_round_trip(L"a]]>b & c") ;
+	}
+	BOOST_AUTO_TEST_CASE( tags_of_the_file_format )
+	{
+		check_names_round_trip(L"<records><record></head><client>x</client><num_records>9</num_records>") ;
+	}
+	BOOST_AUTO_TEST_CASE( old_file_with_unescaped_names_still_loads )
+	{
+		TestTempDir temp ;
+		const char text[] =
+			"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<memory>\r\n<head>\r\n"
+			"<creator>Smith & Co <x></creator>\r\n<num_records>1</num_records>\r\n</head>\r\n\r\n"
+			"<records>\r\n<record>\n  <id>1</id>\n  <source><![CDATA[spam]]></source>\n  <trans><![CDATA[egg]]></trans>\n"
+			"  <creator>A & B <c></creator>\n  <modified_by>&amp; Co</modified_by>\n</record>\n</records>\r\n</memory>" ;
+		const CString path = temp.write_file(_T("old.ftm"), text, sizeof(text) - 1) ;
+
+		memory_local mem(app_props::get_props()) ;
+		BOOST_REQUIRE(mem.load(path)) ;
+		BOOST_REQUIRE_EQUAL(1u, mem.size()) ;
+		BOOST_CHECK_EQUAL("Smith & Co <x>", string2string(mem.get_memory_info()->get_creator())) ;
+		BOOST_CHECK_EQUAL("A & B <c>", string2string(mem.get_record_at(0)->get_creator())) ;
+		BOOST_CHECK_EQUAL("&amp; Co", string2string(mem.get_record_at(0)->get_modified_by())) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
 #endif
