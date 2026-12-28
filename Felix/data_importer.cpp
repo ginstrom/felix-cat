@@ -142,8 +142,24 @@ bool trados_data_importer::get_next_record( )
 		}
 	}
 
+	restore_modified() ;
+
 	// signal that we have a record
 	return true ;
+}
+
+// Setting the segments or an extra field makes the current user and time the record's
+// "Modified By" and modified date, but the file may already have given them (#228)
+void trados_data_importer::restore_modified()
+{
+	if ( m_has_modified )
+	{
+		m_current_record->set_modified( m_modified ) ;
+	}
+	if ( m_has_modified_by )
+	{
+		m_current_record->set_modified_by( m_modified_by ) ;
+	}
 }
 
   
@@ -574,7 +590,10 @@ bool trados_data_importer::process_line(const string &line)
 	else if ( wrapper_tag == L"ChD" ) // last modified
 	{
 		const string date_string = m_line_buffer.get_current_pos() ;
+		// the record replaces an unreadable date with the current time
 		m_current_record->set_modified( TradosDate2FelixDate( string2wstring( date_string ) ) ) ;
+		m_modified = m_current_record->get_modified() ;
+		m_has_modified = true ;
 		return true ;
 	}
 	else if ( wrapper_tag == L"UsC" ) // usage count
@@ -592,7 +611,8 @@ bool trados_data_importer::process_line(const string &line)
 	else if ( wrapper_tag == L"ChU" ) // changing user
 	{
 		const string user = m_line_buffer.get_current_pos() ;
-		m_current_record->set_modified_by(string2wstring( user )) ;
+		m_modified_by = string2wstring( user ) ;
+		m_has_modified_by = true ;
 		return true ;
 	}
 	else if ( wrapper_tag == L"UsD" ) // using date
