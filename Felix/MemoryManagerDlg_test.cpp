@@ -956,4 +956,131 @@ BOOST_AUTO_TEST_SUITE( TestOldMemoryManagerApply )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+
+//////////////////////////////////////////////////////////////////////////
+// a removed memory stays in the model until OK, and can still be changed (#38)
+//////////////////////////////////////////////////////////////////////////
+
+BOOST_AUTO_TEST_SUITE( TestOldMemoryManagerRemoved )
+
+	using namespace mem_engine ;
+	using namespace TestOldMemoryManagerApply ;
+
+	//! The top memory has a file; it's removed, then gets an entry before the dialog closes
+	struct removed_then_changed : prompt_fixture
+	{
+		TestTempDir temp ;
+		removed_then_changed( bool unsaved, INT_PTR answer_to_give ) : prompt_fixture(answer_to_give)
+		{
+			a->set_location(temp.path(_T("a.ftm"))) ;
+			a->set_saved_flag(! unsaved) ;
+		}
+		void remove_add_entry_and( bool press_ok )
+		{
+			manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+			{
+				dialog.remove_memory_at(0) ;
+				// as Word or the other window does
+				record_pointer rec(new record_local) ;
+				rec->set_source(L"late source") ;
+				rec->set_trans(L"late trans") ;
+				frame->m_model->get_first_memory()->add_record(rec) ;
+				return press_ok ? ok(dialog) : cancel(dialog) ;
+			}) ;
+		}
+		//! Still loaded, with the entry, and still to be saved
+		void check_kept()
+		{
+			std::vector<memory_pointer> mems = memories_in(frame->m_model) ;
+			BOOST_CHECK_EQUAL(2u, mems.size()) ;
+			BOOST_CHECK(std::find(mems.begin(), mems.end(), a) != mems.end()) ;
+			BOOST_CHECK_EQUAL(1u, a->size()) ;
+			BOOST_CHECK(! a->is_saved()) ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( saved_when_removed_then_ok )
+	{
+		removed_then_changed fix(false, IDCANCEL) ;
+		fix.remove_add_entry_and(true) ;
+		BOOST_CHECK_EQUAL(0, fix.prompts) ;
+		fix.check_kept() ;
+	}
+	BOOST_AUTO_TEST_CASE( saved_when_removed_then_cancel )
+	{
+		removed_then_changed fix(false, IDCANCEL) ;
+		fix.remove_add_entry_and(false) ;
+		fix.check_kept() ;
+	}
+	BOOST_AUTO_TEST_CASE( answered_yes_then_ok )
+	{
+		removed_then_changed fix(true, IDYES) ;
+		fix.remove_add_entry_and(true) ;
+		BOOST_CHECK_EQUAL(1, fix.prompts) ;
+		fix.check_kept() ;
+	}
+	BOOST_AUTO_TEST_CASE( answered_yes_then_cancel )
+	{
+		removed_then_changed fix(true, IDYES) ;
+		fix.remove_add_entry_and(false) ;
+		fix.check_kept() ;
+	}
+	BOOST_AUTO_TEST_CASE( answered_no_then_ok )
+	{
+		removed_then_changed fix(true, IDNO) ;
+		fix.remove_add_entry_and(true) ;
+		BOOST_CHECK_EQUAL(1, fix.prompts) ;
+		fix.check_kept() ;
+	}
+	BOOST_AUTO_TEST_CASE( answered_no_then_cancel )
+	{
+		removed_then_changed fix(true, IDNO) ;
+		fix.remove_add_entry_and(false) ;
+		fix.check_kept() ;
+	}
+
+	//! Edit Info, then Remove with "Yes" to a save that fails
+	struct failed_save : prompt_fixture
+	{
+		TestTempDir temp ;
+		CString path ;
+		failed_save() : prompt_fixture(IDYES), path(temp.path(_T("a.ftm")))
+		{
+			// a folder where the file should go
+			BOOST_REQUIRE(::CreateDirectory(path, NULL)) ;
+			a->set_location(path) ;
+			a->set_saved_flag(false) ;
+		}
+		~failed_save()
+		{
+			::RemoveDirectory(path) ;
+		}
+		void edit_fail_and( bool press_ok )
+		{
+			manage([&](CMemoryManagerDlg &dialog) -> INT_PTR
+			{
+				edit_client(dialog, a, L"QA client") ;
+				BOOST_CHECK_THROW(dialog.remove_memory_at(0), except::CException) ;
+				// the edit is still waiting for OK
+				BOOST_CHECK(client_of(a).empty()) ;
+				return press_ok ? ok(dialog) : cancel(dialog) ;
+			}) ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( failed_save_then_cancel_drops_edit_info )
+	{
+		failed_save fix ;
+		fix.edit_fail_and(false) ;
+		BOOST_CHECK(client_of(fix.a).empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( failed_save_then_ok_keeps_edit_info )
+	{
+		failed_save fix ;
+		fix.edit_fail_and(true) ;
+		BOOST_CHECK(client_of(fix.a) == L"QA client") ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif

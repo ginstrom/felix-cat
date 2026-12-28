@@ -137,6 +137,7 @@ void CMemoryManagerDlg::clear_changes()
 	m_memories.clear() ;
 	m_original.clear() ;
 	m_original_active.clear() ;
+	m_answered_no.clear() ;
 	m_pending_info.clear() ;
 }
 
@@ -510,6 +511,11 @@ LRESULT CMemoryManagerDlg::OnCmdCancel()
 			item.first->set_active_off() ;
 		}
 	}
+	// they stay loaded, so they're still to be saved
+	for (const memory_pointer &mem : m_answered_no)
+	{
+		mem->set_saved_flag( false ) ;
+	}
 	m_pending_info.clear() ;
 #ifndef UNIT_TEST
 	EndDialog(IDCANCEL);
@@ -595,8 +601,10 @@ bool CMemoryManagerDlg::remove_memory_at( const int index )
 		switch( m_prompt_save( get_save_prompt(mem) ) )
 		{
 		case IDNO :
-			// Not marked as saved: if the dialog is cancelled, the memory stays
-			// loaded and unsaved. If it isn't, nothing asks about it again.
+			// Cancel marks it unsaved again. Marked saved so that OK can tell
+			// whether it's changed between now and then.
+			mem->set_saved_flag( true ) ;
+			m_answered_no.push_back( mem ) ;
 			break;
 		case IDYES:
 			if ( mem->is_new() )
@@ -608,8 +616,7 @@ bool CMemoryManagerDlg::remove_memory_at( const int index )
 			}
 
 			// save what the dialog shows
-			apply_pending_info(mem) ;
-			save_memory(mem);
+			save_with_pending_info(mem) ;
 			break ;
 		case IDCANCEL:
 			SetMsgHandled( TRUE ) ;
@@ -636,8 +643,11 @@ void CMemoryManagerDlg::perform_save(memory_pointer& mem)
 	catch ( ... ) 
 	{
 		mem->set_listener( nullptr ) ;
-		m_list_box.DeleteAllItems() ;
-		fill_listview() ;
+		if ( m_list_box.IsWindow() )
+		{
+			m_list_box.DeleteAllItems() ;
+			fill_listview() ;
+		}
 		throw ;
 	}
 
@@ -755,6 +765,47 @@ void CMemoryManagerDlg::record_info_edit( memory_pointer mem,
 	}
 }
 
+//! The memory info value behind that element of the page
+static wstring get_info_value( MemoryInfo *info, const wstring &id )
+{
+	return 
+		id == L"field" ? info->get_field() :
+		id == L"source_language" ? info->get_source_language() :
+		id == L"target_language" ? info->get_target_language() :
+		info->get_client() ;
+}
+
+void CMemoryManagerDlg::save_with_pending_info( memory_pointer mem )
+{
+	const auto found = m_pending_info.find( mem ) ;
+	if ( found == m_pending_info.end() )
+	{
+		save_memory( mem ) ;
+		return ;
+	}
+
+	const memory_info_fields edits = found->second ;
+	memory_info_fields previous ;
+	for (const auto &field : edits)
+	{
+		previous[field.first] = get_info_value( mem->get_memory_info(), field.first ) ;
+	}
+
+	apply_pending_info( mem ) ;
+	try
+	{
+		save_memory( mem ) ;
+	}
+	catch ( ... )
+	{
+		// the memory stays in the list, so Cancel must still undo the edit
+		m_pending_info[mem] = previous ;
+		apply_pending_info( mem ) ;
+		m_pending_info[mem] = edits ;
+		throw ;
+	}
+}
+
 void CMemoryManagerDlg::apply_pending_info( memory_pointer mem )
 {
 	const auto pending = m_pending_info.find( mem ) ;
@@ -769,11 +820,7 @@ void CMemoryManagerDlg::apply_pending_info( memory_pointer mem )
 
 	for (const auto &field : pending->second)
 	{
-		const wstring current = 
-			field.first == L"field" ? info->get_field() :
-			field.first == L"source_language" ? info->get_source_language() :
-			field.first == L"target_language" ? info->get_target_language() :
-			info->get_client() ;
+		const wstring current = get_info_value( info, field.first ) ;
 		// unchanged, or still the text that the page shows for it
 		if ( field.second == current || field.second == get_item(current) )
 		{
@@ -1083,6 +1130,16 @@ void CMemoryManagerDlg::get_memories( std::shared_ptr<mem_engine::memory_model> 
 	for (const memory_pointer &mem : m_memories)
 	{
 		if ( ! contains( m_original, mem ) || contains( current, mem ) )
+		{
+			result.push_back( mem ) ;
+		}
+	}
+	// A removed memory is still in the model until now, so it can have been given
+	// entries since (from Word, or the other window). Keep it loaded rather than
+	// losing them; it's asked about when Felix closes, like any other.
+	for (const memory_pointer &mem : m_original)
+	{
+		if ( ! contains( m_memories, mem ) && contains( current, mem ) && ! mem->is_saved() )
 		{
 			result.push_back( mem ) ;
 		}

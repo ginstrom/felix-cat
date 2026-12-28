@@ -61,6 +61,8 @@ class CMemoryManagerDlg:
 	//! What set_memories() was given, and which of those were active
 	mem_engine::memory_list					m_original ;
 	std::map<mem_engine::memory_pointer, bool>	m_original_active ;
+	//! Modified memories removed with "No": marked saved, until Cancel
+	mem_engine::memory_list					m_answered_no ;
 	//! Edit Info changes, waiting for OK
 	std::map<mem_engine::memory_pointer, std::map<wstring, wstring> >	m_pending_info ;
 	//! The values the page showed when editing started
@@ -247,5 +249,6 @@ private:
 	CString get_type_name() const ;
 	memory_info_fields read_info_fields() ;
 	void apply_pending_info( mem_engine::memory_pointer mem ) ;
+	void save_with_pending_info( mem_engine::memory_pointer mem ) ;
 	void clear_changes() ;
 };
