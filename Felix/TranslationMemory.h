@@ -295,6 +295,8 @@ public:
 	virtual double get_best_match_score( const wstring query ) = 0;
 	virtual bool get_glossary_matches( search_match_container &matches, 
 		const search_query_params &params ) = 0;
+	//! For concordance and the Search window, so it also searches an inactive memory,
+	//! which lookups leave out (#65).
 	virtual bool perform_search( search_match_container &matches, 
 						const search_query_params &params ) = 0;
 

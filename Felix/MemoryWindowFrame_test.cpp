@@ -2902,6 +2902,44 @@ BOOST_AUTO_TEST_SUITE( TestLoadPreferencesUnsavedChanges )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+
+//////////////////////////////////////////////////////////////////////////
+// concordance includes inactive memories (#65)
+//////////////////////////////////////////////////////////////////////////
+
+BOOST_AUTO_TEST_SUITE( TestCMainFrameConcordanceInactive )
+
+	using namespace mem_engine;
+
+	memory_pointer add_inactive_memory( model_iface_ptr model )
+	{
+		memory_pointer mem = model->add_memory() ;
+		record_pointer rec(new record_local()) ;
+		rec->set_source(L"Alpha record one.") ;
+		rec->set_trans(L"Bravo trans two.") ;
+		mem->add_record(rec) ;
+		mem->set_active_off() ;
+		mem->set_saved_flag(true) ;
+		return mem ;
+	}
+
+	BOOST_AUTO_TEST_CASE( source_concordance )
+	{
+		MAKE_TEST_FRAME(frame) ;
+		add_inactive_memory(frame->m_model) ;
+		frame->get_concordances(L"Alpha") ;
+		BOOST_CHECK_EQUAL(1u, frame->m_search_matches.size()) ;
+	}
+	BOOST_AUTO_TEST_CASE( translation_concordance )
+	{
+		MAKE_TEST_FRAME(frame) ;
+		add_inactive_memory(frame->m_model) ;
+		frame->get_translation_concordances(L"Bravo") ;
+		BOOST_CHECK_EQUAL(1u, frame->m_search_matches.size()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif
 
 
