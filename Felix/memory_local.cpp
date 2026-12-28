@@ -160,18 +160,27 @@ namespace mem_engine
 		}
 		// Which record has each ID now. A deleted record's ID is still in m_ids, so
 		// that no new record gets it, but its own record can have it back (#124).
+		// Only the IDs being restored are collected, so that one record costs one
+		// quick look through a large memory.
 		std::map<size_t, record_pointer> holders ;
+		FOREACH( record_pointer record, records )
+		{
+			holders[record->get_id()] ;	// null: no record has it
+		}
 		FOREACH( record_pointer record, m_records | ad::map_values )
 		{
-			holders[record->get_id()] = record ;
+			auto wanted = holders.find( record->get_id() ) ;
+			if ( wanted != holders.end() )
+			{
+				wanted->second = record ;
+			}
 		}
 
 		FOREACH( record_pointer record, records )
 		{
 			const size_t recid = record->get_id() ;
-			auto holder = holders.find( recid ) ;
-			const bool is_used = holder != holders.end() ;
-			if ( is_used && holder->second == record )
+			const record_pointer holder = holders[recid] ;
+			if ( holder == record )
 			{
 				continue ;	// already restored
 			}
@@ -184,7 +193,7 @@ namespace mem_engine
 			}
 			m_records[key] = record ;
 
-			if ( ! recid || is_used )
+			if ( ! recid || holder )
 			{
 				record->set_id( get_next_id() ) ;
 			}
