@@ -5,6 +5,7 @@
 
 #include "StdAfx.h"
 #include "EditModeFindDlg.h"
+#include "edit_page.h"
 #include "reg_msg_filter.h"
 
 using namespace html ;
@@ -37,6 +38,67 @@ void emode_search_params::internal_copy(const emode_search_params &rhs)
 	m_search_string		= rhs.m_search_string ;
 	m_replace_string	= rhs.m_replace_string ;
 	m_search_type		= rhs.m_search_type ;
+}
+
+namespace
+{
+	// True for selected text, or a caret in a field. On Felix's pages the fields are
+	// cells with IDs, but in customized templates they can be other elements.
+	bool is_placed(html::CHtmlTextRange &range)
+	{
+		if (range.get_plain_text().length() > 0)
+		{
+			return true ;
+		}
+		html::element_ptr element = range.get_parent() ;
+		while (element)
+		{
+			CComBSTR id ;
+			CComBSTR tag ;
+			element->get_id(&id) ;
+			element->get_tagName(&tag) ;
+			if (is_record_field(BSTR2wstring(id))
+				|| (id.Length() > 0 && boost::iequals(BSTR2wstring(tag), L"td")))
+			{
+				return true ;
+			}
+			html::element_ptr parent ;
+			element->get_parentElement(&parent) ;
+			element = parent ;
+		}
+		return false ;
+	}
+}
+
+// Find starts at the caret, which can be below the text when Edit Mode is turned
+// on, so put it at the top of the page (#110). But if the user has already clicked in
+// a field, leave it there, or what's typed next is lost.
+void set_edit_mode_caret(const html::CHtmlDocument &doc)
+{
+	html::CHtmlDocument document = doc ;
+	html::CHtmlSelection selection = document.get_selection() ;
+	html::CHtmlTextRange range = selection.create_text_range() ;
+	if (is_placed(range))
+	{
+		range.select() ;
+		return ;
+	}
+	range.expand( L"Textedit" ) ;	// the whole page
+	range.collapse( true ) ;		// to the start
+
+	// selecting scrolls to the caret, but the page mustn't move yet
+	html::element_ptr body = document.get_body() ;
+	CComQIPtr<MSHTML::IHTMLElement2> scrolled( body ) ;
+	long pos = 0 ;
+	if (scrolled)
+	{
+		scrolled->get_scrollTop( &pos ) ;
+	}
+	range.select() ;
+	if (scrolled)
+	{
+		scrolled->put_scrollTop( pos ) ;
+	}
 }
 
 /** OnInitDialog

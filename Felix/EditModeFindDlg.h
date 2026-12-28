@@ -40,6 +40,9 @@ struct emode_search_params
 	void internal_copy(const emode_search_params &rhs) ;
 } ;
 
+//! On entering Edit Mode: sets where the first Find starts
+void set_edit_mode_caret(const html::CHtmlDocument &doc) ;
+
 // ======================
 //
 //		THE DIALOGS

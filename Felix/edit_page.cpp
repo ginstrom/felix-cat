@@ -81,19 +81,6 @@ namespace
 		}
 	}
 
-	bool is_field(const wstring &id)
-	{
-		const tag_name_holder &tags = tag_name_holder::instance() ;
-		return id == tags.query_tag
-			|| id == tags.source_tag
-			|| id == tags.trans_tag
-			|| id == tags.context_tag
-			|| id == tags.reliability_tag
-			|| id == tags.validated_tag
-			|| id == tags.dummy_source_id
-			|| id == tags.dummy_trans_id ;
-	}
-
 	// The box with the QC warnings on the "Added New Entry" page (#134)
 	const LPCWSTR QC_WARNING_ID = L"qc_warning" ;
 
@@ -141,7 +128,7 @@ namespace
 				{
 					m_tables[pos].m_has_number = true ;
 				}
-				else if (is_field(id))
+				else if (is_record_field(id))
 				{
 					m_tables[pos].m_has_field = true ;
 				}
@@ -196,7 +183,7 @@ namespace
 			}
 
 			candidates.push_back(std::make_pair(element, table)) ;
-			if (is_field(id))
+			if (is_record_field(id))
 			{
 				field = element ;
 			}
@@ -319,6 +306,19 @@ namespace
 			}
 		}
 	}
+}
+
+bool is_record_field(const wstring &id)
+{
+	const tag_name_holder &tags = tag_name_holder::instance() ;
+	return id == tags.query_tag
+		|| id == tags.source_tag
+		|| id == tags.trans_tag
+		|| id == tags.context_tag
+		|| id == tags.reliability_tag
+		|| id == tags.validated_tag
+		|| id == tags.dummy_source_id
+		|| id == tags.dummy_trans_id ;
 }
 
 edit_page make_rows_page(const felix_query *matches)

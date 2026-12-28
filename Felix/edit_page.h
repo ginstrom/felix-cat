@@ -24,6 +24,9 @@ struct edit_page
 	edit_page() : m_has_rows(false), m_lookup(NULL) {}
 } ;
 
+//! True if an element with this ID is one of a record's fields, or the lookup text
+bool is_record_field(const wstring &id) ;
+
 //! A page with a numbered row for each match, like the search results and
 //! glossary pages. `matches` can be NULL.
 edit_page make_rows_page(const mem_engine::felix_query *matches) ;
