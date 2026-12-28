@@ -1,7 +1,7 @@
 #pragma once
 
 #include "resource.h"       // main symbols
-#include "WindowExceptionHandler.h"
+#include "LanguageDialogExceptionHandler.h"
 
 #include "LanguageHolder.h"
 
@@ -11,7 +11,7 @@
 */
 class CImportDialog : 
 	public CDialogImpl<CImportDialog, CWindow>
-	, public CWindowExceptionHandler< CImportDialog >
+	, public CLanguageDialogExceptionHandler< CImportDialog >
 	, public CLanguageHolder
 {
 
@@ -49,7 +49,7 @@ public:
 */
 class CExportDialog : 
 	public CDialogImpl<CExportDialog, CWindow>
-	, public CWindowExceptionHandler< CExportDialog >
+	, public CLanguageDialogExceptionHandler< CExportDialog >
 {
 VISIBLE_TO_TESTS
 	CComboBoxT<CWindow>		m_source_combo ;
