@@ -960,7 +960,8 @@ BOOST_AUTO_TEST_SUITE( TestApp2FreshObjects )
 BOOST_AUTO_TEST_SUITE_END()
 
 // #137: ReviewTranslation failed with "Memory not found with id 0" until
-// ReflectChanges had been called, and after the reviewed memory was closed
+// ReflectChanges had been called. It still fails, and changes nothing, after the
+// reviewed memory has been closed: record IDs belong to one memory.
 BOOST_AUTO_TEST_SUITE( TestApp2ReviewTranslation )
 
 	using namespace mem_engine;
@@ -987,12 +988,19 @@ BOOST_AUTO_TEST_SUITE( TestApp2ReviewTranslation )
 		return rec ;
 	}
 
-	HRESULT review(size_t id)
+	HRESULT review(size_t id, const wchar_t *source=L"changed", const wchar_t *trans=L"different")
 	{
 		app2_obj *raw = NULL ;
 		BOOST_REQUIRE(SUCCEEDED(app2_obj::CreateInstance( &raw ))) ;
 		app2_ptr application(raw) ;
-		return application->ReviewTranslation(static_cast<ULONG>(id), CComBSTR(L"changed"), CComBSTR(L"different")) ;
+		return application->ReviewTranslation(static_cast<ULONG>(id), CComBSTR(source), CComBSTR(trans)) ;
+	}
+
+	void check_unchanged(memory_pointer mem, record_pointer rec)
+	{
+		BOOST_CHECK(rec->get_source_rich() == L"spam") ;
+		BOOST_CHECK(rec->get_trans_rich() == L"egg") ;
+		BOOST_CHECK_EQUAL(mem->size(), 1u) ;
 	}
 
 	void check_reviewed(memory_pointer mem, record_pointer rec)
@@ -1017,33 +1025,73 @@ BOOST_AUTO_TEST_SUITE( TestApp2ReviewTranslation )
 		model->clear() ;
 	}
 
+	// The other memory has a record with the same ID, which mustn't be overwritten
 	BOOST_AUTO_TEST_CASE( review_after_the_reviewed_memory_is_closed )
 	{
 		model_iface_ptr model = empty_model() ;
-		memory_pointer mem = model->add_memory() ;
-		record_pointer rec = add_spam(mem) ;
+		memory_pointer other = model->add_memory() ;
+		record_pointer other_rec = add_spam(other) ;
 		memory_pointer closed = model->add_memory() ;
+		record_pointer rec = add_spam(closed) ;
+		BOOST_REQUIRE_EQUAL(rec->get_id(), other_rec->get_id()) ;
 		app::get_app().m_review_match->set_memory_id(closed->get_id()) ;
 		model->remove_memory_by_id(closed->get_id()) ;
 
-		BOOST_CHECK_EQUAL(review(rec->get_id()), S_OK) ;
+		BOOST_CHECK_EQUAL(review(rec->get_id()), E_FAIL) ;
 
-		check_reviewed(mem, rec) ;
+		check_unchanged(other, other_rec) ;
+		BOOST_CHECK_EQUAL(model->size(), 1u) ;
+		BOOST_CHECK_EQUAL(app::get_app().m_review_match->get_memory_id(), closed->get_id()) ;
 		model->clear() ;
 	}
 
-	// As ReflectChanges does: a memory is made for the translation
 	BOOST_AUTO_TEST_CASE( review_with_no_memory_open )
 	{
 		model_iface_ptr model = empty_model() ;
 
-		BOOST_CHECK_EQUAL(review(7), S_OK) ;
+		BOOST_CHECK_EQUAL(review(7), E_FAIL) ;
 
-		BOOST_REQUIRE_EQUAL(model->size(), 1u) ;
-		memory_pointer mem = model->get_first_memory() ;
-		BOOST_REQUIRE_EQUAL(mem->size(), 1u) ;
-		record_pointer rec = mem->get_records().begin()->second ;
-		BOOST_CHECK_EQUAL(rec->get_id(), 7u) ;
+		BOOST_CHECK(model->empty()) ;
+		model->clear() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( review_after_every_memory_is_closed )
+	{
+		model_iface_ptr model = empty_model() ;
+		memory_pointer closed = model->add_memory() ;
+		app::get_app().m_review_match->set_memory_id(closed->get_id()) ;
+		model->remove_memory_by_id(closed->get_id()) ;
+
+		BOOST_CHECK_EQUAL(review(7), E_FAIL) ;
+
+		BOOST_CHECK(model->empty()) ;
+		model->clear() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( review_without_an_earlier_reflect_refuses_empty_text )
+	{
+		model_iface_ptr model = empty_model() ;
+		memory_pointer mem = model->add_memory() ;
+		record_pointer rec = add_spam(mem) ;
+
+		BOOST_CHECK_EQUAL(review(rec->get_id(), L"", L"different"), E_FAIL) ;
+		BOOST_CHECK_EQUAL(review(rec->get_id() + 1, L"changed", L""), E_FAIL) ;
+
+		check_unchanged(mem, rec) ;
+		model->clear() ;
+	}
+
+	// Inactive memories aren't searched, but ReflectChanges writes to the first
+	// memory whether it is active or not, and so does this
+	BOOST_AUTO_TEST_CASE( review_without_an_earlier_reflect_uses_an_inactive_first_memory )
+	{
+		model_iface_ptr model = empty_model() ;
+		memory_pointer mem = model->add_memory() ;
+		record_pointer rec = add_spam(mem) ;
+		mem->set_active_off() ;
+
+		BOOST_CHECK_EQUAL(review(rec->get_id()), S_OK) ;
+
 		check_reviewed(mem, rec) ;
 		model->clear() ;
 	}
