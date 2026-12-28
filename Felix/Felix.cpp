@@ -222,6 +222,11 @@ int MainSub(HINSTANCE hInstance, LPTSTR lpstrCmdLine, int nCmdShow)
 	// run as main window
 	if(bRun)
 	{
+		// Before any COM client can make a record or a memory: until the main
+		// window loaded the preferences, they got the Windows user name (#175).
+		// Not app::get_app(): the window needs a message loop to be added first.
+		app::load_user_name( app::get_props() ) ;
+
 		_Module.StartMonitor();
 		HRESULT hRes = _Module.RegisterClassObjects(CLSCTX_LOCAL_SERVER, REGCLS_MULTIPLEUSE | REGCLS_SUSPENDED);
 		ATLASSERT( SUCCEEDED( hRes ) ) ;

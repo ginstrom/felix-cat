@@ -3,6 +3,9 @@
 #include "FelixApp.h"
 #include "query.h"
 #include "felix_factory.h"
+#include "string_logger.h"
+#include "memory_local.h"
+#include "record_local.h"
 
 // Defined in gloss_win_collection_test.cpp (uses the shared WindowWrapperFake)
 gloss_window_pointer make_gloss_window(app_props::props_ptr props, BOOL is_window) ;
@@ -1128,6 +1131,122 @@ BOOST_AUTO_TEST_SUITE( TestApp2ReviewTranslation )
 		BOOST_CHECK(std::find(app::get_app().m_sensing_variable.begin(), app::get_app().m_sensing_variable.end(), locked)
 			!= app::get_app().m_sensing_variable.end()) ;
 		model->clear() ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #175: a record or memory that a script made before Felix had a window got the
+// Windows user name, not the one in the preferences. Felix now loads the name
+// before it serves COM clients. These cases cover the loading; that start-up
+// does it before RegisterClassObjects is checked by running Felix.
+BOOST_AUTO_TEST_SUITE( TestLoadUserName )
+
+	using namespace mem_engine;
+
+	typedef boost::function< void( app_props::properties& ) > load_function ;
+
+	// The global preferences and record user name, put back afterwards
+	struct StartupState
+	{
+		app_props::props_ptr props ;
+		const wstring saved_preference ;
+		const wstring saved_record_name ;
+
+		StartupState() :
+			props(app::get_props()),
+			saved_preference(props->m_gen_props.get_user_name()),
+			saved_record_name(get_record_username())
+		{
+			// as at start-up in 3.1.2: nothing loaded yet
+			set_name(L"Windows user") ;
+			set_record_username(L"Windows user") ;
+		}
+		~StartupState()
+		{
+			set_name(saved_preference) ;
+			set_record_username(saved_record_name) ;
+		}
+		void set_name(const wstring name)
+		{
+			_tcscpy_s(props->m_gen_props.m_data.m_user_name, MAX_PATH, name.c_str()) ;
+		}
+	};
+
+	void saved_name_is_preference_user(app_props::properties &props)
+	{
+		_tcscpy_s(props.m_gen_props.m_data.m_user_name, MAX_PATH, L"Preference User") ;
+	}
+	void saved_name_is_empty(app_props::properties &props)
+	{
+		props.m_gen_props.m_data.m_user_name[0] = 0 ;
+	}
+	void load_fails(app_props::properties &)
+	{
+		throw except::CException( _T("the preferences folder is missing") ) ;
+	}
+	void load_fails_in_library(app_props::properties &)
+	{
+		throw std::runtime_error("disk not ready") ;
+	}
+
+	wstring new_record_creator()
+	{
+		record_pointer rec(new record_local) ;
+		return rec->get_creator() ;
+	}
+	wstring new_memory_creator(app_props::props_ptr props)
+	{
+		memory_local mem(props) ;
+		return mem.get_memory_info()->get_creator() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( new_records_get_the_preferences_name )
+	{
+		StartupState state ;
+
+		app::load_user_name(state.props, &saved_name_is_preference_user) ;
+
+		BOOST_CHECK(new_record_creator() == L"Preference User") ;
+	}
+	BOOST_AUTO_TEST_CASE( new_memories_get_the_preferences_name )
+	{
+		StartupState state ;
+
+		app::load_user_name(state.props, &saved_name_is_preference_user) ;
+
+		BOOST_CHECK(new_memory_creator(state.props) == L"Preference User") ;
+	}
+	// An empty name in the preferences is used as it is, as once a window was open
+	BOOST_AUTO_TEST_CASE( an_empty_preferences_name_is_used )
+	{
+		StartupState state ;
+
+		app::load_user_name(state.props, &saved_name_is_empty) ;
+
+		BOOST_CHECK(new_record_creator() == L"") ;
+		BOOST_CHECK(new_memory_creator(state.props) == L"") ;
+	}
+	BOOST_AUTO_TEST_CASE( a_failed_load_is_logged_and_keeps_the_name )
+	{
+		StartupState state ;
+		StringLoggerTester log ;
+
+		BOOST_CHECK_NO_THROW(app::load_user_name(state.props, &load_fails)) ;
+
+		BOOST_CHECK(log.has_text("Failed to load the preferences at start-up")) ;
+		BOOST_CHECK(log.has_text("the preferences folder is missing")) ;
+		BOOST_CHECK(new_record_creator() == L"Windows user") ;
+	}
+	BOOST_AUTO_TEST_CASE( a_failed_library_call_is_logged_too )
+	{
+		StartupState state ;
+		StringLoggerTester log ;
+
+		BOOST_CHECK_NO_THROW(app::load_user_name(state.props, &load_fails_in_library)) ;
+
+		BOOST_CHECK(log.has_text("Failed to load the preferences at start-up")) ;
+		BOOST_CHECK(log.has_text("disk not ready")) ;
+		BOOST_CHECK(new_record_creator() == L"Windows user") ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

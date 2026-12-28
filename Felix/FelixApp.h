@@ -18,4 +18,12 @@ public:
 	*/
 	static MemoryWindowFrame& get_app(void);
 
+	//! How load_user_name() reads the preferences
+	static void read_preferences( app_props::properties &props ) ;
+	/** Load the preferences and give new records the user name in them. For
+	*	start-up, before COM clients can make records and memories (#175).
+	*/
+	static void load_user_name( app_props::props_ptr props,
+		boost::function< void( app_props::properties& ) > load = &app::read_preferences ) ;
+
 };
