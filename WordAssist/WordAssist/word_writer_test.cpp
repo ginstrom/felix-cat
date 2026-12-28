@@ -120,6 +120,75 @@ namespace
 	} ;
 
 	typedef std::shared_ptr< fake_document > fake_document_ptr ;
+
+	//! What a Word range points to
+	struct fake_com_range
+	{
+		std::string fail ;	// the call that fails next
+		int selected ;
+		fake_com_range() : selected( 0 ) {}
+	} ;
+
+	struct fake_font_ref {} ;
+	writer_font_ptr wrap_word_font( const fake_font_ref & ) { return writer_font_ptr() ; }
+
+	//! Stands in for WordRange: copies share the COM object, and a failed call
+	//! drops only the pointer of the wrapper it was made on (WORD_CATCH)
+	struct fake_range
+	{
+		std::shared_ptr< fake_com_range > member ;
+
+		void call( const char *name )
+		{
+			if ( ! member )
+			{
+				throw _com_error( E_POINTER ) ;
+			}
+			if ( member->fail == name )
+			{
+				member->fail.clear() ;
+				member.reset() ;
+				throw _com_error( E_FAIL ) ;
+			}
+		}
+		fake_font_ref get_font() { call( "get_font" ) ; return fake_font_ref() ; }
+		void collapse_end() { call( "collapse_end" ) ; }
+		void put_text( const _bstr_t & ) { call( "put_text" ) ; }
+		void select() { call( "select" ) ; ++member->selected ; }
+	} ;
+
+	struct fake_word_selection
+	{
+		std::shared_ptr< fake_com_range > range ;
+		fake_word_selection() : range( new fake_com_range ) {}
+
+		fake_range get_range() { fake_range result ; result.member = range ; return result ; }
+		void put_text( const wstring & ) {}
+		void type_paragraph() {}
+		void type_text( const _bstr_t & ) {}
+	} ;
+
+	//! The adapter must still be able to select the inserted text, to write it again
+	void check_retry_after( const char *failing_call )
+	{
+		fake_word_selection selection ;
+		selection_writer_document< fake_word_selection, fake_range > document( selection ) ;
+		document.insert_text( L"text" ) ;
+		selection.range->fail = failing_call ;
+		if ( std::string( failing_call ) == "get_font" )
+		{
+			BOOST_CHECK_THROW( document.inserted_font(), _com_error ) ;
+		}
+		else
+		{
+			BOOST_CHECK_THROW( document.select_after_inserted(), _com_error ) ;
+		}
+		const int selected = selection.range->selected ;
+
+		BOOST_CHECK_NO_THROW( document.select_insert_start() ) ;
+
+		BOOST_CHECK_EQUAL( selected + 1, selection.range->selected ) ;
+	}
 }
 
 BOOST_AUTO_TEST_SUITE( word_writer_test )
@@ -129,6 +198,19 @@ BOOST_AUTO_TEST_SUITE( word_writer_test )
 		WordSelection selection ;
 		word_writer writer(selection) ;
 		BOOST_CHECK(writer.m_write_font_face) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( retry_after_the_font_of_the_inserted_text_fails )
+	{
+		check_retry_after( "get_font" ) ;
+	}
+	BOOST_AUTO_TEST_CASE( retry_after_collapsing_the_inserted_text_fails )
+	{
+		check_retry_after( "collapse_end" ) ;
+	}
+	BOOST_AUTO_TEST_CASE( retry_after_selecting_past_the_inserted_text_fails )
+	{
+		check_retry_after( "select" ) ;
 	}
 
 	// #101

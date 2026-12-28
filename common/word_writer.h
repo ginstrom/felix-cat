@@ -68,6 +68,50 @@ public:
 
 typedef std::shared_ptr< writer_document > writer_document_ptr ;
 
+writer_font_ptr wrap_word_font( const word_font_ptr &font ) ;
+
+//! writer_document over a Word selection. The types are WordSelection and
+//! WordRange; tests give stand-ins for them.
+template < class Selection, class Range >
+class selection_writer_document : public writer_document
+{
+	Selection	m_selection ;
+	Range		m_inserted ;
+public:
+	explicit selection_writer_document( const Selection &selection ) : m_selection( selection ) {}
+
+	writer_font_ptr selection_font()
+	{
+		Range range = m_selection.get_range() ;
+		return wrap_word_font( range.get_font() ) ;
+	}
+	void clear_selection() { m_selection.put_text( wstring() ) ; }
+	void insert_text( const wstring &text )
+	{
+		Range range = m_selection.get_range() ;
+		m_inserted = range ;
+
+		range.collapse_end() ;
+		range.put_text( text.c_str() ) ;
+	}
+	// A wrapper drops its pointer when a call fails, so these two call through a
+	// copy: select_insert_start still needs m_inserted to write the text again.
+	writer_font_ptr inserted_font()
+	{
+		Range range = m_inserted ;
+		return wrap_word_font( range.get_font() ) ;
+	}
+	void select_after_inserted()
+	{
+		Range range = m_inserted ;
+		range.collapse_end() ;
+		range.select() ;
+	}
+	void select_insert_start() { m_inserted.select() ; }
+	void type_paragraph() { m_selection.type_paragraph() ; }
+	void type_linebreak() { m_selection.type_text( _bstr_t(L"\n" ) ) ; }
+} ;
+
 class word_writer : public writer_interface  
 {
 public:

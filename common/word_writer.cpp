@@ -66,44 +66,15 @@ namespace
 		}
 	} ;
 
-	class word_selection_document : public writer_document
-	{
-		WordSelection	m_selection ;
-		WordRange		m_inserted ;
-	public:
-		explicit word_selection_document( const WordSelection &selection ) : m_selection( selection ) {}
+}
 
-		writer_font_ptr selection_font()
-		{
-			WordRange range = m_selection.get_range() ;
-			return writer_font_ptr( new word_font_adapter( range.get_font() ) ) ;
-		}
-		void clear_selection() { m_selection.put_text( wstring() ) ; }
-		void insert_text( const wstring &text )
-		{
-			WordRange range = m_selection.get_range() ;
-			m_inserted = range ;
-
-			range.collapse_end() ;
-			range.put_text( text.c_str() ) ;
-		}
-		writer_font_ptr inserted_font()
-		{
-			return writer_font_ptr( new word_font_adapter( m_inserted.get_font() ) ) ;
-		}
-		void select_after_inserted()
-		{
-			m_inserted.collapse_end() ;
-			m_inserted.select() ;
-		}
-		void select_insert_start() { m_inserted.select() ; }
-		void type_paragraph() { m_selection.type_paragraph() ; }
-		void type_linebreak() { m_selection.type_text( _bstr_t(L"\n" ) ) ; }
-	} ;
+writer_font_ptr wrap_word_font( const word_font_ptr &font )
+{
+	return writer_font_ptr( new word_font_adapter( font ) ) ;
 }
 
 word_writer::word_writer( const WordSelection &selection ) : 
-	m_document( new word_selection_document( selection ) ),
+	m_document( new selection_writer_document< WordSelection, WordRange >( selection ) ),
 	m_write_font_face( TRUE ),
 	m_write_font_color( TRUE ),
 	m_write_font_bold( TRUE ),
