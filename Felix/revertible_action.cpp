@@ -49,11 +49,13 @@ namespace action
 	{
 		using namespace mem_engine;
 		m_new->clear_memory() ;
+		std::vector<record_pointer> records ;
 		FOREACH(const backup_type &backup, backups)
 		{
 			copy_record(backup.second, backup.first) ;
-			m_new->restore_record(backup.first) ;
+			records.push_back(backup.first) ;
 		}
+		m_new->restore_records(records) ;
 		mem_engine::copy_mem_info(m_old, m_new) ;
 	}
 
@@ -123,10 +125,7 @@ namespace action
 				m_new->add_record(rec) ;
 			}
 			// last, so that a changed record with the same text isn't refused
-			FOREACH(record_pointer rec, left)
-			{
-				m_new->restore_record(rec) ;
-			}
+			m_new->restore_records(left) ;
 		}
 		catch (...)
 		{

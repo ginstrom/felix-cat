@@ -279,9 +279,20 @@ public:
 	virtual bool add_record(record_pointer record) = 0;
 	//! Puts a record back exactly as it was, for Undo: unlike add_record(), it keeps a
 	//! record whose source or translation is empty, and one whose text another record
-	//! has. Keeps its ID unless that's 0 or used. Returns false if the memory is locked.
-	//! Memories that don't override it use add_record().
+	//! has. Keeps its ID unless that's 0 or a record in the memory has it now. Returns
+	//! false if the memory is locked. Memories that don't override it use add_record().
 	virtual bool restore_record(record_pointer record) { return add_record(record) ; }
+	//! Restores several records. Use this for more than one: it looks through the
+	//! memory only once.
+	virtual bool restore_records(const std::vector<record_pointer> &records)
+	{
+		bool restored = true ;
+		for (size_t i = 0 ; i < records.size() ; ++i)
+		{
+			restored = restore_record(records[i]) && restored ;
+		}
+		return restored ;
+	}
 	virtual record_pointer add_by_id(size_t recid, const wstring source, const wstring trans) = 0 ;
 
 	virtual bool erase( const record_pointer record ) = 0;

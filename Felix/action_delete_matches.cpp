@@ -15,10 +15,16 @@ namespace action
 
 	void ActionDeleteMatches::undo()
 	{
+		// Restore each memory's records together (#124)
+		std::map<size_t, std::vector<record_pointer> > deleted ;
 		FOREACH(search_match_ptr match, m_matches)
 		{
-			memory_pointer mem = m_controller->get_memory_by_id(match->get_memory_id()) ;
-			mem->add_record(match->get_record()) ;
+			deleted[match->get_memory_id()].push_back(match->get_record()) ;
+		}
+		typedef std::pair<const size_t, std::vector<record_pointer> > memory_records ;
+		FOREACH(const memory_records &entry, deleted)
+		{
+			m_controller->get_memory_by_id(entry.first)->restore_records(entry.second) ;
 		}
 	}
 

@@ -149,26 +149,49 @@ namespace mem_engine
 	// because another one has the same text, and doesn't change its context.
 	bool memory_local::restore_record( record_pointer record )
 	{
+		return restore_records( std::vector<record_pointer>( 1, record ) ) ;
+	}
+
+	bool memory_local::restore_records( const std::vector<record_pointer> &records )
+	{
 		if ( m_header.is_locked() )
 		{
 			return false ;
 		}
-		record->set_cmp_maker( &m_cmp_maker ) ;
-		// Any free key will do: find_stored() doesn't rely on the key.
-		key_type key = get_key( record ) ;
-		while ( m_records.find( key ) != m_records.end() )
+		// Which record has each ID now. A deleted record's ID is still in m_ids, so
+		// that no new record gets it, but its own record can have it back (#124).
+		std::map<size_t, record_pointer> holders ;
+		FOREACH( record_pointer record, m_records | ad::map_values )
 		{
-			key.second += L' ' ;
+			holders[record->get_id()] = record ;
 		}
-		m_records[key] = record ;
 
-		const size_t recid = record->get_id() ;
-		if ( ! recid || m_ids.find( recid ) != m_ids.end() )
+		FOREACH( record_pointer record, records )
 		{
-			record->set_id( get_next_id() ) ;
+			const size_t recid = record->get_id() ;
+			auto holder = holders.find( recid ) ;
+			const bool is_used = holder != holders.end() ;
+			if ( is_used && holder->second == record )
+			{
+				continue ;	// already restored
+			}
+			record->set_cmp_maker( &m_cmp_maker ) ;
+			// Any free key will do: find_stored() doesn't rely on the key.
+			key_type key = get_key( record ) ;
+			while ( m_records.find( key ) != m_records.end() )
+			{
+				key.second += L' ' ;
+			}
+			m_records[key] = record ;
+
+			if ( ! recid || is_used )
+			{
+				record->set_id( get_next_id() ) ;
+			}
+			m_ids.insert( record->get_id() ) ;
+			holders[record->get_id()] = record ;
+			make_dirty() ;
 		}
-		m_ids.insert( record->get_id() ) ;
-		make_dirty() ;
 		return true ;
 	}
 

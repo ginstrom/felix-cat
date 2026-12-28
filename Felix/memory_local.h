@@ -52,6 +52,7 @@ namespace mem_engine
 		  // TranslationMemory
 		  bool add_record(record_pointer record) ;
 		  bool restore_record(record_pointer record) ;
+		  bool restore_records(const std::vector<record_pointer> &records) ;
 
 		  void perform_add( key_type &key, record_pointer record );
 		  bool should_add(key_type &key, record_pointer record);
