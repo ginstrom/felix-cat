@@ -1916,13 +1916,16 @@ void GlossaryWindowFrame::load_history()
 	std::copy(history_props->m_loaded_gloss.begin(), history_props->m_loaded_gloss.end(), std::back_inserter(items)) ;
 	std::reverse(items.begin(), items.end()) ;
 
+	CString failed ;
+	bool main_failed = false ;
 	FOREACH(wstring filename, items)
 	{
 		TRACE(filename) ;
 		// one bad file must not stop the others (#218)
+		bool loaded = false ;
 		try
 		{
-			load(filename.c_str(), false) ;
+			loaded = load(filename.c_str(), false) ;
 		}
 		catch (CException& e)
 		{
@@ -1943,6 +1946,16 @@ void GlossaryWindowFrame::load_history()
 			{
 				this->FlashWindow(FALSE) ;
 			}
+		}
+		if ( ! loaded )
+		{
+			if ( ! failed.IsEmpty() )
+			{
+				failed += _T(", ") ;
+			}
+			failed += file::name( filename.c_str() ).file_name() ;
+			// the MAIN glossary is loaded last
+			main_failed = main_failed || filename == items.back() ;
 		}
 	}
 
@@ -1976,6 +1989,29 @@ void GlossaryWindowFrame::load_history()
 		}
 	}
 	set_window_title() ;
+
+	// Said once, after everything else has put its own message in the status bar
+	if ( ! failed.IsEmpty() )
+	{
+		CString message = get_load_failure_msg( failed ) ;
+		// another glossary is now MAIN, so new entries go there
+		if ( main_failed && ! m_model->empty() )
+		{
+			message += _T("  ") ;
+			message += R2TS( IDS_MAIN ) ;
+			message += _T(": ") ;
+			memory_pointer main = m_model->get_first_memory() ;
+			if ( main->is_local() )
+			{
+				message += file::name( main->get_location() ).file_name() ;
+			}
+			else
+			{
+				message += main->get_location() ;
+			}
+		}
+		user_feedback( message ) ;
+	}
 }
 
 void GlossaryWindowFrame::save_prefs()

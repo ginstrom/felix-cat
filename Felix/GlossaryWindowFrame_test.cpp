@@ -1140,6 +1140,56 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryFrameForeignSaveCancel )
 		BOOST_CHECK_NO_THROW(gloss.load_history()) ;
 
 		BOOST_CHECK_EQUAL(2u, gloss.m_model->size()) ;
+		const wstring status = static_cast<LPCWSTR>(gloss.m_status_text) ;
+		BOOST_CHECK(status.find(L"bad.fgloss") != wstring::npos) ;
+		// MAIN loaded, so there is nothing to say about it
+		BOOST_CHECK(status.find(L"first.fgloss") == wstring::npos) ;
+	}
+	// The next glossary becomes MAIN: the message must say which
+	BOOST_AUTO_TEST_CASE( bad_main_glossary_is_named_with_the_new_main )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		const CString bad = temp.write_file(_T("bad.fgloss"), "", 0) ;
+		const CString second = save_glossary(temp, _T("second.fgloss")) ;
+		const CString third = save_glossary(temp, _T("third.fgloss")) ;
+		ForeignSaveGlossary gloss(props) ;
+		std::vector<wstring> &history = props->m_history_props.m_loaded_gloss ;
+		history.clear() ;
+		history.push_back(static_cast<LPCWSTR>(bad)) ;
+		history.push_back(static_cast<LPCWSTR>(second)) ;
+		history.push_back(static_cast<LPCWSTR>(third)) ;
+		props->m_history_props.m_loaded_remote_gloss.clear() ;
+
+		gloss.load_history() ;
+
+		BOOST_REQUIRE_EQUAL(2u, gloss.m_model->size()) ;
+		const wstring status = static_cast<LPCWSTR>(gloss.m_status_text) ;
+		BOOST_CHECK(status.find(L"bad.fgloss") != wstring::npos) ;
+		BOOST_CHECK(status.find(L"second.fgloss") != wstring::npos) ;
+		BOOST_CHECK(status.find(L"third.fgloss") == wstring::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( all_bad_history_entries_are_named_once )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		const CString first = save_glossary(temp, _T("first.fgloss")) ;
+		const CString bad1 = temp.write_file(_T("bad1.fgloss"), "", 0) ;
+		const CString bad2 = temp.write_file(_T("bad2.fgloss"), "", 0) ;
+		ForeignSaveGlossary gloss(props) ;
+		std::vector<wstring> &history = props->m_history_props.m_loaded_gloss ;
+		history.clear() ;
+		history.push_back(static_cast<LPCWSTR>(first)) ;
+		history.push_back(static_cast<LPCWSTR>(bad1)) ;
+		history.push_back(static_cast<LPCWSTR>(bad2)) ;
+		props->m_history_props.m_loaded_remote_gloss.clear() ;
+
+		gloss.load_history() ;
+
+		const wstring status = static_cast<LPCWSTR>(gloss.m_status_text) ;
+		BOOST_CHECK(status.find(L"bad1.fgloss") != wstring::npos) ;
+		BOOST_CHECK(status.find(L"bad2.fgloss") != wstring::npos) ;
+		BOOST_CHECK(status.find(L"first.fgloss") == wstring::npos) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()
