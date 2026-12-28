@@ -185,27 +185,9 @@ void word_writer::write_text(const wstring &text)
 void word_writer::apply_paragraph()
 {
 	// The saved names go with this paragraph's style, and the next style may
-	// differ (after a heading). Give the cursor its own font back, so that a
-	// paragraph of the same style doesn't keep a tagged one, and forget them.
-	if ( m_untagged_face_saved )
-	{
-		try
-		{
-			m_document->selection_font()->set_face_names( m_untagged_face ) ;
-		}
-		catch (CException& e)
-		{
-			logging::log_warn("Failed to restore the font before a new paragraph") ;
-			logging::log_exception(e) ;
-		}
-		catch (_com_error& ce)
-		{
-			logging::log_warn("Failed to restore the font before a new paragraph") ;
-			logging::log_exception(ce) ;
-		}
-		m_untagged_face_saved = false ;
-	}
-
+	// differ (after a heading), so forget them. There is no font to put back:
+	// Word doesn't carry a tagged font into the new paragraph (#101).
+	m_untagged_face_saved = false ;
 	m_document->type_paragraph() ;
 }
 

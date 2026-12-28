@@ -106,8 +106,8 @@ namespace
 		bool mixed_selection ;
 		std::vector< fake_run > runs ;
 		std::vector< wstring > faces_set ;
-		//! Set when Enter changes the style, as after a heading: the new paragraph's format
-		std::shared_ptr< fake_format > next_style ;
+		//! What text in a new paragraph gets: its style's format
+		fake_format after_enter ;
 		fake_failure failure ;
 		int selected_run ;
 
@@ -138,21 +138,17 @@ namespace
 			failure.check( "inserted_font" ) ;
 			return writer_font_ptr( new fake_font( runs.back().format, faces_set, failure ) ) ;
 		}
+		// Not covered: in Word, if Select fails after Collapse has succeeded, the
+		// retry selects the point after the text and writes the piece twice, as in
+		// 3.1.2. This fake fails before anything is collapsed.
 		void select_after_inserted()
 		{
 			failure.check( "select_after_inserted" ) ;
 			cursor = runs.back().format ;
 		}
 		void select_insert_start() { selected_run = static_cast< int >( runs.size() ) - 1 ; }
-		// Word keeps the cursor's formatting, unless the style changes
-		void type_paragraph()
-		{
-			if ( next_style )
-			{
-				cursor = *next_style ;
-				next_style.reset() ;
-			}
-		}
+		// As Word 16 behaves: a font set on the text doesn't follow into the new paragraph
+		void type_paragraph() { cursor = after_enter ; }
 		void type_linebreak() {}
 
 		wstring text() const
@@ -435,8 +431,7 @@ BOOST_AUTO_TEST_SUITE( word_writer_test )
 	{
 		fake_document_ptr document( new fake_document ) ;
 		document->cursor.ascii = L"+Headings" ;
-		document->next_style.reset( new fake_format ) ;
-		document->next_style->ascii = L"+Body" ;
+		document->after_enter.ascii = L"+Body" ;
 		word_writer writer( document ) ;
 
 		writer.write_html( L"<FONT FACE=\"Courier New\">a</FONT>b<P>c" ) ;
@@ -447,13 +442,24 @@ BOOST_AUTO_TEST_SUITE( word_writer_test )
 	{
 		fake_document_ptr document( new fake_document ) ;
 		document->cursor.ascii = L"+Headings" ;
-		document->next_style.reset( new fake_format ) ;
-		document->next_style->ascii = L"+Body" ;
+		document->after_enter.ascii = L"+Body" ;
 		word_writer writer( document ) ;
 
 		writer.write_html( L"<FONT FACE=\"Courier New\">a</FONT><P><FONT FACE=\"Arial\">c</FONT>d" ) ;
 
 		BOOST_CHECK( document->faces() == L"a{Courier New}c{Arial}d{+Body}" ) ;
+	}
+	// Word starts the paragraph without the tagged font, so the writer has nothing
+	// to set at the break
+	BOOST_AUTO_TEST_CASE( a_paragraph_break_sets_no_font )
+	{
+		fake_document_ptr document( new fake_document ) ;
+		word_writer writer( document ) ;
+
+		writer.write_html( L"<FONT FACE=\"Courier New\">a</FONT><P>" ) ;
+
+		BOOST_REQUIRE_EQUAL( 1u, document->faces_set.size() ) ;
+		BOOST_CHECK( document->faces_set[0] == L"Courier New" ) ;
 	}
 	BOOST_AUTO_TEST_CASE( font_tag_right_before_a_paragraph_of_the_same_style )
 	{
