@@ -164,6 +164,8 @@ wstring CTMXWriter::get_segment(const wstring  text)
 	wc_reader reader ;
 
 	wstring localtmp(text) ;
+	// The reader takes a NUL as the end of the text, and XML doesn't allow one (#141)
+	localtmp.erase(std::remove(localtmp.begin(), localtmp.end(), L'\0'), localtmp.end()) ;
 	boost::replace_all(localtmp, L" & ", L" &amp; ") ;
 	boost::replace_all(localtmp, L"< ", L"&lt; ") ;
 	reader.set_buffer( localtmp.c_str() ) ;

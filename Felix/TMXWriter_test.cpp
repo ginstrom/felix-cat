@@ -479,4 +479,35 @@ BOOST_AUTO_TEST_SUITE( test_tmx_supplementary_chars )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+BOOST_AUTO_TEST_SUITE( test_tmx_embedded_nul )
+
+	using namespace app_props ;
+
+	BOOST_AUTO_TEST_CASE( text_after_a_nul_is_kept )
+	{
+		CMockListener dummy ;
+		CTMXWriter tmx_writer(static_cast< CProgressListener* >(&dummy), get_props(), L"me") ;
+		const wstring text(L"abc\0def &amp; g\0", 16) ;
+		BOOST_CHECK_EQUAL("abcdef &amp; g", string2string(tmx_writer.get_segment(text))) ;
+	}
+	BOOST_AUTO_TEST_CASE( text_after_a_nul_between_tags_is_kept )
+	{
+		CMockListener dummy ;
+		CTMXWriter tmx_writer(static_cast< CProgressListener* >(&dummy), get_props(), L"me") ;
+		const wstring text(L"<b>a\0b</b>c\0d", 13) ;
+		BOOST_CHECK_EQUAL("<bpt i=\"1\" x=\"1\">&lt;b&gt;</bpt>ab<ept i=\"1\">&lt;/b&gt;</ept>cd",
+			string2string(tmx_writer.get_segment(text))) ;
+	}
+	BOOST_AUTO_TEST_CASE( record_with_a_nul )
+	{
+		CMockListener dummy ;
+		CTMXWriter tmx_writer(static_cast< CProgressListener* >(&dummy), get_props(), L"me") ;
+		mem_engine::record_pointer rec(new mem_engine::record_local()) ;
+		rec->set_source(wstring(L"sp\0am", 5)) ;
+		rec->set_trans(wstring(L"e\0gg", 4)) ;
+		BOOST_CHECK_EQUAL("spam|egg", string2string(tmx_writer.make_tu(rec, L"{$srcseg}|{$transseg}"))) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif
