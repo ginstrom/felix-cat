@@ -1,7 +1,5 @@
 #pragma once
 
-#include <algorithm>
-
 // Names in .ftm and TMX files (#226)
 namespace xml_names
 {
@@ -11,15 +9,62 @@ namespace xml_names
 		return name.find_first_of(L"&<") != wstring::npos || name.find(L"]]>") != wstring::npos ;
 	}
 
-	//! The text of the element that holds `name`: CDATA only if the name needs it
+	//! Whether the text at `pos`, just after a "<", is a tag that .ftm readers look for
+	inline bool is_format_tag(const wstring &name, size_t pos)
+	{
+		if (pos < name.size() && name[pos] == L'/')
+		{
+			++pos ;
+		}
+		// "<record" covers <record> and <records>; the extra strings have an attribute
+		if (name.compare(pos, 6, L"record") == 0 || name.compare(pos, 7, L"string ") == 0)
+		{
+			return true ;
+		}
+		const wchar_t *const tags[] = {
+			L"memory>", L"head>", L"id>", L"source>", L"trans>", L"context>", L"creator>", L"modified_by>",
+			L"reliability>", L"validated>", L"ref_count>", L"date_created>", L"last_modified>", L"created>",
+			L"modified>", L"created_on>", L"modified_on>", L"field>", L"client>", L"source_language>",
+			L"target_language>", L"creation_tool>", L"creation_tool_version>", L"num_records>", L"locked>",
+			L"is_memory>", L"extra_strings>", L"string>" } ;
+		for (const wchar_t *tag : tags)
+		{
+			if (name.compare(pos, wcslen(tag), tag) == 0)
+			{
+				return true ;
+			}
+		}
+		return false ;
+	}
+
+	//! The text of the element that holds `name`: CDATA only if the name needs it.
+	//! The file is searched for its tags, so none of them may appear in a name:
+	//! the section ends after the "<" and another takes the rest. Other names stay
+	//! in one section, which is all that 3.1.2 reads.
 	inline wstring element_text(const wstring &name)
 	{
 		if (! needs_cdata(name))
 		{
 			return name ;
 		}
-		// A CDATA section can't hold "]]>", so it's split between two sections
-		return L"<![CDATA[" + boost::replace_all_copy(name, L"]]>", L"]]]]><![CDATA[>") + L"]]>" ;
+		const wstring split = L"]]><![CDATA[" ;
+		wstring text = L"<![CDATA[" ;
+		for (size_t i = 0 ; i < name.size() ; ++i)
+		{
+			// a CDATA section can't hold "]]>"
+			if (name.compare(i, 3, L"]]>") == 0)
+			{
+				text += L"]]" + split + L">" ;
+				i += 2 ;
+				continue ;
+			}
+			text += name[i] ;
+			if (name[i] == L'<' && is_format_tag(name, i + 1))
+			{
+				text += split ;
+			}
+		}
+		return text + L"]]>" ;
 	}
 
 	//! True if `xml` is nothing but CDATA sections; `text` gets what they hold
@@ -46,93 +91,6 @@ namespace xml_names
 
 		text = held ;
 		return true ;
-	}
-
-	inline const char *find_text(const char *text, const char *what) { return strstr(text, what) ; }
-	inline const wchar_t *find_text(const wchar_t *text, const wchar_t *what) { return wcsstr(text, what) ; }
-
-	//! The first `what` in `text` that isn't inside a CDATA section, or NULL.
-	//! A name can hold the tags that the file is searched for.
-	template <class CHAR_T>
-	const CHAR_T *find_outside_cdata(const CHAR_T *text, const CHAR_T *what,
-		const CHAR_T *cdata_start, const CHAR_T *cdata_end)
-	{
-		for (;;)
-		{
-			const CHAR_T *found = find_text(text, what) ;
-			if (! found)
-			{
-				return NULL ;
-			}
-			// only a section that starts before `found` matters, and the text
-			// past `found` may not end in a NUL
-			const CHAR_T *section = std::search(text, found, cdata_start, cdata_start + 9) ;
-			if (section == found)
-			{
-				return found ;
-			}
-			const CHAR_T *close = find_text(section, cdata_end) ;
-			if (! close) // not a section: an older version wrote a name with this text
-			{
-				return found ;
-			}
-			text = close + 3 ;
-		}
-	}
-	inline const char *find_outside_cdata(const char *text, const char *what)
-	{
-		return find_outside_cdata<char>(text, what, "<![CDATA[", "]]>") ;
-	}
-	inline const wchar_t *find_outside_cdata(const wchar_t *text, const wchar_t *what)
-	{
-		return find_outside_cdata<wchar_t>(text, what, L"<![CDATA[", L"]]>") ;
-	}
-
-	//! The end tag of the element whose value starts at `value`, or NULL.
-	//! A name in CDATA can hold the end tag itself.
-	inline const wchar_t *find_value_end(const wchar_t *value, const wchar_t *end_tag)
-	{
-		const wchar_t *pos = value ;
-		while (wcsncmp(pos, L"<![CDATA[", 9) == 0)
-		{
-			const wchar_t *close = wcsstr(pos, L"]]>") ;
-			if (! close)
-			{
-				break ;
-			}
-			pos = close + 3 ;
-			if (wcsncmp(pos, end_tag, wcslen(end_tag)) == 0)
-			{
-				return pos ;
-			}
-		}
-		// not CDATA through to the end tag: an older version wrote the text as it was
-		return wcsstr(value, end_tag) ;
-	}
-
-	//! The </record> that ends the record starting at `record`, or NULL
-	inline const wchar_t *find_record_end(const wchar_t *record)
-	{
-		const wchar_t *const names[][2] = {
-			{ L"<creator>", L"</creator>" },
-			{ L"<modified_by>", L"</modified_by>" } } ;
-
-		const wchar_t *end = wcsstr(record, L"</record>") ;
-		for (size_t i = 0 ; end && i < 2 ; ++i)
-		{
-			const wchar_t *start_tag = names[i][0] ;
-			const wchar_t *open = std::search(record, end, start_tag, start_tag + wcslen(start_tag)) ;
-			if (open == end)
-			{
-				continue ;
-			}
-			const wchar_t *value_end = find_value_end(open + wcslen(start_tag), names[i][1]) ;
-			if (value_end && value_end > end)
-			{
-				end = wcsstr(value_end, L"</record>") ;
-			}
-		}
-		return end ;
 	}
 
 	//! `name` as a TMX attribute value

@@ -13,7 +13,6 @@
 #include <fstream>
 #include <msxml6.h>
 #include "test_temp_dir.h"
-#include "xml_names.h"
 
 
 BOOST_AUTO_TEST_SUITE( TestMemoryMapRecords )
@@ -2246,15 +2245,41 @@ BOOST_AUTO_TEST_SUITE( test_names_with_markup_in_ftm )
 	{
 		check_names_round_trip(L"a]]></record></creator>b") ;
 	}
-	// an older version wrote names as they were
-	BOOST_AUTO_TEST_CASE( old_name_with_cdata_start_does_not_join_records )
+	// Records with a damaged or missing name element don't take in the ones after them
+	namespace
 	{
-		const std::wstring first =
-			L"<record><source><![CDATA[spam]]></source><creator><![CDATA[x</creator></record>" ;
-		const std::wstring text = first +
-			L"<record><source><![CDATA[two]]></source><creator><![CDATA[a&b]]></creator></record>" ;
+		void check_records_after(const std::string &first_record, const size_t loaded)
+		{
+			TestTempDir temp ;
+			const std::string text =
+				"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<memory>\r\n<head>\r\n<num_records>3</num_records>\r\n</head>\r\n\r\n"
+				"<records>\r\n" + first_record +
+				"<record>\n  <id>2</id>\n  <source><![CDATA[two]]></source>\n  <trans><![CDATA[deux]]></trans>\n"
+				"  <creator><![CDATA[a&b]]></creator>\n  <modified_by><![CDATA[a&b]]></modified_by>\n</record>\n"
+				"<record>\n  <id>3</id>\n  <source><![CDATA[three]]></source>\n  <trans><![CDATA[trois]]></trans>\n"
+				"  <creator>c</creator>\n  <modified_by>c</modified_by>\n</record>\n"
+				"</records>\r\n</memory>" ;
+			const CString path = temp.write_file(_T("damaged.ftm"), text.c_str(), text.size()) ;
 
-		BOOST_CHECK(xml_names::find_record_end(text.c_str()) == text.c_str() + first.size() - 9) ;
+			memory_local mem(app_props::get_props()) ;
+			BOOST_CHECK(mem.load(path)) ;
+			BOOST_CHECK_EQUAL(loaded, mem.size()) ;
+		}
+		const std::string first_texts =
+			"<record>\n  <id>1</id>\n  <source><![CDATA[spam]]></source>\n  <trans><![CDATA[egg]]></trans>\n" ;
+	}
+	BOOST_AUTO_TEST_CASE( name_without_end_tag_does_not_join_records )
+	{
+		check_records_after(first_texts + "  <creator>Bob</record>\n", 3u) ;
+	}
+	BOOST_AUTO_TEST_CASE( name_with_damaged_end_tag_does_not_join_records )
+	{
+		check_records_after(first_texts + "  <creator>Bob</creator >\n</record>\n", 3u) ;
+	}
+	BOOST_AUTO_TEST_CASE( creator_tag_in_text_does_not_join_records )
+	{
+		check_records_after("<record>\n  <id>1</id>\n  <source><![CDATA[set <creator> here]]></source>\n"
+			"  <trans><![CDATA[egg]]></trans>\n</record>\n", 3u) ;
 	}
 	BOOST_AUTO_TEST_CASE( old_file_with_unescaped_names_still_loads )
 	{

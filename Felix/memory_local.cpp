@@ -3,7 +3,6 @@
 #include "logging.h"
 #include "record_local.h"
 #include "input_device_file.h"
-#include "xml_names.h"
 
 namespace mem_engine
 {
@@ -906,19 +905,20 @@ namespace mem_engine
 	{
 		this->get_memory_info()->set_count( -1 ) ;
 
-		// A name in CDATA can hold these tags (#226)
-		const char *text_start = xml_names::find_outside_cdata( raw_text, "<head>" ) ;
-		if (! text_start)
-		{
-			return ;
-		}
-		text_start += strlen( "<head>" ) ;
+		textstream_reader< char > reader ;
+		reader.set_buffer(raw_text) ;
 
-		const char *text_end = xml_names::find_outside_cdata( text_start, "</head>" ) ;
-		if (! text_end)
+		if (! reader.find( "<head>", true ))
 		{
 			return ;
 		}
+		const textstream_reader< char >::bookmark_type text_start = reader.get_current_pos() ;
+
+		if (! reader.find( "</head>", false ))
+		{
+			return ;
+		}
+		const textstream_reader< char >::bookmark_type text_end = reader.get_current_pos() ;
 
 		const string text(text_start, text_end) ;
 		const UINT code_page = get_correct_encoding(raw_text, file_len) ;
@@ -936,13 +936,10 @@ namespace mem_engine
 
 		CXml2RecordConverter converter  ;
 
-		// not one that's in a name in the header (#226)
-		const wchar_t *records = xml_names::find_outside_cdata( reader.get_current_pos(), L"<records" ) ;
-		if ( ! records )
+		if ( ! reader.find( L"<records", true ) )
 		{
 			throw except::CException( IDS_CORRUPT_FILE ) ;
 		}
-		reader.set_pos( records + wcslen( L"<records" ) ) ;
 
 		while ( reader.find( L"<record", true ) )
 		{
@@ -951,12 +948,6 @@ namespace mem_engine
 				// we don't make this a bookmark type because we are
 				// going to assign to it (bookmark type is const)
 				LPWSTR bookmark_start = (LPWSTR)reader.get_current_pos() ;
-				// a name can hold the tag (#226)
-				const wchar_t *record_end = xml_names::find_record_end( bookmark_start ) ;
-				if ( record_end )
-				{
-					reader.set_pos( record_end ) ;
-				}
 				if ( ! reader.find( L"</record>", true ) )
 				{
 					throw except::CBadRecordException( IDS_CORRUPT_FILE ) ;

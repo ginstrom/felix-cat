@@ -320,18 +320,17 @@ namespace mem_engine
 
 		wstring header_field ;
 
-		// a name in CDATA can hold the tag being looked for
-		reader.rewind() ;
-		const wchar_t *start = xml_names::find_outside_cdata( reader.get_current_pos(), start_tag.c_str() ) ;
-		if( start )
+		reader.find( start_tag.c_str(), true ) ;
+		if( reader.empty() == false )
 		{
-			start += start_tag.size() ;
-			const wchar_t *end = xml_names::find_outside_cdata( start, end_tag.c_str() ) ;
-			if( end )
-			{
-				header_field.append( start, end ) ;
-			}
+			wc_reader::bookmark_type start = reader.get_current_pos() ;
+			reader.find( end_tag.c_str(), false ) ;
+			wc_reader::bookmark_type end = reader.get_current_pos() ;
+
+			header_field.append( start, end ) ;
 		}
+
+		reader.rewind() ;
 
 		return header_field ;
 	}

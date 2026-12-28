@@ -367,23 +367,16 @@ wstring CXml2RecordConverter::PlainTextNode( const _bstr_t &EndTag )
 	// start of record
 	const bookmark_type bookmark_start = m_parser.get_current_pos() ;
 	ATLASSERT( bookmark_start != NULL ) ;
-	// end tag
-	// end of record
-	const wchar_t *end = xml_names::find_value_end( bookmark_start, static_cast<const wchar_t*>(EndTag) ) ;
-	if ( end )
-	{
-		m_parser.set_pos( end ) ;
-	}
-	ATLVERIFY( m_parser.find( EndTag, false ) ) ;
+	// end of record. A damaged file can lack the end tag; the value is then empty,
+	// and the rest of the file still loads.
+	m_parser.find( EndTag, false ) ;
 	const bookmark_type bookmark_end = m_parser.get_current_pos() ;
 	ATLASSERT( bookmark_end != NULL ) ;
 	// text for this record
 	const wstring record_text( bookmark_start, bookmark_end ) ;
 
 	// parse to end of tag
-	ATLVERIFY( m_parser.find( EndTag, true ) ) ;
-
-	ATLASSERT( record_text.empty() == false ) ;
+	m_parser.find( EndTag, true ) ;
 
 	// is it a CDATA node?
 	return strip_if_needed(record_text) ;

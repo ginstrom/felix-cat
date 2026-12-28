@@ -295,28 +295,44 @@ BOOST_AUTO_TEST_SUITE( memory_header_test_case )
 		BOOST_CHECK_EQUAL(string2string(header.get_creator()), "Smith & Co") ;
 		BOOST_CHECK_EQUAL(string2string(header.get_modified_by()), "<x>]]>") ;
 	}
+	// the tags of the file format never appear in the file, even inside CDATA
+	BOOST_AUTO_TEST_CASE( element_text_splits_the_tags_of_the_file_format )
+	{
+		const wchar_t *const tags[] = { L"<record>", L"</record>", L"<records>", L"<record", L"</records>",
+			L"<head>", L"</head>", L"<creator>", L"</creator>", L"<modified_by>", L"</modified_by>",
+			L"<client>", L"</client>", L"<num_records>", L"<is_memory>", L"<locked>", L"<field>",
+			L"<source_language>", L"<target_language>", L"<created_on>", L"<modified_on>",
+			L"<creation_tool>", L"<creation_tool_version>", L"<extra_strings>", L"<string name=\"x\">" } ;
+		for (const wchar_t *tag : tags)
+		{
+			const wstring name = L"a" + wstring(tag) + L"b" ;
+			const wstring text = xml_names::element_text(name) ;
+			BOOST_CHECK_MESSAGE(text.find(tag) == wstring::npos, string2string(text)) ;
+			wstring read ;
+			BOOST_CHECK(xml_names::read_cdata(text, read)) ;
+			BOOST_CHECK_EQUAL(string2string(name), string2string(read)) ;
+		}
+		BOOST_CHECK_EQUAL("<![CDATA[a<]]><![CDATA[/creator>b]]>", string2string(xml_names::element_text(L"a</creator>b"))) ;
+	}
+	// 3.1.2 reads only the first section, so other names must stay in one
+	BOOST_AUTO_TEST_CASE( element_text_keeps_other_names_in_one_section )
+	{
+		BOOST_CHECK_EQUAL("<![CDATA[Smith & Co <x>]]>", string2string(xml_names::element_text(L"Smith & Co <x>"))) ;
+		// the readers match tags case-sensitively
+		BOOST_CHECK_EQUAL("<![CDATA[<Creator></RECORD><heading>]]>", string2string(xml_names::element_text(L"<Creator></RECORD><heading>"))) ;
+	}
 	BOOST_AUTO_TEST_CASE( read_header_ignores_tags_inside_a_name )
 	{
+		mem_engine::memory_header written ;
+		written.set_creator(L"<client>x</client></head>") ;
+		written.set_client(L"Acme") ;
+		OutputDeviceFake device ;
+		written.write_header(&device) ;
+
 		mem_engine::memory_header header ;
-		header.read_header(L"<head>\n<creator><![CDATA[<client>x</client>]]></creator>\n<client>Acme</client>\n</head>") ;
-		BOOST_CHECK_EQUAL(string2string(header.get_creator()), "<client>x</client>") ;
+		header.read_header(device.m_value.c_str()) ;
+
+		BOOST_CHECK_EQUAL(string2string(header.get_creator()), "<client>x</client></head>") ;
 		BOOST_CHECK_EQUAL(string2string(header.get_client()), "Acme") ;
-	}
-	// The text searched can be a mapped file with no NUL after it
-	BOOST_AUTO_TEST_CASE( find_outside_cdata_stops_at_the_tag )
-	{
-		SYSTEM_INFO info ;
-		::GetSystemInfo(&info) ;
-		const size_t page = info.dwPageSize ;
-		char *text = static_cast<char*>(::VirtualAlloc(NULL, page * 2, MEM_COMMIT, PAGE_READWRITE)) ;
-		BOOST_REQUIRE(text != NULL) ;
-		DWORD old_protection = 0 ;
-		BOOST_REQUIRE(::VirtualProtect(text + page, page, PAGE_NOACCESS, &old_protection)) ;
-		memset(text, 'x', page) ;
-		memcpy(text, "<head></head>", 13) ;
-
-		BOOST_CHECK(xml_names::find_outside_cdata(static_cast<const char*>(text), "</head>") == text + 6) ;
-
-		::VirtualFree(text, 0, MEM_RELEASE) ;
 	}
 BOOST_AUTO_TEST_SUITE_END()
