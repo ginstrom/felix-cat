@@ -56,6 +56,17 @@ LRESULT CConnectionDlg::OnOK( WORD wID )
 {
 	SENSE("OnOK") ;
 
+	// The login setting is kept only when the dialog is accepted (#93)
+	if (IsWindow())
+	{
+		const bool must_log_in = !! IsDlgButtonChecked(IDC_CONN_LOGIN) ;
+		if (must_log_in != !! m_props->m_gen_props.must_log_in())
+		{
+			m_props->m_gen_props.set_must_log_in(must_log_in) ;
+			m_props->save_prefs();
+		}
+	}
+
 #ifndef UNIT_TEST
 
 	using namespace mem_engine ;
@@ -170,9 +181,6 @@ LRESULT CConnectionDlg::OnLoginChecked( WORD, WORD, HWND, BOOL& )
 	m_username.EnableWindow(enable_login); 
 	m_password.EnableWindow(enable_login); 
 	m_remember_cred_checkbox.EnableWindow(enable_login);
-
-	m_props->m_gen_props.set_must_log_in(enable_login) ;
-	m_props->save_prefs();
 
 	ATLTRACE("OnLoginChecked\n") ;
 	return 0L ;

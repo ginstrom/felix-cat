@@ -841,7 +841,7 @@ struct properties
 	
 	bool write_to_registry();
 
-	void save_prefs();
+	virtual void save_prefs();
 	void save_file(CString filename);
 
 	void save_xml_doc( output_device_ptr output );
