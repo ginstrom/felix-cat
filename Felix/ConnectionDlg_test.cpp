@@ -120,6 +120,43 @@ BOOST_AUTO_TEST_SUITE( TestCConnectionDlgLoginAndCaption )
 		BOOST_CHECK(connect.props->saves > 0) ;
 	}
 
+	// The server turns the connection down, so the dialog stays open
+	struct refused_dialog : public CConnectionDlg
+	{
+		int attempts ;
+		refused_dialog(app_props::props_ptr props) : CConnectionDlg(props), attempts(0) {}
+		bool connect_to_server() override
+		{
+			++attempts ;
+			return false ;
+		}
+	} ;
+
+	void check_cancel_after_a_refused_connection(bool was_ticked)
+	{
+		std::shared_ptr<counting_properties> props(new counting_properties) ;
+		props->m_gen_props.set_must_log_in(was_ticked) ;
+		refused_dialog dialog(props) ;
+		BOOST_REQUIRE(dialog.Create(NULL) != NULL) ;
+		::CheckDlgButton(dialog, IDC_CONN_LOGIN, was_ticked ? BST_UNCHECKED : BST_CHECKED) ;
+
+		::SendMessage(dialog, WM_COMMAND, IDOK, 0) ;
+		::SendMessage(dialog, WM_COMMAND, IDCANCEL, 0) ;
+
+		BOOST_CHECK_EQUAL(1, dialog.attempts) ;
+		BOOST_CHECK_EQUAL(was_ticked, !! props->m_gen_props.must_log_in()) ;
+		BOOST_CHECK_EQUAL(0, props->saves) ;
+		dialog.DestroyWindow() ;
+	}
+	BOOST_AUTO_TEST_CASE( ticking_login_required_then_cancel_after_a_refused_connection_saves_nothing )
+	{
+		check_cancel_after_a_refused_connection(false) ;
+	}
+	BOOST_AUTO_TEST_CASE( unticking_login_required_then_cancel_after_a_refused_connection_saves_nothing )
+	{
+		check_cancel_after_a_refused_connection(true) ;
+	}
+
 	wstring connect_caption(LPCWSTR dll_name)
 	{
 		language_dll dll(dll_name) ;
