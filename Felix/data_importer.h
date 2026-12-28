@@ -350,7 +350,7 @@ public:
 
 	wstring handle_c_tag(tag_stack &tags)
 	{
-		CHAR_T delims[] = { CHAR_T(' '), CHAR_T('\\'), CHAR_T('}') } ;
+		CHAR_T delims[] = { CHAR_T(' '), CHAR_T('\\'), CHAR_T('}'), 0 } ;
 
 		m_line_buffer.advance() ;
 		switch ( m_line_buffer.peek() )
@@ -384,7 +384,7 @@ public:
 
 		string_type tag ;
 
-		CHAR_T delims[] = { CHAR_T(' '), CHAR_T('\\'), CHAR_T('}') } ;
+		CHAR_T delims[] = { CHAR_T(' '), CHAR_T('\\'), CHAR_T('}'), 0 } ;
 
 		m_line_buffer.getline( tag, delims, false ) ; // eat the char after
 

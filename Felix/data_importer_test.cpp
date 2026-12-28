@@ -434,6 +434,38 @@ BOOST_AUTO_TEST_SUITE( test_trados_data_importer )
 		BOOST_CHECK(rec->get_source_plain() == L"a \xD83D\xDE00 b") ;
 		BOOST_CHECK(rec->get_trans_plain() == L"\x95F7") ;
 	}
+
+	// The delimiter lists of the \c and \s words lacked their final 0, so the search read
+	// on into the debug build's 0xCC bytes after the array: a word with such a character
+	// in it was cut there. 0xCC is the byte of a narrow file, U+CCCC the wide character.
+	BOOST_AUTO_TEST_CASE( c_control_word_ends_only_at_a_delimiter )
+	{
+		BOOST_CHECK_EQUAL("text", units_text(import_segment("{\\cs6\xCC text}"))) ;
+		BOOST_CHECK_EQUAL("text", units_text(import_segment("{\\ca\xCCps text}"))) ;
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL("text", units_text(importer.seg2html(L"{\\cs6\xCCCC text}"))) ;
+		BOOST_CHECK_EQUAL("text", units_text(importer.seg2html(L"{\\ca\xCCCCps text}"))) ;
+	}
+	BOOST_AUTO_TEST_CASE( s_control_word_ends_only_at_a_delimiter )
+	{
+		// not \super, so it is ignored
+		BOOST_CHECK_EQUAL("2", units_text(import_segment("{\\super\xCC 2}"))) ;
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL("2", units_text(importer.seg2html(L"{\\super\xCCCC 2}"))) ;
+	}
+	BOOST_AUTO_TEST_CASE( ordinary_c_control_word )
+	{
+		const string expected = "<font face=\"MS UI Gothic\">text</font>" ;
+		BOOST_CHECK_EQUAL(expected, units_text(import_segment("{\\cs6\\f1 text}"))) ;
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL(expected, units_text(importer.seg2html(L"{\\cs6\\f1 text}"))) ;
+	}
+	BOOST_AUTO_TEST_CASE( ordinary_s_control_word )
+	{
+		BOOST_CHECK_EQUAL("<sup>2</sup>", units_text(import_segment("{\\super 2}"))) ;
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL("<sup>2</sup>", units_text(importer.seg2html(L"{\\super 2}"))) ;
+	}
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif
