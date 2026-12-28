@@ -185,9 +185,35 @@ begin
             FileExists(ExpandConstant('{app}\') + FileName);
 end;
 
-procedure RemoveClearedAddin(const Component, FileName: String);
+// Looks in the 64-bit registry for what the add-in's own registrar writes (see
+// its AddIn.rgs): the entry that makes Office load it (Listed), and a class that
+// this DLL serves (Served). Returns False if the registry can't be read, so
+// there is no answer.
+function ReadRegistration(const OfficeApp, Path: String; var Listed, Served: Boolean): Boolean;
+var
+  Classes: TArrayOfString;
+  Server: String;
+  I: Integer;
+begin
+  Listed := RegKeyExists(HKLM64, 'SOFTWARE\Microsoft\Office\' + OfficeApp +
+                         '\Addins\' + OfficeApp + 'Assist.Connect');
+  Served := False;
+  Result := RegGetSubkeyNames(HKLM64, 'SOFTWARE\Classes\CLSID', Classes);
+  if not Result then
+    exit;
+  for I := 0 to GetArrayLength(Classes) - 1 do
+    if RegQueryStringValue(HKLM64, 'SOFTWARE\Classes\CLSID\' + Classes[I] + '\InprocServer32',
+                           '', Server) and (CompareText(Server, Path) = 0) then
+    begin
+      Served := True;
+      exit;
+    end;
+end;
+
+procedure RemoveClearedAddin(const Component, OfficeApp, FileName: String);
 var
   Path: String;
+  Listed, Served: Boolean;
 begin
   if not ClearedAddin(Component, FileName) then
     exit;
@@ -196,11 +222,29 @@ begin
   // True: with the 64-bit regsvr32, as the add-ins are 64-bit.
   // Deleting a DLL that is still registered would leave Office trying to load a
   // file that is gone, with nothing left to unregister it: keep it, for the next
-  // run of setup or the uninstaller to try again.
-  if not UnregisterServer(True, Path, False) then
+  // run of setup or the uninstaller to try again. A DLL that an earlier run
+  // unregistered but couldn't delete fails to unregister again, so then go by
+  // what is in the registry. (True, last: no error box for a damaged DLL.)
+  if not UnregisterServer(True, Path, True) then
   begin
-    Log('Could not unregister ' + Path + '. Keeping the file; Office may still load the add-in.');
-    exit;
+    if not ReadRegistration(OfficeApp, Path, Listed, Served) then
+    begin
+      Log('Could not unregister ' + Path + ', or read its registration. Keeping the file.');
+      exit;
+    end;
+    if Listed and Served then
+    begin
+      Log('Could not unregister ' + Path + ', and it is still registered. Keeping the file; Office may still load the add-in.');
+      exit;
+    end;
+    // Partly registered: Office can't load it, but keep the file, so that a
+    // later run of setup or the uninstaller can remove what is left.
+    if Listed or Served then
+    begin
+      Log('Could not unregister ' + Path + ', and part of its registration is left. Keeping the file.');
+      exit;
+    end;
+    Log('Could not unregister ' + Path + ', but nothing registers it. Deleting the file.');
   end;
   // If Office still has it loaded, the file stays, unregistered, until the next
   // run of setup or the uninstall. Don't delete it at the next restart: that
@@ -215,9 +259,9 @@ end;
 procedure RemoveClearedAddins;
 begin
   Log('Looking for add-ins that are no longer selected');
-  RemoveClearedAddin('word', 'WordAssist.dll');
-  RemoveClearedAddin('excel', 'ExcelAssist.dll');
-  RemoveClearedAddin('powerpoint', 'PowerPointAssist.dll');
+  RemoveClearedAddin('word', 'Word', 'WordAssist.dll');
+  RemoveClearedAddin('excel', 'Excel', 'ExcelAssist.dll');
+  RemoveClearedAddin('powerpoint', 'PowerPoint', 'PowerPointAssist.dll');
 end;
 
 procedure CloseAppsUsingClearedAddin(const Component, FileName: String);
