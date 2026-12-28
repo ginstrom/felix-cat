@@ -231,7 +231,11 @@ void ViewState::add_match_memories( std::vector<mem_engine::memory_pointer> &mem
 	}
 	for (size_t i = 0 ; i < matches->size() ; ++i)
 	{
-		memories.push_back(get_memory_from_match(matches->at(i))) ;
+		// rule matches aren't from a memory, so no memory's lock applies (#127)
+		if (matches->at(i)->get_memory_id() != mem_engine::RULE_MEMORY_ID)
+		{
+			memories.push_back(get_memory_from_match(matches->at(i))) ;
+		}
 	}
 }
 
@@ -334,7 +338,6 @@ bool ViewState::discard_edits_if_locked()
 	}
 	return refuse_if_locked(mem) ;
 }
-
 
 void ViewState::save_match_page( const edit_page &page )
 {

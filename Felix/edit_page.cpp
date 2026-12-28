@@ -314,6 +314,12 @@ void save_rows_page(const element_list &elements,
 
 	FOREACH(const page_row &row, rows)
 	{
+		// rule matches aren't from a glossary, so there's nothing to save (#127)
+		if (row.m_match->get_memory_id() == RULE_MEMORY_ID)
+		{
+			saved.push_back(row.m_match) ;
+			continue ;
+		}
 		save_row(row, memories, saved) ;
 	}
 	matches->set_matches(saved) ;

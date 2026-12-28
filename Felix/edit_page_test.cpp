@@ -4656,4 +4656,81 @@ BOOST_AUTO_TEST_SUITE( TestNewFileSavesPageEdits )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+// #127: rule matches aren't from a glossary, so saving the page leaves them out
+namespace
+{
+	search_match_ptr make_rule_match()
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"rule source") ;
+		rec->set_trans(L"rule trans") ;
+		search_match_ptr rule(new search_match) ;
+		rule->set_memory_id(RULE_MEMORY_ID) ;
+		rule->set_record(rec) ;
+		rule->set_values_to_record() ;
+		return rule ;
+	}
+}
+
+BOOST_AUTO_TEST_SUITE( TestRuleMatchPage )
+
+	BOOST_AUTO_TEST_CASE( rule_match_is_not_saved )
+	{
+		TestGlossaryEditMode::gloss_match_fixture fix ;
+		search_match_ptr rule = make_rule_match() ;
+		edit_page::match_list found(1, rule) ;
+		found.push_back(fix.found[1]) ;
+		fix.results.set_matches(found) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.gloss_view.type(L"trans", L"typed rule", 0) ;
+		fix.gloss_view.type(L"trans", L"typed", 1) ;
+		fix.leave() ;
+
+		BOOST_CHECK_EQUAL(1u, fix.mems[0]->size()) ;
+		BOOST_CHECK_EQUAL(1u, fix.mems[1]->size()) ;
+		// the first glossary, which is the last one added
+		BOOST_CHECK(fix.vso.model->get_first_memory() == fix.mems[2]) ;
+		BOOST_CHECK_EQUAL(1u, fix.mems[2]->size()) ;
+		fix.check_unchanged(0) ;
+		fix.check(1, "second source", "typed") ;
+		BOOST_REQUIRE_EQUAL(2u, fix.results.size()) ;
+		BOOST_CHECK(fix.results.at(0) == rule) ;
+		BOOST_CHECK_EQUAL("rule trans", string2string(rule->get_record()->get_trans_rich())) ;
+	}
+
+	// The page must not say that all records were deleted
+	BOOST_AUTO_TEST_CASE( only_rule_matches )
+	{
+		TestGlossaryEditMode::gloss_match_fixture fix ;
+		search_match_ptr rule = make_rule_match() ;
+		fix.results.set_matches(edit_page::match_list(1, rule)) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.leave() ;
+
+		BOOST_REQUIRE_EQUAL(1u, fix.results.size()) ;
+		BOOST_CHECK(fix.results.at(0) == rule) ;
+		fix.check_text(L"trans", 0, "rule trans") ;
+		for (size_t i = 0 ; i < 3 ; ++i)
+		{
+			BOOST_CHECK_EQUAL(1u, fix.mems[i]->size()) ;
+			fix.check_unchanged(i) ;
+		}
+	}
+
+	// The first glossary's lock has nothing to do with a rule match
+	BOOST_AUTO_TEST_CASE( first_glossary_locked )
+	{
+		TestGlossaryEditMode::gloss_match_fixture fix ;
+		edit_page::match_list found(1, make_rule_match()) ;
+		found.push_back(fix.found[1]) ;
+		fix.results.set_matches(found) ;
+		fix.vso.model->get_first_memory()->set_locked_on() ;
+		fix.show() ;
+		fix.enter() ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif
