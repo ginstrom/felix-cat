@@ -3670,13 +3670,31 @@ void MemoryWindowFrame::fit_menu_band()
 	info.cx = width ;
 	rebar.SendMessage(RB_SETBANDINFO, band, reinterpret_cast<LPARAM>(&info)) ;
 
-	// Menus moved after the toolbar get what it leaves them, so it is narrowed
+	// Menus moved after the toolbar get what it leaves them, so it is narrowed,
+	// down to its minimum. A toolbar on the row above leaves them nothing to get.
 	rebar.GetRect(band, &rect) ;
 	const int shortfall = needed - (rect.Width() - borders.left - borders.right) ;
-	if (band > 0 && shortfall > 0)
+	if (band == 0 || shortfall <= 0)
 	{
-		rebar.SendMessage(RB_GETBANDINFO, band - 1, reinterpret_cast<LPARAM>(&info)) ;
-		info.cx -= shortfall ;
+		return ;
+	}
+	CRect before_rect ;
+	rebar.GetRect(band - 1, &before_rect) ;
+	if (before_rect.top != rect.top)
+	{
+		return ;
+	}
+
+	RECT before_borders = {0} ;
+	rebar.SendMessage(RB_GETBANDBORDERS, band - 1, reinterpret_cast<LPARAM>(&before_borders)) ;
+	info.fMask = RBBIM_SIZE | RBBIM_CHILDSIZE ;
+	rebar.SendMessage(RB_GETBANDINFO, band - 1, reinterpret_cast<LPARAM>(&info)) ;
+	const int minimum = info.cxMinChild + before_borders.left + before_borders.right ;
+	const int narrowed = (std::max)(minimum, static_cast<int>(info.cx) - shortfall) ;
+	if (narrowed < static_cast<int>(info.cx))
+	{
+		info.fMask = RBBIM_SIZE ;
+		info.cx = narrowed ;
 		rebar.SendMessage(RB_SETBANDINFO, band - 1, reinterpret_cast<LPARAM>(&info)) ;
 	}
 }

@@ -339,6 +339,46 @@ BOOST_AUTO_TEST_SUITE( TestMenuBand )
 			rig.check_both() ;
 		}) ;
 	}
+	// The menus are on the row below the toolbar: narrowing it gives them nothing
+	BOOST_AUTO_TEST_CASE( a_toolbar_on_the_row_above_the_menus_is_not_narrowed )
+	{
+		at_each_size([](int width)
+		{
+			menu_rig rig(LANG_JAPANESE, width) ;
+			rig.rebar.MoveBand(rig.menu_index(), 1) ;
+			rig.start_new_row(rig.menu_index()) ;
+			rig.set_window_width(200) ;
+			rig.set_band_width(rig.menu_index(), 100) ;	// as for a narrower menu
+			const UINT toolbar_width = rig.band_info(rig.toolbar_index()).cx ;
+			rig.frame->fit_menu_band() ;
+			BOOST_CHECK_EQUAL(toolbar_width, rig.band_info(rig.toolbar_index()).cx) ;
+		}) ;
+	}
+	// The window is too narrow for both: the toolbar gives up no more than its
+	// minimum, however much the menus still lack
+	BOOST_AUTO_TEST_CASE( a_toolbar_before_the_menus_is_not_narrowed_past_its_minimum )
+	{
+		at_each_size([](int width)
+		{
+			const int toolbar_widths[] = { 60, 250 } ;
+			for (int i = 0 ; i < 2 ; ++i)
+			{
+				menu_rig rig(LANG_JAPANESE, width) ;
+				rig.rebar.MoveBand(rig.menu_index(), 1) ;
+				rig.set_band_width(rig.toolbar_index(), toolbar_widths[i]) ;
+				rig.set_window_width(200) ;
+				rig.set_band_width(rig.menu_index(), 100) ;	// as for a narrower menu
+				const REBARBANDINFO before = rig.band_info(rig.toolbar_index()) ;
+
+				rig.frame->fit_menu_band() ;
+
+				const UINT after = rig.band_info(rig.toolbar_index()).cx ;
+				const UINT minimum = before.cxMinChild + rig.borders(rig.toolbar_index()) ;
+				BOOST_CHECK_MESSAGE(after <= before.cx && after >= (std::min)(minimum, before.cx),
+					"toolbar width " << before.cx << " became " << after << ", minimum " << minimum) ;
+			}
+		}) ;
+	}
 	BOOST_AUTO_TEST_CASE( a_toolbar_on_its_own_row_is_left_alone )
 	{
 		at_each_size([](int width)
