@@ -959,4 +959,129 @@ BOOST_AUTO_TEST_SUITE( TestApp2FreshObjects )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+// #137: ReviewTranslation failed with "Memory not found with id 0" until
+// ReflectChanges had been called, and after the reviewed memory was closed
+BOOST_AUTO_TEST_SUITE( TestApp2ReviewTranslation )
+
+	using namespace mem_engine;
+
+	typedef CComObject< CApp2 > app2_obj ;
+	typedef CComPtr< app2_obj > app2_ptr ;
+
+	model_iface_ptr empty_model()
+	{
+		model_iface_ptr model = app::get_app().get_model() ;
+		model->clear() ;
+		// no review yet
+		app::get_app().m_review_match->set_memory_id(0) ;
+		app::get_app().m_sensing_variable.clear() ;
+		return model ;
+	}
+
+	record_pointer add_spam(memory_pointer mem)
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"spam") ;
+		rec->set_trans(L"egg") ;
+		mem->add_record(rec) ;
+		return rec ;
+	}
+
+	HRESULT review(size_t id)
+	{
+		app2_obj *raw = NULL ;
+		BOOST_REQUIRE(SUCCEEDED(app2_obj::CreateInstance( &raw ))) ;
+		app2_ptr application(raw) ;
+		return application->ReviewTranslation(static_cast<ULONG>(id), CComBSTR(L"changed"), CComBSTR(L"different")) ;
+	}
+
+	void check_reviewed(memory_pointer mem, record_pointer rec)
+	{
+		BOOST_CHECK(rec->get_source_rich() == L"changed") ;
+		BOOST_CHECK(rec->get_trans_rich() == L"different") ;
+		BOOST_CHECK_EQUAL(mem->size(), 1u) ;
+		BOOST_CHECK(app::get_app().m_review_match->get_record() == rec) ;
+		BOOST_CHECK_EQUAL(app::get_app().m_review_match->get_memory_id(), mem->get_id()) ;
+		BOOST_CHECK_EQUAL((int)app::get_app().get_display_state(), (int)WindowListener::TRANS_REVIEW_STATE) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( review_without_an_earlier_reflect )
+	{
+		model_iface_ptr model = empty_model() ;
+		memory_pointer mem = model->add_memory() ;
+		record_pointer rec = add_spam(mem) ;
+
+		BOOST_CHECK_EQUAL(review(rec->get_id()), S_OK) ;
+
+		check_reviewed(mem, rec) ;
+		model->clear() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( review_after_the_reviewed_memory_is_closed )
+	{
+		model_iface_ptr model = empty_model() ;
+		memory_pointer mem = model->add_memory() ;
+		record_pointer rec = add_spam(mem) ;
+		memory_pointer closed = model->add_memory() ;
+		app::get_app().m_review_match->set_memory_id(closed->get_id()) ;
+		model->remove_memory_by_id(closed->get_id()) ;
+
+		BOOST_CHECK_EQUAL(review(rec->get_id()), S_OK) ;
+
+		check_reviewed(mem, rec) ;
+		model->clear() ;
+	}
+
+	// As ReflectChanges does: a memory is made for the translation
+	BOOST_AUTO_TEST_CASE( review_with_no_memory_open )
+	{
+		model_iface_ptr model = empty_model() ;
+
+		BOOST_CHECK_EQUAL(review(7), S_OK) ;
+
+		BOOST_REQUIRE_EQUAL(model->size(), 1u) ;
+		memory_pointer mem = model->get_first_memory() ;
+		BOOST_REQUIRE_EQUAL(mem->size(), 1u) ;
+		record_pointer rec = mem->get_records().begin()->second ;
+		BOOST_CHECK_EQUAL(rec->get_id(), 7u) ;
+		check_reviewed(mem, rec) ;
+		model->clear() ;
+	}
+
+	// The last review's memory is still used while it is open, though it isn't the first
+	BOOST_AUTO_TEST_CASE( review_stays_with_the_open_review_memory )
+	{
+		model_iface_ptr model = empty_model() ;
+		memory_pointer reviewed = model->add_memory() ;
+		record_pointer rec = add_spam(reviewed) ;
+		memory_pointer newer = model->add_memory() ;
+		record_pointer other = add_spam(newer) ;
+		app::get_app().m_review_match->set_memory_id(reviewed->get_id()) ;
+
+		BOOST_CHECK_EQUAL(review(rec->get_id()), S_OK) ;
+
+		check_reviewed(reviewed, rec) ;
+		BOOST_CHECK(other->get_source_rich() == L"spam") ;
+		model->clear() ;
+	}
+
+	BOOST_AUTO_TEST_CASE( review_without_an_earlier_reflect_leaves_a_locked_memory_alone )
+	{
+		model_iface_ptr model = empty_model() ;
+		memory_pointer mem = model->add_memory() ;
+		record_pointer rec = add_spam(mem) ;
+		mem->set_locked_on() ;
+
+		BOOST_CHECK_EQUAL(review(rec->get_id()), S_OK) ;
+
+		BOOST_CHECK(rec->get_source_rich() == L"spam") ;
+		BOOST_CHECK(app::get_app().m_review_match->get_record() == rec) ;
+		const string locked(resource_string_a(IDS_MEMORY_LOCKED)) ;
+		BOOST_CHECK(std::find(app::get_app().m_sensing_variable.begin(), app::get_app().m_sensing_variable.end(), locked)
+			!= app::get_app().m_sensing_variable.end()) ;
+		model->clear() ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif
