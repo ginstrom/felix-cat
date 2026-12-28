@@ -23,16 +23,32 @@ namespace
 		fake_format format ;
 	} ;
 
+	//! The call that fails next, once
+	struct fake_failure
+	{
+		std::string call ;
+
+		void check( const char *name )
+		{
+			if ( call == name )
+			{
+				call.clear() ;
+				throw _com_error( E_FAIL ) ;
+			}
+		}
+	} ;
+
 	//! As Word 16 behaves: an empty name is ignored, and a name for an East Asian
 	//! font also changes the East Asian font
 	class fake_font : public writer_font
 	{
 		fake_format &m_format ;
 		std::vector< wstring > &m_faces_set ;
+		fake_failure &m_failure ;
 		bool m_mixed ;
 	public:
-		fake_font( fake_format &format, std::vector< wstring > &faces_set, bool mixed = false ) :
-			m_format( format ), m_faces_set( faces_set ), m_mixed( mixed ) {}
+		fake_font( fake_format &format, std::vector< wstring > &faces_set, fake_failure &failure, bool mixed = false ) :
+			m_format( format ), m_faces_set( faces_set ), m_failure( failure ), m_mixed( mixed ) {}
 
 		bool is_bold_on() { return m_format.bold ; }
 		bool is_italic_on() { return m_format.italic ; }
@@ -42,7 +58,13 @@ namespace
 
 		font_face_names get_face_names()
 		{
+			m_failure.check( "get_face_names" ) ;
 			font_face_names names ;
+			// the Word adapter returns empty names when it can't read them
+			if ( m_failure.call == "empty_names" )
+			{
+				return names ;
+			}
 			names.ascii = m_format.ascii ;
 			names.far_east = m_format.far_east ;
 			names.other = m_format.ascii ;
@@ -50,12 +72,13 @@ namespace
 		}
 		void set_face_names( const font_face_names &names )
 		{
+			m_failure.check( "set_face_names" ) ;
 			m_faces_set.push_back( names.ascii ) ;
-			m_format.ascii = names.ascii ;
-			m_format.far_east = names.far_east ;
+			if ( ! names.ascii.empty() ) m_format.ascii = names.ascii ;
+			if ( ! names.far_east.empty() ) m_format.far_east = names.far_east ;
 		}
 
-		void put_bold( bool setting ) { m_format.bold = setting ; }
+		void put_bold( bool setting ) { m_failure.check( "put_bold" ) ; m_format.bold = setting ; }
 		void put_italic( bool setting ) { m_format.italic = setting ; }
 		void put_underline( bool ) {}
 		void set_rgb_color( COLORREF ) {}
@@ -83,14 +106,24 @@ namespace
 		bool mixed_selection ;
 		std::vector< fake_run > runs ;
 		std::vector< wstring > faces_set ;
+		fake_failure failure ;
+		int selected_run ;
 
-		fake_document() : mixed_selection( false ) {}
+		fake_document() : mixed_selection( false ), selected_run( -1 ) {}
 
 		writer_font_ptr selection_font()
 		{
-			return writer_font_ptr( new fake_font( cursor, faces_set, mixed_selection ) ) ;
+			return writer_font_ptr( new fake_font( cursor, faces_set, failure, mixed_selection ) ) ;
 		}
-		void clear_selection() { mixed_selection = false ; }
+		void clear_selection()
+		{
+			mixed_selection = false ;
+			if ( selected_run >= 0 )
+			{
+				runs.erase( runs.begin() + selected_run ) ;
+				selected_run = -1 ;
+			}
+		}
 		void insert_text( const wstring &text )
 		{
 			fake_run run ;
@@ -100,12 +133,27 @@ namespace
 		}
 		writer_font_ptr inserted_font()
 		{
-			return writer_font_ptr( new fake_font( runs.back().format, faces_set ) ) ;
+			failure.check( "inserted_font" ) ;
+			return writer_font_ptr( new fake_font( runs.back().format, faces_set, failure ) ) ;
 		}
-		void select_after_inserted() { cursor = runs.back().format ; }
-		void select_insert_start() {}
+		void select_after_inserted()
+		{
+			failure.check( "select_after_inserted" ) ;
+			cursor = runs.back().format ;
+		}
+		void select_insert_start() { selected_run = static_cast< int >( runs.size() ) - 1 ; }
 		void type_paragraph() {}
 		void type_linebreak() {}
+
+		wstring text() const
+		{
+			wstring result ;
+			for ( const fake_run &run : runs )
+			{
+				result += run.text ;
+			}
+			return result ;
+		}
 
 		//! "text{font}" for each piece
 		wstring faces() const
@@ -288,6 +336,60 @@ BOOST_AUTO_TEST_SUITE( word_writer_test )
 		BOOST_CHECK( document->runs[1].format.far_east == L"+Body Asian" ) ;
 		BOOST_CHECK( document->runs[1].format.ascii == L"Aptos" ) ;
 	}
+	// A call that fails after a piece is inserted: the piece is written again as
+	// plain text, in its place, and the rest of the translation follows
+	BOOST_AUTO_TEST_CASE( text_is_written_once_when_a_call_after_the_insert_fails )
+	{
+		for ( const char *call : { "inserted_font", "put_bold", "select_after_inserted" } )
+		{
+			fake_document_ptr document( new fake_document ) ;
+			word_writer writer( document ) ;
+			document->failure.call = call ;
+
+			writer.write_html( L"Voici <FONT FACE=\"Courier New\">police</FONT> fin." ) ;
+
+			BOOST_CHECK_MESSAGE( document->failure.call.empty(), call << " was not called" ) ;
+			BOOST_CHECK( document->text() == L"Voici police fin." ) ;
+			BOOST_CHECK( document->faces() == L"Voici {Aptos}police{Courier New} fin.{Aptos}" ) ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( text_is_written_once_when_reading_the_font_names_fails )
+	{
+		fake_document_ptr document( new fake_document ) ;
+		word_writer writer( document ) ;
+		document->failure.call = "get_face_names" ;
+
+		// nothing after the tag: the plain text retry empties the parser's stacks
+		writer.write_html( L"Voici <FONT FACE=\"Courier New\">police</FONT>" ) ;
+
+		BOOST_CHECK( document->failure.call.empty() ) ;
+		BOOST_CHECK( document->text() == L"Voici police" ) ;
+	}
+	BOOST_AUTO_TEST_CASE( text_is_written_once_when_restoring_the_font_names_fails )
+	{
+		fake_document_ptr document( new fake_document ) ;
+		word_writer writer( document ) ;
+		document->failure.call = "set_face_names" ;
+
+		writer.write_html( L"Voici <FONT FACE=\"Courier New\">police</FONT> fin." ) ;
+
+		BOOST_CHECK( document->failure.call.empty() ) ;
+		BOOST_CHECK( document->text() == L"Voici police fin." ) ;
+	}
+	// The Word adapter reports a failed read as empty names: as in 3.1.2, the
+	// following text then keeps the tagged font
+	BOOST_AUTO_TEST_CASE( empty_font_names_are_not_set )
+	{
+		fake_document_ptr document( new fake_document ) ;
+		word_writer writer( document ) ;
+		document->failure.call = "empty_names" ;
+
+		writer.write_html( L"<FONT FACE=\"Courier New\">a</FONT>b" ) ;
+
+		BOOST_CHECK( document->faces() == L"a{Courier New}b{Courier New}" ) ;
+		BOOST_CHECK( document->runs[1].format.far_east == L"+Body Asian" ) ;
+	}
+
 	BOOST_AUTO_TEST_CASE( text_without_a_font_tag_is_left_in_its_font )
 	{
 		fake_document_ptr document( new fake_document ) ;
