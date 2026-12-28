@@ -13,6 +13,7 @@
 #include <fstream>
 #include <msxml6.h>
 #include "test_temp_dir.h"
+#include "xml_names.h"
 
 
 BOOST_AUTO_TEST_SUITE( TestMemoryMapRecords )
@@ -2232,6 +2233,28 @@ BOOST_AUTO_TEST_SUITE( test_names_with_markup_in_ftm )
 	BOOST_AUTO_TEST_CASE( tags_of_the_file_format )
 	{
 		check_names_round_trip(L"<records><record></head><client>x</client><num_records>9</num_records>") ;
+	}
+	BOOST_AUTO_TEST_CASE( creator_end_tag_in_a_name )
+	{
+		check_names_round_trip(L"a</creator>b") ;
+	}
+	BOOST_AUTO_TEST_CASE( modified_by_end_tag_in_a_name )
+	{
+		check_names_round_trip(L"a</modified_by>b") ;
+	}
+	BOOST_AUTO_TEST_CASE( record_end_tag_in_a_name )
+	{
+		check_names_round_trip(L"a]]></record></creator>b") ;
+	}
+	// an older version wrote names as they were
+	BOOST_AUTO_TEST_CASE( old_name_with_cdata_start_does_not_join_records )
+	{
+		const std::wstring first =
+			L"<record><source><![CDATA[spam]]></source><creator><![CDATA[x</creator></record>" ;
+		const std::wstring text = first +
+			L"<record><source><![CDATA[two]]></source><creator><![CDATA[a&b]]></creator></record>" ;
+
+		BOOST_CHECK(xml_names::find_record_end(text.c_str()) == text.c_str() + first.size() - 9) ;
 	}
 	BOOST_AUTO_TEST_CASE( old_file_with_unescaped_names_still_loads )
 	{

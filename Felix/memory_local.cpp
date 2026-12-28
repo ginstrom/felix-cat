@@ -951,6 +951,12 @@ namespace mem_engine
 				// we don't make this a bookmark type because we are
 				// going to assign to it (bookmark type is const)
 				LPWSTR bookmark_start = (LPWSTR)reader.get_current_pos() ;
+				// a name can hold the tag (#226)
+				const wchar_t *record_end = xml_names::find_record_end( bookmark_start ) ;
+				if ( record_end )
+				{
+					reader.set_pos( record_end ) ;
+				}
 				if ( ! reader.find( L"</record>", true ) )
 				{
 					throw except::CBadRecordException( IDS_CORRUPT_FILE ) ;

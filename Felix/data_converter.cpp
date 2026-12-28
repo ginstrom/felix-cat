@@ -369,6 +369,11 @@ wstring CXml2RecordConverter::PlainTextNode( const _bstr_t &EndTag )
 	ATLASSERT( bookmark_start != NULL ) ;
 	// end tag
 	// end of record
+	const wchar_t *end = xml_names::find_value_end( bookmark_start, static_cast<const wchar_t*>(EndTag) ) ;
+	if ( end )
+	{
+		m_parser.set_pos( end ) ;
+	}
 	ATLVERIFY( m_parser.find( EndTag, false ) ) ;
 	const bookmark_type bookmark_end = m_parser.get_current_pos() ;
 	ATLASSERT( bookmark_end != NULL ) ;
