@@ -20,14 +20,14 @@ using std::wstring;
 logger_ptr m_logger;
 LOGGING_LEVEL logging_level = LOGGING_DEBUG ;
 
-wstring get_logfile_name() 
+wstring get_logfile_name(const wchar_t *name) 
 {
 	CString basepath = fileops::get_local_appdata_folder() ;
 
 	file::CPath pathname(basepath) ;
 	pathname.Append(CString(_T("Felix"))) ;
 	pathname.Append(CString(_T("logs"))) ;
-	pathname.Append(CString(LOGFILE_NAME)) ;
+	pathname.Append(CString(name)) ;
 	return static_cast<LPCWSTR>(pathname.Path());
 }
 
@@ -182,7 +182,11 @@ void logging::ensure_logger()
 
 // file_logger
 
-file_logger::file_logger() : m_logfile_name(get_logfile_name())
+file_logger::file_logger() : file_logger(LOGFILE_NAME)
+{
+}
+
+file_logger::file_logger(const wchar_t *name) : m_logfile_name(get_logfile_name(name))
 {
 	// The logs folder may not exist (a new machine, or an uninstaller removed
 	// %LOCALAPPDATA%\Felix); std::ofstream won't create it, and every log

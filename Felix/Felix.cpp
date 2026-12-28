@@ -163,34 +163,26 @@ int MainSub(HINSTANCE hInstance, LPTSTR lpstrCmdLine, int nCmdShow)
 #endif
 
 	// Check command line
-	TCHAR szTokens[] = _T("-/");
-	LPCTSTR lpszToken = _Module.FindOneOf(::GetCommandLine(), szTokens);
-	while(lpszToken != NULL)
+	switch (find_startup_switch(::GetCommandLine()))
 	{
-		// unregister COM component
-		if( command_line_token_is( lpszToken, _T("UnregServer") ) )
-		{
-			logging::log_debug("Unregistering Felix COM server") ;
-			nRet = _Module.UnregisterServer();
-			bRun = false;
-			break;
-		}
-		// register COM component
-		else if( command_line_token_is( lpszToken, _T("RegServer") )  )
-		{
-			bRegister = true ;
-			bExplicitRegister = true ;
-			bRun = false;
-			break;
-		}
-		// automation (run as COM server)
-		else if(command_line_token_is( lpszToken, _T("Automation") ) ||
-			command_line_token_is( lpszToken, _T("Embedding") ) )
-		{
-			bAutomation = true;
-			break;
-		}
-		lpszToken = _Module.FindOneOf(lpszToken, szTokens);
+	// unregister COM component
+	case SWITCH_UNREGISTER:
+		logging::log_debug("Unregistering Felix COM server") ;
+		nRet = _Module.UnregisterServer();
+		bRun = false;
+		break;
+	// register COM component
+	case SWITCH_REGISTER:
+		bRegister = true ;
+		bExplicitRegister = true ;
+		bRun = false;
+		break;
+	// automation (run as COM server)
+	case SWITCH_AUTOMATION:
+		bAutomation = true;
+		break;
+	case SWITCH_NONE:
+		break;
 	}
 	
 	// During debugging, we go ahead and register the COM server every time.
@@ -331,7 +323,7 @@ int WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPTSTR lp
 	// and sets up float exceptions as well
 	set_up_exception_handling() ;
 	_set_invalid_parameter_handler((_invalid_parameter_handler)felix_invalid_parameter_handler);
-	logging::set_logger(logger_ptr(new file_logger));
+	logging::set_logger(logger_ptr(new file_logger(startup_log_name(::GetCommandLine()))));
 	logging::log_debug("Launching Felix") ;
 
 	logging::log_debug("Loading Scintilla library") ;

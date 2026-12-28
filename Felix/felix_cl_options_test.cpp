@@ -403,6 +403,37 @@ BOOST_AUTO_TEST_SUITE( test_command_line_token )
 	}
 
 BOOST_AUTO_TEST_SUITE_END()
+
+// Setup and the uninstaller run Felix to (un)register it; that must not
+// replace the log of the user's last session (#92).
+BOOST_AUTO_TEST_SUITE( test_startup_log_name )
+
+	BOOST_AUTO_TEST_CASE( registering_opens_the_setup_log )
+	{
+		BOOST_CHECK_EQUAL("felix-setup.log", std::string(CT2A(startup_log_name(_T("\"C:\\Program Files\\Felix\\Felix.exe\" /RegServer"))))) ;
+		BOOST_CHECK_EQUAL("felix-setup.log", std::string(CT2A(startup_log_name(_T("Felix.exe -regserver "))))) ;
+	}
+	BOOST_AUTO_TEST_CASE( unregistering_opens_the_setup_log )
+	{
+		BOOST_CHECK_EQUAL("felix-setup.log", std::string(CT2A(startup_log_name(_T("\"C:\\Program Files\\Felix\\Felix.exe\" /UnregServer"))))) ;
+	}
+	BOOST_AUTO_TEST_CASE( other_launches_open_the_felix_log )
+	{
+		LPCTSTR command_lines[] = {
+			_T("\"C:\\Program Files\\Felix\\Felix.exe\""),
+			_T("Felix.exe \"C:\\my-work\\a.ftm\""),
+			_T("Felix.exe -Embedding"),
+			_T("Felix.exe /Automation"),
+			_T("Felix.exe -logging ERROR"),
+			_T("Felix.exe /RegServerX"),
+			_T("Felix.exe -Embedding /RegServer") } ;	// the first switch wins
+		FOREACH(LPCTSTR command_line, command_lines)
+		{
+			BOOST_CHECK_EQUAL("felix.log", std::string(CT2A(startup_log_name(command_line)))) ;
+		}
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
 #endif 
 
 
