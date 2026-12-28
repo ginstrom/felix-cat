@@ -173,6 +173,57 @@ begin
     Result := FmtMessage(CustomMessage('RuntimeFailed'), [FileName, IntToStr(ResultCode)]);
 end;
 
+// Inno Setup leaves the files of a component that is no longer selected as they
+// are, so an add-in cleared on a second run stayed registered and Office went
+// on loading it (#90).
+function ClearedAddin(const Component, FileName: String): Boolean;
+begin
+  Result := not WizardIsComponentSelected(Component) and
+            FileExists(ExpandConstant('{app}\') + FileName);
+end;
+
+procedure RemoveClearedAddin(const Component, FileName: String);
+var
+  Path: String;
+begin
+  if not ClearedAddin(Component, FileName) then
+    exit;
+  Path := ExpandConstant('{app}\') + FileName;
+  Log('Removing the add-in that is no longer selected: ' + Path);
+  // True: with the 64-bit regsvr32, as the add-ins are 64-bit.
+  if not UnregisterServer(True, Path, False) then
+    Log('Could not unregister ' + Path);
+  // If Office still has it loaded, the file stays, unregistered, until the next
+  // run of setup or the uninstall. Don't delete it at the next restart: that
+  // would also delete an add-in that had been added again by then.
+  if not DeleteFile(Path) then
+    Log('Could not delete ' + Path);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssInstall then
+  begin
+    RemoveClearedAddin('word', 'WordAssist.dll');
+    RemoveClearedAddin('excel', 'ExcelAssist.dll');
+    RemoveClearedAddin('powerpoint', 'PowerPointAssist.dll');
+  end;
+end;
+
+procedure CloseAppsUsingClearedAddin(const Component, FileName: String);
+begin
+  if ClearedAddin(Component, FileName) then
+    RegisterExtraCloseApplicationsResource(False, ExpandConstant('{app}\') + FileName);
+end;
+
+// CloseApplications only looks at the files that setup is going to copy.
+procedure RegisterExtraCloseApplicationsResources;
+begin
+  CloseAppsUsingClearedAddin('word', 'WordAssist.dll');
+  CloseAppsUsingClearedAddin('excel', 'ExcelAssist.dll');
+  CloseAppsUsingClearedAddin('powerpoint', 'PowerPointAssist.dll');
+end;
+
 // The Office add-ins are registered (regsvr32) as soon as their files are
 // copied, before [Run], and they can't load without the Visual C++ runtime:
 // on a PC without it, registration failed and setup rolled everything back.
