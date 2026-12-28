@@ -1120,6 +1120,7 @@ bool GlossaryWindowFrame::set_window_title()
 	title += _T(" [") ;
 	title += ( file_name.IsEmpty() ? R2TS( IDS_NEW ) : file_name ) ;
 	title += _T("]") ;
+	m_window_title = title ;
 
 #ifdef UNIT_TEST 
 	return true ;

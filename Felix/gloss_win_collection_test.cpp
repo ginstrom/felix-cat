@@ -865,4 +865,81 @@ BOOST_AUTO_TEST_SUITE( TestGlossWinCollectionFirstOpen )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+
+//////////////////////////////////////////////////////////////////////////
+// MAIN passes to the next window (#39)
+//////////////////////////////////////////////////////////////////////////
+
+BOOST_AUTO_TEST_SUITE( TestGlossWinCollectionMain )
+
+	//! A collection whose windows can be "closed"
+	struct open_windows
+	{
+		GlossWinCollection windows ;
+		app_props::props_ptr props ;
+		std::vector<gloss_window_pointer> gloss ;
+		std::vector<WindowWrapperFake *> fakes ;
+
+		open_windows() : props(new app_props::properties) {}
+		void open()
+		{
+			gloss.push_back(windows.add(props)) ;
+			WindowWrapperFake *fake = new WindowWrapperFake ;
+			fake->m_is_window = TRUE ;
+			gloss.back()->m_get_window = boost::bind(&get_window_fake, window_wrapper_ptr(fake), _1) ;
+			gloss.back()->set_window_title() ;
+			fakes.push_back(fake) ;
+		}
+		void close( size_t i )
+		{
+			fakes[i]->m_is_window = FALSE ;
+			windows.remove_destroyed_gloss_windows() ;
+		}
+		bool titled_main( size_t i )
+		{
+			const CString main = resource_string(IDS_MAIN) + _T(" ") ;
+			return gloss[i]->m_window_title.Left(main.GetLength()) == main ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( closing_main_makes_the_next_window_main )
+	{
+		open_windows w ;
+		w.open() ;
+		w.open() ;
+		w.open() ;
+		BOOST_REQUIRE(w.titled_main(0)) ;
+		BOOST_REQUIRE(! w.titled_main(1)) ;
+
+		w.close(0) ;
+
+		BOOST_CHECK(w.gloss[1]->is_main()) ;
+		BOOST_CHECK(w.titled_main(1)) ;
+		BOOST_CHECK(! w.gloss[2]->is_main()) ;
+		BOOST_CHECK(! w.titled_main(2)) ;
+		BOOST_CHECK(w.windows.first() == w.gloss[1]) ;
+	}
+	BOOST_AUTO_TEST_CASE( closing_another_window_keeps_main )
+	{
+		open_windows w ;
+		w.open() ;
+		w.open() ;
+		w.open() ;
+		w.close(1) ;
+		BOOST_CHECK(w.titled_main(0)) ;
+		BOOST_CHECK(! w.gloss[2]->is_main()) ;
+		BOOST_CHECK(! w.titled_main(2)) ;
+	}
+	BOOST_AUTO_TEST_CASE( after_the_last_one_closes_a_new_window_is_main )
+	{
+		open_windows w ;
+		w.open() ;
+		w.close(0) ;
+		BOOST_CHECK(w.windows.empty()) ;
+		w.open() ;
+		BOOST_CHECK(w.titled_main(1)) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif

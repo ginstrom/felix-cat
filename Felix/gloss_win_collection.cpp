@@ -20,6 +20,11 @@ void GlossWinCollection::remove_destroyed_gloss_windows()
 		}
 	}
 	m_glossary_windows.swap(live_windows) ;
+	// The first window is MAIN: when that one closes, the next one takes over (#39)
+	if ( ! empty() && ! first()->is_main() )
+	{
+		first()->set_main(true) ;
+	}
 }
 
 bool GlossWinCollection::pre_translate( MSG *msg )

@@ -73,6 +73,8 @@ class GlossaryWindowFrame :
 
 	mem_engine::search_query_glossary		m_search_matches ;
 	mem_engine::search_query_glossary		m_concordance_matches ;
+	//! The title that set_window_title() last gave the window
+	CString							m_window_title ;
 
 	// flag to tell us whether this is the main glossary dialog (for creating title)
 	bool							m_is_main ;
