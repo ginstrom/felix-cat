@@ -2262,4 +2262,5 @@ BOOST_AUTO_TEST_SUITE( test_memory_supplementary_chars )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+
 #endif
