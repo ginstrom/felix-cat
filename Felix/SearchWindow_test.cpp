@@ -1088,7 +1088,7 @@ BOOST_AUTO_TEST_SUITE( test_replace_page_find_replace )
 		fix.find() ;
 		BOOST_CHECK(fix.shows(L"Match 1 of 1")) ;
 
-		// as ClearMemories and three new records, which may get the same IDs
+		// as ClearMemories and three new records
 		fix.mem->clear_memory() ;
 		fix.add(L"aaa one", L"t1") ;
 		fix.add(L"aaa two", L"t2") ;
@@ -1096,6 +1096,21 @@ BOOST_AUTO_TEST_SUITE( test_replace_page_find_replace )
 		fix.find() ;
 
 		BOOST_CHECK(fix.shows(L"Match 1 of 3")) ;
+	}
+	// The records are compared, not their IDs: another record can have the old ID,
+	// for example when one memory is closed and another loaded.
+	BOOST_AUTO_TEST_CASE( find_after_another_record_has_the_old_id_starts_at_first )
+	{
+		replace_page fix(L"source:aaa", L"ccc") ;
+		const size_t old_id = fix.add(L"aaa", L"t0")->get_id() ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 1")) ;
+
+		fix.mem->clear_memory() ;
+		fix.add(L"aaa new", L"t1")->set_id(old_id) ;
+		fix.find() ;
+
+		BOOST_CHECK(fix.shows(L"Match 1 of 1")) ;
 	}
 	// Replace's own change doesn't count: Find goes on from the match shown.
 	BOOST_AUTO_TEST_CASE( find_after_replace_goes_on )

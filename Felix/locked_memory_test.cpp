@@ -2111,7 +2111,8 @@ BOOST_AUTO_TEST_SUITE( TestBulkUndoKeepsRecords )
 		check_stored(mem, id, "zebra", "corrected") ;
 	}
 
-	// A deleted record is still shown, and a new record gets its ID.
+	// A deleted record is still shown, and another record has its ID. Felix no longer
+	// gives a used ID out (#150), so the tests set it.
 	BOOST_AUTO_TEST_CASE( reused_id_after_trim )
 	{
 		frame_ptr frame = make_frame() ;
@@ -2122,6 +2123,7 @@ BOOST_AUTO_TEST_SUITE( TestBulkUndoKeepsRecords )
 		mem->erase(gone) ;
 		action::ActionTrimSpaces(mem).redo() ;
 		record_pointer later = add_lock_test_record(mem, L"later", L"three") ;
+		later->set_id(gone->get_id()) ;
 
 		frame->correct_trans(L"corrected") ;
 
@@ -2134,6 +2136,7 @@ BOOST_AUTO_TEST_SUITE( TestBulkUndoKeepsRecords )
 		record_pointer old_rec = add_lock_test_record(mem, L"zebra", L"shimauma") ;
 		mem->clear_memory() ;
 		record_pointer unrelated = add_lock_test_record(mem, L"unrelated", L"record") ;
+		unrelated->set_id(old_rec->get_id()) ;
 
 		mem->update_record(old_rec, L"zebra", L"corrected") ;
 
@@ -3336,6 +3339,10 @@ namespace
 		recs.add(L" apple ", L" <b>ringo</b> ") ;
 		recs.add(L" banana ", L" <b>banana</b> ") ;
 		recs.add(L" cherry ", L" <b>sakuranbo</b> ") ;
+		// a record deleted before the action: its ID stays used (#150)
+		record_pointer gone = add_lock_test_record(recs.mem, L"gone", L"two") ;
+		const size_t gone_id = gone->get_id() ;
+		recs.mem->erase(gone) ;
 		recs.snapshot() ;
 		failing->m_fail_at = fail_at ;
 		recs.mem->set_saved_flag(true) ;
@@ -3347,6 +3354,9 @@ namespace
 
 		action.undo() ;
 		recs.check_all_unchanged() ;
+
+		record_pointer later = add_lock_test_record(recs.mem, L"later", L"three") ;
+		BOOST_CHECK(later->get_id() > gone_id) ;
 	}
 }
 
