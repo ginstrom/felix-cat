@@ -216,6 +216,18 @@ namespace
 		void type_text( const _bstr_t & ) {}
 	} ;
 
+	//! The names of MSWord::_Font that word_writer handles
+	struct fake_com_font
+	{
+		_bstr_t NameAscii ;
+		_bstr_t NameFarEast ;
+		_bstr_t NameOther ;
+		_bstr_t NameBi ;
+
+		//! What Word 16 does when Name is set to a Latin font such as Courier New
+		void set_name( const _bstr_t &name ) { NameAscii = NameOther = NameBi = name ; }
+	} ;
+
 	//! The adapter must still be able to select the inserted text, to write it again
 	void check_retry_after( const char *failing_call )
 	{
@@ -388,6 +400,24 @@ BOOST_AUTO_TEST_SUITE( word_writer_test )
 
 		BOOST_CHECK( document->faces() == L"a{Courier New}b{Courier New}" ) ;
 		BOOST_CHECK( document->runs[1].format.far_east == L"+Body Asian" ) ;
+	}
+
+	// Setting Font.Name also changes the complex script font (Arabic, Hebrew, Thai)
+	BOOST_AUTO_TEST_CASE( all_names_that_setting_a_face_changes_are_restored )
+	{
+		fake_com_font font ;
+		font.NameAscii = L"+Body" ;
+		font.NameFarEast = L"+Body Asian" ;
+		font.NameOther = L"+Body" ;
+		font.NameBi = L"+Body CS" ;
+		const font_face_names saved = read_face_names( &font ) ;
+		font.set_name( L"Courier New" ) ;
+
+		write_face_names( &font, saved ) ;
+
+		BOOST_CHECK( BSTR2wstring( font.NameAscii ) == L"+Body" ) ;
+		BOOST_CHECK( BSTR2wstring( font.NameOther ) == L"+Body" ) ;
+		BOOST_CHECK( BSTR2wstring( font.NameBi ) == L"+Body CS" ) ;
 	}
 
 	BOOST_AUTO_TEST_CASE( text_without_a_font_tag_is_left_in_its_font )

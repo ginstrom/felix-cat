@@ -19,7 +19,30 @@ struct font_face_names
 	wstring ascii ;
 	wstring far_east ;
 	wstring other ;
+	wstring bi ;	// complex scripts
 } ;
+
+//! Reads the names from a Word font (MSWord::_FontPtr, or a stand-in in the tests)
+template < class FontPtr >
+font_face_names read_face_names( const FontPtr &font )
+{
+	font_face_names names ;
+	names.ascii = BSTR2wstring( font->NameAscii ) ;
+	names.far_east = BSTR2wstring( font->NameFarEast ) ;
+	names.other = BSTR2wstring( font->NameOther ) ;
+	names.bi = BSTR2wstring( font->NameBi ) ;
+	return names ;
+}
+
+//! Sets the names that aren't empty on a Word font
+template < class FontPtr >
+void write_face_names( const FontPtr &font, const font_face_names &names )
+{
+	if ( ! names.ascii.empty() ) font->NameAscii = names.ascii.c_str() ;
+	if ( ! names.far_east.empty() ) font->NameFarEast = names.far_east.c_str() ;
+	if ( ! names.other.empty() ) font->NameOther = names.other.c_str() ;
+	if ( ! names.bi.empty() ) font->NameBi = names.bi.c_str() ;
+}
 
 //! The font of a piece of a Word document, as far as word_writer uses it.
 class writer_font

@@ -39,9 +39,7 @@ namespace
 			font_face_names names ;
 			try
 			{
-				names.ascii = BSTR2wstring( m_member->NameAscii ) ;
-				names.far_east = BSTR2wstring( m_member->NameFarEast ) ;
-				names.other = BSTR2wstring( m_member->NameOther ) ;
+				names = read_face_names( m_member ) ;
 			}
 			catch (_com_error& ce)
 			{
@@ -54,9 +52,7 @@ namespace
 		{
 			try
 			{
-				if ( ! names.ascii.empty() ) m_member->NameAscii = names.ascii.c_str() ;
-				if ( ! names.far_east.empty() ) m_member->NameFarEast = names.far_east.c_str() ;
-				if ( ! names.other.empty() ) m_member->NameOther = names.other.c_str() ;
+				write_face_names( m_member, names ) ;
 			}
 			catch (_com_error& ce)
 			{
