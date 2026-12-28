@@ -44,6 +44,7 @@ gloss_window_pointer GlossWinCollection::add( app_props::props_ptr props )
 	gloss_window_pointer gloss_window(new GlossaryWindowFrame(props)) ;
 	m_glossary_windows.push_back(gloss_window) ;
 	first()->set_main_on() ;
+	first()->set_saves_history() ;
 	return gloss_window ;
 }
 

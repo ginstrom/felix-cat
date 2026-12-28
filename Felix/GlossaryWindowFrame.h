@@ -78,6 +78,8 @@ class GlossaryWindowFrame :
 
 	// flag to tell us whether this is the main glossary dialog (for creating title)
 	bool							m_is_main ;
+	//! Whether this window's glossaries are the ones loaded at the next start
+	bool							m_saves_history ;
 	HWND							m_hWndClient ;
 	edit_record_dlg_ptr m_editor ;
 
@@ -131,6 +133,8 @@ public:
 
 	void load_history();
 	void check_save_history() ;
+	//! Puts the loaded glossaries in the history, if this window saves it.
+	bool record_history() ;
 	MERGE_CHOICE check_empty_on_load() ;
 	bool has_name_clash(CString location);
 
@@ -212,6 +216,9 @@ public:
 
 	bool is_main() { return m_is_main ; }
 	void set_main_on() { m_is_main = true ; }
+	//! For add() only: a window that MAIN passes to doesn't get this, so that
+	//! closing MAIN doesn't change what's loaded next time, as before 3.1.3 (#39).
+	void set_saves_history() { m_saves_history = true ; }
 	void set_main_off() { m_is_main = false ; }
 
 	// these need to be public because they are commands from the CMainFrame
