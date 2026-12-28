@@ -29,33 +29,18 @@ class ATL_NO_VTABLE CApp2 :
 	public CProxy_IApp2Events<CApp2>,
 	public IDispatchImpl<IApp2, &IID_IApp2, &LIBID_Felix, /*wMajor =*/ 1, /*wMinor =*/ 0>
 {
-	typedef CComObject< CSearchResult > MatchObject ;
-
-	MatchObject *m_current_match ;
-
-	CComObject<CSearchResults> *m_current_matches ;
-	CComObject<CSearchResults> *m_current_gloss_matches ;
-
 	CComObject<CComMemory> *m_active_memory ;
 	CComObject<CComMemory> *m_active_glossary ;
 
 	CComObject<CMemoryWindow> *m_glossary_window ;
 	CComObject<CMemoryWindow> *m_memory_window ;
 
-	CComObject<CMemories> *m_glossaries;
-	CComObject<CMemories> *m_memories ;
-
 public:
 	CApp2() :
-	  m_current_match(NULL),
-	  m_current_matches(NULL),
-	  m_current_gloss_matches(NULL),
 	  m_active_memory(NULL),
 	  m_active_glossary(NULL),
 	  m_glossary_window(NULL),
-	  m_memory_window(NULL),
-	  m_glossaries(NULL),
-	  m_memories(NULL)
+	  m_memory_window(NULL)
 	{
 	}
 
