@@ -106,6 +106,19 @@ public:
 		return *digits >= CHAR_T('0') && *digits <= CHAR_T('9') ;
 	}
 
+	//! Whether a backslash and an RTF \uN code are next
+	bool at_backslashed_unicode_escape()
+	{
+		if ( ! m_line_buffer.current_is( CHAR_T('\\') ) )
+		{
+			return false ;
+		}
+		m_line_buffer.advance() ;
+		const bool result = at_unicode_escape() ;
+		m_line_buffer.unget() ;
+		return result ;
+	}
+
 	//! Reads the code at the current position and the fallback text that follows it
 	void handle_unicode_escape()
 	{
@@ -122,7 +135,8 @@ public:
 		{
 			code = 0x10000 - code ; // RTF writes a code above 32767 as code - 65536
 		}
-		skip_unicode_fallback( m_line_buffer.eat_if( CHAR_T(' ') ) ) ;
+		m_line_buffer.eat_if( CHAR_T(' ') ) ;
+		skip_unicode_fallback() ;
 
 		// The halves of a character outside the BMP can't be HTML entities.
 		// Put them in as they are; side by side they make the character.
@@ -137,7 +151,7 @@ public:
 	}
 
 	//! Skips the \ucN characters that stand in for a \u code
-	void skip_unicode_fallback(const bool had_space)
+	void skip_unicode_fallback()
 	{
 		for ( int i = 0 ; i < m_num_to_ignore && ! m_line_buffer.empty() ; ++i )
 		{
@@ -158,9 +172,8 @@ public:
 					return ;
 				}
 			}
-			// A brace ends the group. After a space, though, Felix's own export
-			// can have a brace as the fallback character.
-			else if ( ! had_space && ( pos[0] == CHAR_T('{') || pos[0] == CHAR_T('}') ) )
+			// a brace starts or ends a group
+			else if ( pos[0] == CHAR_T('{') || pos[0] == CHAR_T('}') )
 			{
 				return ;
 			}
@@ -210,9 +223,14 @@ public:
 	wstring read_format_tag(tag_stack &tags)
 	{
 		ATLASSERT( m_line_buffer.current_is( '\\' ) );
-		m_line_buffer.advance() ;
-
 		wstring html_tag ;
+
+		// a \uN code is a character, not formatting: handle_backslash reads it (#204)
+		if ( at_backslashed_unicode_escape() )
+		{
+			return html_tag ;
+		}
+		m_line_buffer.advance() ;
 
 		switch ( m_line_buffer.peek() )
 		{
@@ -239,7 +257,12 @@ public:
 
 				m_line_buffer.getline( tag, delims, false ) ;
 
-				if ( string2string(tag) == "ul" ) // underline
+				const string name = string2string(tag) ;
+				if ( name.size() > 2 && name.compare(0, 2, "uc") == 0 && isdigit(static_cast<unsigned char>(name[2])) )
+				{
+					m_num_to_ignore = atoi(name.c_str() + 2) ; // not formatting
+				}
+				else if ( name == "ul" ) // underline
 				{
 					html_tag += L"<u>" ;
 					tags.push( L"u" ) ;

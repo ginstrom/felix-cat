@@ -367,8 +367,22 @@ BOOST_AUTO_TEST_SUITE( test_trados_data_importer )
 		BOOST_CHECK_EQUAL("&#38391; x", units_text(import_segment("\\uc2\\u-27145 \\'96\\'df x"))) ;
 		BOOST_CHECK_EQUAL("&#38391;x", units_text(import_segment("\\uc0\\u-27145 x"))) ;
 		BOOST_CHECK_EQUAL("&#38391;x", units_text(import_segment("\\uc1\\u-27145?x"))) ;
-		// Felix writes a best-fit character as it is, even if it is a brace
-		BOOST_CHECK_EQUAL("&#65371;x", units_text(import_segment("\\uc1\\u65371 {x"))) ;
+	}
+	// A brace is never the fallback character: it starts or ends a group
+	BOOST_AUTO_TEST_CASE( unicode_fallback_does_not_take_a_brace )
+	{
+		BOOST_CHECK_EQUAL("<b>&#38391;</b>x", units_text(import_segment("{\\b \\uc1\\u-27145 }x"))) ;
+		BOOST_CHECK_EQUAL("&#38391;<b>y</b>", units_text(import_segment("\\uc1\\u-27145 {\\b y}"))) ;
+	}
+	BOOST_AUTO_TEST_CASE( unicode_after_the_control_words_of_a_group )
+	{
+		BOOST_CHECK(strip_tags(import_segment("{\\f2\\uc1\\u-27145 ?}x")) == L"\x95F7x") ;
+		BOOST_CHECK(strip_tags(import_segment("{\\f2\\uc1\\u38391 ?}x")) == L"\x95F7x") ;
+		BOOST_CHECK(strip_tags(import_segment("{\\u-27145 ?}x")) == L"\x95F7x") ;
+		BOOST_CHECK(strip_tags(import_segment("{\\uc2\\u-27145 \\'96\\'df}x")) == L"\x95F7x") ;
+		tmx_data_importer importer ;
+		BOOST_CHECK(strip_tags(importer.seg2html(L"{\\f2\\uc1\\u-27145 ?}x")) == L"\x95F7x") ;
+		BOOST_CHECK(strip_tags(importer.seg2html(L"{\\f2\\uc1\\u38391 ?}x")) == L"\x95F7x") ;
 	}
 	BOOST_AUTO_TEST_CASE( unicode_at_the_ends_of_the_text )
 	{
