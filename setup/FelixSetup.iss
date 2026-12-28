@@ -245,21 +245,27 @@ begin
     Result := InstallVcRedist('vc_redist.x64.exe');
 end;
 
-// True if a program has the file loaded: a running exe and a loaded DLL can't
-// be opened for writing.
+function CreateFileW(lpFileName: String; dwDesiredAccess, dwShareMode, lpSecurityAttributes,
+  dwCreationDisposition, dwFlagsAndAttributes, hTemplateFile: LongWord): Integer;
+  external 'CreateFileW@kernel32.dll stdcall uninstallonly';
+function CloseHandle(hObject: Integer): Integer;
+  external 'CloseHandle@kernel32.dll stdcall uninstallonly';
+
+// True if a program has the file loaded: opening a running exe or a loaded DLL
+// for writing gives a sharing violation. Any other failure (a read-only or
+// protected file gives "access denied") is not a program to close, and must not
+// stop the uninstall.
 function FileInUse(const FileName: String): Boolean;
 var
-  Stream: TFileStream;
+  Handle: Integer;
 begin
   Result := False;
-  if not FileExists(FileName) then
-    exit;
-  try
-    Stream := TFileStream.Create(FileName, fmOpenReadWrite or fmShareDenyNone);
-    Stream.Free;
-  except
-    Result := True;
-  end;
+  // GENERIC_WRITE, sharing read, write and delete, OPEN_EXISTING. Nothing is written.
+  Handle := CreateFileW(FileName, $40000000, 7, 0, 3, $80, 0);
+  if Handle = -1 then
+    Result := DLLGetLastError = 32  // ERROR_SHARING_VIOLATION
+  else
+    CloseHandle(Handle);
 end;
 
 // Adds ProgramName to the list if it has the installed file loaded.
