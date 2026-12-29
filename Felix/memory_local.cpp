@@ -150,26 +150,58 @@ namespace mem_engine
 	// because another one has the same text, and doesn't change its context.
 	bool memory_local::restore_record( record_pointer record )
 	{
+		return restore_records( std::vector<record_pointer>( 1, record ) ) ;
+	}
+
+	bool memory_local::restore_records( const std::vector<record_pointer> &records )
+	{
 		if ( m_header.is_locked() )
 		{
 			return false ;
 		}
-		record->set_cmp_maker( &m_cmp_maker ) ;
-		// Any free key will do: find_stored() doesn't rely on the key.
-		key_type key = get_key( record ) ;
-		while ( m_records.find( key ) != m_records.end() )
+		// Which record has each ID now. A deleted record's ID is still in m_ids, so
+		// that no new record gets it, but its own record can have it back (#124).
+		// Only the IDs being restored are collected, so that one record costs one
+		// quick look through a large memory.
+		std::map<size_t, record_pointer> holders ;
+		FOREACH( record_pointer record, records )
 		{
-			key.second += L' ' ;
+			holders[record->get_id()] ;	// null: no record has it
 		}
-		m_records[key] = record ;
+		FOREACH( record_pointer record, m_records | ad::map_values )
+		{
+			auto wanted = holders.find( record->get_id() ) ;
+			if ( wanted != holders.end() )
+			{
+				wanted->second = record ;
+			}
+		}
 
-		const size_t recid = record->get_id() ;
-		if ( ! recid || m_ids.find( recid ) != m_ids.end() )
+		FOREACH( record_pointer record, records )
 		{
-			record->set_id( get_next_id() ) ;
+			const size_t recid = record->get_id() ;
+			const record_pointer holder = holders[recid] ;
+			if ( holder == record )
+			{
+				continue ;	// already restored
+			}
+			record->set_cmp_maker( &m_cmp_maker ) ;
+			// Any free key will do: find_stored() doesn't rely on the key.
+			key_type key = get_key( record ) ;
+			while ( m_records.find( key ) != m_records.end() )
+			{
+				key.second += L' ' ;
+			}
+			m_records[key] = record ;
+
+			if ( ! recid || holder )
+			{
+				record->set_id( get_next_id() ) ;
+			}
+			m_ids.insert( record->get_id() ) ;
+			holders[record->get_id()] = record ;
+			make_dirty() ;
 		}
-		m_ids.insert( record->get_id() ) ;
-		make_dirty() ;
 		return true ;
 	}
 
@@ -714,8 +746,17 @@ namespace mem_engine
 		m_file_location.Empty() ;
 		m_is_imported_file = false ;
 		m_records.clear() ;
-		m_ids.clear() ;
-		return true ;
+		return true ;	// m_ids is kept (#150)
+	}
+	std::set<size_t> memory_local::forget_used_ids()
+	{
+		std::set<size_t> ids ;
+		ids.swap( m_ids ) ;
+		return ids ;
+	}
+	void memory_local::remember_used_ids( const std::set<size_t> &ids )
+	{
+		m_ids.insert( ids.begin(), ids.end() ) ;
 	}
 	bool memory_local::record_exists(record_pointer rec)
 	{

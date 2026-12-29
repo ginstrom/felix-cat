@@ -49,11 +49,13 @@ namespace action
 	{
 		using namespace mem_engine;
 		m_new->clear_memory() ;
+		std::vector<record_pointer> records ;
 		FOREACH(const backup_type &backup, backups)
 		{
 			copy_record(backup.second, backup.first) ;
-			m_new->restore_record(backup.first) ;
+			records.push_back(backup.first) ;
 		}
+		m_new->restore_records(records) ;
 		mem_engine::copy_mem_info(m_old, m_new) ;
 	}
 
@@ -105,6 +107,8 @@ namespace action
 
 		// 2. Change the memory. If that fails, put it back as it was.
 		const bool was_saved = m_new->is_saved() ;
+		// add_record() would give these records new IDs if they still counted as used
+		const std::set<size_t> used_ids = m_new->forget_used_ids() ;
 		try
 		{
 			m_new->clear_memory() ;
@@ -123,18 +127,18 @@ namespace action
 				m_new->add_record(rec) ;
 			}
 			// last, so that a changed record with the same text isn't refused
-			FOREACH(record_pointer rec, left)
-			{
-				m_new->restore_record(rec) ;
-			}
+			m_new->restore_records(left) ;
 		}
 		catch (...)
 		{
 			restore(backups) ;
+			m_new->remember_used_ids(used_ids) ;
 			m_new->set_saved_flag(was_saved) ;
 			throw ;
 		}
 
+		// including the IDs of records that were dropped (#150)
+		m_new->remember_used_ids(used_ids) ;
 		m_backups.swap(backups) ;
 		m_num_left = left.size() ;
 		m_done = true ;

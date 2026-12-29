@@ -60,4 +60,31 @@ BOOST_AUTO_TEST_SUITE(TestDeleteEntryAction)
 	}
 BOOST_AUTO_TEST_SUITE_END()
 
+// #124
+BOOST_AUTO_TEST_SUITE(TestUndoDeleteEntryKeepsId)
+
+	namespace me = mem_engine ;
+
+	BOOST_AUTO_TEST_CASE(undo_gives_the_record_its_id_back)
+	{
+		me::memory_pointer mem = FelixFactory().make_memory() ;
+		me::record_pointer rec(new me::record_local) ;
+		rec->set_source(L"foo") ;
+		rec->set_trans(L"bar") ;
+		mem->add_record(rec) ;
+		const size_t id = rec->get_id() ;
+
+		action::ActionDeleteEntry deleter(mem, rec) ;
+		deleter.redo() ;
+		deleter.undo() ;
+		BOOST_CHECK_EQUAL(id, rec->get_id()) ;
+		deleter.redo() ;
+		BOOST_CHECK_EQUAL(0u, mem->size()) ;
+		deleter.undo() ;
+		BOOST_CHECK_EQUAL(1u, mem->size()) ;
+		BOOST_CHECK_EQUAL(id, rec->get_id()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif

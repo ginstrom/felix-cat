@@ -25,5 +25,9 @@ namespace action
 
 		wstring name();
 
+	private:
+		//! The memory with this ID, or null if it has been closed
+		mem_engine::memory_pointer find_open_memory(size_t id) ;
+
 	} ;
 }

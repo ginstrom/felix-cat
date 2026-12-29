@@ -809,10 +809,18 @@ void CSearchWindow::find_replace_matches( doc3_wrapper_ptr doc )
 		this->get_replace_matches(m_replace_matches, replace_from) ;
 	}
 
+	std::vector<record_pointer> records ;
+	FOREACH(const search_match_ptr &match, m_replace_matches)
+	{
+		records.push_back(match->get_record()) ;
+	}
+
 	const wstring criteria = get_replace_criteria(replace_from) ;
-	if (criteria != m_replace_criteria)
+	// handle_replace_replace() finds its own place after its change
+	if (criteria != m_replace_criteria || records != m_replace_records)
 	{
 		m_replace_criteria = criteria ;
+		m_replace_records.swap(records) ;
 		m_current_match = 0 ;
 		m_replace_shown.reset() ;
 	}

@@ -528,8 +528,17 @@ namespace mem_engine
 		m_is_saved = m_records.empty() ;
 		m_file_location.Empty() ;
 		m_records.clear() ;
-		m_ids.clear() ;
-		return true ;
+		return true ;	// m_ids is kept (#150)
+	}
+	std::set<size_t> memory_fake::forget_used_ids()
+	{
+		std::set<size_t> ids ;
+		ids.swap( m_ids ) ;
+		return ids ;
+	}
+	void memory_fake::remember_used_ids( const std::set<size_t> &ids )
+	{
+		m_ids.insert( ids.begin(), ids.end() ) ;
 	}
 	bool memory_fake::record_exists(record_pointer rec)
 	{

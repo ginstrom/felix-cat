@@ -92,6 +92,8 @@ namespace mem_engine
 		  void get_gloss_fuzzy(search_match_container& matches, 
 			  const search_query_params& params);
 		  bool clear_memory();
+		  std::set<size_t> forget_used_ids();
+		  void remember_used_ids( const std::set<size_t> &ids );
 		  bool record_exists( record_pointer rec );
 		  record_pointer get_record_at( const size_t index );
 		  void tabulate_fonts( font_tabulator &tabulator );

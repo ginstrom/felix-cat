@@ -13,7 +13,7 @@ namespace action
 
 	void ActionDeleteEntry::undo()
 	{
-		m_mem->add_record(m_rec) ;
+		m_mem->restore_record(m_rec) ;
 	}
 
 	void ActionDeleteEntry::redo()

@@ -54,6 +54,7 @@ namespace mem_engine
 		  // TranslationMemory
 		  bool add_record(record_pointer record) ;
 		  bool restore_record(record_pointer record) ;
+		  bool restore_records(const std::vector<record_pointer> &records) ;
 
 		  void perform_add( key_type &key, record_pointer record );
 		  bool should_add(key_type &key, record_pointer record);
@@ -99,6 +100,8 @@ namespace mem_engine
 		  void get_gloss_fuzzy(search_match_container& matches, 
 			  const search_query_params& params);
 		  bool clear_memory();
+		  std::set<size_t> forget_used_ids();
+		  void remember_used_ids( const std::set<size_t> &ids );
 		  bool record_exists( record_pointer rec );
 		  bool holds_record( record_pointer rec );
 		  void record_was_edited( record_pointer rec );

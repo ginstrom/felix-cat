@@ -4,6 +4,7 @@
 #include "record_local.h"
 #include "memory_local.h"
 #include "action_delete_entry.h"
+#include "action_delete_matches.h"
 
 #ifdef UNIT_TEST
 
@@ -1079,6 +1080,54 @@ BOOST_AUTO_TEST_SUITE( test_replace_page_find_replace )
 		fix.find() ;
 		BOOST_CHECK(fix.shows(L"Match 1 of 2")) ;
 	}
+	// #166: the records changed since the last Find, though the From text didn't
+	BOOST_AUTO_TEST_CASE( find_after_the_memory_was_replaced_starts_at_first )
+	{
+		replace_page fix(L"source:aaa", L"ccc") ;
+		fix.add(L"aaa", L"t0") ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 1")) ;
+
+		// as ClearMemories and three new records
+		fix.mem->clear_memory() ;
+		fix.add(L"aaa one", L"t1") ;
+		fix.add(L"aaa two", L"t2") ;
+		fix.add(L"aaa three", L"t3") ;
+		fix.find() ;
+
+		BOOST_CHECK(fix.shows(L"Match 1 of 3")) ;
+	}
+	// The records are compared, not their IDs: another record can have the old ID,
+	// for example when one memory is closed and another loaded.
+	BOOST_AUTO_TEST_CASE( find_after_another_record_has_the_old_id_starts_at_first )
+	{
+		replace_page fix(L"source:aaa", L"ccc") ;
+		const size_t old_id = fix.add(L"aaa", L"t0")->get_id() ;
+		fix.find() ;
+		BOOST_CHECK(fix.shows(L"Match 1 of 1")) ;
+
+		fix.mem->clear_memory() ;
+		fix.add(L"aaa new", L"t1")->set_id(old_id) ;
+		fix.find() ;
+
+		BOOST_CHECK(fix.shows(L"Match 1 of 1")) ;
+	}
+	// Replace's own change doesn't count: Find goes on from the match shown.
+	BOOST_AUTO_TEST_CASE( find_after_replace_goes_on )
+	{
+		replace_page fix(L"hippo", L"hippopotamus") ;
+		fix.add(L"hippo one", L"t1") ;
+		fix.add(L"hippo two", L"t2") ;
+		fix.add(L"hippo three", L"t3") ;
+
+		fix.find() ;
+		fix.replace() ;
+		BOOST_CHECK(fix.shows(L"Match 2 of 3")) ;
+		fix.find() ;
+
+		BOOST_CHECK(fix.shows(L"Match 3 of 3")) ;
+	}
+
 	// Review of b7bc7a1: Replace after the From text or a filter changed,
 	// without Find, changes no record and shows the first match, as Find would.
 	BOOST_AUTO_TEST_CASE( replace_new_from_without_find )
@@ -1433,6 +1482,48 @@ BOOST_AUTO_TEST_SUITE( test_search_window_remote )
 		BOOST_CHECK_EQUAL(matches.size(), 0u) ;
 		BOOST_CHECK(log.has_text("ERROR")) ;
 		BOOST_CHECK(log.has_text("WinHTTP: timed out")) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #136: Undo after another memory of the search was closed
+BOOST_AUTO_TEST_SUITE( test_search_window_undo_closed_memory )
+
+	using namespace mem_engine ;
+	using namespace action ;
+
+	BOOST_AUTO_TEST_CASE( undo_and_redo_links_skip_a_closed_memory )
+	{
+		CSearchWindow window ;
+		model_iface_ptr model(new FelixModelInterfaceFake) ;
+		window.set_mem_controller(model) ;
+		std::vector<search_match_ptr> matches ;
+		std::vector<memory_pointer> mems ;
+		for (int i = 0 ; i < 2 ; ++i)
+		{
+			memory_pointer mem = model->add_memory() ;
+			mem->set_location(L"mem") ;
+			record_pointer rec(new record_local) ;
+			rec->set_source(L"pump") ;
+			rec->set_trans(L"trans") ;
+			mem->add_record(rec) ;
+			mems.push_back(mem) ;
+			matches.push_back(mem->make_match(rec)) ;
+		}
+		window.m_undo = undo_action_ptr(new ActionDeleteMatches(model, matches)) ;
+		window.m_undo->redo() ;
+		// the first match's memory
+		model->get_memories()->remove_memory_by_id(mems[0]->get_id()) ;
+
+		window.OnBeforeNavigate2(_bstr_t(L"/start/undo")) ;
+
+		BOOST_CHECK_EQUAL(1u, mems[1]->size()) ;
+		BOOST_CHECK(window.m_message.find(L"/start/redo") != wstring::npos) ;
+
+		window.OnBeforeNavigate2(_bstr_t(L"/start/redo")) ;
+
+		BOOST_CHECK_EQUAL(0u, mems[1]->size()) ;
+		BOOST_CHECK(window.m_message.find(L"/start/undo") != wstring::npos) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()
