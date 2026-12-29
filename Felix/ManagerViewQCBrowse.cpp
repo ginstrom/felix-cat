@@ -60,7 +60,8 @@ namespace mgrview
 			match->get_qc_messages(messages) ;
 			FOREACH(wstring message, messages)
 			{
-				qc_messages.push_back(cpptempl::make_data(message)) ;
+				// it has text from glossaries in it, so it's shown as text (#134)
+				qc_messages.push_back(cpptempl::make_data(escape_entities(message))) ;
 			}
 			item[L"qc_messages"] = cpptempl::make_data(qc_messages) ;
 

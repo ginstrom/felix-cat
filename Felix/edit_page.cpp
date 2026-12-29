@@ -81,50 +81,124 @@ namespace
 		}
 	}
 
-	bool is_field(const wstring &id)
+	// The box with the QC warnings on the "Added New Entry" page (#134)
+	const LPCWSTR QC_WARNING_ID = L"qc_warning" ;
+
+	// The tables on a page, to find records that were pasted into another record's
+	// cells (#130). The browser puts copied rows in a table of their own, so that's a
+	// table with a numbered row, inside a table that has a numbered row and fields
+	// itself. Customized templates can have Felix's rows inside other tables, like one
+	// used for layout, but those don't have both.
+	class page_tables
 	{
-		const tag_name_holder &tags = tag_name_holder::instance() ;
-		return id == tags.query_tag
-			|| id == tags.source_tag
-			|| id == tags.trans_tag
-			|| id == tags.context_tag
-			|| id == tags.reliability_tag
-			|| id == tags.validated_tag
-			|| id == tags.dummy_source_id
-			|| id == tags.dummy_trans_id ;
-	}
+		struct table
+		{
+			element_wrapper_ptr m_element ;
+			size_t m_outer ;	// the table that this one is in, or NONE
+			bool m_has_number ;
+			bool m_has_field ;
+		} ;
+		std::vector<table> m_tables ;
+
+	public:
+		static const size_t NONE = static_cast<size_t>(-1) ;
+
+		// Call this for each element, in page order. The innermost table that the
+		// element is in, or the element itself if it's a table.
+		size_t add(element_wrapper_ptr element, const wstring &id)
+		{
+			// a table that the element is in is the last one, or that one is in it
+			size_t pos = m_tables.size() - 1 ;	// NONE if there aren't any
+			while (pos != NONE && ! m_tables[pos].m_element->contains(element))
+			{
+				pos = m_tables[pos].m_outer ;
+			}
+			const wstring tag = element->get_tag() ;
+			const bool is_table = boost::iequals(tag, L"table") ;
+			if (is_table)
+			{
+				const table added = { element, pos, false, false } ;
+				m_tables.push_back(added) ;
+				pos = m_tables.size() - 1 ;
+			}
+			if (pos != NONE)
+			{
+				// "Added Glossary Entry" has its number on the table
+				if ((is_table || boost::iequals(tag, L"tr")) && ! id.empty() && str::is_int_rep(id))
+				{
+					m_tables[pos].m_has_number = true ;
+				}
+				else if (is_record_field(id))
+				{
+					m_tables[pos].m_has_field = true ;
+				}
+			}
+			return pos ;
+		}
+
+		// Call this after adding every element. True if what's in the table was pasted.
+		bool is_pasted(size_t pos) const
+		{
+			bool has_number = false ;	// this table, or one between it and the outer one
+			for ( ; pos != NONE ; pos = m_tables[pos].m_outer)
+			{
+				const table &current = m_tables[pos] ;
+				if (has_number && current.m_has_number && current.m_has_field)
+				{
+					return true ;
+				}
+				has_number = has_number || current.m_has_number ;
+			}
+			return false ;
+		}
+	} ;
 
 	// The elements with IDs that are part of the page itself. A record's text can have
 	// elements with any ID in it, and copied rows can be pasted into a field, so
 	// nothing inside a field counts. Glossary matches also have hidden details, with
 	// the record's text in them again, in cells with no ID. Felix's templates have no
-	// fields there, so nothing inside the details counts either.
+	// fields there, so nothing inside the details counts either. Nor does anything
+	// inside the box with the QC warnings, or a record pasted into another one's cell.
 	// Call this before changing the page: elements that have been removed from a field
 	// are no longer inside it.
 	element_list get_page_elements(const element_list &elements)
 	{
-		element_list found ;
+		std::vector<std::pair<element_wrapper_ptr, size_t>> candidates ;	// with their tables
+		page_tables tables ;
 		element_wrapper_ptr field ;
 		element_wrapper_ptr details ;
 
 		FOREACH(element_wrapper_ptr element, elements)
 		{
-			const wstring id = element->get_id() ;
-			if (id.empty()
-				|| (field && field->contains(element))
+			if ((field && field->contains(element))
 				|| (details && details->contains(element)))
 			{
 				continue ;
 			}
+			const wstring id = element->get_id() ;
+			const size_t table = tables.add(element, id) ;
+			if (id.empty())
+			{
+				continue ;
+			}
 
-			found.push_back(element) ;
-			if (is_field(id))
+			candidates.push_back(std::make_pair(element, table)) ;
+			if (is_record_field(id))
 			{
 				field = element ;
 			}
-			else if (id.find(L"item_") == 0)
+			else if (id.find(L"item_") == 0 || id == QC_WARNING_ID)
 			{
 				details = element ;
+			}
+		}
+
+		element_list found ;
+		for (const auto &candidate : candidates)
+		{
+			if (! tables.is_pasted(candidate.second))
+			{
+				found.push_back(candidate.first) ;
 			}
 		}
 		return found ;
@@ -167,11 +241,19 @@ namespace
 	}
 
 	// Removes the row's record from its memory, and adds it again with the page's
-	// text, unless it's now empty.
-	void save_row(const page_row &row, std::shared_ptr<memory_model> memories, edit_page::match_list &saved)
+	// text, unless it's now empty. Then `emptied` gets the match. If this throws, the
+	// record may not have been added again, and the match has the only copy of it.
+	void save_row(const page_row &row, std::shared_ptr<memory_model> memories,
+		edit_page::match_list &saved, edit_page::match_list &emptied)
 	{
 		CViewCollectionWalker walker ;
 		record_pointer rec = row.m_match->get_record() ;
+		// if the record can't be added again, the page must still show its new text
+		const auto add_record = [&](edit_page::match_list &added)
+		{
+			row.m_match->set_values_to_record() ;
+			walker.AddRecordToList(rec, memories, row.m_match, added) ;
+		} ;
 		const wstring old_source = rec->get_source_rich() ;
 		const wstring old_trans = rec->get_trans_rich() ;
 
@@ -191,13 +273,25 @@ namespace
 				rec->set_source(old_source) ;
 				rec->set_trans(old_trans) ;
 			}
-			edit_page::match_list not_used ;
-			walker.AddRecordToList(rec, memories, row.m_match, not_used) ;
+			try
+			{
+				edit_page::match_list not_used ;
+				add_record(not_used) ;
+			}
+			catch (...)
+			{
+				// the first error is the one to report (#132)
+				logging::log_error("Edit Mode: couldn't put a record back") ;
+			}
 			throw ;
 		}
 		if (rec->is_valid_record())
 		{
-			walker.AddRecordToList(rec, memories, row.m_match, saved) ;
+			add_record(saved) ;
+		}
+		else
+		{
+			emptied.push_back(row.m_match) ;
 		}
 	}
 
@@ -212,6 +306,19 @@ namespace
 			}
 		}
 	}
+}
+
+bool is_record_field(const wstring &id)
+{
+	const tag_name_holder &tags = tag_name_holder::instance() ;
+	return id == tags.query_tag
+		|| id == tags.source_tag
+		|| id == tags.trans_tag
+		|| id == tags.context_tag
+		|| id == tags.reliability_tag
+		|| id == tags.validated_tag
+		|| id == tags.dummy_source_id
+		|| id == tags.dummy_trans_id ;
 }
 
 edit_page make_rows_page(const felix_query *matches)
@@ -311,10 +418,30 @@ void save_rows_page(const element_list &elements,
 	// before anything changes
 	const std::vector<page_row> rows = get_rows(elements, make_rows_page(matches)) ;
 	edit_page::match_list saved ;
+	edit_page::match_list emptied ;
 
-	FOREACH(const page_row &row, rows)
+	try
 	{
-		save_row(row, memories, saved) ;
+		FOREACH(const page_row &row, rows)
+		{
+			// rule matches aren't from a glossary, so there's nothing to save (#127)
+			if (row.m_match->get_memory_id() == RULE_MEMORY_ID)
+			{
+				saved.push_back(row.m_match) ;
+				continue ;
+			}
+			save_row(row, memories, saved, emptied) ;
+		}
+	}
+	catch (...)
+	{
+		// These records are gone (#132). One that couldn't be added again stays in the
+		// list, so that turning Edit Mode on and off again can add it.
+		FOREACH(search_match_ptr match, emptied)
+		{
+			remove_match(matches, match) ;
+		}
+		throw ;
 	}
 	matches->set_matches(saved) ;
 }

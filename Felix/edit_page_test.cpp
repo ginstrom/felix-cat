@@ -13,10 +13,12 @@
 #include "data_converter.h"
 #include "edit_page.h"
 #include "element_wrapper_fake.h"
+#include "fake_transport.h"
 #include "felix_factory.h"
 #include "Felix_properties.h"
 #include "GlossaryWindowFrame.h"
 #include "memory_local.h"
+#include "memory_remote.h"
 #include "MemoryWindowFrame.h"
 #include "output_device_fake.h"
 #include "record_local.h"
@@ -3124,7 +3126,26 @@ BOOST_AUTO_TEST_SUITE( TestFailedSearch )
 	struct failing_memory : public memory_local
 	{
 		bool m_is_failing ;
-		failing_memory() : memory_local(app_props::get_props()), m_is_failing(false) {}
+		bool m_is_add_failing ;
+		bool m_is_erase_failing ;
+		failing_memory() : memory_local(app_props::get_props()), m_is_failing(false), m_is_add_failing(false),
+			m_is_erase_failing(false) {}
+		bool erase(const record_pointer record)
+		{
+			if (m_is_erase_failing)
+			{
+				throw std::runtime_error("the record can't be erased") ;
+			}
+			return memory_local::erase(record) ;
+		}
+		bool add_record(record_pointer record)
+		{
+			if (m_is_add_failing)
+			{
+				throw std::runtime_error("the record can't be added") ;
+			}
+			return memory_local::add_record(record) ;
+		}
 		bool perform_search(search_match_container &matches, const search_query_params &params)
 		{
 			if (m_is_failing)
@@ -4652,6 +4673,914 @@ BOOST_AUTO_TEST_SUITE( TestNewFileSavesPageEdits )
 		fix.gloss_state.m_error = IDS_GLOSSARY_LOCKED ;
 		fix.gloss->on_file_new() ;
 		BOOST_CHECK(fix.gloss->m_status_text == resource_string(IDS_GLOSSARY_LOCKED)) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #127: rule matches aren't from a glossary, so saving the page leaves them out
+namespace
+{
+	search_match_ptr make_rule_match()
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"rule source") ;
+		rec->set_trans(L"rule trans") ;
+		search_match_ptr rule(new search_match) ;
+		rule->set_memory_id(RULE_MEMORY_ID) ;
+		rule->set_record(rec) ;
+		rule->set_values_to_record() ;
+		return rule ;
+	}
+}
+
+BOOST_AUTO_TEST_SUITE( TestRuleMatchPage )
+
+	BOOST_AUTO_TEST_CASE( rule_match_is_not_saved )
+	{
+		TestGlossaryEditMode::gloss_match_fixture fix ;
+		search_match_ptr rule = make_rule_match() ;
+		edit_page::match_list found(1, rule) ;
+		found.push_back(fix.found[1]) ;
+		fix.results.set_matches(found) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.gloss_view.type(L"trans", L"typed rule", 0) ;
+		fix.gloss_view.type(L"trans", L"typed", 1) ;
+		fix.leave() ;
+
+		BOOST_CHECK_EQUAL(1u, fix.mems[0]->size()) ;
+		BOOST_CHECK_EQUAL(1u, fix.mems[1]->size()) ;
+		// the first glossary, which is the last one added
+		BOOST_CHECK(fix.vso.model->get_first_memory() == fix.mems[2]) ;
+		BOOST_CHECK_EQUAL(1u, fix.mems[2]->size()) ;
+		fix.check_unchanged(0) ;
+		fix.check(1, "second source", "typed") ;
+		BOOST_REQUIRE_EQUAL(2u, fix.results.size()) ;
+		BOOST_CHECK(fix.results.at(0) == rule) ;
+		BOOST_CHECK_EQUAL("rule trans", string2string(rule->get_record()->get_trans_rich())) ;
+	}
+
+	// The page must not say that all records were deleted
+	BOOST_AUTO_TEST_CASE( only_rule_matches )
+	{
+		TestGlossaryEditMode::gloss_match_fixture fix ;
+		search_match_ptr rule = make_rule_match() ;
+		fix.results.set_matches(edit_page::match_list(1, rule)) ;
+		fix.show() ;
+		fix.enter() ;
+		fix.leave() ;
+
+		BOOST_REQUIRE_EQUAL(1u, fix.results.size()) ;
+		BOOST_CHECK(fix.results.at(0) == rule) ;
+		fix.check_text(L"trans", 0, "rule trans") ;
+		for (size_t i = 0 ; i < 3 ; ++i)
+		{
+			BOOST_CHECK_EQUAL(1u, fix.mems[i]->size()) ;
+			fix.check_unchanged(i) ;
+		}
+	}
+
+	// The first glossary's lock has nothing to do with a rule match
+	BOOST_AUTO_TEST_CASE( first_glossary_locked )
+	{
+		TestGlossaryEditMode::gloss_match_fixture fix ;
+		edit_page::match_list found(1, make_rule_match()) ;
+		found.push_back(fix.found[1]) ;
+		fix.results.set_matches(found) ;
+		fix.vso.model->get_first_memory()->set_locked_on() ;
+		fix.show() ;
+		fix.enter() ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #132: if saving a search results page fails part way, emptied records leave the
+// list, and the first error is reported. A record that couldn't be added back stays
+// in the list, because its last copy is there.
+namespace
+{
+	struct failing_rows_fixture : public rows_fixture
+	{
+		std::shared_ptr<TestFailedSearch::failing_memory> failing ;
+
+		// The second record is in a memory that can fail to add it back
+		failing_rows_fixture() : failing(new TestFailedSearch::failing_memory)
+		{
+			vso.model->insert_memory(failing) ;
+			failing->add_record(recs[1]) ;
+			found[1]->set_memory_id(failing->get_id()) ;
+			failing->m_is_add_failing = true ;
+		}
+		void add_bad_row()
+		{
+			add(L"tr", L"1") ;
+			TestRowsPage::bad_element *bad = new TestRowsPage::bad_element ;
+			bad->m_tag = L"td" ;
+			bad->m_id = L"source" ;
+			page.push_back(element_wrapper_ptr(bad)) ;
+		}
+		string save_error()
+		{
+			try
+			{
+				save() ;
+			}
+			catch (std::runtime_error &e)
+			{
+				return e.what() ;
+			}
+			return "no error" ;
+		}
+		// The second record isn't in its memory, but turning Edit Mode on and off
+		// again adds it back
+		void check_second_can_be_added(const wstring &name)
+		{
+			BOOST_CHECK_EQUAL(0u, failing->size()) ;
+			BOOST_REQUIRE_EQUAL(2u, results.size()) ;
+			BOOST_CHECK(results.at(0) == found[0]) ;
+			BOOST_CHECK(results.at(1) == found[1]) ;
+
+			failing->m_is_add_failing = false ;
+			page.clear() ;
+			add_row(L"0", L"new first") ;
+			add_row(L"1", name) ;
+			save() ;
+			BOOST_CHECK(failing->holds_record(recs[1])) ;
+			check(1, string2string(name) + " source", string2string(name) + " trans") ;
+			BOOST_CHECK_EQUAL(2u, results.size()) ;
+		}
+	} ;
+}
+
+BOOST_AUTO_TEST_SUITE( TestRowsPageAddFails )
+
+	BOOST_AUTO_TEST_CASE( record_not_added_stays_in_list )
+	{
+		failing_rows_fixture fix ;
+		fix.add_row(L"0", L"new first") ;
+		fix.add_row(L"1", L"new second") ;
+		BOOST_CHECK_EQUAL("the record can't be added", fix.save_error()) ;
+		fix.check(0, "new first source", "new first trans") ;
+		fix.check(1, "new second source", "new second trans") ;
+		fix.check_second_can_be_added(L"new second") ;
+	}
+
+	BOOST_AUTO_TEST_CASE( first_error_is_reported )
+	{
+		failing_rows_fixture fix ;
+		fix.add_row(L"0", L"new first") ;
+		fix.add_bad_row() ;
+		BOOST_CHECK_EQUAL("the page can't be read", fix.save_error()) ;
+		fix.check_unchanged(1) ;
+		fix.check_second_can_be_added(L"second") ;
+	}
+
+	// A record emptied before the failure is gone from the list too
+	BOOST_AUTO_TEST_CASE( emptied_record_leaves_list )
+	{
+		rows_fixture fix ;
+		fix.add(L"tr", L"0") ;
+		fix.add(L"td", L"source") ;
+		fix.add(L"td", L"trans") ;
+		fix.add(L"tr", L"1") ;
+		TestRowsPage::bad_element *bad = new TestRowsPage::bad_element ;
+		bad->m_tag = L"td" ;
+		bad->m_id = L"source" ;
+		fix.page.push_back(element_wrapper_ptr(bad)) ;
+		BOOST_CHECK_THROW(fix.save(), std::runtime_error) ;
+		BOOST_CHECK_EQUAL(0u, fix.mems[0]->size()) ;
+		BOOST_CHECK(fix.mems[1]->holds_record(fix.recs[1])) ;
+		BOOST_REQUIRE_EQUAL(1u, fix.results.size()) ;
+		BOOST_CHECK(fix.results.at(0) == fix.found[1]) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// The same with Memory Serves, which gets a DELETE and then a POST for each record
+BOOST_AUTO_TEST_SUITE( TestRowsPageRemoteAddFails )
+
+	http_response response(int status, const string &body)
+	{
+		http_response r ;
+		r.status = status ;
+		r.body = body ;
+		return r ;
+	}
+
+	BOOST_AUTO_TEST_CASE( edits_can_be_saved_again )
+	{
+		rows_fixture fix ;
+		std::shared_ptr<FakeTransport> server = FakeTransport::from_fixtures() ;
+		std::shared_ptr<memory_remote> mem(new memory_remote(app_props::get_props(), .5, server)) ;
+		mem->connect(L"http://localhost:8765/api/v1/memories/1", L"translator", L"translator-pass") ;
+		fix.vso.model->insert_memory(mem) ;
+		fix.recs[1]->set_id(7) ;
+		fix.found[1]->set_memory_id(mem->get_id()) ;
+		fix.add_row(L"1", L"new second") ;
+
+		server->requests.clear() ;
+		server->script(response(204, "")) ;
+		server->fail_next(L"WinHTTP: timed out") ;
+		BOOST_CHECK_THROW(fix.save(), except::CException) ;
+		BOOST_REQUIRE_EQUAL(2u, server->requests.size()) ;
+		BOOST_CHECK(server->requests[0].method == L"DELETE") ;
+		BOOST_CHECK(server->requests[1].method == L"POST") ;
+		BOOST_REQUIRE_EQUAL(2u, fix.results.size()) ;
+		fix.check(1, "new second source", "new second trans") ;
+
+		// the record is no longer on the server
+		server->requests.clear() ;
+		server->script(response(404, "{\"error\":{\"code\":\"not_found\",\"message\":\"gone\"}}")) ;
+		server->script(response(201, "{\"id\":31,\"memory_id\":1,\"source\":\"new second source\",\"trans\":\"new second trans\","
+			"\"context\":\"\",\"created_by\":\"translator\",\"modified_by\":\"translator\","
+			"\"date_created\":\"2026-11-02T09:00:00Z\",\"last_modified\":\"2026-11-03T09:00:00Z\","
+			"\"reliability\":0,\"validated\":false,\"ref_count\":0}")) ;
+		fix.save() ;
+		BOOST_REQUIRE_EQUAL(2u, server->requests.size()) ;
+		BOOST_CHECK(server->requests[1].method == L"POST") ;
+		BOOST_CHECK(server->requests[1].body.find("new second trans") != string::npos) ;
+		BOOST_CHECK_EQUAL(31u, fix.recs[1]->get_id()) ;
+		BOOST_CHECK_EQUAL(1u, fix.results.size()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #132: the links on the page use positions in the list, so a page that has lost a
+// record must be drawn again, even if saving fails
+BOOST_AUTO_TEST_SUITE( TestRedrawAfterFailedSave )
+
+	// The first record is emptied, and the second can't be added
+	template<class FIXTURE>
+	void check_redrawn()
+	{
+		FIXTURE fix ;
+		std::shared_ptr<TestFailedSearch::failing_memory> failing(new TestFailedSearch::failing_memory) ;
+		fix.vso.model->insert_memory(failing) ;
+		failing->add_record(fix.recs[1]) ;
+		fix.found[1]->set_memory_id(failing->get_id()) ;
+		fix.show() ;
+		fix.enter() ;
+		page_view_fake &view = fix.shown() ;
+		view.type(L"source", L"", 0) ;
+		view.type(L"trans", L"", 0) ;
+		view.type(L"trans", L"typed", 1) ;
+		failing->m_is_add_failing = true ;
+
+		string error ;
+		try
+		{
+			fix.state.handle_toggle_edit_mode() ;
+		}
+		catch (std::runtime_error &e)
+		{
+			error = e.what() ;
+		}
+		BOOST_CHECK_EQUAL("the record can't be added", error) ;
+
+		BOOST_CHECK(! view.m_is_edit_mode) ;
+		BOOST_REQUIRE_EQUAL(1u, fix.results.size()) ;
+		BOOST_CHECK(fix.results.at(0) == fix.found[1]) ;
+		BOOST_CHECK_EQUAL(1u, view.count(L"trans")) ;
+		BOOST_CHECK_EQUAL("typed", string2string(view.get(L"trans")->get_inner_text())) ;
+		// Delete and Edit
+		BOOST_CHECK(view.m_text.find(L"\"593:0\"") != wstring::npos) ;
+		BOOST_CHECK(view.m_text.find(L"\"142:0\"") != wstring::npos) ;
+		BOOST_CHECK(view.m_text.find(L"\"593:1\"") == wstring::npos) ;
+		BOOST_CHECK(view.m_text.find(L"\"142:1\"") == wstring::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( search_results ) { check_redrawn<rows_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( gloss_search ) { check_redrawn<TestGlossaryEditMode::gloss_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( gloss_matches ) { check_redrawn<TestGlossaryEditMode::gloss_match_fixture>() ; }
+
+	// Nothing has left the list, so the links are still right. The page must stay as it
+	// is, because it has the only copy of the text that wasn't saved.
+	template<class FIXTURE>
+	void check_not_redrawn()
+	{
+		FIXTURE fix ;
+		std::shared_ptr<TestFailedSearch::failing_memory> failing(new TestFailedSearch::failing_memory) ;
+		fix.vso.model->insert_memory(failing) ;
+		failing->add_record(fix.recs[0]) ;
+		fix.found[0]->set_memory_id(failing->get_id()) ;
+		fix.show() ;
+		fix.enter() ;
+		page_view_fake &view = fix.shown() ;
+		view.type(L"trans", L"typed first", 0) ;
+		view.type(L"trans", L"typed second", 1) ;
+		failing->m_is_erase_failing = true ;
+		const size_t page_id = view.get_page_id() ;
+
+		BOOST_CHECK_THROW(fix.state.handle_toggle_edit_mode(), std::runtime_error) ;
+
+		BOOST_CHECK(! view.m_is_edit_mode) ;
+		BOOST_CHECK_EQUAL(2u, fix.results.size()) ;
+		BOOST_CHECK_EQUAL(page_id, view.get_page_id()) ;
+		BOOST_CHECK_EQUAL("typed first", string2string(view.get(L"trans", 0)->get_inner_text())) ;
+		BOOST_CHECK_EQUAL("typed second", string2string(view.get(L"trans", 1)->get_inner_text())) ;
+		fix.check_unchanged(0) ;
+		fix.check_unchanged(1) ;
+	}
+	BOOST_AUTO_TEST_CASE( search_results_kept ) { check_not_redrawn<rows_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( gloss_search_kept ) { check_not_redrawn<TestGlossaryEditMode::gloss_search_fixture>() ; }
+	BOOST_AUTO_TEST_CASE( gloss_matches_kept ) { check_not_redrawn<TestGlossaryEditMode::gloss_match_fixture>() ; }
+
+	// If the page can't be drawn either, the first error is still the one reported
+	struct failing_view : public page_view_fake
+	{
+		bool m_fails ;
+		failing_view() : m_fails(false) {}
+		void set_text(const wstring text)
+		{
+			if (m_fails)
+			{
+				throw std::logic_error("the page can't be drawn") ;
+			}
+			page_view_fake::set_text(text) ;
+		}
+		bool handle_leave_edit_mode_concordance(MemoryControllerType, felix_query *matches)
+		{
+			matches->erase_at(0) ;	// so that the page is drawn again
+			m_fails = true ;
+			throw std::runtime_error("the first error") ;
+		}
+	} ;
+	BOOST_AUTO_TEST_CASE( drawing_fails_too )
+	{
+		rows_fixture fix ;
+		failing_view view ;
+		fix.state.set_view(&view) ;
+		fix.show() ;
+		fix.state.handle_toggle_edit_mode() ;
+		BOOST_REQUIRE(view.m_is_edit_mode) ;
+		BOOST_CHECK_THROW(fix.state.handle_toggle_edit_mode(), std::runtime_error) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #130: a whole row pasted into a cell of another row isn't one of Felix's rows
+namespace
+{
+	struct pasted_row_fixture : public rows_fixture
+	{
+		element_wrapper_ptr m_table ;	// Felix's own
+
+		pasted_row_fixture() : m_table(add(L"TABLE", L"")) {}
+		element_wrapper_ptr add_own_row(const wstring &row)
+		{
+			return add(L"TR", row, L"", m_table) ;
+		}
+		// A row, as pasted into `cell`: a table, a row and two fields
+		void add_pasted_row(const wstring &row, element_wrapper_ptr cell)
+		{
+			element_wrapper_ptr table = add(L"TABLE", L"", L"", cell) ;
+			element_wrapper_ptr tr = add(L"TR", row, L"", table) ;
+			add(L"TD", L"source", L"pasted source", tr) ;
+			add(L"TD", L"trans", L"pasted trans", tr) ;
+		}
+		void add_fields(const wstring &name, element_wrapper_ptr tr)
+		{
+			add(L"TD", L"source", name + L" source", tr) ;
+			add(L"TD", L"trans", name + L" trans", tr) ;
+		}
+		void check_second_saved()
+		{
+			save() ;
+			check_stored() ;
+			check(0, "new first source", "new first trans") ;
+			check(1, "new second source", "new second trans") ;
+			BOOST_CHECK_EQUAL(2u, results.size()) ;
+		}
+	} ;
+}
+
+BOOST_AUTO_TEST_SUITE( TestPastedRow )
+
+	// In test builds, the real wrapper only reads where elements are, so this reads
+	// the rest from the real page
+	struct real_element : public element_wrapper_html
+	{
+		MSHTML::IHTMLElementPtr m_real ;
+		explicit real_element(MSHTML::IHTMLElementPtr element) : m_real(element)
+		{
+			set_element(element) ;
+		}
+		wstring get_id() { return BSTR2wstring(m_real->id) ; }
+		wstring get_tag() { return BSTR2wstring(m_real->tagName) ; }
+		wstring get_inner_text() { return BSTR2wstring(m_real->innerHTML) ; }
+		// The names of the creator and modifier aren't changed in these tests
+		wstring get_attribute(const wstring) { return wstring() ; }
+	} ;
+
+	BOOST_AUTO_TEST_CASE( in_the_links_cell )
+	{
+		pasted_row_fixture fix ;
+		element_wrapper_ptr row = fix.add_own_row(L"0") ;
+		fix.add_pasted_row(L"1", fix.add(L"TD", L"", L"", row)) ;
+		fix.add_fields(L"new first", row) ;
+		fix.add_fields(L"new second", fix.add_own_row(L"1")) ;
+		fix.check_second_saved() ;
+	}
+
+	// A record has more than one row, and only the first one is numbered
+	BOOST_AUTO_TEST_CASE( in_a_later_row )
+	{
+		pasted_row_fixture fix ;
+		element_wrapper_ptr row = fix.add_own_row(L"0") ;
+		fix.add(L"TD", L"source", L"new first source", row) ;
+		element_wrapper_ptr second = fix.add_own_row(L"") ;
+		fix.add_pasted_row(L"1", fix.add(L"TD", L"", L"", second)) ;
+		fix.add(L"TD", L"trans", L"new first trans", second) ;
+		fix.add_fields(L"new second", fix.add_own_row(L"1")) ;
+		fix.check_second_saved() ;
+	}
+
+	// An ordinary table in a record's text is part of the text
+	BOOST_AUTO_TEST_CASE( table_in_record_text )
+	{
+		pasted_row_fixture fix ;
+		element_wrapper_ptr row = fix.add_own_row(L"0") ;
+		const wstring text = L"<TABLE><TBODY><TR><TD>cell</TD></TR></TBODY></TABLE>" ;
+		element_wrapper_ptr source = fix.add(L"TD", L"source", text, row) ;
+		fix.add(L"TR", L"", L"", source) ;
+		fix.add(L"TD", L"trans", L"new first trans", row) ;
+		fix.save() ;
+		fix.check(0, string2string(text), "new first trans") ;
+		fix.check_unchanged(1) ;
+	}
+
+	// The all-matches page in the memory window saves with the other function
+	BOOST_AUTO_TEST_CASE( on_match_page )
+	{
+		pasted_row_fixture fix ;
+		element_wrapper_ptr row = fix.add_own_row(L"0") ;
+		fix.add_pasted_row(L"1", fix.add(L"TD", L"", L"", row)) ;
+		fix.add_fields(L"new first", row) ;
+		save_edit_page(fix.page, make_rows_page(&fix.results)) ;
+		fix.check(0, "new first source", "new first trans") ;
+		fix.check_unchanged(1) ;
+	}
+
+	// A real page, in memory
+	BOOST_AUTO_TEST_CASE( real_page )
+	{
+		::CoInitialize(NULL) ;
+		{
+			pasted_row_fixture fix ;
+			CComPtr<IUnknown> unknown ;
+			BOOST_REQUIRE(SUCCEEDED(unknown.CoCreateInstance(L"htmlfile"))) ;
+			CComQIPtr<MSHTML::IHTMLDocument2> doc(unknown) ;
+			BOOST_REQUIRE(doc) ;
+			CComSafeArray<VARIANT> strings ;
+			strings.Add(CComVariant(L"<html><body><table>"
+				L"<tr id=\"0\"><td><table><tr id=\"1\"><td id=\"source\">pasted source</td></tr></table></td>"
+				L"<td id=\"source\">new first source</td></tr>"
+				L"<tr><td id=\"trans\">new first trans</td></tr>"
+				L"<tr id=\"1\"><td id=\"source\">new second source</td></tr>"
+				L"<tr><td id=\"trans\">new second trans</td></tr>"
+				L"</table></body></html>")) ;
+			doc->raw_write(*strings.GetSafeArrayPtr()) ;
+			doc->raw_close() ;
+			html::collection_ptr all ;
+			BOOST_REQUIRE(SUCCEEDED(doc->get_all(&all))) ;
+			for (int i = 0 ; i < all->length ; ++i)
+			{
+				MSHTML::IHTMLElementPtr element = all->item(_variant_t(i), _variant_t(0)) ;
+				fix.page.push_back(element_wrapper_ptr(new real_element(element))) ;
+			}
+			fix.check_second_saved() ;
+		}
+		::CoUninitialize() ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #130 on the real pages, in a real document
+BOOST_AUTO_TEST_SUITE( TestPastedRecord )
+
+	struct com_library
+	{
+		com_library() { ::CoInitialize(NULL) ; }
+		~com_library() { ::CoUninitialize() ; }
+	} ;
+
+	struct real_page
+	{
+		com_library m_com ;	// first, so that it's the last to go
+		CComQIPtr<MSHTML::IHTMLDocument2> m_doc ;
+
+		explicit real_page(const wstring &html)
+		{
+			CComPtr<IUnknown> unknown ;
+			BOOST_REQUIRE(SUCCEEDED(unknown.CoCreateInstance(L"htmlfile"))) ;
+			m_doc = unknown ;
+			BOOST_REQUIRE(m_doc) ;
+			CComSafeArray<VARIANT> strings ;
+			strings.Add(CComVariant(L"<html><body></body></html>")) ;
+			m_doc->raw_write(*strings.GetSafeArrayPtr()) ;
+			m_doc->raw_close() ;
+			// like the browser view
+			get_body()->innerHTML = _bstr_t(html.c_str()) ;
+		}
+		MSHTML::IHTMLElementPtr get_body()
+		{
+			html::element_ptr body ;
+			m_doc->get_body(&body) ;
+			return MSHTML::IHTMLElementPtr(body) ;
+		}
+		std::vector<MSHTML::IHTMLElementPtr> get_all()
+		{
+			html::collection_ptr all ;
+			BOOST_REQUIRE(SUCCEEDED(m_doc->get_all(&all))) ;
+			std::vector<MSHTML::IHTMLElementPtr> found ;
+			for (int i = 0 ; i < all->length ; ++i)
+			{
+				found.push_back(MSHTML::IHTMLElementPtr(all->item(_variant_t(i), _variant_t(0)))) ;
+			}
+			return found ;
+		}
+		element_list get_elements()
+		{
+			element_list elements ;
+			FOREACH(MSHTML::IHTMLElementPtr element, get_all())
+			{
+				elements.push_back(element_wrapper_ptr(new TestPastedRow::real_element(element))) ;
+			}
+			return elements ;
+		}
+		MSHTML::IHTMLElementPtr get(const wstring &id, size_t n = 0)
+		{
+			FOREACH(MSHTML::IHTMLElementPtr element, get_all())
+			{
+				if (BSTR2wstring(element->id) == id && n-- == 0)
+				{
+					return element ;
+				}
+			}
+			BOOST_FAIL("not on the page: " + string2string(id)) ;
+			return NULL ;
+		}
+		void type(const wstring &id, size_t n, const wstring &text)
+		{
+			get(id, n)->innerHTML = _bstr_t(text.c_str()) ;
+		}
+		// The rows of a record, from its numbered row to the next one
+		std::vector<MSHTML::IHTMLElementPtr> get_rows(const wstring &row)
+		{
+			std::vector<MSHTML::IHTMLElementPtr> rows ;
+			MSHTML::IHTMLDOMNodePtr node = get(row) ;
+			while (node)
+			{
+				MSHTML::IHTMLElementPtr element = node ;
+				if (element)
+				{
+					const wstring id = BSTR2wstring(element->id) ;
+					if (! rows.empty() && ! id.empty() && str::is_int_rep(id))
+					{
+						break ;
+					}
+					rows.push_back(element) ;
+				}
+				node = node->nextSibling ;
+			}
+			return rows ;
+		}
+		// The cells of a record that aren't fields
+		std::vector<MSHTML::IHTMLElementPtr> get_other_cells(const wstring &row)
+		{
+			std::vector<MSHTML::IHTMLElementPtr> cells ;
+			for (MSHTML::IHTMLElementPtr tr : get_rows(row))
+			{
+				for (MSHTML::IHTMLElementPtr element : get_all())
+				{
+					const wstring tag = BSTR2wstring(element->tagName) ;
+					if ((tag == L"TD" || tag == L"TH") && element->id.length() == 0
+						&& tr->contains(element) != VARIANT_FALSE)
+					{
+						cells.push_back(element) ;
+					}
+				}
+			}
+			return cells ;
+		}
+		// The browser puts copied rows in a table of their own
+		wstring copy_record(const wstring &row)
+		{
+			wstring rows ;
+			FOREACH(MSHTML::IHTMLElementPtr tr, get_rows(row))
+			{
+				rows += BSTR2wstring(tr->outerHTML) ;
+			}
+			return L"<TABLE><TBODY>" + rows + L"</TBODY></TABLE>" ;
+		}
+		static void paste(MSHTML::IHTMLElementPtr element, const wstring &html, const wchar_t *where = L"beforeEnd")
+		{
+			BOOST_REQUIRE(SUCCEEDED(element->insertAdjacentHTML(_bstr_t(where), _bstr_t(html.c_str())))) ;
+		}
+	} ;
+
+	template<class FIXTURE>
+	void save_results(FIXTURE &fix, real_page &page)
+	{
+		save_rows_page(page.get_elements(), fix.vso.model->get_memories(), &fix.results) ;
+	}
+	// The memory window's page with all the matches
+	struct all_matches_fixture : public match_fixture
+	{
+		all_matches_fixture()
+		{
+			set_all_on_page(true) ;
+			look_up(2) ;
+		}
+	} ;
+	void save_results(all_matches_fixture &fix, real_page &page)
+	{
+		edit_page matches_page = make_rows_page(&fix.matches) ;
+		matches_page.m_lookup = &fix.matches ;
+		save_edit_page(page.get_elements(), matches_page) ;
+		BOOST_CHECK_EQUAL("typed query", string2string(fix.matches.get_query_rich())) ;
+		fix.matches.set_query(L"lookup") ;
+	}
+
+	void type_records(real_page &page)
+	{
+		page.type(L"source", 0, L"new first source") ;
+		page.type(L"trans", 0, L"new first trans") ;
+		page.type(L"source", 1, L"new second source") ;
+		page.type(L"trans", 1, L"new second trans") ;
+	}
+	template<class FIXTURE>
+	void type_all(FIXTURE &, real_page &page)
+	{
+		type_records(page) ;
+	}
+	void type_all(all_matches_fixture &, real_page &page)
+	{
+		page.type(L"query", 0, L"typed query") ;
+		page.type(L"query", 1, L"typed query") ;
+		type_records(page) ;
+	}
+	template<class FIXTURE>
+	void check_all_saved(FIXTURE &fix)
+	{
+		fix.check(0, "new first source", "new first trans") ;
+		fix.check(1, "new second source", "new second trans") ;
+		fix.check_unchanged(2) ;
+		BOOST_CHECK_EQUAL(1u, fix.mems[0]->size()) ;
+		BOOST_CHECK_EQUAL(1u, fix.mems[1]->size()) ;
+	}
+
+	wstring as_shipped(const wstring &html) { return html ; }
+	wstring in_layout_table(const wstring &html)
+	{
+		return L"<table><tr><td>" + html + L"</td><td>notes</td></tr></table>" ;
+	}
+
+	// Edits both records, pastes a copy of record `copied` into every cell of record
+	// `into` that isn't a field, one at a time, and saves the page.
+	template<class FIXTURE>
+	void check_paste(wstring (*customize)(const wstring &), const wstring &copied, const wstring &into)
+	{
+		size_t num_cells = 1 ;
+		for (size_t i = 0 ; i < num_cells ; ++i)
+		{
+			FIXTURE fix ;
+			fix.show() ;
+			real_page page(customize(fix.shown().m_text)) ;
+			const wstring copy = page.copy_record(copied) ;
+			BOOST_REQUIRE(copy.find(L"trans") != wstring::npos) ;
+			type_all(fix, page) ;
+			const std::vector<MSHTML::IHTMLElementPtr> cells = page.get_other_cells(into) ;
+			num_cells = cells.size() ;
+			BOOST_REQUIRE(num_cells > 1u) ;
+			page.paste(cells[i], copy) ;
+			save_results(fix, page) ;
+			check_all_saved(fix) ;
+		}
+	}
+	template<class FIXTURE>
+	void check_pastes(wstring (*customize)(const wstring &))
+	{
+		check_paste<FIXTURE>(customize, L"0", L"0") ;
+		check_paste<FIXTURE>(customize, L"1", L"0") ;
+		check_paste<FIXTURE>(customize, L"0", L"1") ;
+	}
+	// Nothing is pasted
+	template<class FIXTURE>
+	void check_saved(wstring (*customize)(const wstring &))
+	{
+		FIXTURE fix ;
+		fix.show() ;
+		real_page page(customize(fix.shown().m_text)) ;
+		type_all(fix, page) ;
+		save_results(fix, page) ;
+		check_all_saved(fix) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( search_results ) { check_pastes<rows_fixture>(as_shipped) ; }
+	BOOST_AUTO_TEST_CASE( gloss_matches ) { check_pastes<TestGlossaryEditMode::gloss_match_fixture>(as_shipped) ; }
+	BOOST_AUTO_TEST_CASE( gloss_search ) { check_pastes<TestGlossaryEditMode::gloss_search_fixture>(as_shipped) ; }
+	BOOST_AUTO_TEST_CASE( all_matches ) { check_pastes<all_matches_fixture>(as_shipped) ; }
+
+	// Customized templates can have Felix's rows inside a layout table
+	BOOST_AUTO_TEST_CASE( search_results_in_layout ) { check_saved<rows_fixture>(in_layout_table) ; }
+	BOOST_AUTO_TEST_CASE( gloss_matches_in_layout ) { check_saved<TestGlossaryEditMode::gloss_match_fixture>(in_layout_table) ; }
+	BOOST_AUTO_TEST_CASE( all_matches_in_layout ) { check_saved<all_matches_fixture>(in_layout_table) ; }
+	BOOST_AUTO_TEST_CASE( search_results_in_layout_paste ) { check_pastes<rows_fixture>(in_layout_table) ; }
+	BOOST_AUTO_TEST_CASE( gloss_matches_in_layout_paste ) { check_pastes<TestGlossaryEditMode::gloss_match_fixture>(in_layout_table) ; }
+
+	// Other customized templates that worked in 3.1.2
+	void check_template(const wstring &row)
+	{
+		wstring html ;
+		for (int i = 0 ; i < 2 ; ++i)
+		{
+			html += boost::replace_all_copy(row, L"#", boost::lexical_cast<wstring>(i)) ;
+		}
+		rows_fixture fix ;
+		real_page page(L"<table>" + html + L"</table>") ;
+		type_all(fix, page) ;
+		save_results(fix, page) ;
+		check_all_saved(fix) ;
+	}
+	BOOST_AUTO_TEST_CASE( table_for_each_record )
+	{
+		check_template(L"<tr><td><table><tr id=\"#\"><td id=\"source\"></td></tr><tr><td id=\"trans\"></td></tr></table></td></tr>") ;
+	}
+	BOOST_AUTO_TEST_CASE( fields_in_inner_table )
+	{
+		check_template(L"<tr id=\"#\"><td>links</td><td><table><tr><td id=\"source\"></td></tr><tr><td id=\"trans\"></td></tr></table></td></tr>") ;
+	}
+	BOOST_AUTO_TEST_CASE( one_field_in_inner_table )
+	{
+		check_template(L"<tr id=\"#\"><td id=\"source\"></td><td><table><tr><td id=\"trans\"></td></tr></table></td></tr>") ;
+	}
+	BOOST_AUTO_TEST_CASE( numbered_cell )
+	{
+		check_template(L"<tr><td id=\"#\">links</td><td id=\"source\"></td></tr><tr><td></td><td id=\"trans\"></td></tr>") ;
+	}
+	BOOST_AUTO_TEST_CASE( numbered_table_in_layout )
+	{
+		check_template(L"<tr><td><table id=\"#\"><tr><td id=\"source\"></td><td id=\"trans\"></td></tr></table></td></tr>") ;
+	}
+
+	// A copy pasted below the results isn't in a record
+	BOOST_AUTO_TEST_CASE( below_the_results )
+	{
+		rows_fixture fix ;
+		fix.show() ;
+		real_page page(fix.view.m_text) ;
+		const wstring copy = page.copy_record(L"0") ;
+		type_all(fix, page) ;
+		page.paste(page.get_body(), copy) ;
+		save_results(fix, page) ;
+		check_all_saved(fix) ;
+	}
+
+	// Record text that is itself a copy of Felix's rows
+	BOOST_AUTO_TEST_CASE( in_record_text )
+	{
+		rows_fixture fix ;
+		fix.show() ;
+		real_page page(fix.view.m_text) ;
+		const wstring copy = page.copy_record(L"1") ;
+		type_all(fix, page) ;
+		page.type(L"source", 0, copy) ;
+		save_results(fix, page) ;
+		BOOST_CHECK(fix.recs[0]->get_source_rich().find(L"second trans") != wstring::npos) ;
+		BOOST_CHECK_EQUAL("new first trans", string2string(fix.recs[0]->get_trans_rich())) ;
+		fix.check(1, "new second source", "new second trans") ;
+	}
+
+	// The pages with one record: a copy of its own table, in any other cell
+	void check_one_record(const wstring &html, record_pointer rec, void (*save)(const element_list &, record_pointer))
+	{
+		size_t num_cells = 1 ;
+		for (size_t i = 0 ; i < num_cells ; ++i)
+		{
+			rec->set_source(L"source") ;
+			rec->set_trans(L"trans") ;
+			real_page page(html) ;
+			MSHTML::IHTMLElementPtr table = page.get(L"trans") ;
+			while (BSTR2wstring(table->tagName) != L"TABLE")
+			{
+				table = table->parentElement ;
+			}
+			const wstring copy = BSTR2wstring(table->outerHTML) ;
+			page.type(L"source", 0, L"typed source") ;
+			page.type(L"trans", 0, L"typed trans") ;
+			std::vector<MSHTML::IHTMLElementPtr> cells ;
+			FOREACH(MSHTML::IHTMLElementPtr element, page.get_all())
+			{
+				const wstring tag = BSTR2wstring(element->tagName) ;
+				if ((tag == L"TD" || tag == L"TH") && element->id.length() == 0
+					&& table->contains(element) != VARIANT_FALSE)
+				{
+					cells.push_back(element) ;
+				}
+			}
+			num_cells = cells.size() ;
+			BOOST_REQUIRE(num_cells > 1u) ;
+			page.paste(cells[i], copy) ;
+			save(page.get_elements(), rec) ;
+			BOOST_CHECK_EQUAL("typed source", string2string(rec->get_source_rich())) ;
+			BOOST_CHECK_EQUAL("typed trans", string2string(rec->get_trans_rich())) ;
+		}
+	}
+	void save_one_match(const element_list &elements, record_pointer rec)
+	{
+		edit_page page ;
+		page.m_matches.push_back(search_match_ptr(new search_match(rec))) ;
+		save_edit_page(elements, page) ;
+	}
+	BOOST_AUTO_TEST_CASE( review )
+	{
+		review_fixture fix ;
+		fix.show() ;
+		check_one_record(fix.view.m_text, fix.recs[2], save_one_match) ;
+	}
+	BOOST_AUTO_TEST_CASE( one_match )
+	{
+		match_fixture fix ;
+		fix.look_up(1) ;
+		fix.show() ;
+		check_one_record(fix.view.m_text, fix.recs[0], save_one_match) ;
+	}
+	BOOST_AUTO_TEST_CASE( new_record )
+	{
+		TestNewRecordPageNeedsSaving::new_record_fixture fix ;
+		check_one_record(fix.view.m_text, fix.rec, save_record_page) ;
+	}
+	// The number is on the table, not on a row
+	BOOST_AUTO_TEST_CASE( new_glossary_entry )
+	{
+		TestNewRecordPageIds::new_gloss_fixture fix(L"source", L"trans") ;
+		check_one_record(fix.view.m_text, fix.rec, save_record_page) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// #134: QC messages have text from glossaries in them, so they're shown as text,
+// and nothing in the warning box is a field of the record
+BOOST_AUTO_TEST_SUITE( TestQcWarning )
+
+	const wchar_t *MARKUP_MESSAGE = L"Gloss Check: Word '<span id=\"trans\">x</span>' & more" ;
+
+	struct qc_listener : public WindowListenerFake
+	{
+		void get_qc_messages(record_pointer, std::vector<wstring> &messages)
+		{
+			messages.push_back(MARKUP_MESSAGE) ;
+		}
+	} ;
+
+	struct qc_fixture : public TestNewRecordPageNeedsSaving::new_record_fixture
+	{
+		qc_listener qc ;
+		app_props::properties_qc qc_props ;
+		qc_fixture()
+		{
+			qc_props.m_data.m_live_checking = TRUE ;
+			state.set_qc_props(&qc_props) ;
+			qc.set_new_record(rec) ;
+			qc.set_new_record_memory_id(vso.mem->get_id()) ;
+			state.set_window_listener(&qc) ;
+			state.show_content() ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( message_is_shown_as_text )
+	{
+		qc_fixture fix ;
+		const wstring page = fix.view.m_text ;
+		BOOST_REQUIRE(page.find(L"id=\"qc_warning\"") != wstring::npos) ;
+		BOOST_CHECK(page.find(L"Word '&lt;span id=\"trans\">x&lt;/span>' &amp; more") != wstring::npos) ;
+		BOOST_CHECK(page.find(L"<span id=\"trans\">x") == wstring::npos) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( edit_mode_keeps_record )
+	{
+		qc_fixture fix ;
+		fix.enter() ;
+		fix.leave() ;
+		BOOST_CHECK_EQUAL("trans", string2string(fix.rec->get_trans_rich())) ;
+		BOOST_CHECK_EQUAL("source", string2string(fix.rec->get_source_rich())) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( warning_box_has_no_fields )
+	{
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"source") ;
+		rec->set_trans(L"trans") ;
+		element_list page ;
+		page.push_back(page_element(L"TD", L"source", L"typed source")) ;
+		element_wrapper_ptr box = page_element(L"DIV", L"qc_warning", L"") ;
+		page.push_back(box) ;
+		element_wrapper_ptr span = page_element(L"SPAN", L"trans", L"x") ;
+		static_cast<element_wrapper_fake *>(span.get())->m_parent = box ;
+		page.push_back(span) ;
+		save_record_page(page, rec) ;
+		BOOST_CHECK_EQUAL("typed source", string2string(rec->get_source_rich())) ;
+		BOOST_CHECK_EQUAL("trans", string2string(rec->get_trans_rich())) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

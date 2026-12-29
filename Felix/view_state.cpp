@@ -231,7 +231,11 @@ void ViewState::add_match_memories( std::vector<mem_engine::memory_pointer> &mem
 	}
 	for (size_t i = 0 ; i < matches->size() ; ++i)
 	{
-		memories.push_back(get_memory_from_match(matches->at(i))) ;
+		// rule matches aren't from a memory, so no memory's lock applies (#127)
+		if (matches->at(i)->get_memory_id() != mem_engine::RULE_MEMORY_ID)
+		{
+			memories.push_back(get_memory_from_match(matches->at(i))) ;
+		}
 	}
 }
 
@@ -335,6 +339,32 @@ bool ViewState::discard_edits_if_locked()
 	return refuse_if_locked(mem) ;
 }
 
+bool ViewState::save_match_rows( mem_engine::felix_query *matches, save_rows_function save )
+{
+	const size_t num_matches = matches->size() ;
+	try
+	{
+		return (m_view->*save)(m_model, matches) ;
+	}
+	catch (...)
+	{
+		// The links use positions in the list. If it isn't shorter, they're still right,
+		// and the page has the only copy of the text that wasn't saved.
+		if (matches->size() != num_matches)
+		{
+			try
+			{
+				show_content() ;
+			}
+			catch (...)
+			{
+				// the first error is the one to report (#132)
+				logging::log_error("Edit Mode: couldn't draw the page after an error") ;
+			}
+		}
+		throw ;
+	}
+}
 
 void ViewState::save_match_page( const edit_page &page )
 {

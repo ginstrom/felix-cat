@@ -96,6 +96,11 @@ public:
 	virtual bool has_removed_record() { return false ; }
 	//! Call this after dropping edits, so that they aren't left on the page
 	virtual void show_dropped_edits() { show_content() ; }
+	typedef bool (view_interface::*save_rows_function)( model_iface_ptr, mem_engine::felix_query * ) ;
+	//! Leaving Edit Mode on search results and glossary pages: saves the page with one of
+	//! the view's functions. If that fails after a record has left the list, draws the
+	//! page again. False if there are no records left.
+	bool save_match_rows( mem_engine::felix_query *matches, save_rows_function save ) ;
 	//! True if the memory is open, or any is if `id` is 0. It doesn't open one.
 	bool is_memory_open( size_t id ) ;
 	//! True if one of the matches is from a memory that has been closed. Rule matches
