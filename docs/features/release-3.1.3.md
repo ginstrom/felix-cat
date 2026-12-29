@@ -2,6 +2,13 @@
 
 ## State
 
+- **Release session, 2026-12-29:** branch `release/3.1.3`, worktree `.claude/worktrees/release-3.1.3-final`, from `main` at 9bec6d5 (Build run green). It has these docs, the version bump and the release notes draft. The user approved the first push (0780298); each later push, the PR, the tag and publishing still need their go.
+- **Behaviours:** the user kept all 12 that were still to be reported to them, and the Japanese Connect title "サーバに接続" (2026-12-29).
+- **App checks:** private log in `qa-runs/3.1.3-release/log.md` (main checkout). Settings backup s57; s49 to s57 are pending restores, all kept.
+- **Next action:** finish the VM and Office PC checks on the CI installer, run the four test programs on the commit to be tagged, then ask to push and open the PR.
+
+### Before the release session
+
 - **Request:** `docs/prompts/release-3.1.3-fixes.md`. **Plan:** `docs/release-3.1.3-plan.md` (scope approved, 31 issues, eight branches). Architecture, design and planning phases are skipped on the user's word.
 - **Phase:** all eight PRs merged 2026-12-29 on the user's word, each with green CI. `origin/main` is 9bec6d5: the same files as the tested `integration-3.1.3` (4c8dabc) except `docs/manual/en`, which comes from ginstrom/felix-cat#230.
 - **This record:** branch `docs/release-3.1.3`, worktree `.claude/worktrees/release-3.1.3`. Fix worktrees: `.claude/worktrees/fix-3.1.3-<name>`.
