@@ -96,6 +96,7 @@ en.ExcelAddin=Excel add-in (64-bit Office)
 en.PowerPointAddin=PowerPoint add-in (64-bit Office)
 en.RuntimeFailed=Could not install the Visual C++ runtime (%1): %2
 en.RegisteringFelix=Registering Felix...
+en.CloseBeforeUninstall=Close these programs before uninstalling Felix: %1%n%nThen click Retry, or click Cancel to keep Felix installed.
 jp.TypeFull=Felix と Office アドイン (すべて)
 jp.TypeCustom=カスタム
 jp.WordAddin=Word アドイン (64 ビット Office)
@@ -103,10 +104,12 @@ jp.ExcelAddin=Excel アドイン (64 ビット Office)
 jp.PowerPointAddin=PowerPoint アドイン (64 ビット Office)
 jp.RuntimeFailed=Visual C++ ランタイム (%1) をインストールできませんでした: %2
 jp.RegisteringFelix=Felix を登録しています...
+jp.CloseBeforeUninstall=Felix をアンインストールする前に、次のプログラムを終了してください: %1%n%n終了してから [再試行] をクリックしてください。[キャンセル] をクリックすると、Felix はアンインストールされません。
 
 [Files]
 ; Felix (32-bit)
-Source: {#FelixBin}\Felix.exe; DestDir: {app}; Components: main; Flags: ignoreversion 32bit
+; RemoveClearedAddins ([Code]) runs before this first file: see there.
+Source: {#FelixBin}\Felix.exe; DestDir: {app}; Components: main; Flags: ignoreversion 32bit; BeforeInstall: RemoveClearedAddins
 ; Felix's type library: Felix /RegServer registers this file, next to the exe.
 Source: {#FelixBin}\Felix.tlb; DestDir: {app}; Components: main; Flags: ignoreversion
 Source: {#FelixBin}\lang\EngResource.dll; DestDir: {app}\lang; Components: main; Flags: ignoreversion 32bit
@@ -173,6 +176,108 @@ begin
     Result := FmtMessage(CustomMessage('RuntimeFailed'), [FileName, IntToStr(ResultCode)]);
 end;
 
+// Inno Setup leaves the files of a component that is no longer selected as they
+// are, so an add-in cleared on a second run stayed registered and Office went
+// on loading it (#90).
+function ClearedAddin(const Component, FileName: String): Boolean;
+begin
+  Result := not WizardIsComponentSelected(Component) and
+            FileExists(ExpandConstant('{app}\') + FileName);
+end;
+
+// Looks in the 64-bit registry for what the add-in's own registrar writes (see
+// its AddIn.rgs): the entry that makes Office load it (Listed), and a class that
+// this DLL serves (Served). Returns False if the registry can't be read, so
+// there is no answer.
+function ReadRegistration(const OfficeApp, Path: String; var Listed, Served: Boolean): Boolean;
+var
+  Classes: TArrayOfString;
+  Server: String;
+  I: Integer;
+begin
+  Listed := RegKeyExists(HKLM64, 'SOFTWARE\Microsoft\Office\' + OfficeApp +
+                         '\Addins\' + OfficeApp + 'Assist.Connect');
+  Served := False;
+  Result := RegGetSubkeyNames(HKLM64, 'SOFTWARE\Classes\CLSID', Classes);
+  if not Result then
+    exit;
+  for I := 0 to GetArrayLength(Classes) - 1 do
+    if RegQueryStringValue(HKLM64, 'SOFTWARE\Classes\CLSID\' + Classes[I] + '\InprocServer32',
+                           '', Server) and (CompareText(Server, Path) = 0) then
+    begin
+      Served := True;
+      exit;
+    end;
+end;
+
+procedure RemoveClearedAddin(const Component, OfficeApp, FileName: String);
+var
+  Path: String;
+  Listed, Served: Boolean;
+begin
+  if not ClearedAddin(Component, FileName) then
+    exit;
+  Path := ExpandConstant('{app}\') + FileName;
+  Log('Removing the add-in that is no longer selected: ' + Path);
+  // True: with the 64-bit regsvr32, as the add-ins are 64-bit.
+  // Deleting a DLL that is still registered would leave Office trying to load a
+  // file that is gone, with nothing left to unregister it: keep it, for the next
+  // run of setup or the uninstaller to try again. A DLL that an earlier run
+  // unregistered but couldn't delete fails to unregister again, so then go by
+  // what is in the registry. (True, last: no error box for a damaged DLL.)
+  if not UnregisterServer(True, Path, True) then
+  begin
+    if not ReadRegistration(OfficeApp, Path, Listed, Served) then
+    begin
+      Log('Could not unregister ' + Path + ', or read its registration. Keeping the file.');
+      exit;
+    end;
+    if Listed and Served then
+    begin
+      Log('Could not unregister ' + Path + ', and it is still registered. Keeping the file; Office may still load the add-in.');
+      exit;
+    end;
+    // Partly registered: Office can't load it, but keep the file, so that a
+    // later run of setup or the uninstaller can remove what is left.
+    if Listed or Served then
+    begin
+      Log('Could not unregister ' + Path + ', and part of its registration is left. Keeping the file.');
+      exit;
+    end;
+    Log('Could not unregister ' + Path + ', but nothing registers it. Deleting the file.');
+  end;
+  // If Office still has it loaded, the file stays, unregistered, until the next
+  // run of setup or the uninstall. Don't delete it at the next restart: that
+  // would also delete an add-in that had been added again by then.
+  if not DeleteFile(Path) then
+    Log('Could not delete ' + Path);
+end;
+
+// Called once, just before Felix.exe is installed. That is after
+// CloseApplications has closed the programs that have these DLLs loaded;
+// CurStepChanged(ssInstall) comes before it.
+procedure RemoveClearedAddins;
+begin
+  Log('Looking for add-ins that are no longer selected');
+  RemoveClearedAddin('word', 'Word', 'WordAssist.dll');
+  RemoveClearedAddin('excel', 'Excel', 'ExcelAssist.dll');
+  RemoveClearedAddin('powerpoint', 'PowerPoint', 'PowerPointAssist.dll');
+end;
+
+procedure CloseAppsUsingClearedAddin(const Component, FileName: String);
+begin
+  if ClearedAddin(Component, FileName) then
+    RegisterExtraCloseApplicationsResource(False, ExpandConstant('{app}\') + FileName);
+end;
+
+// CloseApplications only looks at the files that setup is going to copy.
+procedure RegisterExtraCloseApplicationsResources;
+begin
+  CloseAppsUsingClearedAddin('word', 'WordAssist.dll');
+  CloseAppsUsingClearedAddin('excel', 'ExcelAssist.dll');
+  CloseAppsUsingClearedAddin('powerpoint', 'PowerPointAssist.dll');
+end;
+
 // The Office add-ins are registered (regsvr32) as soon as their files are
 // copied, before [Run], and they can't load without the Visual C++ runtime:
 // on a PC without it, registration failed and setup rolled everything back.
@@ -182,4 +287,86 @@ begin
   Result := InstallVcRedist('vc_redist.x86.exe');
   if Result = '' then
     Result := InstallVcRedist('vc_redist.x64.exe');
+end;
+
+function CreateFileW(lpFileName: String; dwDesiredAccess, dwShareMode, lpSecurityAttributes,
+  dwCreationDisposition, dwFlagsAndAttributes, hTemplateFile: LongWord): Integer;
+  external 'CreateFileW@kernel32.dll stdcall uninstallonly';
+function CloseHandle(hObject: Integer): Integer;
+  external 'CloseHandle@kernel32.dll stdcall uninstallonly';
+
+// True if a program has the file loaded: opening a running exe or a loaded DLL
+// for writing gives a sharing violation. Any other failure (a read-only or
+// protected file gives "access denied") is not a program to close, and must not
+// stop the uninstall.
+function FileInUse(const FileName: String): Boolean;
+var
+  Handle: Integer;
+begin
+  Result := False;
+  // GENERIC_WRITE, sharing read, write and delete, OPEN_EXISTING. Nothing is written.
+  Handle := CreateFileW(FileName, $40000000, 7, 0, 3, $80, 0);
+  if Handle = -1 then
+    Result := DLLGetLastError = 32  // ERROR_SHARING_VIOLATION
+  else
+    CloseHandle(Handle);
+end;
+
+// Adds ProgramName to the list if it has the installed file loaded.
+procedure AddIfInUse(var Programs: String; const ProgramName, FileName: String);
+begin
+  if (Pos(ProgramName, Programs) = 0) and FileInUse(ExpandConstant('{app}\') + FileName) then
+  begin
+    if Programs <> '' then
+      Programs := Programs + ', ';
+    Programs := Programs + ProgramName;
+  end;
+end;
+
+function ProgramsUsingFelix: String;
+begin
+  Result := '';
+  AddIfInUse(Result, 'Felix', 'Felix.exe');
+  AddIfInUse(Result, 'Felix', 'SciLexer.dll');
+  AddIfInUse(Result, 'Felix', 'lang\EngResource.dll');
+  AddIfInUse(Result, 'Felix', 'lang\JpnResource.dll');
+  AddIfInUse(Result, 'Word', 'WordAssist.dll');
+  AddIfInUse(Result, 'Excel', 'ExcelAssist.dll');
+  AddIfInUse(Result, 'PowerPoint', 'PowerPointAssist.dll');
+end;
+
+// The uninstaller can't delete files that are in use, and left them behind
+// (#71). Ask for the programs to be closed; never end them, as that would lose
+// unsaved work. A silent uninstall can't ask: it waits a little (Felix takes a
+// few seconds to exit after Office does), then gives up with nothing removed
+// and a non-zero exit code.
+function InitializeUninstall(): Boolean;
+var
+  Programs: String;
+  Waited: Integer;
+begin
+  Result := True;
+  Waited := 0;
+  Programs := ProgramsUsingFelix;
+  while Programs <> '' do
+  begin
+    if UninstallSilent then
+    begin
+      if Waited >= 30 then
+      begin
+        Log('Not uninstalling: files are still in use by ' + Programs);
+        Result := False;
+        exit;
+      end;
+      Sleep(1000);
+      Waited := Waited + 1;
+    end
+    else if MsgBox(FmtMessage(CustomMessage('CloseBeforeUninstall'), [Programs]),
+                   mbError, MB_RETRYCANCEL) <> IDRETRY then
+    begin
+      Result := False;
+      exit;
+    end;
+    Programs := ProgramsUsingFelix;
+  end;
 end;

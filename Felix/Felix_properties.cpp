@@ -651,9 +651,16 @@ namespace app_props
 
 	bool properties::read_from_registry()
 	{
+		input_device_ptr input(new InputDeviceFile) ;
+		return this->read_from_registry(input) ;
+	}
+
+	bool properties::read_from_registry(input_device_ptr input)
+	{
 		output_device_ptr output(new OutputDeviceFile) ;
 		wstring filename = get_config_filename(PREFS_FILENAME, output) ;
-		if (this->load_file(filename))
+		// A first start has no preferences file yet (#181).
+		if (input->exists(filename.c_str()) && this->load_file(filename, input))
 		{
 			return true ;
 		}
@@ -797,6 +804,11 @@ namespace app_props
 	bool properties::load_file(wstring filename )
 	{
 		input_device_ptr input(new InputDeviceFile) ;
+		return this->load_file(filename, input) ;
+	}
+
+	bool properties::load_file(wstring filename, input_device_ptr input)
+	{
 		string text = get_file_text(filename.c_str(), input) ;
 		if (text.empty())
 		{

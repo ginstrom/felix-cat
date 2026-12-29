@@ -23,3 +23,50 @@ inline bool command_line_token_is(LPCTSTR token, LPCTSTR word)
 	const TCHAR next = token[len] ;
 	return next == _T('\0') || next == _T(' ') || next == _T('\t') || next == _T('"') ;
 }
+
+enum startup_switch
+{
+	SWITCH_NONE,
+	SWITCH_REGISTER,
+	SWITCH_UNREGISTER,
+	SWITCH_AUTOMATION
+} ;
+
+//! The first of the COM server switches on the command line.
+inline startup_switch find_startup_switch(LPCTSTR command_line)
+{
+	const TCHAR delimiters[] = _T("-/") ;
+	for (LPCTSTR token = _tcspbrk(command_line, delimiters) ; token ; token = _tcspbrk(token, delimiters))
+	{
+		++token ;
+		if (command_line_token_is(token, _T("UnregServer")))
+		{
+			return SWITCH_UNREGISTER ;
+		}
+		if (command_line_token_is(token, _T("RegServer")))
+		{
+			return SWITCH_REGISTER ;
+		}
+		if (command_line_token_is(token, _T("Automation")) ||
+			command_line_token_is(token, _T("Embedding")))
+		{
+			return SWITCH_AUTOMATION ;
+		}
+	}
+	return SWITCH_NONE ;
+}
+
+/*!
+	The name of the log file that a run with this command line opens. Setup and
+	the uninstaller run Felix to register and unregister it, and opening a log
+	replaces it: those runs leave the log of the user's last session alone (#92).
+*/
+inline LPCTSTR startup_log_name(LPCTSTR command_line)
+{
+	const startup_switch found = find_startup_switch(command_line) ;
+	if (found == SWITCH_REGISTER || found == SWITCH_UNREGISTER)
+	{
+		return _T("felix-setup.log") ;
+	}
+	return LOGFILE_NAME ;
+}

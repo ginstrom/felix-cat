@@ -27,7 +27,7 @@ public:
 
 typedef std::shared_ptr<logger> logger_ptr ;
 
-wstring get_logfile_name() ;
+wstring get_logfile_name(const wchar_t *name) ;
 
 class file_logger : public logger
 {
@@ -36,6 +36,8 @@ class file_logger : public logger
 public:
 
 	file_logger();
+	//! Logs to the named file in Felix's logs folder.
+	explicit file_logger(const wchar_t *name);
 
 	~file_logger()
 	{

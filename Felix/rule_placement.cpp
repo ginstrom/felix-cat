@@ -74,6 +74,11 @@ namespace placement
 	{
 		m_rules.clear() ;
 		wstring filename = get_config_filename(L"felix_rules.frules", output) ;
+		// There is no file until the user adds rules (#181).
+		if (! input->exists(filename.c_str()))
+		{
+			return ;
+		}
 		string text = get_file_text(filename.c_str(), input) ;
 
 		pugi::xml_document doc;
