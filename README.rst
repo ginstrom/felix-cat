@@ -10,6 +10,8 @@ This package consists of the following tools:
 - Excel Assist (MS Excel add-in for Felix)
 - PowerPoint Assist (MS PowerPoint add-in for Felix)
 
+Website: https://ginstrom.github.io/felix-cat/
+
 Felix was originally distributed at felix-cat.com, which is no longer online.
 
 Installing Felix
