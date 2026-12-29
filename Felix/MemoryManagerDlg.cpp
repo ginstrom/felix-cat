@@ -110,7 +110,50 @@ CMemoryManagerDlg::CMemoryManagerDlg(app_props::props_ptr props, int title_id) :
 	m_props(props),
 	m_title_id(title_id)
 {
+	m_show_modal = [this]() { return DoModal() ; } ;
+	m_prompt_save = [this](const CString &prompt)
+	{
+		return static_cast< INT_PTR >( MessageBox( 
+			prompt, 
+			resource_string( IDS_SAVE_FILE_TITLE ), 
+			MB_YESNOCANCEL | MB_ICONEXCLAMATION | MB_SETFOREGROUND 
+			) ) ;
+	} ;
+}
 
+void CMemoryManagerDlg::manage( mem_engine::model_ptr model )
+{
+	set_memories( model ) ;
+	if ( m_show_modal() == IDOK )
+	{
+		get_memories( model ) ;
+	}
+	// let go of the memories that were added or removed
+	clear_changes() ;
+}
+
+void CMemoryManagerDlg::clear_changes()
+{
+	m_memories.clear() ;
+	m_original.clear() ;
+	m_original_active.clear() ;
+	m_answered_no.clear() ;
+	m_pending_info.clear() ;
+}
+
+bool CMemoryManagerDlg::is_glossary_manager() const
+{
+	return m_title_id == IDS_GLOSSARY_MANAGER_TITLE ;
+}
+
+CString CMemoryManagerDlg::get_type_name() const
+{
+	return resource_string( is_glossary_manager() ? IDS_GLOSSARY : IDS_MEMORY ) ;
+}
+
+LPCTSTR CMemoryManagerDlg::get_default_ext() const
+{
+	return is_glossary_manager() ? _T("fgloss") : _T("ftm") ;
 }
 
 CMemoryManagerDlg::~CMemoryManagerDlg()
@@ -456,6 +499,24 @@ LRESULT CMemoryManagerDlg::OnCmdOK()
 LRESULT CMemoryManagerDlg::OnCmdCancel()
 {
 	SENSE("OnCancel") ;
+	// The check boxes are copied to the memories as the list is changed
+	for (const auto &item : m_original_active)
+	{
+		if ( item.second )
+		{
+			item.first->set_active_on() ;
+		}
+		else
+		{
+			item.first->set_active_off() ;
+		}
+	}
+	// they stay loaded, so they're still to be saved
+	for (const memory_pointer &mem : m_answered_no)
+	{
+		mem->set_saved_flag( false ) ;
+	}
+	m_pending_info.clear() ;
 #ifndef UNIT_TEST
 	EndDialog(IDCANCEL);
 #endif
@@ -468,20 +529,15 @@ LRESULT CMemoryManagerDlg::OnCmdAddMemory()
 	dialog.set_title(resource_string(IDS_OPEN));
 	dialog.allow_multi_select();
 
-	LPCTSTR fileext_gloss = _T("flgoss") ;
-	LPCTSTR fileext_mem = _T("ftm") ;
-
-	if (m_title_id == IDS_GLOSSARY_MANAGER_TITLE)
+	if (is_glossary_manager())
 	{
 		dialog.set_file_filter(get_gloss_open_filter());
-		dialog.set_default_ext(fileext_gloss);
 	}
 	else
 	{
 		dialog.set_file_filter(get_mem_open_filter());
-		dialog.set_default_ext(fileext_mem);
 	}
-
+	dialog.set_default_ext(get_default_ext());
 
 	if ( ! dialog.show() )
 	{
@@ -514,40 +570,10 @@ LRESULT CMemoryManagerDlg::OnCmdRemoveMemory()
 
 	ATLASSERT( static_cast< size_t >( index ) < m_memories.size() ) ;
 
-	memory_pointer mem = get_memory_at(index) ;
-
-	reflect_checkstate() ;
-	if ( ! mem->is_saved() )
+	if ( ! remove_memory_at(index) )
 	{
-		CString user_prompt = get_save_prompt(mem);
-
-		switch( MessageBox( 
-			user_prompt, 
-			resource_string( IDS_SAVE_FILE_TITLE ), 
-			MB_YESNOCANCEL | MB_ICONEXCLAMATION | MB_SETFOREGROUND 
-			)  )
-		{
-		case IDNO :
-			mem->set_saved_flag( true ) ;
-			break;
-		case IDYES:
-			if ( mem->is_new() )
-			{
-				if ( ! getMemName(mem) )
-				{
-					return 0L ;
-				}
-			}
-
-			save_memory(mem);
-			break ;
-		case IDCANCEL:
-			SetMsgHandled( TRUE ) ;
-			return 0L ;
-		}
+		return 0L ;
 	}
-
-	m_memories.erase(get_pos_at(index)) ;
 
 	m_list_box.DeleteAllItems() ;
 	fill_listview() ;
@@ -565,9 +591,50 @@ LRESULT CMemoryManagerDlg::OnCmdRemoveMemory()
 	return 0L ;
 }
 
+bool CMemoryManagerDlg::remove_memory_at( const int index )
+{
+	memory_pointer mem = get_memory_at(index) ;
+
+	reflect_checkstate() ;
+	if ( ! mem->is_saved() )
+	{
+		switch( m_prompt_save( get_save_prompt(mem) ) )
+		{
+		case IDNO :
+			// Cancel marks it unsaved again. Marked saved so that OK can tell
+			// whether it's changed between now and then.
+			mem->set_saved_flag( true ) ;
+			m_answered_no.push_back( mem ) ;
+			break;
+		case IDYES:
+			if ( mem->is_new() )
+			{
+				if ( ! getMemName(mem) )
+				{
+					return false ;
+				}
+			}
+
+			// save what the dialog shows
+			save_with_pending_info(mem) ;
+			break ;
+		case IDCANCEL:
+			SetMsgHandled( TRUE ) ;
+			return false ;
+		}
+	}
+
+	m_memories.erase(get_pos_at(index)) ;
+	m_pending_info.erase(mem) ;
+	return true ;
+}
+
 void CMemoryManagerDlg::perform_save(memory_pointer& mem)
 {
-	mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
+	if ( m_progress_bar.IsWindow() )
+	{
+		mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
+	}
 
 	try
 	{
@@ -576,8 +643,11 @@ void CMemoryManagerDlg::perform_save(memory_pointer& mem)
 	catch ( ... ) 
 	{
 		mem->set_listener( nullptr ) ;
-		m_list_box.DeleteAllItems() ;
-		fill_listview() ;
+		if ( m_list_box.IsWindow() )
+		{
+			m_list_box.DeleteAllItems() ;
+			fill_listview() ;
+		}
 		throw ;
 	}
 
@@ -587,7 +657,10 @@ void CMemoryManagerDlg::perform_save(memory_pointer& mem)
 
 void CMemoryManagerDlg::showSavingMessage(memory_pointer& mem)
 {
-	m_info_view.set_body_text( get_saving_feedback(mem) ) ;
+	if ( m_info_view.IsWindow() )
+	{
+		m_info_view.set_body_text( get_saving_feedback(mem) ) ;
+	}
 }
 
 bool CMemoryManagerDlg::getMemName(memory_pointer& mem)
@@ -622,6 +695,7 @@ LRESULT CMemoryManagerDlg::OnCmdEditMemory()
 
 	if ( is_edit_mode )
 	{
+		m_shown_fields = read_info_fields() ;
 		return 0L ;
 	}
 
@@ -630,6 +704,15 @@ LRESULT CMemoryManagerDlg::OnCmdEditMemory()
 		return 0L ;
 	memory_pointer mem = get_memory_at(index) ;
 
+	record_info_edit( mem, m_shown_fields, read_info_fields() ) ;
+
+	display_info_for_item(index) ;
+
+	return 0L ;
+}
+
+memory_info_fields CMemoryManagerDlg::read_info_fields()
+{
 	// get the collection of HTML elements in the doc body
 	CHtmlDocument doc = m_info_view.get_document() ;
 	CHtmlElementCollection collection = doc.get_all() ;
@@ -637,7 +720,7 @@ LRESULT CMemoryManagerDlg::OnCmdEditMemory()
 	// get the length of the collection
 	int len = collection.get_length() ;
 	
-	MemoryInfo *mem_info = mem->get_memory_info() ;
+	memory_info_fields fields ;
 
 	// loop through each of the elements
 	for ( int i=0 ; i<len ; ++i )
@@ -651,29 +734,116 @@ LRESULT CMemoryManagerDlg::OnCmdEditMemory()
 		if ( ! id.empty() )
 		{
 			element.get_text( setting ) ;
-			if ( id == L"field" ) 
-			{
-				mem_info->set_field( setting ) ;
-			}
-			else if ( id == L"source_language" ) 
-			{
-				mem_info->set_source_language( setting ) ;
-			}
-			else if ( id == L"target_language"  )
-			{
-				mem_info->set_target_language( setting ) ;
-			}
-			else if ( id == L"client" ) 
-			{
-				mem_info->set_client( setting ) ;
-			}
+			fields[id] = setting ;
 		} 
 	} // increment i...
 
+	return fields ;
+}
 
-	display_info_for_item(index) ;
+void CMemoryManagerDlg::record_info_edit( memory_pointer mem,
+	const memory_info_fields &shown, const memory_info_fields &edited )
+{
+	// A locked memory refuses changes, and a server memory's info can't be set
+	if ( ! mem->is_local() || mem->is_locked() )
+	{
+		return ;
+	}
 
-	return 0L ;
+	for (const auto &field : edited)
+	{
+		if ( field.first != L"field" && field.first != L"source_language" 
+			&& field.first != L"target_language" && field.first != L"client" )
+		{
+			continue ;
+		}
+		const auto before = shown.find( field.first ) ;
+		if ( before == shown.end() || before->second != field.second )
+		{
+			m_pending_info[mem][field.first] = field.second ;
+		}
+	}
+}
+
+//! The memory info value behind that element of the page
+static wstring get_info_value( MemoryInfo *info, const wstring &id )
+{
+	return 
+		id == L"field" ? info->get_field() :
+		id == L"source_language" ? info->get_source_language() :
+		id == L"target_language" ? info->get_target_language() :
+		info->get_client() ;
+}
+
+void CMemoryManagerDlg::save_with_pending_info( memory_pointer mem )
+{
+	const auto found = m_pending_info.find( mem ) ;
+	if ( found == m_pending_info.end() )
+	{
+		save_memory( mem ) ;
+		return ;
+	}
+
+	const memory_info_fields edits = found->second ;
+	memory_info_fields previous ;
+	for (const auto &field : edits)
+	{
+		previous[field.first] = get_info_value( mem->get_memory_info(), field.first ) ;
+	}
+
+	apply_pending_info( mem ) ;
+	try
+	{
+		save_memory( mem ) ;
+	}
+	catch ( ... )
+	{
+		// the memory stays in the list, so Cancel must still undo the edit
+		m_pending_info[mem] = previous ;
+		apply_pending_info( mem ) ;
+		m_pending_info[mem] = edits ;
+		throw ;
+	}
+}
+
+void CMemoryManagerDlg::apply_pending_info( memory_pointer mem )
+{
+	const auto pending = m_pending_info.find( mem ) ;
+	if ( pending == m_pending_info.end() )
+	{
+		return ;
+	}
+
+	MemoryInfo *info = mem->get_memory_info() ;
+	// it may have been locked in Advanced since the edit
+	unlocked_for_save unlocked( *info ) ;
+
+	for (const auto &field : pending->second)
+	{
+		const wstring current = get_info_value( info, field.first ) ;
+		// unchanged, or still the text that the page shows for it
+		if ( field.second == current || field.second == get_item(current) )
+		{
+			continue ;
+		}
+		if ( field.first == L"field" ) 
+		{
+			info->set_field( field.second ) ;
+		}
+		else if ( field.first == L"source_language" ) 
+		{
+			info->set_source_language( field.second ) ;
+		}
+		else if ( field.first == L"target_language"  )
+		{
+			info->set_target_language( field.second ) ;
+		}
+		else 
+		{
+			info->set_client( field.second ) ;
+		}
+	}
+	m_pending_info.erase( pending ) ;
 }
 
 LRESULT CMemoryManagerDlg::OnCmdUp()
@@ -694,6 +864,7 @@ LRESULT CMemoryManagerDlg::OnCmdUp()
 	fill_listview() ;
 	m_list_box.SelectItem( index-1 ) ;
 	OnSelChange( ) ;
+	m_list_box.Invalidate() ;
 	return 0L ;
 }
 
@@ -714,6 +885,7 @@ LRESULT CMemoryManagerDlg::OnCmdDown()
 	fill_listview() ;
 	m_list_box.SelectItem( index+1 ) ;
 	OnSelChange( ) ;
+	m_list_box.Invalidate() ;
 	return 0L ;
 }
 
@@ -780,6 +952,11 @@ void CMemoryManagerDlg::fill_listview()
 
 void CMemoryManagerDlg::reflect_checkstate()
 {
+	if ( ! m_list_box.IsWindow() )
+	{
+		return ;
+	}
+
 	int i = 0 ;
 	memory_iterator pos ;
 	for ( i = 0, pos = m_memories.begin() ; 
@@ -802,17 +979,13 @@ void CMemoryManagerDlg::add_memory_file(const CString &mem_file)
 {
 	m_list_box.InsertItem( m_list_box.GetItemCount(), mem_file ) ;
 
-	memory_pointer mem(new mem_engine::memory_local(m_props)) ;
-
 	m_info_view.set_body_text(get_loading_message(mem_file)) ;
 
 	reflect_checkstate() ;
 
 	try
 	{
-		mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
-
-		if ( ! mem->load( mem_file ) )
+		if ( ! load_memory_file( mem_file ) )
 		{
 			m_list_box.DeleteAllItems() ;
 			fill_listview() ;
@@ -822,18 +995,48 @@ void CMemoryManagerDlg::add_memory_file(const CString &mem_file)
 
 	catch ( ... ) 
 	{
-		mem->set_listener(nullptr);
 		m_list_box.DeleteAllItems() ;
 		fill_listview() ;
 		throw ;
 	}
 
-	mem->set_listener(nullptr);
-	m_memories.push_back(mem) ;
 	m_list_box.SelectItem( m_list_box.GetItemCount() - 1 ) ;
-	m_list_box.SetCheckState( m_list_box.GetItemCount() - 1, !! mem->is_active() ) ;
+	m_list_box.SetCheckState( m_list_box.GetItemCount() - 1, !! m_memories.back()->is_active() ) ;
 
 	OnSelChange( ) ;
+}
+
+bool CMemoryManagerDlg::load_memory_file(const CString &mem_file)
+{
+	memory_pointer mem(new mem_engine::memory_local(m_props)) ;
+	mem->set_is_memory( ! is_glossary_manager() ) ;
+
+	try
+	{
+		if ( m_progress_bar.IsWindow() )
+		{
+			mem->set_listener( static_cast< CProgressListener* >( this ) ) ;
+		}
+
+		if ( ! mem->load( mem_file ) )
+		{
+			return false ;
+		}
+	}
+	catch ( ... ) 
+	{
+		mem->set_listener(nullptr);
+		throw ;
+	}
+
+	mem->set_listener(nullptr);
+	if ( is_glossary_manager() )
+	{
+		// whatever the file says, as when the glossary window loads it
+		mem->set_is_memory( false ) ;
+	}
+	m_memories.push_back(mem) ;
+	return true ;
 }
 
 void CMemoryManagerDlg::display_info_for_item(int item)
@@ -849,6 +1052,11 @@ void CMemoryManagerDlg::display_info_for_item(int item)
 	}
 	
 	m_info_view.set_body_text(desc) ;
+
+	if ( m_info_view.get_edit_mode() )
+	{
+		m_shown_fields = read_info_fields() ;
+	}
 }
 
 CString CMemoryManagerDlg::get_save_prompt( memory_pointer mem )
@@ -857,7 +1065,7 @@ CString CMemoryManagerDlg::get_save_prompt( memory_pointer mem )
 	user_prompt.FormatMessage
 		( 
 		IDS_PROMPT_SAVE_MODIFIED, 
-		resource_string(IDS_MEMORY), 
+		get_type_name(), 
 		file::name( mem->get_location() ).file_name() 
 		) ;
 	ATLASSERT( user_prompt.IsEmpty() == false ) ;
@@ -888,12 +1096,55 @@ void CMemoryManagerDlg::set_memories( std::shared_ptr<mem_engine::memory_model> 
 {
 	memory_list &memories = controller->get_memories() ;
 
+	clear_changes() ;
 	m_memories.assign(memories.begin(), memories.end()) ;
+	m_original = m_memories ;
+	for (const memory_pointer &mem : m_original)
+	{
+		m_original_active[mem] = mem->is_active() ;
+	}
 }
 
 void CMemoryManagerDlg::get_memories( std::shared_ptr<mem_engine::memory_model> memories )
 {
-	memories->swap_memories( m_memories ) ;
+	for (const memory_pointer &mem : m_memories)
+	{
+		apply_pending_info( mem ) ;
+	}
+
+	// The model may have changed while the dialog was open (e.g. through COM):
+	// keep what was loaded since, and don't bring back what was closed.
+	auto contains = [](const memory_list &list, const memory_pointer &mem)
+	{
+		return std::find( list.begin(), list.end(), mem ) != list.end() ;
+	} ;
+	const memory_list &current = memories->get_memories() ;
+	memory_list result ;
+	for (const memory_pointer &mem : current)
+	{
+		if ( ! contains( m_original, mem ) && ! contains( m_memories, mem ) )
+		{
+			result.push_back( mem ) ;
+		}
+	}
+	for (const memory_pointer &mem : m_memories)
+	{
+		if ( ! contains( m_original, mem ) || contains( current, mem ) )
+		{
+			result.push_back( mem ) ;
+		}
+	}
+	// A removed memory is still in the model until now, so it can have been given
+	// entries since (from Word, or the other window). Keep it loaded rather than
+	// losing them; it's asked about when Felix closes, like any other.
+	for (const memory_pointer &mem : m_original)
+	{
+		if ( ! contains( m_memories, mem ) && contains( current, mem ) && ! mem->is_saved() )
+		{
+			result.push_back( mem ) ;
+		}
+	}
+	memories->swap_memories( result ) ;
 }
 
 memory_pointer CMemoryManagerDlg::get_memory_at( const int sel )
@@ -906,7 +1157,7 @@ wstring CMemoryManagerDlg::get_saving_feedback( memory_pointer& mem )
 	wstring text ;
 
 	text = L"<b>" ;
-	text += CT2W( system_message(IDS_SAVING_RECORDS, resource_string(IDS_MEMORY), (LPCTSTR)mem->get_location()) );
+	text += CT2W( system_message(IDS_SAVING_RECORDS, get_type_name(), (LPCTSTR)mem->get_location()) );
 	text += L"</b>" ;
 	return text ;
 }
@@ -950,6 +1201,15 @@ wstring CMemoryManagerDlg::get_info_for_item( memory_pointer mem )
 	data[L"reliability"] = cpptempl::make_data(get_reliability_range(mem)) ;
 	data[L"validated"] = cpptempl::make_data(mem->get_validated_percent()) ;
 	data[L"locked"] = cpptempl::make_data(bool2wstring( mem->is_locked() )) ;
+
+	const auto pending = m_pending_info.find( mem ) ;
+	if ( pending != m_pending_info.end() )
+	{
+		for (const auto &field : pending->second)
+		{
+			data[field.first] = cpptempl::make_data(get_item(field.second)) ;
+		}
+	}
 
 	return cpptempl::parse(cpptempl::get_template_text(_T("item_info.txt")), data) ;
 }

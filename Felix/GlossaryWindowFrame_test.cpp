@@ -1212,4 +1212,40 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryFrameForeignSaveCancel )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+
+//////////////////////////////////////////////////////////////////////////
+// concordance includes inactive glossaries (#65)
+//////////////////////////////////////////////////////////////////////////
+
+BOOST_AUTO_TEST_SUITE( TestGlossaryWindowFrameConcordanceInactive )
+
+	using namespace mem_engine;
+
+	struct inactive_glossary
+	{
+		GlossaryWindowFrame gloss ;
+		inactive_glossary() : gloss(app_props::props_ptr(new app_props::properties))
+		{
+			memory_pointer mem = gloss.get_model()->add_memory() ;
+			mem->set_is_memory(false) ;
+			record_pointer rec(new record_local()) ;
+			rec->set_source(L"flange") ;
+			rec->set_trans(L"bride") ;
+			mem->add_record(rec) ;
+			mem->set_active_off() ;
+			mem->set_saved_flag(true) ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( source_concordance )
+	{
+		inactive_glossary fix ;
+		fix.gloss.get_concordances(L"flange") ;
+		BOOST_CHECK_EQUAL(1u, fix.gloss.m_concordance_matches.size()) ;
+	}
+	// No translation concordance case: the glossary window only searches when there is
+	// source text, so it finds nothing for active glossaries either.
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif 

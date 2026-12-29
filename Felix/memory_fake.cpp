@@ -188,11 +188,6 @@ namespace mem_engine
 	bool memory_fake::perform_search( search_match_container &matches, 
 		const search_query_params &params )
 	{
-		if( ! m_is_active )
-		{
-			return true ;
-		}
-
 		// If we are not using regular expressions...
 		if ( ! params.m_use_regex )
 		{

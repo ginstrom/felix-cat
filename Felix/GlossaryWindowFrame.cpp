@@ -45,11 +45,12 @@ using namespace html ;
 GlossaryWindowFrame::GlossaryWindowFrame(app_props::props_ptr props) : 
 	m_props(props),
 	m_is_main(false),
+	m_saves_history(false),
 	m_listener(nullptr),
 	m_editor(new CEditTransRecordDialog),
 	m_is_trans_concordance(false),
 	m_manager_window(props, IDS_GLOSSARY_MANAGER_TITLE, _T("MemoryMangerWindowGloss"), this),
-	m_old_manager_window(props),
+	m_old_manager_window(props, IDS_GLOSSARY_MANAGER_TITLE),
 	m_search_window(this),
 	m_input_device(new InputDeviceFile),
 	m_output_device(new OutputDeviceFile),
@@ -1120,6 +1121,7 @@ bool GlossaryWindowFrame::set_window_title()
 	title += _T(" [") ;
 	title += ( file_name.IsEmpty() ? R2TS( IDS_NEW ) : file_name ) ;
 	title += _T("]") ;
+	m_window_title = title ;
 
 #ifdef UNIT_TEST 
 	return true ;
@@ -1582,8 +1584,9 @@ LRESULT GlossaryWindowFrame::on_tools_memory_manager()
 
 	if (m_listener->get_props_general()->m_data.m_old_mem_mgr)
 	{
-		m_old_manager_window.set_memories(this->get_model()->get_memories()) ;
-		m_old_manager_window.DoModal() ;
+		m_old_manager_window.manage(this->get_model()->get_memories()) ;
+		// the MAIN glossary may be another one now
+		set_window_title() ;
 		return 0L ;
 	}
 
@@ -1784,10 +1787,19 @@ void GlossaryWindowFrame::set_up_recently_used_doclist()
 
 void GlossaryWindowFrame::check_save_history()
 {
-	// We only save the history for the main glossary.
-	if ( ! is_main() ) 
+	if ( record_history() )
 	{
-		return ;
+		m_props->m_history_props.write_to_registry() ;
+	}
+}
+
+bool GlossaryWindowFrame::record_history()
+{
+	// We only save the history for the main glossary, and not for one that
+	// became main when another was closed (set_saves_history()).
+	if ( ! m_saves_history ) 
+	{
+		return false ;
 	}
 
 	app_props::properties_loaded_history *history_props = &m_props->m_history_props ;
@@ -1796,7 +1808,7 @@ void GlossaryWindowFrame::check_save_history()
 	history_props->m_loaded_gloss.clear() ;
 	m_model->record_loaded_memories(history_props->m_loaded_gloss, history_props->m_loaded_remote_gloss) ;
 
-	history_props->write_to_registry() ;
+	return true ;
 }
 
 void GlossaryWindowFrame::refresh_menu()

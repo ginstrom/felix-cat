@@ -426,11 +426,6 @@ namespace mem_engine
 	bool memory_remote::perform_search( search_match_container &matches,
 										const search_query_params &params )
 	{
-		if( ! m_is_active )
-		{
-			return true ;
-		}
-
 		// No support for regular expressions...
 		if ( params.m_use_regex )
 		{

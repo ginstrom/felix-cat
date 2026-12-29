@@ -1608,6 +1608,103 @@ BOOST_AUTO_TEST_SUITE( test_perform_search_concordance )
 	}
 BOOST_AUTO_TEST_SUITE_END()
 
+#include "memory_fake.h"
+
+//////////////////////////////////////////////////////////////////////////
+// concordance searches inactive memories; lookups don't (#65)
+//////////////////////////////////////////////////////////////////////////
+
+BOOST_AUTO_TEST_SUITE( test_inactive_memory_search )
+
+	using namespace mem_engine ;
+
+	struct inactive_memory
+	{
+		memory_local mem ;
+		inactive_memory() : mem(app_props::get_props(), 0.0f)
+		{
+			record_pointer rec(new record_local) ;
+			rec->set_source(L"I love ham and eggs.") ;
+			rec->set_trans(L"Nailed to the perch.") ;
+			mem.add_record(rec) ;
+			mem.set_active_off() ;
+		}
+		~inactive_memory()
+		{
+			mem.set_saved_flag(true) ;
+		}
+		size_t search( const search_query_params &params )
+		{
+			search_match_container matches ;
+			mem.perform_search(matches, params) ;
+			return matches.size() ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( source_concordance )
+	{
+		inactive_memory fix ;
+		search_query_params params ;
+		params.m_source = L"ham" ;
+		params.m_use_regex = false ;
+		BOOST_CHECK_EQUAL(1u, fix.search(params)) ;
+	}
+	BOOST_AUTO_TEST_CASE( translation_concordance )
+	{
+		inactive_memory fix ;
+		search_query_params params ;
+		params.m_trans = L"perch" ;
+		params.m_use_regex = false ;
+		BOOST_CHECK_EQUAL(1u, fix.search(params)) ;
+	}
+	BOOST_AUTO_TEST_CASE( regex_concordance )
+	{
+		inactive_memory fix ;
+		search_query_params params ;
+		params.m_source = L"h.m" ;
+		params.m_use_regex = true ;
+		BOOST_CHECK_EQUAL(1u, fix.search(params)) ;
+	}
+	BOOST_AUTO_TEST_CASE( lookups_skip_it )
+	{
+		inactive_memory fix ;
+		search_query_params params ;
+		params.m_source = L"I love ham and eggs." ;
+		params.m_trans = L"Nailed to the perch." ;
+
+		trans_match_container matches ;
+		fix.mem.find_matches(matches, params) ;
+		BOOST_CHECK(matches.empty()) ;
+
+		trans_match_container trans_matches ;
+		fix.mem.find_trans_matches(trans_matches, params) ;
+		BOOST_CHECK(trans_matches.empty()) ;
+
+		search_match_container gloss_matches ;
+		fix.mem.get_glossary_matches(gloss_matches, params) ;
+		BOOST_CHECK(gloss_matches.empty()) ;
+	}
+	BOOST_AUTO_TEST_CASE( fake_memory_concordance )
+	{
+		memory_fake mem ;
+		record_pointer rec(new record_local) ;
+		rec->set_source(L"I love ham and eggs.") ;
+		rec->set_trans(L"Nailed to the perch.") ;
+		mem.add_record(rec) ;
+		mem.set_active_off() ;
+
+		search_query_params params ;
+		params.m_source = L"ham" ;
+		params.m_use_regex = false ;
+		search_match_container matches ;
+		mem.perform_search(matches, params) ;
+		BOOST_CHECK_EQUAL(1u, matches.size()) ;
+		mem.set_saved_flag(true) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+
 //////////////////////////////////////////////////////////////////////////
 // test_validated_percent
 //////////////////////////////////////////////////////////////////////////

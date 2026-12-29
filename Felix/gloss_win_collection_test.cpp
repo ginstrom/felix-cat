@@ -865,4 +865,158 @@ BOOST_AUTO_TEST_SUITE( TestGlossWinCollectionFirstOpen )
 
 BOOST_AUTO_TEST_SUITE_END()
 
+
+//////////////////////////////////////////////////////////////////////////
+// MAIN passes to the next window (#39)
+//////////////////////////////////////////////////////////////////////////
+
+BOOST_AUTO_TEST_SUITE( TestGlossWinCollectionMain )
+
+	//! A collection whose windows can be "closed"
+	struct open_windows
+	{
+		GlossWinCollection windows ;
+		app_props::props_ptr props ;
+		std::vector<gloss_window_pointer> gloss ;
+		std::vector<WindowWrapperFake *> fakes ;
+
+		open_windows() : props(new app_props::properties) {}
+		void open()
+		{
+			gloss.push_back(windows.add(props)) ;
+			WindowWrapperFake *fake = new WindowWrapperFake ;
+			fake->m_is_window = TRUE ;
+			gloss.back()->m_get_window = boost::bind(&get_window_fake, window_wrapper_ptr(fake), _1) ;
+			gloss.back()->set_window_title() ;
+			fakes.push_back(fake) ;
+		}
+		void close( size_t i )
+		{
+			fakes[i]->m_is_window = FALSE ;
+			windows.remove_destroyed_gloss_windows() ;
+		}
+		bool titled_main( size_t i )
+		{
+			const CString main = resource_string(IDS_MAIN) + _T(" ") ;
+			return gloss[i]->m_window_title.Left(main.GetLength()) == main ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( closing_main_makes_the_next_window_main )
+	{
+		open_windows w ;
+		w.open() ;
+		w.open() ;
+		w.open() ;
+		BOOST_REQUIRE(w.titled_main(0)) ;
+		BOOST_REQUIRE(! w.titled_main(1)) ;
+
+		w.close(0) ;
+
+		BOOST_CHECK(w.gloss[1]->is_main()) ;
+		BOOST_CHECK(w.titled_main(1)) ;
+		BOOST_CHECK(! w.gloss[2]->is_main()) ;
+		BOOST_CHECK(! w.titled_main(2)) ;
+		BOOST_CHECK(w.windows.first() == w.gloss[1]) ;
+	}
+	BOOST_AUTO_TEST_CASE( closing_another_window_keeps_main )
+	{
+		open_windows w ;
+		w.open() ;
+		w.open() ;
+		w.open() ;
+		w.close(1) ;
+		BOOST_CHECK(w.titled_main(0)) ;
+		BOOST_CHECK(! w.gloss[2]->is_main()) ;
+		BOOST_CHECK(! w.titled_main(2)) ;
+	}
+	BOOST_AUTO_TEST_CASE( after_the_last_one_closes_a_new_window_is_main )
+	{
+		open_windows w ;
+		w.open() ;
+		w.close(0) ;
+		BOOST_CHECK(w.windows.empty()) ;
+		w.open() ;
+		BOOST_CHECK(w.titled_main(1)) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+
+//////////////////////////////////////////////////////////////////////////
+// handing MAIN over doesn't change which glossaries load next time (#39)
+//////////////////////////////////////////////////////////////////////////
+
+BOOST_AUTO_TEST_SUITE( TestGlossWinCollectionHistory )
+
+	using namespace TestGlossWinCollectionMain ;
+	using namespace mem_engine ;
+
+	//! Windows with one glossary each
+	struct history_windows : open_windows
+	{
+		void open_with( LPCTSTR file )
+		{
+			open() ;
+			if ( file )
+			{
+				memory_pointer mem = gloss.back()->get_model()->add_memory() ;
+				mem->set_location(file) ;
+			}
+		}
+		//! The glossaries that the next start would load, after window i saves
+		wstring history_after_save( size_t i )
+		{
+			gloss[i]->record_history() ;
+			wstring all ;
+			FOREACH(wstring name, props->m_history_props.m_loaded_gloss)
+			{
+				all += name + L";" ;
+			}
+			return all ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( handed_over_window_keeps_the_closed_mains_history )
+	{
+		history_windows w ;
+		w.open_with(_T("c:\\a.fgloss")) ;
+		w.open_with(_T("c:\\c.fgloss")) ;
+		BOOST_CHECK(w.history_after_save(0) == L"c:\\a.fgloss;") ;
+		w.close(0) ;
+		BOOST_CHECK(w.history_after_save(1) == L"c:\\a.fgloss;") ;
+	}
+	BOOST_AUTO_TEST_CASE( handed_over_window_with_nothing_loaded_keeps_the_history )
+	{
+		history_windows w ;
+		w.open_with(_T("c:\\a.fgloss")) ;
+		w.open_with(NULL) ;
+		w.history_after_save(0) ;
+		w.close(0) ;
+		BOOST_CHECK(w.history_after_save(1) == L"c:\\a.fgloss;") ;
+	}
+	// as in 3.1.2, where opening a window made the first one MAIN
+	BOOST_AUTO_TEST_CASE( opening_a_window_after_that_moves_the_history_to_the_first )
+	{
+		history_windows w ;
+		w.open_with(_T("c:\\a.fgloss")) ;
+		w.open_with(_T("c:\\c.fgloss")) ;
+		w.history_after_save(0) ;
+		w.close(0) ;
+		w.open_with(_T("c:\\d.fgloss")) ;
+		BOOST_CHECK(w.history_after_save(2) == L"c:\\a.fgloss;") ;
+		BOOST_CHECK(w.history_after_save(1) == L"c:\\c.fgloss;") ;
+	}
+	BOOST_AUTO_TEST_CASE( first_window_after_all_closed_saves_the_history )
+	{
+		history_windows w ;
+		w.open_with(_T("c:\\a.fgloss")) ;
+		w.history_after_save(0) ;
+		w.close(0) ;
+		w.open_with(NULL) ;
+		BOOST_CHECK(w.history_after_save(1).empty()) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif

@@ -1375,6 +1375,19 @@ BOOST_AUTO_TEST_SUITE( test_memory_remote )
 		BOOST_CHECK(fake->requests.empty()) ;
 	}
 
+
+	// concordance searches an inactive memory; lookups don't (#65)
+	BOOST_FIXTURE_TEST_CASE( an_inactive_memory_still_gives_concordances, connected_fixture )
+	{
+		mem.set_active_off() ;
+		fake->script(concordance_response(2)) ;
+		search_match_container matches ;
+		search_query_params params ;
+		params.m_source = L"spam" ;
+		mem.perform_search(matches, params) ;
+		BOOST_CHECK_EQUAL(matches.size(), 2u) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif
