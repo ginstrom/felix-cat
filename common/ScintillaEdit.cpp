@@ -60,7 +60,28 @@ const char vbsKeyWords[] =
 "boolean byte currency date double integer long object single string type "
 "variant";
 
-UINT get_textfile_encoding( const file::BYTE_ORDER_MARK bom, LPSTR ftext, const size_t fsize, bool is_tagged) 
+// Whether text with no byte order mark is UTF-16 LE: many NULs at the start,
+// or a tab (09 00), which 8-bit text doesn't have. A short Japanese file has
+// few NULs (#142).
+static bool looks_like_utf16( const char *text, const size_t size )
+{
+	const size_t checked = min( size, static_cast< size_t >( 100 ) ) ;
+	size_t count=0 ;
+	for (size_t i=0 ; i < checked ; ++i)
+	{
+		if (text[i] == 0)
+		{
+			++count ;
+			if (i % 2 && text[i-1] == '\t')
+			{
+				return true ;
+			}
+		}
+	}
+	return count * 10 > checked * 3 ;
+}
+
+UINT get_textfile_encoding( const file::BYTE_ORDER_MARK bom, LPSTR ftext, const size_t fsize, bool is_tagged)
 {
 	switch( bom )
 	{
@@ -88,30 +109,21 @@ UINT get_textfile_encoding( const file::BYTE_ORDER_MARK bom, LPSTR ftext, const 
 			DetectEncodingInfo detect = multi.detect_encoding( ftext, fsize, flag ) ;
 
 			// catch spurious utf-16 as 1252
-			if (detect.nCodePage != CP_UNICODE && detect.nCodePage != CP_UNICODE_BE)
+			if (detect.nCodePage != CP_UNICODE && detect.nCodePage != CP_UNICODE_BE
+				&& looks_like_utf16(ftext, fsize))
 			{
-				size_t count=0 ;
-				for (size_t i=0 ; i < 100 && i < fsize ; ++i)
-				{
-					if (ftext[i] == 0)
-					{
-						++count ;
-					}
-				}
-				if (count > 30)
-				{
-					return CP_UNICODE ;
-				}
+				return CP_UNICODE ;
 			}
 			return detect.nCodePage ;
 
 
 		}
-		catch ( CComException &e ) 
+		catch ( CComException &e )
 		{
 			logging::log_error("Failed to detect input character encoding for text file") ;
 			logging::log_exception(e) ;
-			return CP_ACP ;
+			// detection can fail outright on a short UTF-16 file
+			return looks_like_utf16(ftext, fsize) ? CP_UNICODE : CP_ACP ;
 		}
 	}
 }

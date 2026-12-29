@@ -48,6 +48,7 @@ protected:
 	bool m_italic_on;
 	bool m_bold_on;
 	int m_num_to_ignore;
+	std::stack<int> m_saved_num_to_ignore ;
 
 	wstring					m_html ;
 
@@ -94,9 +95,119 @@ public:
 	virtual ~data_importer()
 	{}
 
+	//! Whether an RTF \uN code is next, after its backslash. N is signed or unsigned (#204).
+	bool at_unicode_escape()
+	{
+		const CHAR_T *pos = m_line_buffer.get_current_pos() ;
+		if ( ! pos || pos[0] != CHAR_T('u') )
+		{
+			return false ;
+		}
+		const CHAR_T *digits = pos[1] == CHAR_T('-') ? pos + 2 : pos + 1 ;
+		return *digits >= CHAR_T('0') && *digits <= CHAR_T('9') ;
+	}
+
+	//! Whether a backslash and an RTF \uN code are next
+	bool at_backslashed_unicode_escape()
+	{
+		if ( ! m_line_buffer.current_is( CHAR_T('\\') ) )
+		{
+			return false ;
+		}
+		m_line_buffer.advance() ;
+		const bool result = at_unicode_escape() ;
+		m_line_buffer.unget() ;
+		return result ;
+	}
+
+	//! Reads the code at the current position and the fallback text that follows it
+	void handle_unicode_escape()
+	{
+		ATLASSERT( at_unicode_escape() ) ;
+		m_line_buffer.advance() ; // u
+		const bool is_negative = m_line_buffer.eat_if( CHAR_T('-') ) ;
+		long code = 0 ;
+		while ( m_line_buffer.peek() >= CHAR_T('0') && m_line_buffer.peek() <= CHAR_T('9') && code <= 0xFFFF )
+		{
+			code = code * 10 + ( m_line_buffer.peek() - CHAR_T('0') ) ;
+			m_line_buffer.advance() ;
+		}
+		if ( is_negative )
+		{
+			code = 0x10000 - code ; // RTF writes a code above 32767 as code - 65536
+		}
+		m_line_buffer.eat_if( CHAR_T(' ') ) ;
+		skip_unicode_fallback() ;
+
+		// The halves of a character outside the BMP can't be HTML entities.
+		// Put them in as they are; side by side they make the character.
+		if ( code >= 0xD800 && code <= 0xDFFF )
+		{
+			m_html += static_cast< wchar_t >( code ) ;
+		}
+		else
+		{
+			m_html += L"&#" + int2wstring( static_cast< int >( code ), 10 ) + L";" ;
+		}
+	}
+
+	//! Skips the \ucN characters that stand in for a \u code
+	void skip_unicode_fallback()
+	{
+		for ( int i = 0 ; i < m_num_to_ignore && ! m_line_buffer.empty() ; ++i )
+		{
+			const CHAR_T *pos = m_line_buffer.get_current_pos() ;
+			int length = 1 ;
+			if ( pos[0] == CHAR_T('\\') )
+			{
+				if ( pos[1] == CHAR_T('\'') && pos[2] && pos[3] ) // \'hh
+				{
+					length = 4 ;
+				}
+				else if ( pos[1] == CHAR_T('\\') || pos[1] == CHAR_T('{') || pos[1] == CHAR_T('}') )
+				{
+					length = 2 ;
+				}
+				else if ( pos[1] == CHAR_T('u') ) // the next code: there's no fallback
+				{
+					return ;
+				}
+			}
+			// a brace starts or ends a group
+			else if ( pos[0] == CHAR_T('{') || pos[0] == CHAR_T('}') )
+			{
+				return ;
+			}
+			for ( int j = 0 ; j < length ; ++j )
+			{
+				m_line_buffer.advance() ;
+			}
+		}
+	}
+
+	//! At the } of a group. A } without a { leaves the count as it is.
+	void restore_num_to_ignore()
+	{
+		if ( ! m_saved_num_to_ignore.empty() )
+		{
+			m_num_to_ignore = m_saved_num_to_ignore.top() ;
+			m_saved_num_to_ignore.pop() ;
+		}
+	}
+
+	//! One fallback character, with no group open
+	void reset_num_to_ignore()
+	{
+		m_num_to_ignore = 1 ;
+		m_saved_num_to_ignore = std::stack<int>() ;
+	}
+
 	bool handle_open_bracket(tag_tracker &tags)
 	{
 		ATLASSERT( m_line_buffer.current_is( CHAR_T('{') ) ) ;
+
+		// \\ucN lasts to the end of its group
+		m_saved_num_to_ignore.push( m_num_to_ignore ) ;
 
 		tag_stack format_tags ; // we might have more than one tag,
 		// which all need to be popped off when we
@@ -133,9 +244,14 @@ public:
 	wstring read_format_tag(tag_stack &tags)
 	{
 		ATLASSERT( m_line_buffer.current_is( '\\' ) );
-		m_line_buffer.advance() ;
-
 		wstring html_tag ;
+
+		// a \uN code is a character, not formatting: handle_backslash reads it (#204)
+		if ( at_backslashed_unicode_escape() )
+		{
+			return html_tag ;
+		}
+		m_line_buffer.advance() ;
 
 		switch ( m_line_buffer.peek() )
 		{
@@ -158,11 +274,22 @@ public:
 			{
 				string_type tag ;
 
-				CHAR_T delims[] = { CHAR_T(' '), CHAR_T('\\'), CHAR_T('}') } ;
+				// A control word also ends at the { of a nested group. The list
+				// must end in 0: without it, the search read on into the stack.
+				CHAR_T delims[] = { CHAR_T(' '), CHAR_T('\\'), CHAR_T('}'), CHAR_T('{'), 0 } ;
+				if ( m_line_buffer.peek() == CHAR_T('{') )
+				{
+					delims[3] = 0 ; // an escaped brace, not a control word
+				}
 
 				m_line_buffer.getline( tag, delims, false ) ;
 
-				if ( string2string(tag) == "ul" ) // underline
+				const string name = string2string(tag) ;
+				if ( name.size() > 2 && name.compare(0, 2, "uc") == 0 && isdigit(static_cast<unsigned char>(name[2])) )
+				{
+					m_num_to_ignore = atoi(name.c_str() + 2) ; // not formatting
+				}
+				else if ( name == "ul" ) // underline
 				{
 					html_tag += L"<u>" ;
 					tags.push( L"u" ) ;
@@ -223,7 +350,7 @@ public:
 
 	wstring handle_c_tag(tag_stack &tags)
 	{
-		CHAR_T delims[] = { CHAR_T(' '), CHAR_T('\\'), CHAR_T('}') } ;
+		CHAR_T delims[] = { CHAR_T(' '), CHAR_T('\\'), CHAR_T('}'), 0 } ;
 
 		m_line_buffer.advance() ;
 		switch ( m_line_buffer.peek() )
@@ -257,7 +384,7 @@ public:
 
 		string_type tag ;
 
-		CHAR_T delims[] = { CHAR_T(' '), CHAR_T('\\'), CHAR_T('}') } ;
+		CHAR_T delims[] = { CHAR_T(' '), CHAR_T('\\'), CHAR_T('}'), 0 } ;
 
 		m_line_buffer.getline( tag, delims, false ) ; // eat the char after
 

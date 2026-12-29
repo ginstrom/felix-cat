@@ -1231,6 +1231,7 @@ if exist "$(ProjectDir)Unicode_Debug\lang\EngResource.dll" xcopy /I /Y /Q "$(Pro
     <ClInclude Include="match_maker.h" />
     <ClInclude Include="match_tester.h" />
     <ClInclude Include="memory_header.h" />
+    <ClInclude Include="xml_names.h" />
     <ClInclude Include="memory_info.h" />
     <ClInclude Include="memory_local.h" />
     <ClInclude Include="memory_model.h" />

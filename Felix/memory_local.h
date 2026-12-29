@@ -20,12 +20,14 @@ namespace mem_engine
 		record_collection_type			m_records ;
 		CString				m_file_location ;
 		bool				m_is_loading ;
+		bool				m_is_imported_file ;
 	public:
 		memory_local(app_props::props_ptr props,
 			double min_score=0.5f) : 
 			  CTranslationMemory(props, min_score),
 			  m_next_id(1),
-			  m_is_loading(false)
+			  m_is_loading(false),
+			  m_is_imported_file(false)
 		  {}
 
 		  // MemoryInfo
@@ -67,6 +69,8 @@ namespace mem_engine
 		  void set_location( CString location ) ;
 		  CString get_fullpath();
 		  bool is_new();
+		  bool is_imported_file() { return m_is_imported_file ; }
+		  void set_imported_file( bool value ) { m_is_imported_file = value ; }
 		  bool save_memory( )  ;
 		  bool is_local();
 		  void set_cmp_params( const search_query_params &params ) ;

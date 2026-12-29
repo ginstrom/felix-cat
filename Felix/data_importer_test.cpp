@@ -329,6 +329,143 @@ BOOST_AUTO_TEST_SUITE( test_trados_data_importer )
 		TradosRoundTrip().check({{L"\x65E5\x672C\x8A9E", L"Japanese"}, {L"\x8868\x793A", L"display"}}, _T("JA"), _T("EN-US")) ;
 	}
 
+	// #204: RTF writes code units above 32767 as negative numbers
+	namespace
+	{
+		wstring import_segment(const string &segment)
+		{
+			CMockListener listener ;
+			trados_data_importer importer(&listener) ;
+			importer.clear_record() ;
+			importer.m_source_language = "EN-US" ;
+			importer.load_font_table() ;
+			importer.process_line("<Seg L=EN-US>" + segment) ;
+			return importer.m_current_record->get_source_rich() ;
+		}
+		string units_text(const wstring &text)
+		{
+			return string2string(text) ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( unicode_signed )
+	{
+		BOOST_CHECK_EQUAL("&#38391;", units_text(import_segment("\\uc1\\u-27145 ?"))) ;
+		BOOST_CHECK_EQUAL("a &#38391; b", units_text(import_segment("a \\uc1\\u-27145 ? b"))) ;
+	}
+	BOOST_AUTO_TEST_CASE( unicode_unsigned )
+	{
+		BOOST_CHECK_EQUAL("&#38391;", units_text(import_segment("\\uc1\\u38391 ?"))) ;
+		BOOST_CHECK_EQUAL("&#26085;x", units_text(import_segment("\\uc1\\u26085 ?x"))) ;
+	}
+	BOOST_AUTO_TEST_CASE( unicode_surrogate_pairs )
+	{
+		BOOST_CHECK(import_segment("a\\uc1\\u-10179 ?\\uc1\\u-8704 ?b") == L"a\xD83D\xDE00" L"b") ;
+		BOOST_CHECK(import_segment("\\uc1\\u55357 ?\\uc1\\u56832 ?") == L"\xD83D\xDE00") ;
+	}
+	BOOST_AUTO_TEST_CASE( unicode_fallback_is_skipped )
+	{
+		BOOST_CHECK_EQUAL("&#38391; x", units_text(import_segment("\\uc2\\u-27145 \\'96\\'df x"))) ;
+		BOOST_CHECK_EQUAL("&#38391;x", units_text(import_segment("\\uc0\\u-27145 x"))) ;
+		BOOST_CHECK_EQUAL("&#38391;x", units_text(import_segment("\\uc1\\u-27145?x"))) ;
+	}
+	// A brace is never the fallback character: it starts or ends a group
+	BOOST_AUTO_TEST_CASE( unicode_fallback_does_not_take_a_brace )
+	{
+		BOOST_CHECK_EQUAL("<b>&#38391;</b>x", units_text(import_segment("{\\b \\uc1\\u-27145 }x"))) ;
+		BOOST_CHECK_EQUAL("&#38391;<b>y</b>", units_text(import_segment("\\uc1\\u-27145 {\\b y}"))) ;
+	}
+	// \\ucN lasts to the end of its group
+	BOOST_AUTO_TEST_CASE( unicode_fallback_count_ends_with_the_group )
+	{
+		const wstring kanji_dash = L"\x95F7\x2013xy" ;
+		BOOST_CHECK_EQUAL(units_text(kanji_dash), units_text(strip_tags(import_segment("{\\uc2\\u-27145 \\'96\\'df}\\u8211 ?xy")))) ;
+		BOOST_CHECK_EQUAL(units_text(kanji_dash), units_text(strip_tags(import_segment("{\\uc0\\u-27145 }\\u8211 ?xy")))) ;
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL(units_text(kanji_dash), units_text(strip_tags(importer.seg2html(L"{\\uc2\\u-27145 \\'96\\'df}\\u8211 ?xy")))) ;
+		BOOST_CHECK_EQUAL(units_text(kanji_dash), units_text(strip_tags(importer.seg2html(L"{\\uc0\\u-27145 }\\u8211 ?xy")))) ;
+	}
+	BOOST_AUTO_TEST_CASE( unicode_fallback_count_in_nested_and_unbalanced_groups )
+	{
+		const wstring nested = L"\x95F7\x95F7\x2013x" ;
+		BOOST_CHECK_EQUAL(units_text(nested), units_text(strip_tags(import_segment("{\\uc2{\\uc0\\u-27145 }\\u-27145 ??}\\u8211 ?x")))) ;
+		BOOST_CHECK_EQUAL(units_text(L"}}\x2013x"), units_text(strip_tags(import_segment("}}\\u8211 ?x")))) ;
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL(units_text(nested), units_text(strip_tags(importer.seg2html(L"{\\uc2{\\uc0\\u-27145 }\\u-27145 ??}\\u8211 ?x")))) ;
+		BOOST_CHECK_EQUAL(units_text(L"}}\x2013x"), units_text(strip_tags(importer.seg2html(L"}}\\u8211 ?x")))) ;
+		// a group left open doesn't carry over to the next segment
+		importer.seg2html(L"{\\uc0 a") ;
+		BOOST_CHECK_EQUAL(units_text(L"\x2013x"), units_text(strip_tags(importer.seg2html(L"\\u8211 ?x")))) ;
+	}
+	BOOST_AUTO_TEST_CASE( unicode_after_the_control_words_of_a_group )
+	{
+		BOOST_CHECK_EQUAL(units_text(L"\x95F7x"), units_text(strip_tags(import_segment("{\\f2\\uc1\\u-27145 ?}x")))) ;
+		BOOST_CHECK_EQUAL(units_text(L"\x95F7x"), units_text(strip_tags(import_segment("{\\f2\\uc1\\u38391 ?}x")))) ;
+		BOOST_CHECK_EQUAL(units_text(L"\x95F7x"), units_text(strip_tags(import_segment("{\\u-27145 ?}x")))) ;
+		BOOST_CHECK_EQUAL(units_text(L"\x95F7x"), units_text(strip_tags(import_segment("{\\uc2\\u-27145 \\'96\\'df}x")))) ;
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL(units_text(L"\x95F7x"), units_text(strip_tags(importer.seg2html(L"{\\f2\\uc1\\u-27145 ?}x")))) ;
+		BOOST_CHECK_EQUAL(units_text(L"\x95F7x"), units_text(strip_tags(importer.seg2html(L"{\\f2\\uc1\\u38391 ?}x")))) ;
+	}
+	BOOST_AUTO_TEST_CASE( unicode_at_the_ends_of_the_text )
+	{
+		BOOST_CHECK_EQUAL("&#38391;x", units_text(import_segment("\\uc1\\u-27145 ?x"))) ;
+		BOOST_CHECK_EQUAL("x&#38391;", units_text(import_segment("x\\uc1\\u-27145 ?"))) ;
+		BOOST_CHECK_EQUAL("x&#38391;", units_text(import_segment("x\\uc1\\u-27145"))) ;
+		BOOST_CHECK_EQUAL("x&#38391;", units_text(import_segment("x\\uc2\\u-27145 ?"))) ;
+	}
+	// RTF segments in TMX files have the same codes
+	BOOST_AUTO_TEST_CASE( unicode_in_tmx_rtf_segments )
+	{
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL("&#38391;x", units_text(importer.seg2html(L"\\uc1\\u-27145 ?x"))) ;
+		BOOST_CHECK_EQUAL("&#38391;x", units_text(importer.seg2html(L"\\u38391 ?x"))) ;
+		BOOST_CHECK(importer.seg2html(L"\\u-10179 ?\\u-8704 ?") == L"\xD83D\xDE00") ;
+		BOOST_CHECK_EQUAL("x&#38391;", units_text(importer.seg2html(L"x\\u-27145"))) ;
+	}
+	// Felix's own export still reads back
+	BOOST_AUTO_TEST_CASE( round_trip_emoji_and_high_kanji )
+	{
+		TradosRoundTrip trip ;
+		memory_pointer before = trip.make_memory({{L"a \xD83D\xDE00 b", L"\x95F7"}}) ;
+		memory_pointer after = trip.import_memory(trip.export_memory(before, _T("EN-US"), _T("JA")), _T("EN-US"), _T("JA")) ;
+		BOOST_REQUIRE_EQUAL(1u, after->size()) ;
+		// plain text: the importer may keep a character as an HTML entity
+		record_pointer rec = after->get_records().begin()->second ;
+		BOOST_CHECK(rec->get_source_plain() == L"a \xD83D\xDE00 b") ;
+		BOOST_CHECK(rec->get_trans_plain() == L"\x95F7") ;
+	}
+
+	// The delimiter lists of the \c and \s words lacked their final 0, so the search read
+	// on into the debug build's 0xCC bytes after the array: a word with such a character
+	// in it was cut there. 0xCC is the byte of a narrow file, U+CCCC the wide character.
+	BOOST_AUTO_TEST_CASE( c_control_word_ends_only_at_a_delimiter )
+	{
+		BOOST_CHECK_EQUAL("text", units_text(import_segment("{\\cs6\xCC text}"))) ;
+		BOOST_CHECK_EQUAL("text", units_text(import_segment("{\\ca\xCCps text}"))) ;
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL("text", units_text(importer.seg2html(L"{\\cs6\xCCCC text}"))) ;
+		BOOST_CHECK_EQUAL("text", units_text(importer.seg2html(L"{\\ca\xCCCCps text}"))) ;
+	}
+	BOOST_AUTO_TEST_CASE( s_control_word_ends_only_at_a_delimiter )
+	{
+		// not \super, so it is ignored
+		BOOST_CHECK_EQUAL("2", units_text(import_segment("{\\super\xCC 2}"))) ;
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL("2", units_text(importer.seg2html(L"{\\super\xCCCC 2}"))) ;
+	}
+	BOOST_AUTO_TEST_CASE( ordinary_c_control_word )
+	{
+		const string expected = "<font face=\"MS UI Gothic\">text</font>" ;
+		BOOST_CHECK_EQUAL(expected, units_text(import_segment("{\\cs6\\f1 text}"))) ;
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL(expected, units_text(importer.seg2html(L"{\\cs6\\f1 text}"))) ;
+	}
+	BOOST_AUTO_TEST_CASE( ordinary_s_control_word )
+	{
+		BOOST_CHECK_EQUAL("<sup>2</sup>", units_text(import_segment("{\\super 2}"))) ;
+		tmx_data_importer importer ;
+		BOOST_CHECK_EQUAL("<sup>2</sup>", units_text(importer.seg2html(L"{\\super 2}"))) ;
+	}
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif

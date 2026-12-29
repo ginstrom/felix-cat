@@ -122,6 +122,11 @@ void FelixModelInterface::record_loaded_memories( std::vector<wstring> &local, s
 		{
 			continue ;
 		}
+		// Loading it again would read it as a Felix file and fail (#218)
+		if (mem->is_imported_file())
+		{
+			continue ;
+		}
 		tstring location = (LPCTSTR)mem->get_fullpath();
 		if (! mem->is_local())
 		{

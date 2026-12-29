@@ -670,6 +670,7 @@ bool trados_data_importer::process_line(const string &line)
 // Argument         : tag_tracker &tags
 bool trados_data_importer::handle_close_bracket(tag_tracker &tags)
 {
+	restore_num_to_ignore() ;
 	ATLASSERT( m_line_buffer.current_is( char('}') ) ) ;
 	// this may be just a plain-old }, in which case we won't have
 	// any formatting to close off, and will only have the end-of-tag 
@@ -706,6 +707,7 @@ bool trados_data_importer::close_off_tags(tag_tracker &tags)
 // Argument         : tag_tracker &tags
 bool tmx_data_importer::handle_close_bracket(tag_tracker &tags)
 {
+	restore_num_to_ignore() ;
 	ATLASSERT( m_line_buffer.current_is( wchar_t(L'}') ) ) ;
 	// this may be just a plain-old }, in which case we won't have
 	// any formatting to close off, and will only have the end-of-tag 
@@ -783,7 +785,7 @@ wstring tmx_data_importer::seg2html( const wstring seg_text )
 	m_line_buffer.set_buffer(stripped_text.c_str()) ;
 
 	// default values
-	m_num_to_ignore = 1 ;		// number of bytes to ignore after Unicode character is read
+	reset_num_to_ignore() ;
 	m_bold_on = (false) ;
 	m_italic_on = (false) ;
 	m_underline_on = (false) ;
@@ -891,6 +893,11 @@ bool trados_data_importer::handle_backslash( )
 	}
 	else 
 	{
+		if ( at_unicode_escape() )
+		{
+			handle_unicode_escape() ;
+			return true ;
+		}
 		const string backslashed_sequence = read_backslashed_sequence() ;
 		// newline
 		if ( backslashed_sequence == line_str )
@@ -903,21 +910,6 @@ bool trados_data_importer::handle_backslash( )
 		{
 			m_html += wchar_t(L'\t') ; // accept no tab substitutes!
 			m_line_buffer.eat_if( ' ' ) ;
-		}
-		// Unicode character
-		else if (	backslashed_sequence.size() >= 2 && 
-			backslashed_sequence[0] == 'u' && 
-			isdigit( static_cast<unsigned char>(backslashed_sequence[1]) ) )
-		{
-			m_line_buffer.eat_if( ' ' ) ;
-			if ( m_num_to_ignore )
-			{
-				m_line_buffer.advance( m_num_to_ignore ) ;
-			}
-
-			ATLASSERT( backslashed_sequence.substr(1).find_first_not_of( "1234567890" ) == string::npos ) ;
-
-			m_html << L"&#" << string2wstring( backslashed_sequence.substr(1) ) << L";" ;
 		}
 		// ignore directive
 		else if ( ! strncmp( backslashed_sequence.c_str(), "uc", 2 ) && 
@@ -1042,6 +1034,11 @@ bool tmx_data_importer::handle_backslash( )
 	}
 	else 
 	{
+		if ( at_unicode_escape() )
+		{
+			handle_unicode_escape() ;
+			return true ;
+		}
 		m_line_buffer.eat_if( wchar_t(L' ') ) ;
 
 		const wstring backslashed_sequence = m_line_buffer.getline_delims(L" \\", false ) ;
@@ -1055,20 +1052,6 @@ bool tmx_data_importer::handle_backslash( )
 		else if ( backslashed_sequence == L"tab" )
 		{
 			m_html += wchar_t(L'\t') ; // accept no tab substitutes!
-		}
-		// Unicode character
-		else if (	backslashed_sequence.size() >= 2 && 
-			backslashed_sequence[0] == L'u' && 
-			iswdigit( backslashed_sequence[1] ) )
-		{
-			if ( m_num_to_ignore )
-			{
-				m_line_buffer.advance( m_num_to_ignore ) ;
-			}
-
-			ATLASSERT( backslashed_sequence.substr(1).find_first_not_of( L"1234567890" ) == string::npos ) ;
-
-			m_html << L"&#" << backslashed_sequence.substr(1) << L";" ;
 		}
 		// ignore directive
 		else if ( ! wcsncmp( backslashed_sequence.c_str(), L"uc", 2 ) && iswdigit( backslashed_sequence[2] ) )
@@ -1286,7 +1269,7 @@ bool trados_data_importer::load( const CString &location, mem_engine::memory_poi
 void trados_data_importer::process_formatted_line_old()
 {
 	// default values
-	m_num_to_ignore = 1 ;		// number of bytes to ignore after Unicode character is read
+	reset_num_to_ignore() ;
 	m_bold_on = (false) ;
 	m_italic_on = (false) ;
 	m_underline_on = (false) ;

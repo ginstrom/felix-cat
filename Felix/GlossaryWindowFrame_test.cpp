@@ -6,6 +6,7 @@
 #include "input_device_fake.h"
 #include "GlossaryDlgListenerFake.h"
 #include "test_temp_dir.h"
+#include "action_strip_tags.h"
 #include <fstream>
 #include <functional>
 
@@ -1047,6 +1048,166 @@ BOOST_AUTO_TEST_SUITE( TestGlossaryFrameForeignSaveCancel )
 	BOOST_AUTO_TEST_CASE( multiterm_6_export_keeps_glossary_name )
 	{
 		check_export_keeps_name([](ForeignSaveGlossary &gloss, memory_pointer mem, const CString &out) { return gloss.export_multiterm_6(mem, out) ; }) ;
+	}
+
+// #218: a glossary imported from Multiterm can't be loaded as a native glossary
+	using namespace mem_engine ;
+
+	namespace
+	{
+		CString write_multiterm6(TestTempDir &temp, LPCTSTR name)
+		{
+			const wstring text = L"\xFEFF" L"English\tJapanese\tNotes\r\nhinge\tchouban\tdoor\r\n" ;
+			return temp.write_file(name, reinterpret_cast<const char*>(text.data()), text.size() * sizeof(wchar_t)) ;
+		}
+		std::vector<wstring> history_of(GlossaryWindowFrame &gloss)
+		{
+			std::vector<wstring> local, remote ;
+			gloss.m_model->record_loaded_memories(local, remote) ;
+			return local ;
+		}
+		CString save_glossary(TestTempDir &temp, LPCTSTR name)
+		{
+			memory_local mem(app_props::get_props()) ;
+			mem.set_is_memory(false) ;
+			record_pointer rec(new record_local()) ;
+			rec->set_source(L"source") ;
+			rec->set_trans(L"trans") ;
+			mem.add_record(rec) ;
+			const CString path = temp.path(name) ;
+			mem.set_location(path) ;
+			mem.save_memory() ;
+			return path ;
+		}
+	}
+
+	BOOST_AUTO_TEST_CASE( multiterm_import_is_left_out_of_history )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ForeignSaveGlossary gloss(props) ;
+		gloss.import_multiterm(write_multiterm6(temp, _T("terms.txt"))) ;
+		BOOST_REQUIRE_EQUAL(1u, gloss.m_model->size()) ;
+
+		BOOST_CHECK_EQUAL(0u, history_of(gloss).size()) ;
+		// File > Save still offers to write the Multiterm file
+		BOOST_CHECK(gloss.needs_native_format_prompt(gloss.m_model->get_first_memory())) ;
+	}
+	BOOST_AUTO_TEST_CASE( multiterm_import_saved_as_felix_glossary_is_recorded )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ForeignSaveGlossary gloss(props) ;
+		const CString path = write_multiterm6(temp, _T("terms.txt")) ;
+		gloss.import_multiterm(path) ;
+		gloss.m_native_answer = IDNO ;
+
+		gloss.do_save(gloss.m_model->get_first_memory()) ;
+
+		const std::vector<wstring> history = history_of(gloss) ;
+		BOOST_REQUIRE_EQUAL(1u, history.size()) ;
+		BOOST_CHECK_EQUAL(gloss_location_text(path + _T(".fgloss")), string2string(history[0])) ;
+	}
+	// The text actions rebuild the glossary; it's still an imported one
+	BOOST_AUTO_TEST_CASE( multiterm_import_stays_left_out_after_strip_tags )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		ForeignSaveGlossary gloss(props) ;
+		gloss.import_multiterm(write_multiterm6(temp, _T("terms.txt"))) ;
+		action::ActionStripTags stripper(gloss.m_model->get_first_memory()) ;
+
+		stripper.redo() ;
+
+		BOOST_CHECK_EQUAL(0u, history_of(gloss).size()) ;
+	}
+
+	BOOST_AUTO_TEST_CASE( bad_history_entry_does_not_stop_the_others )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		const CString first = save_glossary(temp, _T("first.fgloss")) ;
+		const CString bad = temp.write_file(_T("bad.fgloss"), "", 0) ;
+		const CString last = save_glossary(temp, _T("last.fgloss")) ;
+		ForeignSaveGlossary gloss(props) ;
+		std::vector<wstring> &history = props->m_history_props.m_loaded_gloss ;
+		history.clear() ;
+		history.push_back(static_cast<LPCWSTR>(first)) ;
+		history.push_back(static_cast<LPCWSTR>(bad)) ;
+		history.push_back(static_cast<LPCWSTR>(last)) ;
+		props->m_history_props.m_loaded_remote_gloss.clear() ;
+
+		BOOST_CHECK_NO_THROW(gloss.load_history()) ;
+
+		BOOST_CHECK_EQUAL(2u, gloss.m_model->size()) ;
+		const wstring status = static_cast<LPCWSTR>(gloss.m_status_text) ;
+		BOOST_CHECK(status.find(L"bad.fgloss") != wstring::npos) ;
+		// MAIN loaded, so there is nothing to say about it
+		BOOST_CHECK(status.find(L"first.fgloss") == wstring::npos) ;
+	}
+	// The next glossary becomes MAIN: the message must say which
+	BOOST_AUTO_TEST_CASE( bad_main_glossary_is_named_with_the_new_main )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		const CString bad = temp.write_file(_T("bad.fgloss"), "", 0) ;
+		const CString second = save_glossary(temp, _T("second.fgloss")) ;
+		const CString third = save_glossary(temp, _T("third.fgloss")) ;
+		ForeignSaveGlossary gloss(props) ;
+		std::vector<wstring> &history = props->m_history_props.m_loaded_gloss ;
+		history.clear() ;
+		history.push_back(static_cast<LPCWSTR>(bad)) ;
+		history.push_back(static_cast<LPCWSTR>(second)) ;
+		history.push_back(static_cast<LPCWSTR>(third)) ;
+		props->m_history_props.m_loaded_remote_gloss.clear() ;
+
+		gloss.load_history() ;
+
+		BOOST_REQUIRE_EQUAL(2u, gloss.m_model->size()) ;
+		const wstring status = static_cast<LPCWSTR>(gloss.m_status_text) ;
+		BOOST_CHECK(status.find(L"bad.fgloss") != wstring::npos) ;
+		BOOST_CHECK(status.find(L"second.fgloss") != wstring::npos) ;
+		BOOST_CHECK(status.find(L"third.fgloss") == wstring::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( missing_glossary_file_in_history_is_named )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		const CString first = save_glossary(temp, _T("first.fgloss")) ;
+		ForeignSaveGlossary gloss(props) ;
+		std::vector<wstring> &history = props->m_history_props.m_loaded_gloss ;
+		history.clear() ;
+		history.push_back(static_cast<LPCWSTR>(first)) ;
+		history.push_back(static_cast<LPCWSTR>(temp.path(_T("missing.fgloss")))) ;
+		props->m_history_props.m_loaded_remote_gloss.clear() ;
+
+		gloss.load_history() ;
+
+		BOOST_CHECK_EQUAL(1u, gloss.m_model->size()) ;
+		const wstring status = static_cast<LPCWSTR>(gloss.m_status_text) ;
+		BOOST_CHECK(status.find(L"missing.fgloss") != wstring::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( all_bad_history_entries_are_named_once )
+	{
+		TestTempDir temp ;
+		app_props::props_ptr props(new app_props::properties) ;
+		const CString first = save_glossary(temp, _T("first.fgloss")) ;
+		const CString bad1 = temp.write_file(_T("bad1.fgloss"), "", 0) ;
+		const CString bad2 = temp.write_file(_T("bad2.fgloss"), "", 0) ;
+		ForeignSaveGlossary gloss(props) ;
+		std::vector<wstring> &history = props->m_history_props.m_loaded_gloss ;
+		history.clear() ;
+		history.push_back(static_cast<LPCWSTR>(first)) ;
+		history.push_back(static_cast<LPCWSTR>(bad1)) ;
+		history.push_back(static_cast<LPCWSTR>(bad2)) ;
+		props->m_history_props.m_loaded_remote_gloss.clear() ;
+
+		gloss.load_history() ;
+
+		const wstring status = static_cast<LPCWSTR>(gloss.m_status_text) ;
+		BOOST_CHECK(status.find(L"bad1.fgloss") != wstring::npos) ;
+		BOOST_CHECK(status.find(L"bad2.fgloss") != wstring::npos) ;
+		BOOST_CHECK(status.find(L"first.fgloss") == wstring::npos) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

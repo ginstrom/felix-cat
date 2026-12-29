@@ -14,6 +14,7 @@ namespace mem_engine
 		if (! from->is_new())
 		{
 			to->set_location(from->get_location()) ;
+			to->set_imported_file(from->is_imported_file()) ;
 		}
 		MemoryInfo *from_info = from->get_memory_info() ;
 		MemoryInfo *to_info = to->get_memory_info() ;
@@ -418,7 +419,8 @@ namespace mem_engine
 
 		ATLTRACE( "...Save complete!\n" ) ;
 
-		// the document is saved
+		// the document is saved, in Felix's own format
+		m_is_imported_file = false ;
 		set_saved_flag( true ) ;
 
 		input_device_ptr input(new InputDeviceFile) ;
@@ -710,6 +712,7 @@ namespace mem_engine
 	{
 		m_is_saved = m_records.empty() ;
 		m_file_location.Empty() ;
+		m_is_imported_file = false ;
 		m_records.clear() ;
 		m_ids.clear() ;
 		return true ;

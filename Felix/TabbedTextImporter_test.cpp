@@ -2,6 +2,7 @@
 #include "TabbedTextImporter.h"
 #include "MockListener.h"
 #include "input_device_fake.h"
+#include "ScintillaEdit.h"
 #include <boost/test/unit_test.hpp>
 
 #ifdef UNIT_TEST
@@ -273,5 +274,47 @@ BOOST_AUTO_TEST_SUITE( TestCTabbedTextImporter )
 		BOOST_CHECK(sources.count(L"\xFEFF" L"Latch") == 1u) ;
 	}
 
+	// #142: a short UTF-16 file has too few NULs to reach a fixed count
+	BOOST_AUTO_TEST_CASE( utf16_without_bom_short_file )
+	{
+		memory_pointer mem = import_bytes(utf16_bytes(L"Hinge\tdoor part\r\nLatch\tcatch\r\n"), file::BOM_UNKNOWN) ;
+		BOOST_REQUIRE_EQUAL(2u, mem->size()) ;
+		std::set<wstring> sources ;
+		for (size_t i = 0 ; i < 2 ; ++i) sources.insert(mem->get_record_at(i)->get_source_plain()) ;
+		BOOST_CHECK(sources.count(L"Hinge") == 1u) ;
+		BOOST_CHECK(sources.count(L"Latch") == 1u) ;
+	}
+	// Japanese text has few NULs, but its tab is still a UTF-16 tab
+	BOOST_AUTO_TEST_CASE( utf16_without_bom_short_japanese_file )
+	{
+		memory_pointer mem = import_bytes(utf16_bytes(L"\x8776\x756A\t\x30C9\x30A2\x90E8\x54C1\r\n"), file::BOM_UNKNOWN) ;
+		BOOST_REQUIRE_EQUAL(1u, mem->size()) ;
+		BOOST_CHECK(L"\x8776\x756A" == first_source(mem)) ;
+		BOOST_CHECK(L"\x30C9\x30A2\x90E8\x54C1" == mem->get_record_at(0)->get_trans_plain()) ;
+	}
+	BOOST_AUTO_TEST_CASE( short_8_bit_file_is_not_read_as_utf16 )
+	{
+		memory_pointer mem = import_bytes("cafe\tcoffee\r\n", file::BOM_UNKNOWN) ;
+		BOOST_REQUIRE_EQUAL(1u, mem->size()) ;
+		BOOST_CHECK(L"cafe" == first_source(mem)) ;
+	}
+	BOOST_AUTO_TEST_CASE( textfile_encoding_is_utf16_only_with_many_nuls )
+	{
+		string utf16 = utf16_bytes(L"a\tb\r\n") ;
+		BOOST_CHECK_EQUAL(1200u, get_textfile_encoding(file::BOM_UNKNOWN, &utf16[0], utf16.size())) ;
+		// UTF-8, Shift-JIS and Windows-1252
+		string others[] = {
+			"\xE8\x9D\xB6\xE7\x95\xAA\t\xE3\x83\x89\xE3\x82\xA2\r\n",
+			"\x92\xB1\x94\xD4\t\x83h\x83" "A\r\n",
+			"caf\xE9\tcoffee\r\n"
+		} ;
+		for (string &text : others)
+		{
+			BOOST_CHECK(1200u != get_textfile_encoding(file::BOM_UNKNOWN, &text[0], text.size())) ;
+		}
+		// one NUL in a long 8-bit line doesn't make it UTF-16
+		string one_nul("source text\ttranslated text\0\r\n", 30) ;
+		BOOST_CHECK(1200u != get_textfile_encoding(file::BOM_UNKNOWN, &one_nul[0], one_nul.size())) ;
+	}
 BOOST_AUTO_TEST_SUITE_END()
 #endif

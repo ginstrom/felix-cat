@@ -8,6 +8,7 @@
 #include "Felix_properties.h"
 #include "record.h"
 #include "logging.h"
+#include "xml_names.h"
 
 #define LOCK_PROTECT(FIELD) \
 	if (is_locked())\
@@ -293,7 +294,9 @@ namespace mem_engine
 
 		if ( header_field.empty() == false )
 		{
-			val = header_field;
+			// names with & or < are in CDATA (#226)
+			wstring text ;
+			val = xml_names::read_cdata( header_field, text ) ? text : header_field ;
 		}
 	}
 	void memory_header::fill_value( wc_reader &reader, LPCWSTR tag, bool &val )
@@ -342,7 +345,7 @@ namespace mem_engine
 
 		if ( m_creator.empty() == false )
 		{
-			line = "<creator>" + string2string( m_creator ) + "</creator>\r\n" ;
+			line = "<creator>" + string2string( xml_names::element_text( m_creator ) ) + "</creator>\r\n" ;
 			out_file->write( line ) ;
 		}
 		if ( m_created_on.empty() == false )
@@ -353,7 +356,7 @@ namespace mem_engine
 
 		if ( m_modified_by.empty() == false )
 		{
-			line = "<modified_by>" + string2string( m_modified_by ) + "</modified_by>\r\n" ;
+			line = "<modified_by>" + string2string( xml_names::element_text( m_modified_by ) ) + "</modified_by>\r\n" ;
 			out_file->write( line ) ;
 		}
 		if ( m_modified_on.empty() == false )

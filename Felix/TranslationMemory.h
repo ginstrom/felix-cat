@@ -244,6 +244,10 @@ public:
 	virtual void set_locked_on(void) = 0 ;
 	virtual bool is_locked(void) = 0 ;
 	virtual bool is_new(void) = 0;
+	//! Whether the memory is a file imported from another format, which keeps that
+	//! file as its location but can't be loaded from it as a Felix file (#218)
+	virtual bool is_imported_file() { return false ; }
+	virtual void set_imported_file( bool ) {}
 	virtual size_t size(void) = 0; // Can't make it const because the remote memory makes a COM call.
 	virtual bool empty(void) = 0;
 

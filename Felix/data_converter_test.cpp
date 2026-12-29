@@ -304,6 +304,39 @@ BOOST_AUTO_TEST_SUITE( test_CRecord2XmlConverter )
 		BOOST_CHECK_EQUAL(expected, actual) ;
 	}
 
+	// #226: a name that would make the file invalid XML is written as CDATA
+	namespace
+	{
+		string record_xml(const wstring &creator, const wstring &modified_by)
+		{
+			OutputDeviceFake output_device ;
+			CRecord2XmlConverter converter(&output_device) ;
+			mem_engine::record_pointer record(new mem_engine::record_local()) ;
+			record->set_source(L"spam") ;
+			record->set_trans(L"egg") ;
+			record->set_creator(creator) ;
+			record->set_modified_by(modified_by) ;
+			converter.convert_from_record(record) ;
+			return string2string(wstring(output_device.m_value.c_str())) ;
+		}
+	}
+	BOOST_AUTO_TEST_CASE( names_with_markup_are_written_as_cdata )
+	{
+		const string xml = record_xml(L"Smith & Co", L"<x>") ;
+		BOOST_CHECK(xml.find("<creator><![CDATA[Smith & Co]]></creator>\n") != string::npos) ;
+		BOOST_CHECK(xml.find("<modified_by><![CDATA[<x>]]></modified_by>\n") != string::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( name_with_cdata_end_is_split )
+	{
+		const string xml = record_xml(L"a]]>b", L"Ann") ;
+		BOOST_CHECK(xml.find("<creator><![CDATA[a]]]]><![CDATA[>b]]></creator>\n") != string::npos) ;
+	}
+	BOOST_AUTO_TEST_CASE( other_names_are_written_unchanged )
+	{
+		const string xml = record_xml(L"O'Brien \"Bob\" > you", L"Ann") ;
+		BOOST_CHECK(xml.find("<creator>O'Brien \"Bob\" > you</creator>\n") != string::npos) ;
+		BOOST_CHECK(xml.find("<modified_by>Ann</modified_by>\n") != string::npos) ;
+	}
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif
