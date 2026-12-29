@@ -84,6 +84,7 @@ MemoryWindowFrame::MemoryWindowFrame( model_iface_ptr model, app_props::props_pt
 	m_model(model),
 	m_props(props),
 	m_editor(new CEditTransRecordDialog),
+	m_reg_gloss_language(0),
 	m_manager_window(m_props, IDS_SEARCH_MANAGER_TITLE, _T("MemoryMangerWindow"), this),
 	m_old_manager_window(props),
 	m_search_window(this),
@@ -1161,9 +1162,7 @@ LRESULT MemoryWindowFrame::on_view_toolbar(WindowsMessage &)
 	return 0L ;
 #else
 	m_appstate.m_is_toolbar_visible = !m_appstate.m_is_toolbar_visible;
-	CReBarCtrl rebar = m_hWndToolBar;
-	const int nBandIndex = rebar.IdToIndex(ATL_IDW_BAND_FIRST + 1);	// toolbar is 2nd added band
-	rebar.ShowBand(nBandIndex, m_appstate.m_is_toolbar_visible);
+	show_toolbar_band(m_appstate.m_is_toolbar_visible);
 	UISetCheck(ID_VIEW_TOOLBAR, m_appstate.m_is_toolbar_visible);
 	UpdateLayout();
 	return 0;
@@ -1876,10 +1875,7 @@ LRESULT MemoryWindowFrame::on_user_register(LPARAM num )
 	return 0 ;
 #else
 
-	if ( ! m_reg_gloss_dlg.IsWindow() )
-	{
-		create_reg_gloss_window();
-	}
+	ensure_reg_gloss_window() ;
 
 	m_reg_gloss_dlg.ShowWindow( SW_SHOW ) ;
 
@@ -3478,8 +3474,7 @@ void MemoryWindowFrame::set_up_window_size()
 		CReBarSettings rs;
 		if(rs.Load( resource_string(IDS_REG_KEY), _T("ReBar") ) )
 		{
-			CReBarCtrl rbc = m_hWndToolBar ;
-			rs.ApplyTo(rbc);
+			apply_rebar_settings(rs) ;
 		}
 	}
 	catch (CException& e)
@@ -3624,9 +3619,112 @@ void MemoryWindowFrame::refresh_command_bar()
 	HINSTANCE h = _Module.GetResourceInstance() ;
 	HMENU menu = ::LoadMenu( h, MAKEINTRESOURCE( IDR_MAINFRAME ) ) ;
 	ATLASSERT( menu != NULL ) ;
-	m_CmdBar.AttachMenu( menu );
+	replace_menu( menu ) ;
 
 	refresh_mru_doc_list(menu);
+}
+
+/** Widen the menu band if its menus don't fit. A rebar band keeps its width when
+* the menu in it changes, or takes the width saved for it, so a wider menu (the
+* Japanese one) ended up partly in the overflow. A layout that fits is left as it
+* is, so that the toolbar keeps its room and the saved widths don't change.
+*/
+void MemoryWindowFrame::fit_menu_band()
+{
+	CReBarCtrl rebar = m_hWndToolBar ;
+	const int band = rebar.IdToIndex(ATL_IDW_BAND_FIRST) ;	// the menu is 1st added band
+	const int count = m_CmdBar.GetButtonCount() ;
+	if (band < 0 || count == 0)
+	{
+		return ;
+	}
+
+	CRect last_menu ;
+	m_CmdBar.GetItemRect(count - 1, &last_menu) ;
+	const int needed = last_menu.right ;
+
+	// the width at which the rebar shows no overflow button (without borders)
+	REBARBANDINFO info = { RunTimeHelper::SizeOf_REBARBANDINFO() } ;
+	info.fMask = RBBIM_IDEALSIZE ;
+	info.cxIdeal = needed ;
+	rebar.SendMessage(RB_SETBANDINFO, band, reinterpret_cast<LPARAM>(&info)) ;
+
+	RECT borders = {0} ;
+	rebar.SendMessage(RB_GETBANDBORDERS, band, reinterpret_cast<LPARAM>(&borders)) ;
+	CRect rect ;
+	rebar.GetRect(band, &rect) ;
+	if (rect.Width() - borders.left - borders.right >= needed)
+	{
+		return ;
+	}
+
+	// Only ever widen: in a window too narrow for the menus, a band that is set
+	// wider than them keeps its width
+	const UINT width = needed + borders.left + borders.right ;
+	info.fMask = RBBIM_SIZE ;
+	rebar.SendMessage(RB_GETBANDINFO, band, reinterpret_cast<LPARAM>(&info)) ;
+	if (info.cx >= width)
+	{
+		return ;
+	}
+	info.cx = width ;
+	rebar.SendMessage(RB_SETBANDINFO, band, reinterpret_cast<LPARAM>(&info)) ;
+
+	// Menus moved after the toolbar get what it leaves them, so it is narrowed,
+	// down to its minimum. A toolbar on the row above leaves them nothing to get.
+	rebar.GetRect(band, &rect) ;
+	const int shortfall = needed - (rect.Width() - borders.left - borders.right) ;
+	if (band == 0 || shortfall <= 0)
+	{
+		return ;
+	}
+	CRect before_rect ;
+	rebar.GetRect(band - 1, &before_rect) ;
+	if (before_rect.top != rect.top)
+	{
+		return ;
+	}
+
+	RECT before_borders = {0} ;
+	rebar.SendMessage(RB_GETBANDBORDERS, band - 1, reinterpret_cast<LPARAM>(&before_borders)) ;
+	info.fMask = RBBIM_SIZE | RBBIM_CHILDSIZE ;
+	rebar.SendMessage(RB_GETBANDINFO, band - 1, reinterpret_cast<LPARAM>(&info)) ;
+	const int minimum = info.cxMinChild + before_borders.left + before_borders.right ;
+	const int narrowed = (std::max)(minimum, static_cast<int>(info.cx) - shortfall) ;
+	if (narrowed < static_cast<int>(info.cx))
+	{
+		info.fMask = RBBIM_SIZE ;
+		info.cx = narrowed ;
+		rebar.SendMessage(RB_SETBANDINFO, band - 1, reinterpret_cast<LPARAM>(&info)) ;
+	}
+}
+
+/** Show `menu` in the command bar.
+*/
+void MemoryWindowFrame::replace_menu(HMENU menu)
+{
+	m_CmdBar.AttachMenu( menu );
+	fit_menu_band() ;
+}
+
+/** Show or hide the toolbar, which shares the rebar with the menus.
+*/
+void MemoryWindowFrame::show_toolbar_band(bool visible)
+{
+	CReBarCtrl rebar = m_hWndToolBar ;
+	const int band = rebar.IdToIndex(ATL_IDW_BAND_FIRST + 1) ;	// toolbar is 2nd added band
+	rebar.ShowBand(band, visible) ;
+	// alone on the row, the menu band could be narrower than its saved width
+	fit_menu_band() ;
+}
+
+/** Lay the rebar out as it was saved.
+*/
+void MemoryWindowFrame::apply_rebar_settings(const CReBarSettings &settings)
+{
+	CReBarCtrl rbc = m_hWndToolBar ;
+	settings.ApplyTo(rbc);
+	fit_menu_band() ;
 }
 
 /** We need to reload the MRU list after switching GUI languages.
@@ -5215,6 +5313,26 @@ void MemoryWindowFrame::perform_concordance_search(const mem_engine::search_quer
 	m_search_matches.set_matches( matches ) ;
 }
 
+/** The Register Glossary Entry window, creating it if there is none. The window
+* is kept when closed, so one made in another interface language is replaced.
+* An open one is left as it is until it has been closed: it isn't taken away
+* from under the user, although registering fills all its boxes anew.
+*/
+void MemoryWindowFrame::ensure_reg_gloss_window()
+{
+	if ( m_reg_gloss_dlg.IsWindow()
+		&& ! m_reg_gloss_dlg.IsWindowVisible()
+		&& m_reg_gloss_language != m_appstate.m_preferred_gui_lang )
+	{
+		m_reg_gloss_dlg.DestroyWindow() ;
+	}
+
+	if ( ! m_reg_gloss_dlg.IsWindow() )
+	{
+		create_reg_gloss_window();
+	}
+}
+
 void MemoryWindowFrame::create_reg_gloss_window()
 {
 	_Module.AddCreateWndData( &m_reg_gloss_dlg.m_thunk.cd, (CDialogImplBaseT< CWindow >*)&m_reg_gloss_dlg);
@@ -5222,6 +5340,7 @@ void MemoryWindowFrame::create_reg_gloss_window()
 	DLGPROC lpDialogProc = (DLGPROC)m_reg_gloss_dlg.StartDialogProc ;
 
 	instantiate_dlg(IDD_ADD_GLOSS, lpDialogProc) ;
+	m_reg_gloss_language = m_appstate.m_preferred_gui_lang ;
 
 	ATLASSERT( m_reg_gloss_dlg.IsWindow() ) ;
 

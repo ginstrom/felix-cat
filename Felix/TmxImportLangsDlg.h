@@ -5,12 +5,14 @@
 
 #pragma once
 
+#include "LanguageDialogExceptionHandler.h"
+
 #include "tmx_dialogs.h"
 
 // CTMXImportLangsDlg
 class CTMXImportLangsDlg : 
 	public CDialogImpl< CTMXImportLangsDlg, CWindow >
-	, public CWindowExceptionHandler< CTMXImportLangsDlg >
+	, public CLanguageDialogExceptionHandler< CTMXImportLangsDlg >
 	, public CLanguageHolder
 {
 

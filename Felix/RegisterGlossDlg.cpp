@@ -528,6 +528,9 @@ LRESULT CRegisterGlossDlg::OnDestroy()
 {
 	BANNER("CRegisterGlossDlg::OnDestroy") ;
 
+#ifdef UNIT_TEST
+	return 0;	// nothing was set up, and the settings are the user's
+#else
 	CWindowSettings ws;
 	ws.GetFrom(*this);
 	ws.Save( resource_string(IDS_REG_KEY), REG_DLG_WINSETTINGS_KEY );
@@ -541,9 +544,28 @@ LRESULT CRegisterGlossDlg::OnDestroy()
 	m_gloss_source_edit.detach() ;
 	m_gloss_trans_edit.detach() ;
 
+	// The window is created again after a change of interface language, and
+	// these can't be attached to it while they still hold the old controls
+	m_SourceBox.Detach() ;
+	m_TransBox.Detach() ;
+	m_GlossSourceBox.Detach() ;
+	m_GlossTransBox.Detach() ;
+	m_SourceLabel.Detach() ;
+	m_TransLabel.Detach() ;
+	m_GlossSourceLabel.Detach() ;
+	m_GlossTransLabel.Detach() ;
+	m_AddSourceBtn.Detach() ;
+	m_AddTransBtn.Detach() ;
+	m_AdvancedBtn.Detach() ;
+	m_RegisterBtn.Detach() ;
+	m_CloseBtn.Detach() ;
+	m_AddCombo.Detach() ;
+	m_AddStatic.Detach() ;
+
 	_Module.GetMessageLoop()->RemoveMessageFilter(this);
 	
 	return 0;
+#endif
 }
 
 

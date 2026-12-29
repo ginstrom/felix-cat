@@ -3,6 +3,7 @@
 #include "CommonWindowFunctionality.h"
 
 
+#include "felix_factory.h"
 #include <boost/test/unit_test.hpp>
 #ifdef UNIT_TEST
 BOOST_AUTO_TEST_SUITE( TestCRegisterGlossDlg )
@@ -299,4 +300,78 @@ BOOST_AUTO_TEST_SUITE( TestAddGlossaryEntryLabels )
 	}
 
 BOOST_AUTO_TEST_SUITE_END()
+// #167: the Register Glossary Entry window is kept after it is closed, and stayed
+// in the interface language it was first opened in.
+BOOST_AUTO_TEST_SUITE( TestRegisterGlossWindowLanguage )
+
+	const wchar_t *JAPANESE_CAPTION = L"\x7528\x8A9E\x306E\x767B\x9332" ;	// 用語の登録
+
+	// A memory window with a real (hidden) window to own the dialog
+	struct frame_with_window
+	{
+		frame_ptr frame ;
+		HWND window ;
+		frame_with_window() : frame(make_frame()),
+			window(::CreateWindowW(L"STATIC", L"", WS_POPUP, -2000, -2000, 600, 600, NULL, NULL, NULL, NULL))
+		{
+			frame->m_hWnd = window ;
+			switch_to(LANG_ENGLISH) ;
+		}
+		~frame_with_window()
+		{
+			if (frame->m_reg_gloss_dlg.IsWindow()) frame->m_reg_gloss_dlg.DestroyWindow() ;
+			frame->m_hWnd = NULL ;
+			::DestroyWindow(window) ;
+			switch_to(LANG_ENGLISH) ;
+		}
+		void switch_to(WORD language)
+		{
+			frame->set_module_library(language) ;
+			frame->m_appstate.m_preferred_gui_lang = language ;
+		}
+		wstring open_caption()
+		{
+			frame->ensure_reg_gloss_window() ;
+			wchar_t text[100] = {0} ;
+			::GetWindowTextW(frame->m_reg_gloss_dlg, text, 100) ;
+			return text ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( closed_window_follows_the_language )
+	{
+		frame_with_window test ;
+		const wstring english = test.open_caption() ;
+
+		test.switch_to(LANG_JAPANESE) ;
+		BOOST_CHECK(test.open_caption() == JAPANESE_CAPTION) ;
+
+		test.switch_to(LANG_ENGLISH) ;
+		BOOST_CHECK(test.open_caption() == english) ;
+	}
+	BOOST_AUTO_TEST_CASE( open_window_is_left_alone_until_closed )
+	{
+		frame_with_window test ;
+		const wstring english = test.open_caption() ;
+		const HWND first = test.frame->m_reg_gloss_dlg ;
+		test.frame->m_reg_gloss_dlg.ModifyStyle(0, WS_VISIBLE) ;
+
+		test.switch_to(LANG_JAPANESE) ;
+		BOOST_CHECK(test.open_caption() == english) ;
+		BOOST_CHECK(first == test.frame->m_reg_gloss_dlg.m_hWnd) ;
+
+		test.frame->m_reg_gloss_dlg.ModifyStyle(WS_VISIBLE, 0) ;
+		BOOST_CHECK(test.open_caption() == JAPANESE_CAPTION) ;
+	}
+	BOOST_AUTO_TEST_CASE( window_is_kept_while_the_language_stays )
+	{
+		frame_with_window test ;
+		test.open_caption() ;
+		const HWND first = test.frame->m_reg_gloss_dlg ;
+		test.open_caption() ;
+		BOOST_CHECK(first == test.frame->m_reg_gloss_dlg.m_hWnd) ;
+	}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 #endif

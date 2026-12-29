@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "PropertiesDlg.h"
+#include "dialog_test_utils.h"
 
 
 #include <boost/test/unit_test.hpp>
@@ -133,65 +134,37 @@ BOOST_AUTO_TEST_SUITE_END()
 // Uses the real dialog templates from the language DLLs.
 BOOST_AUTO_TEST_SUITE( TestScoreBoxTyping )
 
-	// A language DLL beside the test program (lang\EngResource.dll, lang\JpnResource.dll).
-	struct language_dll
+	// The page, with the typing checks
+	struct page_from_template : public dialog_from_template
 	{
-		HMODULE module ;
-		explicit language_dll(LPCWSTR name) : module(NULL)
-		{
-			wchar_t path[MAX_PATH] = {0} ;
-			::GetModuleFileNameW(NULL, path, MAX_PATH) ;
-			::PathRemoveFileSpecW(path) ;
-			::PathAppendW(path, L"lang") ;
-			::PathAppendW(path, name) ;
-			module = ::LoadLibraryExW(path, NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE) ;
-			BOOST_REQUIRE(module != NULL) ;
-		}
-		~language_dll() { ::FreeLibrary(module) ; }
-	} ;
-
-	INT_PTR CALLBACK plain_dialog_proc(HWND, UINT, WPARAM, LPARAM) { return FALSE ; }
-
-	// The page, created hidden from its template, as a child of a hidden window.
-	struct page_from_template
-	{
-		HWND parent ;
-		HWND page ;
-		page_from_template(HMODULE module, int dialog_id) : parent(NULL), page(NULL)
-		{
-			parent = ::CreateWindowW(L"STATIC", L"", WS_POPUP, -2000, -2000, 600, 600, NULL, NULL, NULL, NULL) ;
-			BOOST_REQUIRE(parent != NULL) ;
-			HRSRC res = ::FindResourceW(module, MAKEINTRESOURCEW(dialog_id), MAKEINTRESOURCEW(5)) ;	// RT_DIALOG
-			BOOST_REQUIRE(res != NULL) ;
-			HGLOBAL loaded = ::LoadResource(module, res) ;
-			BOOST_REQUIRE(loaded != NULL) ;
-			LPCDLGTEMPLATEW tmpl = static_cast<LPCDLGTEMPLATEW>(::LockResource(loaded)) ;
-			page = ::CreateDialogIndirectParamW(::GetModuleHandle(NULL), tmpl, parent, plain_dialog_proc, 0) ;
-			BOOST_REQUIRE(page != NULL) ;
-		}
-		~page_from_template()
-		{
-			if (page) ::DestroyWindow(page) ;
-			if (parent) ::DestroyWindow(parent) ;
-		}
+		page_from_template(HMODULE module, int dialog_id) : dialog_from_template(module, dialog_id) {}
 		// Puts `start` in the box, selects it, and types `typed` as the keyboard would.
 		wstring type_over(int edit_id, LPCWSTR start, LPCWSTR typed)
 		{
 			HWND edit = ::GetDlgItem(page, edit_id) ;
 			BOOST_REQUIRE(edit != NULL) ;
 			::SetWindowTextW(edit, start) ;
-			::SendMessageW(edit, EM_SETSEL, 0, -1) ;
-			for (LPCWSTR c = typed ; *c ; ++c)
-			{
-				::SendMessageW(edit, WM_CHAR, *c, 1) ;
-			}
-			wchar_t text[32] = {0} ;
-			::GetWindowTextW(edit, text, 32) ;
-			return text ;
+			return type_into(edit, typed) ;
 		}
 		bool has_style(int edit_id, DWORD style)
 		{
 			return (::GetWindowLongW(::GetDlgItem(page, edit_id), GWL_STYLE) & style) == style ;
+		}
+		// How many pixels the box has to spare beside `text`, once the spin buttons
+		// have taken their part of it.
+		int spare_width(int edit_id, LPCWSTR text)
+		{
+			HWND edit = ::GetDlgItem(page, edit_id) ;
+			BOOST_REQUIRE(edit != NULL) ;
+			RECT formatting = {0} ;
+			::SendMessageW(edit, EM_GETRECT, 0, reinterpret_cast<LPARAM>(&formatting)) ;
+			HDC dc = ::GetDC(edit) ;
+			HGDIOBJ old_font = ::SelectObject(dc, reinterpret_cast<HFONT>(::SendMessageW(edit, WM_GETFONT, 0, 0))) ;
+			SIZE size = {0} ;
+			::GetTextExtentPoint32W(dc, text, static_cast<int>(wcslen(text)), &size) ;
+			::SelectObject(dc, old_font) ;
+			::ReleaseDC(edit, dc) ;
+			return formatting.right - formatting.left - size.cx ;
 		}
 	} ;
 
@@ -218,6 +191,55 @@ BOOST_AUTO_TEST_SUITE( TestScoreBoxTyping )
 	BOOST_AUTO_TEST_CASE( min_match_score_japanese )
 	{
 		check_box(L"JpnResource.dll", IDD_PROPPAGE_MEMORY, IDC_MIN_MATCH_EDIT) ;
+	}
+
+
+	// #177: at 150% display scale the third digit was cut off. Felix has no DPI
+	// manifest but hosts MSHTML, which makes it system DPI aware, so the box is
+	// checked scaled and unscaled. (On a display at 100% the two are the same.)
+	// Two pixels to spare leave room for the caret.
+	void check_three_digits_fit(LPCWSTR dll_name, int dialog_id, int edit_id)
+	{
+		typedef HANDLE (WINAPI *set_awareness_type)(HANDLE) ;
+		set_awareness_type set_awareness = reinterpret_cast<set_awareness_type>(
+			::GetProcAddress(::GetModuleHandleW(L"user32.dll"), "SetThreadDpiAwarenessContext")) ;
+		BOOST_REQUIRE(set_awareness != NULL) ;
+		language_dll dll(dll_name) ;
+		for (int awareness = -1 ; awareness >= -2 ; --awareness)	// unaware, system aware
+		{
+			HANDLE previous = set_awareness(reinterpret_cast<HANDLE>(static_cast<INT_PTR>(awareness))) ;
+			{
+				page_from_template page(dll.module, dialog_id) ;
+				const int spare = page.spare_width(edit_id, L"100") ;
+				BOOST_CHECK_MESSAGE(spare >= 2, "pixels to spare beside 100: " << spare << ", DPI awareness " << awareness) ;
+			}
+			set_awareness(previous) ;
+		}
+	}
+
+	BOOST_AUTO_TEST_CASE( hundred_fits_min_match_english )
+	{
+		check_three_digits_fit(L"EngResource.dll", IDD_PROPPAGE_MEMORY, IDC_MIN_MATCH_EDIT) ;
+	}
+	BOOST_AUTO_TEST_CASE( hundred_fits_min_match_japanese )
+	{
+		check_three_digits_fit(L"JpnResource.dll", IDD_PROPPAGE_MEMORY, IDC_MIN_MATCH_EDIT) ;
+	}
+	BOOST_AUTO_TEST_CASE( hundred_fits_fuzzy_english )
+	{
+		check_three_digits_fit(L"EngResource.dll", IDD_PROPPAGE_GLOSSARY, IDC_FUZZY_EDIT) ;
+	}
+	BOOST_AUTO_TEST_CASE( hundred_fits_fuzzy_japanese )
+	{
+		check_three_digits_fit(L"JpnResource.dll", IDD_PROPPAGE_GLOSSARY, IDC_FUZZY_EDIT) ;
+	}
+	BOOST_AUTO_TEST_CASE( hundred_fits_max_add_english )
+	{
+		check_three_digits_fit(L"EngResource.dll", IDD_PROPPAGE_GLOSSARY, IDC_MAX_ADD_EDIT) ;
+	}
+	BOOST_AUTO_TEST_CASE( hundred_fits_max_add_japanese )
+	{
+		check_three_digits_fit(L"JpnResource.dll", IDD_PROPPAGE_GLOSSARY, IDC_MAX_ADD_EDIT) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()

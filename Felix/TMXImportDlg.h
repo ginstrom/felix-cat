@@ -5,15 +5,18 @@
 
 #pragma once
 
+#include "LanguageDialogExceptionHandler.h"
+
 #include "tmx_dialogs.h"
 
 // CTMXImportDlg
 class CTMXImportDlg : 
 	public CDialogImpl< CTMXImportDlg, CWindow >
-	, public CWindowExceptionHandler< CTMXImportDlg >
+	, public CLanguageDialogExceptionHandler< CTMXImportDlg >
 	, public CLanguageHolder
 {
 
+VISIBLE_TO_TESTS
 	CComboBox		m_trans_combo ;
 
 

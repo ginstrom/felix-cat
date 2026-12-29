@@ -56,6 +56,33 @@ LRESULT CConnectionDlg::OnOK( WORD wID )
 {
 	SENSE("OnOK") ;
 
+	if ( ! connect_to_server() )
+	{
+		return 1L ;	// the dialog stays open
+	}
+
+	// The login setting is kept only once the dialog has connected: after a refused
+	// connection it can still be cancelled (#93)
+	if (IsWindow())
+	{
+		const bool must_log_in = !! IsDlgButtonChecked(IDC_CONN_LOGIN) ;
+		if (must_log_in != !! m_props->m_gen_props.must_log_in())
+		{
+			m_props->m_gen_props.set_must_log_in(must_log_in) ;
+			m_props->save_prefs();
+		}
+	}
+
+	detach();
+	END_DLG;
+}
+
+/** Connect to the server entered, and keep the credentials if asked to.
+*
+* Unit tests don't go to a server.
+*/
+bool CConnectionDlg::connect_to_server()
+{
 #ifndef UNIT_TEST
 
 	using namespace mem_engine ;
@@ -102,7 +129,7 @@ LRESULT CConnectionDlg::OnOK( WORD wID )
 		// set the focus to the edit box
 		m_edit.SetSel(0, -1) ;
 		m_edit.SetFocus() ;
-		return 1L ;
+		return false ;
 	}
 
 	m_memory = pmem ;
@@ -153,8 +180,7 @@ LRESULT CConnectionDlg::OnOK( WORD wID )
 
 	logging::log_debug("Connection dialog: connection chosen") ;
 #endif
-	detach();
-	END_DLG;
+	return true ;
 }
 
 LRESULT CConnectionDlg::OnCloseCommand( WORD wID )
@@ -170,9 +196,6 @@ LRESULT CConnectionDlg::OnLoginChecked( WORD, WORD, HWND, BOOL& )
 	m_username.EnableWindow(enable_login); 
 	m_password.EnableWindow(enable_login); 
 	m_remember_cred_checkbox.EnableWindow(enable_login);
-
-	m_props->m_gen_props.set_must_log_in(enable_login) ;
-	m_props->save_prefs();
 
 	ATLTRACE("OnLoginChecked\n") ;
 	return 0L ;

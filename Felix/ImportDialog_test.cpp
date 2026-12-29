@@ -1,6 +1,9 @@
 #include "stdafx.h"
 #include "ImportDialog.h"
 
+#include "TMXImportDlg.h"
+#include "TmxImportLangsDlg.h"
+#include "dialog_test_utils.h"
 #include <boost/test/unit_test.hpp>
 #ifdef UNIT_TEST
 BOOST_AUTO_TEST_SUITE( TestCImportDialog )
@@ -114,6 +117,105 @@ BOOST_AUTO_TEST_SUITE( TestCExportDialog )
 		BOOST_CHECK_THROW(dialog.set_languages_from_text(_T("Klingon"), _T("Japanese")), except::CException) ;
 		BOOST_CHECK_EQUAL(before, dialog.m_languages.size()) ;
 	}
+BOOST_AUTO_TEST_SUITE_END()
+
+// #178: typed language names stopped at the width of the box, and the messages
+// about them were titled "Exception".
+BOOST_AUTO_TEST_SUITE( TestLanguageDialogs )
+
+	// The combo's edit control takes `name` whole when it is typed
+	void check_typed_name_is_kept(LPCWSTR dll_name, int dialog_id, int combo_id)
+	{
+		LPCWSTR name = L"English (United Kingdom)" ;
+		language_dll dll(dll_name) ;
+		dialog_from_template dialog(dll.module, dialog_id) ;
+		HWND combo = ::GetDlgItem(dialog.page, combo_id) ;
+		BOOST_REQUIRE(combo != NULL) ;
+		const wstring typed = dialog_from_template::type_into(::GetWindow(combo, GW_CHILD), name) ;
+		BOOST_CHECK_MESSAGE(typed == name, "combo " << combo_id << " kept " << typed.size() << " characters") ;
+	}
+	void check_all_language_boxes(LPCWSTR dll_name)
+	{
+		check_typed_name_is_kept(dll_name, IDD_IMPORT_DIALOG, IDC_SOURCE_COMBO) ;
+		check_typed_name_is_kept(dll_name, IDD_IMPORT_DIALOG, IDC_TRANS_COMBO) ;
+		check_typed_name_is_kept(dll_name, IDD_SELECT_LANGS_DLG, IDC_LANG_SOURCE_COMBO) ;
+		check_typed_name_is_kept(dll_name, IDD_SELECT_LANGS_DLG, IDC_LANG_TRANS_COMBO) ;
+		check_typed_name_is_kept(dll_name, IDD_SELECT_LANG_DLG, IDC_LANG_COMBO_TRANS) ;
+	}
+	BOOST_AUTO_TEST_CASE( english_language_boxes_keep_long_names )
+	{
+		check_all_language_boxes(L"EngResource.dll") ;
+	}
+	BOOST_AUTO_TEST_CASE( japanese_language_boxes_keep_long_names )
+	{
+		check_all_language_boxes(L"JpnResource.dll") ;
+	}
+
+	// The real dialog, hidden, with its message about the input recorded instead of shown
+	template <class TDialog>
+	struct recording_dialog : public TDialog
+	{
+		CString title ;
+		CString message ;
+		void show_validation_message(except::CException &e, const CString &, const CString &message_title) override
+		{
+			title = message_title ;
+			message = e.what() ;
+		}
+		// Presses OK and checks that the message is titled like the dialog
+		void check_refusal(UINT message_id)
+		{
+			::SendMessage(*this, WM_COMMAND, IDOK, 0) ;
+			BOOST_CHECK(message == CString(R2TS(message_id))) ;
+			CString caption ;
+			this->GetWindowText(caption) ;
+			BOOST_CHECK(! caption.IsEmpty()) ;
+			BOOST_CHECK_EQUAL(string(CStringA(title)), string(CStringA(caption))) ;
+		}
+		~recording_dialog()
+		{
+			if (this->IsWindow()) this->DestroyWindow() ;
+		}
+	} ;
+
+	BOOST_AUTO_TEST_CASE( import_unknown_language_is_titled_like_the_dialog )
+	{
+		recording_dialog<CImportDialog> dialog ;
+		BOOST_REQUIRE(dialog.Create(NULL) != NULL) ;
+		dialog.check_refusal(IDS_MSG_UNKNOWN_LANGUAGE) ;
+	}
+	BOOST_AUTO_TEST_CASE( import_same_languages_is_titled_like_the_dialog )
+	{
+		recording_dialog<CImportDialog> dialog ;
+		BOOST_REQUIRE(dialog.Create(NULL) != NULL) ;
+		dialog.m_languages.push_back(_T("Japanese")) ;
+		::SetDlgItemText(dialog, IDC_SOURCE_COMBO, _T("Japanese")) ;
+		::SetDlgItemText(dialog, IDC_TRANS_COMBO, _T("Japanese")) ;
+		dialog.check_refusal(IDS_MSG_S_T_MUST_DIFFER) ;
+	}
+	BOOST_AUTO_TEST_CASE( export_unknown_language_is_titled_like_the_dialog )
+	{
+		recording_dialog<CExportDialog> dialog ;
+		BOOST_REQUIRE(dialog.Create(NULL) != NULL) ;
+		::SetDlgItemText(dialog, IDC_SOURCE_COMBO, _T("Klingon")) ;
+		dialog.check_refusal(IDS_MSG_UNKNOWN_LANGUAGE) ;
+	}
+	BOOST_AUTO_TEST_CASE( tmx_language_is_titled_like_the_dialog )
+	{
+		recording_dialog<CTMXImportDlg> dialog ;
+		BOOST_REQUIRE(dialog.Create(NULL) != NULL) ;
+		// the unit test build doesn't attach the combo itself
+		dialog.m_trans_combo.Attach(dialog.GetDlgItem(IDC_LANG_COMBO_TRANS)) ;
+		dialog.check_refusal(IDS_MSG_UNKNOWN_LANGUAGE) ;
+	}
+	BOOST_AUTO_TEST_CASE( tmx_languages_are_titled_like_the_dialog )
+	{
+		recording_dialog<CTMXImportLangsDlg> dialog ;
+		BOOST_REQUIRE(dialog.Create(NULL) != NULL) ;
+		dialog.init_combo() ;	// OnInitDialog leaves this out in unit tests
+		dialog.check_refusal(IDS_MSG_UNKNOWN_LANGUAGE) ;
+	}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif

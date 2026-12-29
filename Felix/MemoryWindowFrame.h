@@ -41,6 +41,8 @@
 
 #include <memory>
 
+class CReBarSettings ;
+
 namespace updates
 {
 	struct check_result ;	// update_check.h
@@ -102,6 +104,7 @@ VISIBLE_TO_TESTS
 
 	// the match records for glossary registration
 	CRegisterGlossDlg		m_reg_gloss_dlg ;
+	WORD					m_reg_gloss_language ;	// the one it was created in
 	edit_record_dlg_ptr		m_editor ;
 
 	// ====================
@@ -388,6 +391,7 @@ public:
 	// handling of UWM_USER_MESSAGE messages
 	LRESULT on_user_register(LPARAM num );
 
+	void ensure_reg_gloss_window();
 	void create_reg_gloss_window();
 	record_type get_reg_gloss_record( const size_t num );
 
@@ -551,6 +555,10 @@ public:
 	void set_lang_of_gloss_windows();
 
 	void refresh_command_bar();
+	void fit_menu_band();
+	void show_toolbar_band(bool visible);
+	void replace_menu(HMENU menu);
+	void apply_rebar_settings(const CReBarSettings &settings);
 	void refresh_mru_doc_list(HMENU menu);
 
 	bool gloss_win_shutdown_check();

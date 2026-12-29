@@ -34,6 +34,7 @@ public:
 	LRESULT OnCloseCommand(WORD wID);
 
 	void detach();
+	virtual bool connect_to_server();
 
 	LRESULT OnLoginChecked(WORD, WORD, HWND, BOOL&);
 	LRESULT OnConnectionStringChanged(WORD, WORD, HWND, BOOL&);
