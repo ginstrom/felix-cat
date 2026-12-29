@@ -20,16 +20,78 @@ STDMETHODIMP CApp2::InterfaceSupportsErrorInfo(REFIID riid)
 	return supports_error_info(arr, 1u, riid) ;
 }
 
+// A new object for one read of a property. The holder takes the first reference,
+// so the object is freed if anything fails later.
+namespace
+{
+	template< class OBJECT, class INTERFACE >
+	HRESULT create_for_caller( CComObject< OBJECT > **object, CComPtr< INTERFACE > &holder )
+	{
+		HRESULT hr = CComObject< OBJECT >::CreateInstance( object ) ;
+		if ( FAILED( hr ) )
+		{
+			return hr ;
+		}
+		hr = (*object)->QueryInterface( &holder ) ;
+		if ( FAILED( hr ) )
+		{
+			delete *object ;
+		}
+		return hr ;
+	}
+
+	// #139: one shared collection, refilled on every read, broke a For Each loop
+	// that was still running over it. So each read gets its own, as Records does (#114).
+	HRESULT get_memory_list( model_iface_ptr model, IMemories **pVal )
+	{
+		CComObject< CMemories > *memories = NULL ;
+		CComPtr< IMemories > holder ;
+		HRESULT hr = create_for_caller( &memories, holder ) ;
+		if ( FAILED( hr ) )
+		{
+			return hr ;
+		}
+		hr = memories->set_model( model ) ;
+		if ( FAILED( hr ) )
+		{
+			return hr ;
+		}
+		*pVal = holder.Detach() ;
+		return S_OK ;
+	}
+
+	// The same for match lists (#139). No matches to copy (no glossary window) gives
+	// an empty list.
+	HRESULT get_match_list( mem_engine::felix_query *matches, ISearchResults **pVal )
+	{
+		CComObject< CSearchResults > *results = NULL ;
+		CComPtr< ISearchResults > holder ;
+		HRESULT hr = create_for_caller( &results, holder ) ;
+		if ( FAILED( hr ) )
+		{
+			return hr ;
+		}
+		if ( matches )
+		{
+			hr = results->set_matches( matches ) ;
+			if ( FAILED( hr ) )
+			{
+				return hr ;
+			}
+		}
+		*pVal = holder.Detach() ;
+		return S_OK ;
+	}
+}
+
 // memories/glossaries
 STDMETHODIMP CApp2::get_Memories(IMemories **pVal)
 {
+	CHECK_OUT_PTR( pVal ) ;
+
 	try
 	{
-		if (m_memories)
-		{
-			m_memories->set_model(app::get_app().get_model()) ;
-			return m_memories->QueryInterface(pVal) ;
-		}
+		return get_memory_list( app::get_app().get_model(), pVal ) ;
 	}
 	FELIX_AUTO_CATCH("get_Memories method of App2 class")
 
@@ -37,13 +99,11 @@ STDMETHODIMP CApp2::get_Memories(IMemories **pVal)
 }
 STDMETHODIMP CApp2::get_Glossaries(IMemories **pVal)
 {
+	CHECK_OUT_PTR( pVal ) ;
+
 	try
 	{
-		if (m_glossaries)
-		{
-			m_glossaries->set_model(app::get_app().get_glossary_window()->get_model()) ;
-			return m_glossaries->QueryInterface(pVal) ;
-		}
+		return get_memory_list( app::get_app().get_glossary_window()->get_model(), pVal ) ;
 	}
 	FELIX_AUTO_CATCH("get_Glossaries method of App2 class")
 
@@ -94,17 +154,10 @@ namespace
 			return blank->QueryInterface( pVal ) ;
 		}
 		CComObject<CComMemory> *mem = NULL ;
-		HRESULT hr = CComObject<CComMemory>::CreateInstance( &mem ) ;
-		if ( FAILED( hr ) )
-		{
-			return hr ;
-		}
-		// The holder takes the first reference, so the object is freed if anything fails.
 		CComPtr< IMemory > holder ;
-		hr = mem->QueryInterface( &holder ) ;
+		HRESULT hr = create_for_caller( &mem, holder ) ;
 		if ( FAILED( hr ) )
 		{
-			delete mem ;
 			return hr ;
 		}
 		mem->set_memory( model->get_first_memory() ) ;
@@ -152,15 +205,24 @@ STDMETHODIMP CApp2::get_ActiveGlossary(IMemory **pVal)
 }
 
 // current match
+// Also a new object each time, so a match a script read earlier doesn't turn into
+// another match (#139).
 STDMETHODIMP CApp2::get_CurrentMatch(ISearchResult **pVal)
 {
+	CHECK_OUT_PTR( pVal ) ;
+
 	try
 	{
-		if ( m_current_match )
+		CComObject< CSearchResult > *result = NULL ;
+		CComPtr< ISearchResult > holder ;
+		HRESULT hr = create_for_caller( &result, holder ) ;
+		if ( FAILED( hr ) )
 		{
-			m_current_match->set_match(app::get_app().get_current_match());
-			return m_current_match->QueryInterface(pVal) ;
+			return hr ;
 		}
+		result->set_match(app::get_app().get_current_match());
+		*pVal = holder.Detach() ;
+		return S_OK ;
 	}
 	FELIX_AUTO_CATCH("get_CurrentMatch method of App2 class")
 		
@@ -181,13 +243,11 @@ STDMETHODIMP CApp2::put_CurrentMatch(ISearchResult *pVal)
 // current matches
 STDMETHODIMP CApp2::get_CurrentMatches(ISearchResults **pVal)
 {
+	CHECK_OUT_PTR( pVal ) ;
+
 	try
 	{
-		if ( m_current_matches )
-		{
-			m_current_matches->set_matches(app::get_app().get_current_matches());
-			return m_current_matches->QueryInterface(pVal) ;
-		}
+		return get_match_list( app::get_app().get_current_matches(), pVal ) ;
 	}
 	FELIX_AUTO_CATCH("get_CurrentMatches method of App2 class")
 
@@ -195,17 +255,11 @@ STDMETHODIMP CApp2::get_CurrentMatches(ISearchResults **pVal)
 }
 STDMETHODIMP CApp2::get_CurrentGlossMatches(ISearchResults **pVal)
 {
+	CHECK_OUT_PTR( pVal ) ;
+
 	try
 	{
-		if ( m_current_gloss_matches )
-		{
-			mem_engine::felix_query *matches = app::get_app().get_current_gloss_matches() ;
-			if (matches)
-			{
-				m_current_gloss_matches->set_matches(matches);
-			}
-			return m_current_gloss_matches->QueryInterface(pVal) ;
-		}
+		return get_match_list( app::get_app().get_current_gloss_matches(), pVal ) ;
 	}
 	FELIX_AUTO_CATCH("get_CurrentGlossMatches method of App2 class")
 
@@ -240,28 +294,7 @@ STDMETHODIMP CApp2::ReviewTranslation(ULONG RecId, BSTR Source, BSTR Trans)
 
 HRESULT CApp2::FinalConstruct()
 {
-	HRESULT hr = MatchObject::CreateInstance( &m_current_match ) ;
-	if ( FAILED( hr ) )
-	{
-		return hr ;
-	}
-	m_current_match->AddRef() ;
-
-	hr = CComObject<CSearchResults>::CreateInstance(&m_current_matches) ;
-	if ( FAILED( hr ) )
-	{
-		return hr ;
-	}
-	m_current_matches->AddRef() ;
-
-	hr = CComObject<CSearchResults>::CreateInstance(&m_current_gloss_matches) ;
-	if ( FAILED( hr ) )
-	{
-		return hr ;
-	}
-	m_current_gloss_matches->AddRef() ;
-
-	hr = CComObject<CComMemory>::CreateInstance(&m_active_memory) ;
+	HRESULT hr = CComObject<CComMemory>::CreateInstance(&m_active_memory) ;
 	if ( FAILED( hr ) )
 	{
 		return hr ;
@@ -289,37 +322,11 @@ HRESULT CApp2::FinalConstruct()
 	}
 	m_glossary_window->AddRef() ;
 
-	hr = CComObject<CMemories>::CreateInstance(&m_glossaries) ;
-	if ( FAILED( hr ) )
-	{
-		return hr ;
-	}
-	m_glossaries->AddRef() ;
-
-	hr = CComObject<CMemories>::CreateInstance(&m_memories) ;
-	if ( FAILED( hr ) )
-	{
-		return hr ;
-	}
-	m_memories->AddRef() ;
-
 	return hr ;
 }
 
 void CApp2::FinalRelease()
 {
-	if ( m_current_match )
-	{
-		m_current_match->Release() ;
-	}
-	if ( m_current_matches )
-	{
-		m_current_matches->Release() ;
-	}
-	if ( m_current_gloss_matches )
-	{
-		m_current_gloss_matches->Release() ;
-	}
 	if (m_active_memory)
 	{
 		m_active_memory->Release() ;
@@ -328,9 +335,9 @@ void CApp2::FinalRelease()
 	{
 		m_active_glossary->Release() ;
 	}
-	// These four were created in FinalConstruct but never released, so each
-	// kept a COM server lock for good, and a Felix started over COM never
-	// exited once its clients let go.
+	// Every object created in FinalConstruct must be released: one that isn't
+	// keeps a COM server lock for good, and a Felix started over COM never
+	// exits once its clients let go.
 	if (m_memory_window)
 	{
 		m_memory_window->Release() ;
@@ -338,13 +345,5 @@ void CApp2::FinalRelease()
 	if (m_glossary_window)
 	{
 		m_glossary_window->Release() ;
-	}
-	if (m_glossaries)
-	{
-		m_glossaries->Release() ;
-	}
-	if (m_memories)
-	{
-		m_memories->Release() ;
 	}
 }

@@ -4468,7 +4468,14 @@ namespace
 
 void MemoryWindowFrame::view_by_id( size_t recid, wstring source, wstring trans )
 {
-	memory_pointer mem = get_memory_model()->get_memory_by_id(m_review_match->get_memory_id()) ;
+	// The memory of the last review, or the first memory if there has been none
+	// (ID 0, which no memory has), as add_by_id uses (#137). Record IDs belong to
+	// one memory, so once the reviewed memory is closed this fails: another memory's
+	// record with that ID mustn't be overwritten. With no memory open it fails too.
+	const size_t last_id = m_review_match->get_memory_id() ;
+	memory_pointer mem = (last_id == 0 && ! get_memory_model()->empty())
+		? get_memory_model()->get_first_memory()
+		: get_memory_model()->get_memory_by_id(last_id) ;
 	record_pointer record ;
 	bool was_refused = false ;
 	if (mem->is_locked())
@@ -4488,6 +4495,7 @@ void MemoryWindowFrame::view_by_id( size_t recid, wstring source, wstring trans 
 	}
 
 	m_review_match->set_record(record) ;
+	m_review_match->set_memory_id(mem->get_id()) ;
 	this->set_display_state(TRANS_REVIEW_STATE) ;
 	this->user_feedback(was_refused ? locked_message_id(mem) : IDS_SHOW_TRANS) ;
 
