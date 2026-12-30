@@ -40,8 +40,8 @@ struct emode_search_params
 	void internal_copy(const emode_search_params &rhs) ;
 } ;
 
-//! On entering Edit Mode: sets where the first Find starts
-void set_edit_mode_caret(const html::CHtmlDocument &doc) ;
+//! True for selected text, or a caret in a field
+bool is_placed(html::CHtmlTextRange range) ;
 
 // ======================
 //
@@ -235,7 +235,7 @@ public:
 #ifdef UNIT_TEST
 		return 0L ;
 #endif
-		if ( ! find_next_match() ) 
+		if ( ! find_from_caret() ) 
 		{
 			logging::log_warn("Find: no more matches") ;
 			send_status_feedback( GetParent(), IDS_NO_MORE_MATCHES ) ;
@@ -306,6 +306,26 @@ public:
 		}
 		id_to_find = (LPCWSTR)id ;
 	}
+	// Puts the caret at the start of the page
+	void select_page_start()
+	{
+		html::CHtmlTextRange range = get_range() ;
+		range.expand( L"Textedit" ) ;	// the whole page
+		range.collapse( true ) ;		// to the start
+		range.select() ;
+	}
+
+	// Finds the next match from the caret or the selection. If the user hasn't clicked in
+	// a field, the caret can be below the text, so that starts at the top (#110).
+	bool find_from_caret()
+	{
+		if ( ! is_placed( get_range() ) )
+		{
+			select_page_start() ;
+		}
+		return find_next_match() ;
+	}
+
 	// Function name	: find_next_match
 	// Description	    : 
 	// Return type		: void 

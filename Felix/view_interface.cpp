@@ -8,7 +8,6 @@
 
 #include "ViewCollectionWalker.h" // CViewCollectionWalker
 #include "record_local.h"
-#include "EditModeFindDlg.h"		// set_edit_mode_caret
 
 using namespace mem_engine ;
 
@@ -256,7 +255,9 @@ void frame_view::handle_enter_edit_mode_new_record_glossary( )
 	// put the actual browse mode setting
 	m_view.put_edit_mode( true ) ;
 
-	set_edit_mode_caret( m_view.get_document() ) ;
+	html::CHtmlSelection selection = m_view.get_selection() ;
+	html::CHtmlTextRange text_range = selection.create_text_range() ;
+	text_range.select() ;
 }
 
 void frame_view::handle_enter_edit_mode_concordance_glossary( mem_engine::felix_query *matches )
@@ -270,7 +271,9 @@ void frame_view::handle_enter_edit_mode_concordance_glossary( mem_engine::felix_
 
 	// put the actual browse mode setting
 	m_view.put_edit_mode( true ) ;
-	set_edit_mode_caret( m_view.get_document() ) ;
+	html::CHtmlSelection selection = m_view.get_selection() ;
+	html::CHtmlTextRange text_range = selection.create_text_range() ;
+	text_range.select() ;
 }
 
 
@@ -305,7 +308,9 @@ void frame_view::handle_enter_edit_mode_new_record()
 	remember_names( wrap_elements(get_element_collection()) ) ;
 	m_view.put_edit_mode( true ) ;
 
-	set_edit_mode_caret( m_view.get_document() ) ;
+	html::CHtmlSelection selection = m_view.get_selection() ;
+	html::CHtmlTextRange text_range = selection.create_text_range() ;
+	text_range.select() ;
 }
 
 void frame_view::fill_page( const edit_page &page )
@@ -330,7 +335,9 @@ void frame_view::handle_enter_edit_mode_match( const edit_page &page )
 	// put the actual browse mode setting
 	m_view.put_edit_mode( true ) ;
 
-	set_edit_mode_caret( m_view.get_document() ) ;
+	html::CHtmlSelection selection = m_view.get_selection() ;
+	html::CHtmlTextRange text_range = selection.create_text_range() ;
+	text_range.select() ;
 }
 
 void frame_view::handle_enter_edit_mode_concordance( mem_engine::felix_query *matches )
@@ -344,7 +351,6 @@ void frame_view::handle_enter_edit_mode_concordance( mem_engine::felix_query *ma
 
 	// put the actual browse mode setting
 	m_view.put_edit_mode( true ) ;
-	set_edit_mode_caret( m_view.get_document() ) ;
 }
 
 
