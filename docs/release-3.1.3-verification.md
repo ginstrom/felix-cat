@@ -1,6 +1,6 @@
 # Felix 3.1.3 verification record
 
-Release step 8 for Felix 3.1.3. Written 2026-12-30, before publishing.
+Release step 8 for Felix 3.1.3. Written 2026-12-30, before publishing; [Step 9](#step-9-publish) was added after it.
 
 ## Summary
 
@@ -8,7 +8,8 @@ Release step 8 for Felix 3.1.3. Written 2026-12-30, before publishing.
 - **One acceptance check failed and was fixed before the release.** A110: the fix for #110 made a scrolled Memory window jump to the top when Edit Mode was turned on. Found with the first CI installer (0780298), fixed in f833b0f, and passes in the second one (e65d425).
 - **Step 7:** the draft's own installer passed its hash, attestation, clean-VM and Office PC checks.
 - **#95 is not in 3.1.3.** It's a known issue in the notes.
-- **Gaps:** see [Gaps that need approval](#gaps-that-need-approval).
+- **Gaps:** nine; see [Gaps that need approval](#gaps-that-need-approval). The user accepted them when approving publication on 2026-12-30.
+- **Published** 2026-12-30 12:12 UTC.
 
 ## What was tested
 
@@ -38,7 +39,7 @@ They were run on f833b0f, not on the tagged commit. No source file changed after
 
 ## Step 5: CI installers
 
-Office PC: Windows 11 (22621), 64-bit Office 16.0.20625. Synthetic data only.
+Office PC: Windows 11 (26300), 64-bit Office 16.0.20625. Synthetic data only.
 
 ### Installer A, 0780298: upgrade from 3.1.2
 
@@ -117,6 +118,8 @@ Ten more drafts come from reviewing the fixes, by code reading. Two of them are 
 
 ## Gaps that need approval
 
+**2026-12-30: the user chose "Publish it", which accepted the gaps.** G7: the user was asked to view the draft page before deciding; no separate confirmation was recorded.
+
 | # | Gap | Recommendation |
 |---|---|---|
 | G1 | #93 with a real Memory Serves server | **Accept.** The dialog and the failed connection were checked; tests cover saving the login setting after a connection |
@@ -128,3 +131,10 @@ Ten more drafts come from reviewing the fixes, by code reading. Two of them are 
 | G7 | Draft page not viewed signed in | **View it before publishing** |
 | G8 | #216 with a physical mouse, #123's remaining checks, #190 | **Accept.** They don't hold up the release; the issues stay open |
 | G9 | Two old P2 bugs found by code reading aren't in the notes: Edit Info not marked as unsaved, and text that contains `</record>` | **Accept, and file the issues.** Neither is new in 3.1.3, and neither was tried in the app |
+
+## Step 9: publish
+
+- **Published 2026-12-30 12:12 UTC** (user's go): `gh release edit v3.1.3 --draft=false --latest`. "Felix 3.1.3 (unsigned)" is at https://github.com/ginstrom/felix-cat/releases/tag/v3.1.3, and `releases/latest` answers `v3.1.3`. The notes are the draft's, unchanged.
+- The public download has the tested installer's SHA-256 (`698EA220…79FEA3`) and matches the public `SHA256SUMS.txt`.
+- **Update check from 3.1.2: PASS.** Help > Check Updates: "A new version of Felix is available: v3.1.3 / You have version 3.1.2. / Open the download page?" Answered No. Run on the Office PC with the CI build of 3.1.2 (044cec0, same files as the release tag), not the released installer.
+- **After the checks,** Felix's settings on the Office PC differ from the backup in recent file lists, load history, the update check and window properties. Nothing was restored.
