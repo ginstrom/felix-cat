@@ -5,6 +5,8 @@
 - **Release session, 2026-12-29:** branch `release/3.1.3`, worktree `.claude/worktrees/release-3.1.3-final`, from `main` at 9bec6d5 (Build run green). It has these docs, the version bump and the release notes draft. The user approved the first push (0780298); each later push, the PR, the tag and publishing still need their go.
 - **Behaviours:** the user kept all 12 that were still to be reported to them, and the Japanese Connect title "サーバに接続" (2026-12-29).
 - **App checks:** private log in `qa-runs/3.1.3-release/log.md` (main checkout). Settings backup s57; s49 to s57 are pending restores, all kept.
+- **2026-12-30:** the CI installer is installed on the Office PC through the wizard. Files, registrations and settings checked; A137, A139, A150 (Clear), A226 (`.ftm`), A228 and A204 (import) pass there. The other app checks have not run.
+- **VM blocked:** the Windows hypervisor is on again on the host, so the VM runs too slowly to test. It needs the user to turn it off and restart. Only the snapshot "Clean Windows 11, signed in" is left, and it needs a sign-in. Then run `share\s313\go.cmd` elevated, and `manual.ps1` for `en` and `jp`.
 - **Next action:** finish the VM and Office PC checks on the CI installer, run the four test programs on the commit to be tagged, then ask to push and open the PR.
 
 ### Before the release session
