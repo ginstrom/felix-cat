@@ -5,9 +5,11 @@
 - **Release session, 2026-12-29:** branch `release/3.1.3`, worktree `.claude/worktrees/release-3.1.3-final`, from `main` at 9bec6d5 (Build run green). It has these docs, the version bump and the release notes draft. The user approved the first push (0780298); each later push, the PR, the tag and publishing still need their go.
 - **Behaviours:** the user kept all 12 that were still to be reported to them, and the Japanese Connect title "サーバに接続" (2026-12-29).
 - **App checks:** private log in `qa-runs/3.1.3-release/log.md` (main checkout). Settings backup s57; s49 to s57 are pending restores, all kept.
-- **2026-12-30:** the CI installer is installed on the Office PC through the wizard. Files, registrations and settings checked; A137, A139, A150 (Clear), A226 (`.ftm`), A228 and A204 (import) pass there. The other app checks have not run.
-- **VM blocked:** the Windows hypervisor is on again on the host, so the VM runs too slowly to test. It needs the user to turn it off and restart. Only the snapshot "Clean Windows 11, signed in" is left, and it needs a sign-in. Then run `share\s313\go.cmd` elevated, and `manual.ps1` for `en` and `jp`.
-- **Next action:** finish the VM and Office PC checks on the CI installer, run the four test programs on the commit to be tagged, then ask to push and open the PR.
+- **2026-12-30, app checks:** done on the CI installer of 0780298, on the Office PC and in the VM, except the ones under "Not run". Results per check are in the private log.
+- **Regression found and fixed:** #110's fix made a scrolled Memory window jump to the top when Edit Mode was turned on. f833b0f puts back 3.1.2's code for turning on Edit Mode, and Find now starts at the top by itself. On f833b0f: 443 Felix suites, 3,717 ran, 0 failures; add-ins 283, 185 and 94 passed.
+- **VM:** setup and both interactive uninstall checks pass. It is powered off, at the snapshot "State before 3.1.3 VM tests 2026-12-30".
+- **Not run:** #123's remaining checks, #190, a real Memory Serves server (#93), 150% display scale in the app (#177), clearing an add-in in setup with real Office (#90), the menu band widened by hand (#164), a physical mouse for #216.
+- **Next action:** ask to push f833b0f and later, so that CI builds a new installer; the user installs it; repeat the short checks and the #110 steps; then the PR.
 
 ### Before the release session
 
@@ -66,7 +68,7 @@
 
 - **A226, TMX part:** Felix's own TMX never restores record names: it writes them on the target `<tuv>` but reads them only from `<tu>`. Not new, not fixed; an issue is drafted. The 3.1.3 check is only that the file is well formed and imports.
 - **A226, 3.1.2 reading a 3.1.3 file (predicted from the code):** the memory's creator shows the CDATA markers when it contains `&` or `<`; a record name with `]]>` is cut.
-- **A110:** also check that a scrolled page does not jump, and that a caret placed before turning on Edit Mode stays put. No unit test covers the real browser view.
+- **A110 (found broken, fixed in f833b0f):** also check that a scrolled page does not jump, and that a caret placed before turning on Edit Mode stays put. No unit test covers the real browser view.
 - **#127:** text typed in a rule match in Edit Mode is dropped without a message. Worth a line in the notes.
 - **A65:** use source concordance for glossaries; translation concordance in the Glossary window finds nothing, also in 3.1.2 (issue drafted).
 - **A38:** also check that the list repaints right after Move (a one-line change no test covers), and Esc and the close box.

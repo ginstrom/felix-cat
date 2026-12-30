@@ -82,7 +82,8 @@ For what to do about Windows security warnings, and how to verify your download,
 
 - **Memory Serves uses plain HTTP, not HTTPS** ([#145](https://github.com/ginstrom/felix-cat/issues/145)). User names, passwords and translations aren't encrypted on the network, so use Memory Serves only on a network you trust.
 - **A `Normal.dotm` that Felix 3.1.0 or earlier already made larger stays that size** ([#195](https://github.com/ginstrom/felix-cat/issues/195)). It stops growing, but isn't cleaned up.
-- **Trados text export writes emoji and some kanji as RTF codes that other programs may read wrongly** ([#204](https://github.com/ginstrom/felix-cat/issues/204)). Felix reads its own Trados text files back correctly.
+- **Trados text export writes emoji and some kanji as RTF codes that other programs may read wrongly** ([#204](https://github.com/ginstrom/felix-cat/issues/204)). An emoji directly after such a kanji loses half of its code in the export, and doesn't match its own text at 100%. Felix 3.1.2 has the same code.
+- **Edit Mode in the Memory window: the second time you turn it on for the same page, what you type can go outside the record and is lost.** Felix 3.1.2 does the same. Use the record's Edit link instead.
 - **Word: a non-breaking hyphen is left out of the look-up** ([#95](https://github.com/ginstrom/felix-cat/issues/95)), so `e‑mail` doesn't fully match `e-mail`.
 - **Translation history, Rule Manager and the keyboard shortcuts editor don't work** ([#94](https://github.com/ginstrom/felix-cat/issues/94), [#14](https://github.com/ginstrom/felix-cat/issues/14)). The component they need isn't restored or replaced.
 - **PowerPoint: Lookup and Get can do nothing, with no message, until you select the slide text again** ([#216](https://github.com/ginstrom/felix-cat/issues/216)). The cause isn't known yet. `ppt_assist.log` now says when a command stopped because PowerPoint wasn't the active program.
