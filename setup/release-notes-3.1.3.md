@@ -56,8 +56,14 @@ For what to do about Windows security warnings, and how to verify your download,
 ### Dialogs and the Japanese interface
 
 - **In Japanese, the Memory window shows all six menus** ([#164](https://github.com/ginstrom/felix-cat/issues/164)). Tools and Help were hidden, and Alt+L and Alt+H did nothing.
+
+  <img src="https://raw.githubusercontent.com/ginstrom/felix-cat/v3.1.3/docs/images/releases/3.1.3/164-memory-menus-ja.png" alt="The Memory window in Japanese, with the File, Edit, View, Format, Tools and Help menus all visible" width="560">
+
 - **Register Glossary Entry follows the interface language** ([#167](https://github.com/ginstrom/felix-cat/issues/167)) the next time you open it after Tools > UI.
 - **The Connect dialog is titled "Connect to Server"**, also in the Glossary window, **and "Login required" is saved only after you connect** ([#93](https://github.com/ginstrom/felix-cat/issues/93)). Cancel saved it too.
+
+  <img src="https://raw.githubusercontent.com/ginstrom/felix-cat/v3.1.3/docs/images/releases/3.1.3/93-connect-to-server.png" alt="The dialog titled 'Connect to Server', with the Connection string box and the 'Login required' check box" width="400">
+
 - **The language boxes for import and export accept long names** ([#178](https://github.com/ginstrom/felix-cat/issues/178)), and their messages no longer have the title "Exception".
 - **The score boxes in Preferences show all of `100` at 150% display scale** ([#177](https://github.com/ginstrom/felix-cat/issues/177)).
 
@@ -74,6 +80,9 @@ For what to do about Windows security warnings, and how to verify your download,
 ### Setup
 
 - **Uninstalling asks you to close Felix and Office first** ([#71](https://github.com/ginstrom/felix-cat/issues/71)). With Felix open, it left files behind. A silent uninstall waits about 30 seconds, then stops with exit code 1 and removes nothing.
+
+  <img src="https://raw.githubusercontent.com/ginstrom/felix-cat/v3.1.3/docs/images/releases/3.1.3/71-uninstall-close-programs.png" alt="The uninstaller's message: 'Close these programs before uninstalling Felix: Felix. Then click Retry, or click Cancel to keep Felix installed.'" width="400">
+
 - **Clearing an add-in in setup removes it** ([#90](https://github.com/ginstrom/felix-cat/issues/90)). It stayed installed and registered.
 - **Installing and uninstalling no longer replace `felix.log`** ([#92](https://github.com/ginstrom/felix-cat/issues/92)). Setup writes to `felix-setup.log`.
 - **`felix.log` no longer says "File does not exist." at the first start** ([#181](https://github.com/ginstrom/felix-cat/issues/181)).
