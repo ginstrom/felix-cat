@@ -6,7 +6,7 @@
 - **Behaviours:** the user kept all 12 that were still to be reported to them, and the Japanese Connect title "サーバに接続" (2026-12-29).
 - **App checks:** private log in `qa-runs/3.1.3-release/log.md` (main checkout). Settings backup s57; s49 to s57 are pending restores, all kept.
 - **2026-12-30, app checks:** done on the CI installer of 0780298, on the Office PC and in the VM, except the ones under "Not run". Results per check are in the private log.
-- **Regression found and fixed:** #110's fix made a scrolled Memory window jump to the top when Edit Mode was turned on. f833b0f puts back 3.1.2's code for turning on Edit Mode, and Find now starts at the top by itself. On f833b0f: 443 Felix suites, 3,717 ran, 0 failures; add-ins 283, 185 and 94 passed.
+- **Regression found and fixed:** #110's fix made a scrolled Memory window jump to the top when Edit Mode was turned on. f833b0f puts back 3.1.2's code for turning on Edit Mode, and Find now starts at the top by itself. On f833b0f: 443 Felix suites, 3,717 ran, 0 failures; add-ins 283, 185 and 94 passed. Checked in the app with a local Release build of f833b0f.
 - **VM:** setup and both interactive uninstall checks pass. It is powered off, at the snapshot "State before 3.1.3 VM tests 2026-12-30".
 - **Not run:** #123's remaining checks, #190, a real Memory Serves server (#93), 150% display scale in the app (#177), clearing an add-in in setup with real Office (#90), the menu band widened by hand (#164), a physical mouse for #216.
 - **Next action:** ask to push f833b0f and later, so that CI builds a new installer; the user installs it; repeat the short checks and the #110 steps; then the PR.
