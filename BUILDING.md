@@ -72,6 +72,19 @@ msbuild Felix\Felix.vcxproj /p:Configuration=Unicode_Debug /p:Platform=Win32 /m
 For Release, use `/p:Configuration=Unicode_Release` in all three commands. The
 output goes to `Felix\Unicode_Release\`.
 
+Or let `tools\build-felix.ps1` run those commands from any PowerShell (no
+Developer prompt needed). It also builds the add-ins (`-Target Addins` or
+`All`, with `-Platform` for Office's bitness) and the `Testing` exe. It takes a
+machine-wide lock, so parallel builds in several worktrees run one at a time,
+and prints only failing projects and their error lines, with the full logs in
+a folder it names:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-felix.ps1 -Configuration Debug -Target All -Platform x64
+```
+
+Its tests: `powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-Pester tools\tests"`.
+
 Every configuration copies `SciLexer.dll` and the UI templates (`Felix\html\`)
 next to the exe. Felix looks for each template in `%LOCALAPPDATA%\Felix\html\`
 first, where users can customize them, then falls back to the copy next to the
