@@ -107,7 +107,7 @@ BOOST_AUTO_TEST_SUITE( TestCEditModeReplaceDlg )
 	}
 BOOST_AUTO_TEST_SUITE_END()
 
-// #110: the first Find after Edit Mode is turned on starts at the top of the page.
+// #110: Find starts at the top of the page if nobody has clicked in a field.
 // Uses a real MSHTML document in memory, with an editable body.
 BOOST_AUTO_TEST_SUITE( TestFindAfterEnteringEditMode )
 
@@ -214,7 +214,7 @@ BOOST_AUTO_TEST_SUITE( TestFindAfterEnteringEditMode )
 		// Finds the next match. The ID of the cell it's in, or "" if there's none.
 		string find()
 		{
-			if (! find_next_match())
+			if (! find_from_caret())
 			{
 				return "" ;
 			}
@@ -230,106 +230,82 @@ BOOST_AUTO_TEST_SUITE( TestFindAfterEnteringEditMode )
 		find_page page ;
 		find_dialog dialog(page) ;
 		page.put_caret(NULL, false) ;	// below the table
-		set_edit_mode_caret(html::CHtmlDocument(page.doc)) ;
 
 		BOOST_CHECK_EQUAL("source", dialog.find()) ;
 		BOOST_CHECK_EQUAL("trans", dialog.find()) ;
 		BOOST_CHECK_EQUAL("", dialog.find()) ;
 	}
 
-	// Turning on Edit Mode mustn't move a page that has been scrolled
-	BOOST_AUTO_TEST_CASE( page_is_not_scrolled )
+	// Also if the page has been scrolled past the first match
+	BOOST_AUTO_TEST_CASE( first_find_starts_at_top_of_scrolled_page )
 	{
 		find_page page ;
-		wstring html ;
+		find_dialog dialog(page) ;
+		wstring html = L"<table><tr><td id=\"source\">Bet one</td></tr></table>" ;
 		for (int i = 0 ; i < 100 ; ++i)
 		{
 			html += L"<p>line</p>" ;
 		}
 		page.body_element()->innerHTML = _bstr_t(html.c_str()) ;
+		page.put_caret(NULL, false) ;
 		page.pump_messages() ;
 		CComQIPtr<MSHTML::IHTMLElement2> body(page.body_element()) ;
 		BOOST_REQUIRE(SUCCEEDED(body->put_scrollTop(500))) ;
-		long before = 0 ;
-		body->get_scrollTop(&before) ;
-		BOOST_REQUIRE(before > 0) ;
 
-		set_edit_mode_caret(html::CHtmlDocument(page.doc)) ;
-
-		page.pump_messages() ;
-		long after = 0 ;
-		body->get_scrollTop(&after) ;
-		BOOST_CHECK_EQUAL(before, after) ;
+		BOOST_CHECK_EQUAL("source", dialog.find()) ;
 	}
-
-	// A click in the page before Edit Mode is turned on: what's typed next must still
-	// go there, or it's in no field and is lost
-	BOOST_AUTO_TEST_CASE( placed_caret_is_kept )
+	// Text found outside a field is a place to go on from, or Find would never get past it
+	BOOST_AUTO_TEST_CASE( find_goes_on_after_a_match_outside_a_field )
 	{
 		find_page page ;
 		find_dialog dialog(page) ;
-		page.put_caret(L"trans", false) ;
-		set_edit_mode_caret(html::CHtmlDocument(page.doc)) ;
+		page.body_element()->innerHTML = _bstr_t(L"<div id=\"heading\">Bet</div><table><tr><td id=\"source\">Bet one</td></tr></table>") ;
+		page.put_caret(NULL, false) ;
 
-		BOOST_CHECK_EQUAL("TD#trans", page.caret_parent()) ;
-		page.selection().put_plain_text(wstring(L" typed")) ;
-		CComQIPtr<MSHTML::IHTMLDocument3> doc3(page.doc) ;
-		html::element_ptr trans = doc3->getElementById(_bstr_t(L"trans")) ;
-		BOOST_CHECK_EQUAL("Bet two typed", string2string(BSTR2wstring(trans->innerText))) ;
+		BOOST_CHECK_EQUAL("heading", dialog.find()) ;
+		BOOST_CHECK_EQUAL("source", dialog.find()) ;
+		BOOST_CHECK_EQUAL("", dialog.find()) ;
+	}
+
+	// After a click in a field, or with text selected, Find starts there
+	BOOST_AUTO_TEST_CASE( find_starts_at_clicked_place )
+	{
+		find_page page ;
+		find_dialog dialog(page) ;
+		page.put_caret(L"trans", true) ;
+
+		BOOST_CHECK_EQUAL("trans", dialog.find()) ;
+		BOOST_CHECK_EQUAL("", dialog.find()) ;
 	}
 	// Inside other text in the field, like bold
-	BOOST_AUTO_TEST_CASE( placed_caret_in_marked_text_is_kept )
-	{
-		find_page page ;
-		page.body_element()->innerHTML = _bstr_t(L"<table><tr id=\"0\"><td>links</td><td id=\"note\">Bet <b id=\"bold\">one</b></td></tr></table>") ;
-		page.put_caret(L"bold", true) ;
-		const string before = page.caret_parent() ;
-		BOOST_REQUIRE(before != "BODY#") ;
-		set_edit_mode_caret(html::CHtmlDocument(page.doc)) ;
-		BOOST_CHECK_EQUAL(before, page.caret_parent()) ;
-	}
-	// In a customized template, fields don't have to be cells
-	BOOST_AUTO_TEST_CASE( placed_caret_outside_a_table_is_kept )
-	{
-		find_page page ;
-		page.body_element()->innerHTML = _bstr_t(L"<div id=\"source\">Bet one</div><div id=\"trans\">Bet two</div>") ;
-		page.put_caret(L"trans", true) ;
-		set_edit_mode_caret(html::CHtmlDocument(page.doc)) ;
-		BOOST_CHECK_EQUAL("DIV#trans", page.caret_parent()) ;
-	}
-	BOOST_AUTO_TEST_CASE( find_starts_at_placed_caret )
+	BOOST_AUTO_TEST_CASE( find_starts_in_marked_text )
 	{
 		find_page page ;
 		find_dialog dialog(page) ;
+		page.body_element()->innerHTML = _bstr_t(L"<table><tr><td id=\"source\">Bet one</td><td id=\"note\"><b id=\"bold\">two</b> Bet</td></tr></table>") ;
+		page.put_caret(L"bold", true) ;
+		BOOST_CHECK_EQUAL("note", dialog.find()) ;
+	}
+	// In a customized template, fields don't have to be cells
+	BOOST_AUTO_TEST_CASE( find_starts_in_field_outside_a_table )
+	{
+		find_page page ;
+		find_dialog dialog(page) ;
+		page.body_element()->innerHTML = _bstr_t(L"<div id=\"source\">Bet one</div><div id=\"trans\">Bet two</div>") ;
 		page.put_caret(L"trans", true) ;
-		set_edit_mode_caret(html::CHtmlDocument(page.doc)) ;
 		BOOST_CHECK_EQUAL("trans", dialog.find()) ;
 	}
-	BOOST_AUTO_TEST_CASE( selected_text_is_kept )
+	BOOST_AUTO_TEST_CASE( find_starts_at_selected_text )
 	{
 		find_page page ;
+		find_dialog dialog(page) ;
 		html::text_range_ptr range ;
 		CComQIPtr<MSHTML::IHTMLBodyElement> body(page.body_element()) ;
 		BOOST_REQUIRE(SUCCEEDED(body->raw_createTextRange(&range))) ;
-		BOOST_REQUIRE(range->findText(_bstr_t(L"two"), 0, 0) != VARIANT_FALSE) ;
+		BOOST_REQUIRE(range->findText(_bstr_t(L"one"), 0, 0) != VARIANT_FALSE) ;
 		BOOST_REQUIRE(SUCCEEDED(range->select())) ;
-		set_edit_mode_caret(html::CHtmlDocument(page.doc)) ;
 
-		BOOST_CHECK_EQUAL("two", string2string(BSTR2wstring(page.selection().get_plain_text()))) ;
-	}
-	// This is in no field, but it isn't just a caret
-	BOOST_AUTO_TEST_CASE( all_selected_is_kept )
-	{
-		find_page page ;
-		html::text_range_ptr range ;
-		CComQIPtr<MSHTML::IHTMLBodyElement> body(page.body_element()) ;
-		BOOST_REQUIRE(SUCCEEDED(body->raw_createTextRange(&range))) ;
-		BOOST_REQUIRE(SUCCEEDED(range->select())) ;
-		set_edit_mode_caret(html::CHtmlDocument(page.doc)) ;
-
-		const wstring text = BSTR2wstring(page.selection().get_plain_text()) ;
-		BOOST_CHECK(text.find(L"Bet one") != wstring::npos) ;
-		BOOST_CHECK(text.find(L"end") != wstring::npos) ;
+		BOOST_CHECK_EQUAL("trans", dialog.find()) ;
 	}
 
 	// Nobody has clicked in the page. These are the shipped layouts for more than one
@@ -340,7 +316,6 @@ BOOST_AUTO_TEST_SUITE( TestFindAfterEnteringEditMode )
 		find_dialog dialog(page) ;
 		page.body_element()->innerHTML = _bstr_t(html) ;
 		page.pump_messages() ;
-		set_edit_mode_caret(html::CHtmlDocument(page.doc)) ;
 		BOOST_CHECK_EQUAL("source", dialog.find()) ;
 	}
 	BOOST_AUTO_TEST_CASE( not_clicked )
@@ -355,18 +330,6 @@ BOOST_AUTO_TEST_SUITE( TestFindAfterEnteringEditMode )
 			L"<tr><td><b>Source</b></td><td id=\"source\">Bet one</td></tr>"
 			L"<tr><td><b>Trans</b></td><td id=\"trans\">Bet two</td></tr></table>"
 			L"<p><hr /><a href=\"142:0\">Edit</a></p><p><a href=\"153:0\">Back</a></p>") ;
-	}
-
-	// A click in the page after Edit Mode is turned on: Find starts at the caret
-	BOOST_AUTO_TEST_CASE( find_starts_at_clicked_place )
-	{
-		find_page page ;
-		find_dialog dialog(page) ;
-		set_edit_mode_caret(html::CHtmlDocument(page.doc)) ;
-		page.put_caret(L"trans", true) ;
-
-		BOOST_CHECK_EQUAL("trans", dialog.find()) ;
-		BOOST_CHECK_EQUAL("", dialog.find()) ;
 	}
 
 BOOST_AUTO_TEST_SUITE_END()
