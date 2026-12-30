@@ -10,7 +10,8 @@
 - **VM:** setup and both interactive uninstall checks pass. It is powered off, at the snapshot "State before 3.1.3 VM tests 2026-12-30".
 - **Not run:** #123's remaining checks, #190, a real Memory Serves server (#93), 150% display scale in the app (#177), clearing an add-in in setup with real Office (#90), the menu band widened by hand (#164), a physical mouse for #216.
 - **New CI installer, e65d425 (run 52710158348):** the user installed it on the Office PC. Files and registrations match the build. #110's checks pass in both windows; look-up and Get Translation pass in Word, Excel and PowerPoint. Typing after a click in Edit Mode works by hand (the user's test).
-- **Next action:** the user approves the three screenshots and the PR text; then commit the images, push, open the PR, merge, and tag.
+- **Tagged:** #240 merged as ab9ddf1; `v3.1.3` pushed. `release.yml` run 52734039884 made the draft; its installer passes every step 7 check (VM and Office PC).
+- **Next action:** the user accepts the gaps in `docs/release-3.1.3-verification.md` (branch `docs/release-3.1.3-verification`, local) and approves publishing. After that: update check from 3.1.2, a PR for the record, the issue drafts and comments, and cleanup (`s313` and `s313d` folders on the VM share, branch `backup/3.1.3-edit-mode`; ask before removing worktrees).
 
 ### Before the release session
 
